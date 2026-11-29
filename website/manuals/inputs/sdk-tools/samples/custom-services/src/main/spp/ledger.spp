@@ -16,16 +16,16 @@ Contract Revision {
 }
 
 atomic calculate twice(Facts) {
-    Facts.amount *= 2;
+    facts.amount *= 2;
 }
 
-Scenario serial preview(Facts) {
+readonly Scenario serial preview(Facts) {
     twice;
 }
 
 atomic calculate applyRevision(Entry, Revision) {
-    Entry.note = Revision.note;
-    Entry.amount = Revision.amount;
+    entry.note = revision.note;
+    entry.amount = revision.amount;
 }
 
 Scenario serial createRecord(Entry, Revision) {
@@ -39,10 +39,32 @@ Scenario serial readRecord(Entry) {
     findEntry;
 }
 
+atomic calculate projectAmount(Entry, Facts) {
+    facts.amount = entry.amount * 2;
+}
+
+readonly Scenario serial previewRecord(Entry, Facts) {
+    findEntry;
+    identify(entry);
+    projectAmount;
+}
+
 Scenario serial reviseRecord(Entry, Revision) {
     findEntry;
     applyRevision;
     transaction {
         updateEntry;
     }
+}
+
+Role Lookup {
+    String entryCode;
+}
+
+take Lookup as Entry {
+    String code = entryCode;
+}
+
+readonly Scenario serial readSelectedRecord(Entry, Lookup) {
+    findEntry by lookup;
 }

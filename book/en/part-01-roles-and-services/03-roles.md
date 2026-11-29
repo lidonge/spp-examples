@@ -34,6 +34,10 @@ Conversely, different entity types can play the same role. A person purchases ho
 
 There is no one-to-one relationship between entity types and roles. One entity can play many roles; one role can admit different entities. Role-oriented modeling identifies required participating identities from behavior before assigning entities to them.
 
+## One Participant per Role
+
+A service names each participant by its role, once. Two cash drawers in one transfer are two roles, each played by the same entity, not two parameters of one type. Business rules then say which one pays and which one receives. [Chapter 15](../part-03-the-spp-language/15-atomic-services.md) shows the short names that rules use.
+
 ## Composition and stable role identity
 
 A participant member in a Role declares intrinsic composition. `Role CartLine { Buyer; Goods; int quantity; }` already includes Buyer and Goods. Each take joins its explicit players with those intrinsic members; separate take clauses are alternatives. Neither operation replaces these roles or flattens every source property. Services depend on the declared structure, including intermediate role identities. See [Chapter 14](../part-03-the-spp-language/14-take.md).

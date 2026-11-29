@@ -10,15 +10,16 @@ The system retains query baselines. After scenario calculation and validation, b
 
 Two requests read one profile. The first changes address; the second changes phone using stale facts. Its save must detect the changed baseline instead of restoring the old address with the whole old profile. Optimistic locking avoids holding a record lock throughout query and calculation while checking competition at write time.
 
-This coexists with automatic locking for queries inside a transaction. Outside queries establish baselines without prelocking; inside queries lock according to property type and the transaction's modifications.
+Finds that load the participants of an updating service are plain snapshot reads, inside or outside a transaction. They take no row locks. Locking happens afterwards, once per transaction, so two scenarios that find the same positions in opposite order cannot deadlock in the database before they reach the quantum step.
 
-|Queried Facts|Read Inside a Transaction|
+|Queried Facts|What Protects Them|
 |---|---|
-|Ordinary participant|Automatic locking; current JDBC uses `SELECT ... FOR UPDATE`|
-|Quantum facts|No ordinary read lock; quantum implementation protects settlement|
-|Participant with ordinary and quantum facts|Ordinary facts lock if this transaction modifies them; quantum-only changes add no ordinary read lock|
+|Ordinary participant|The write locks the row and compares the revision token read at the find. A fact changed by another transaction since then is rejected with `PERSISTENCE_VERSION_CONFLICT`; the caller re-reads and retries the scenario|
+|Quantum facts|No ordinary read lock. The transaction locks every position it moves in one sorted order, by attribute and then position key, and checks bounds at settlement|
+|Participant with ordinary and quantum facts|Ordinary facts are protected by the revision compare at the write; quantum facts by the sorted settlement lock|
+|Query the APP declares `locked`|Keeps its row lock, because the application asked for it; declare it only on one scalar key|
 
-SPP does not explicitly write select for update, but runtime locking exists. Outside profile queries protect later saves with baselines; inside queries lock ordinary records. Locking those does not mean locking wallet quantum facts. See [transaction reads](../../references/spp-transaction-reads.md).
+SPP does not write select for update. The runtime locks at the write and at settlement, not at the find. Locking an ordinary record does not mean locking wallet quantum facts. The [transaction reads reference](../../references/spp-transaction-reads.md) describes the earlier read-locking design; this chapter reflects the current rule.
 
 ## Local Joint Commit
 
@@ -48,7 +49,7 @@ Ordinary saves do not affect quantum inputs or outcomes, and quantum order is ex
 
 SPP omits `try/catch/throw` so scenarios describe business rules and processing while APP defines technical-failure strategy executed by runtime and PHY. Business specialists need eligibility and joint-change requirements, not database connections, timeout types or low-level exceptions. Design separates error interception from business flow; [participant execution](../../references/spp-participant-execution.md) also excludes technical exceptions as SPP branch conditions.
 
-Unsatisfied business conditions are explicit results. A shipped order may be ineligible for cancellation. Ordinary check ends its block; guard controls its enclosed steps; `breakTransction` explicitly requests reversal. Conditions and effects stay visible rather than hidden in exception classes.
+Unsatisfied business conditions are explicit results. A shipped order may be ineligible for cancellation. A failing check ends its enclosing bare block and, when that block is the transaction, rolls the transaction back; a guard controls its enclosed steps; `breakTransaction` rolls back the whole transaction from any depth. Conditions and effects stay visible rather than hidden in exception classes.
 
 Technical faults are not business facts. A database failure does not mean no order exists; payment timeout does not mean no settlement occurred. Catching these and choosing “not found” or “pay again” risks wrong decisions. APP defines confirmation, retry and recovery using execution and commit evidence, without presenting uncertainty as fact.
 
@@ -80,14 +81,14 @@ Petstore saves acceptance before reserving inventory. With ten available and ele
 
 ```spp
 transaction { insertPetReservationAgreement; }
-prepareReservationInventory; findStockLine; identify(StockLine[]);
+prepareReservationInventory; findStockLine; identify(stockLines);
 transaction {
     reserveRequestedInventory bounds {
-        StockLine[].available: [0, null]; StockLine[].reserved: [0, null]; };
+        stockLines.available: [0, null]; stockLines.reserved: [0, null]; };
     confirmPetReservation; updatePetReservationAgreement;
 } fail {
     if (ResultInfo.failure.recoveryStatus == "ROLLED_BACK" || ResultInfo.failure.recoveryStatus == "REVERSED") {
-        findStockLine; identify(StockLine[]);
+        findStockLine; identify(stockLines);
         rejectPetReservation;
         transaction { updatePetReservationAgreement; }
     }

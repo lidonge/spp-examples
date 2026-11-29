@@ -38,14 +38,14 @@ The second boundary is:
 ```spp
 transaction {
     reserveRequestedInventory bounds {
-        StockLine[].available: [0, null];
-        StockLine[].reserved: [0, null];
+        stockLines.available: [0, null];
+        stockLines.reserved: [0, null];
     };
     confirmPetReservation; updatePetReservationAgreement;
 } fail {
     if (ResultInfo.failure.recoveryStatus == "ROLLED_BACK" ||
         ResultInfo.failure.recoveryStatus == "REVERSED") {
-        findStockLine; identify(StockLine[]);
+        findStockLine; identify(stockLines);
         rejectPetReservation;
         transaction { updatePetReservationAgreement; }
     }

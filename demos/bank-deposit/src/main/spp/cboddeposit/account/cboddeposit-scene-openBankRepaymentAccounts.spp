@@ -1,9 +1,9 @@
 domain cboddeposit;
 
 Scenario serial openBankRepaymentAccounts(
-    BankAccount interestSubject,
-    BankAccount collectionSubject,
-    BankAccount principalSubject,
+    InterestSubject,
+    CollectionSubject,
+    PrincipalSubject,
     InterestIncomeAccount,
     CollectionInterestIncomeAccount,
     PrincipalRecoveryAccount,
@@ -14,15 +14,15 @@ Scenario serial openBankRepaymentAccounts(
         interestSubject,
         collectionSubject,
         principalSubject,
-        InterestIncomeAccount,
-        CollectionInterestIncomeAccount,
-        PrincipalRecoveryAccount,
-        InternalAccountOpeningAgreement
+        interestIncomeAccount,
+        collectionInterestIncomeAccount,
+        principalRecoveryAccount,
+        internalAccountOpeningAgreement
     );
     transaction {
-        insertBankAccount(interestSubject);
-        insertBankAccount(collectionSubject);
-        insertBankAccount(principalSubject);
+        insertInterestSubject(interestSubject);
+        insertCollectionSubject(collectionSubject);
+        insertPrincipalSubject(principalSubject);
         insertInterestIncomeAccount;
         insertCollectionInterestIncomeAccount;
         insertPrincipalRecoveryAccount;

@@ -1,55 +1,235 @@
 {
-  "revision": "462b63b1f6ee075fa54d566dabf80fda125bcd65",
-  "branch": "master",
+  "revision": "a669a9b12f98ef8d83ae5adbdb9fa9b077c396b0",
+  "branch": "main",
   "license": "Apache-2.0",
   "files": [
     {
       "path": "docs/tutorial/spp-tutorial.md",
-      "sha256": "ec2f6cffd6928730a21b43632be8cfa78d6d21a3d175ab55a05d60a191e1d6eb"
+      "sha256": "306f9ce6f28d258e60be67a6fe35db1504f22f4fb3f23a143aae772df02988ae",
+      "upstreamSha256": "a25f5d188227e0b127aa08f1df94f6d954db88a4890072b0d55bdd21c6f3dfbd",
+      "localPatch": "Quantum-loop locking paragraph aligned with upstream docs/quantum-transfer.md (hydration finds take no row locks, a669a9b); upstream tutorial text still describes the pre-a669a9b behaviour. Remove this patch when upstream corrects the tutorial."
     },
     {
       "path": "sdk-tools/docs/user-guide.md",
-      "sha256": "7ab0933be62ac450e1a55c84e183a595613610d626e2ee1b3307c86862d3977d"
+      "sha256": "aecc150376c7b8b254f82e1f38b6a79f7ea58880d0dc6efc6e278b0df1f23490",
+      "upstreamSha256": "1340c1a1ab726bb58ba65355404d8361ddb7853116fe67a53ce3577b1bb95286",
+      "localPatch": "The diagnostic reference link points into the SDK source tree, which this site does not publish; replaced by a plain-text path."
     },
     {
       "path": "sdk-tools/docs/builtin-technical-services.md",
-      "sha256": "c13bdf738a26a46284c07f59036dfe84ba6d2389fd5ceea93c45282146291dbe"
+      "sha256": "2abc92e70d82563b2cd515ec6b0f4df9f9837f0152f3ab3be465957fa580614a"
     },
     {
       "path": "sdk-tools/docs/tutorial-validation.md",
       "sha256": "353af981c3c256c19850424cf77723bb25e2ecd8ef059d8c6aa79ad3508bb607"
     },
     {
+      "path": "LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "NOTICE",
+      "sha256": "2ddf53bca869237c4fd8f814b7869ef55ee52cafb0b575012ac1eb146c4612cc"
+    },
+    {
       "path": "sdk-tools/samples/custom-services/README.md",
-      "sha256": "8ed09028d47b62c4679313196bc09a076b660543751c9031ce2f9b11bfd8a37b"
+      "sha256": "b9b4b7e88a7ae7275ad8a01e54654bcc93e5c959541d4d1ea3112663c316abb8"
     },
     {
       "path": "sdk-tools/samples/custom-services/pom.xml",
-      "sha256": "1891b395a955c5a3be21ea6182ff1ccad3700152891d951534e0e9f0e049a7d5"
+      "sha256": "eb6e041e8205e84ad06fda3ccc16a5c079041ed42e59e65df2d6a9975e2d715b"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/java/example/technical/CallCounter.java",
       "sha256": "340058852386712e4787274a89741967f1a691f26bb107cd9816c31b3f09ca19"
     },
     {
+      "path": "sdk-tools/samples/custom-services/src/main/spp/ledger-admission.app",
+      "sha256": "1acee978ea7cdd1564256014ec163564efc0297635633378fd29e68d9a37bedc"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/main/spp/ledger-admission.spp",
+      "sha256": "f02e9fba44db1117a10ac2db86cca35b4e4dbcd6807e7f6b2d776661a0d2dc44"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/main/spp/ledger-quantum.app",
+      "sha256": "5fc67bd5546e652d64f2d31e9b3864cdbd34467b63de4070bdc738cb246c2517"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/main/spp/ledger-quantum.spp",
+      "sha256": "bbe63a80c6b7c295d669643a7878b52af60c25918acf5de701de5e7b88bff2c0"
+    },
+    {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger.app",
-      "sha256": "02fbe2399af4c2fb190c00721c70c0459635e1f3caea9925cae6376e3d796570"
+      "sha256": "525e4e3207c7aaab944883cf5b49199583c0a010dd946ade57f6736bdca38d70"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger.phy",
-      "sha256": "fa9650af47db9e6c73b15231257c9c3d1ae22a86268661c47be2a25afdf557d8"
+      "sha256": "63f4c17459fad2907c7a9a8e3a39a399c41558a28fcf048e03d649356dae7c32"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger.spp",
-      "sha256": "400189ce677e1cd863bae84a7af3b5285727c8d8d8b0869c287506a441bf8ef8"
+      "sha256": "10cb1bebfcb277fa7806271e5b80e307f15cce92b019e4e1d034e458d6cc4380"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/main/spp/positions.app",
+      "sha256": "d714661396d7572975bada6e7250eda9a53897030509702ad1d1fc611ad6da7e"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/main/spp/positions.phy",
+      "sha256": "9ac64cb04734915c15ebd924290c27ab5856971f22da13dab5bcb1ddbcdc7085"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/main/spp/positions.spp",
+      "sha256": "8576ba93a96b20d34afe2b432f7b187fc624679244f7dfdbfa1995197df199f9"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/main/spp/reserves.app",
+      "sha256": "d37a0fc6d502578498b756019124eda8dd9daee8bb5096b34456a0fbe446a65e"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/main/spp/reserves.phy",
+      "sha256": "4fdbcce9cdd9a9915fae0756b08c6e4c8b32780d1779c626ada79cfe0d48f180"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/main/spp/reserves.spp",
+      "sha256": "8f76a2de9d91c11d217cafdb8f077586688e8a17d83f1e1c6cebef46f127de67"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/ComposeTest.java",
+      "sha256": "71084994d9577402a599970c34fb3a4d85bbaf21880521f4aea0840633775c88"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/flat/client.app",
+      "sha256": "fbcc243ec628dab290804e80c0d30b865f9a67d7bb5fc31359c02912f9aef8fd"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/flat/client.phy",
+      "sha256": "6f8ce96108086a8e25f728d149a25ef872910c71d760e18f61973e1ecfcdad9d"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/flat/client.spp",
+      "sha256": "4fba38632c6e5cc3ab095824b5c4ae86cc5f0c89d7e2b19ef11d3cb29083884f"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/flat/provider.app",
+      "sha256": "b3df81f70a0ebd9a3aa8c88b8e73dcb87d0f520b4e0bcb6172cebb0544e70006"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/flat/provider.phy",
+      "sha256": "9b72c25213966836964c605b7b3c5a3713c1205fe4f3f3cdfa44ebed924847e5"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/flat/provider.spp",
+      "sha256": "c672e4046e0984c2f46763cd624f1c063b8286b5aa5bb65a506908896db66e2b"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/interleaved/client.app",
+      "sha256": "fbcc243ec628dab290804e80c0d30b865f9a67d7bb5fc31359c02912f9aef8fd"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/interleaved/client.phy",
+      "sha256": "6f8ce96108086a8e25f728d149a25ef872910c71d760e18f61973e1ecfcdad9d"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/interleaved/client.spp",
+      "sha256": "5b6bebc139a61083f11d59212e3e3ef19490a9bbeb678aa80bccec468897ba4a"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/interleaved/provider.app",
+      "sha256": "b3df81f70a0ebd9a3aa8c88b8e73dcb87d0f520b4e0bcb6172cebb0544e70006"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/interleaved/provider.phy",
+      "sha256": "9b72c25213966836964c605b7b3c5a3713c1205fe4f3f3cdfa44ebed924847e5"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/interleaved/provider.spp",
+      "sha256": "c672e4046e0984c2f46763cd624f1c063b8286b5aa5bb65a506908896db66e2b"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/nested/client.app",
+      "sha256": "fbcc243ec628dab290804e80c0d30b865f9a67d7bb5fc31359c02912f9aef8fd"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/nested/client.phy",
+      "sha256": "6f8ce96108086a8e25f728d149a25ef872910c71d760e18f61973e1ecfcdad9d"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/nested/client.spp",
+      "sha256": "c2dd439931fbf8c4f8ec20b4df918f0dd00acc497fc8346fa0abbe7fd076c9a1"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/nested/provider.app",
+      "sha256": "b3df81f70a0ebd9a3aa8c88b8e73dcb87d0f520b4e0bcb6172cebb0544e70006"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/nested/provider.phy",
+      "sha256": "9b72c25213966836964c605b7b3c5a3713c1205fe4f3f3cdfa44ebed924847e5"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/nested/provider.spp",
+      "sha256": "c672e4046e0984c2f46763cd624f1c063b8286b5aa5bb65a506908896db66e2b"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/serial/client.app",
+      "sha256": "323cf1a3dd4c699b90d6a1cc5432859ccea3303271f602ea73800ff6dbe561c5"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/serial/client.phy",
+      "sha256": "6f8ce96108086a8e25f728d149a25ef872910c71d760e18f61973e1ecfcdad9d"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/serial/client.spp",
+      "sha256": "368feb43af215e7a4d560f4681564529ba0b2c1948043b6036169f7e9c274576"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/serial/provider.app",
+      "sha256": "b3df81f70a0ebd9a3aa8c88b8e73dcb87d0f520b4e0bcb6172cebb0544e70006"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/serial/provider.phy",
+      "sha256": "9b72c25213966836964c605b7b3c5a3713c1205fe4f3f3cdfa44ebed924847e5"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/composition/serial/provider.spp",
+      "sha256": "c672e4046e0984c2f46763cd624f1c063b8286b5aa5bb65a506908896db66e2b"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/AdmissionPlayTest.java",
+      "sha256": "881edfebcf36c5a3fe8f7b10d11413fc5dff9d118c4c9200484e4597339866d7"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/BasicPersistenceTest.java",
-      "sha256": "6619f4a784a871568e72092e7cbbefdb5db079d756e9b10e2d273c41d6f02675"
+      "sha256": "7a1d1995232235ccd284d48ef9a8342a5fbe33159af33d95bdcd3b94595d688a"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/CrossDomainQuantumTest.java",
+      "sha256": "94dde0f0a5dee2d4236ce12a10ae9eb772ac835c242ef87b23c6231d16801648"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/CustomServiceTest.java",
-      "sha256": "3f4f80abadd7f262c2da363f8e6405aa4aaec4dfdd5fa44b61aafe396caf8f65"
+      "sha256": "38c5c452e400af5d47f7b384feb2ba28b89937d5113753e021ca09a2231fe2d9"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/LegacyFormTest.java",
+      "sha256": "7eb5342b5e2cefff0ee363a61cb421ccae199b99878aee6dff57d78cb0691de3"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/SameFieldTransferTest.java",
+      "sha256": "43cb5ef333082ac06da7acea684211b2d1eab4a10adf44854e7d68d0b3565fb4"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/TransactionCompositionTest.java",
+      "sha256": "257705eb1186129fdde17a9f7697b2ea29a7eea6992d46d894a5603a0e1d62fb"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/resources/alternate-admission/ledger-admission.app",
+      "sha256": "3799a3c29482b3850e525fd400ed80f85ca5ae6166ef2971921d16c1efbe8f52"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/test-alternate-admission.sh",
+      "sha256": "2a85f2cdeab77bfc890847f5011a305e0f633d18d30d8a15f82fb15a20cfe54a"
     },
     {
       "path": "sdk-tools/samples/tutorial/README.md",
@@ -65,15 +245,7 @@
     },
     {
       "path": "sdk-tools/samples/tutorial/src/main/spp/ledger.spp",
-      "sha256": "acc9ee5fddd9e71801a9a88005a653bc89d58255253bc1c6cc78e45009f86ecd"
-    },
-    {
-      "path": "LICENSE",
-      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-    },
-    {
-      "path": "NOTICE",
-      "sha256": "2ddf53bca869237c4fd8f814b7869ef55ee52cafb0b575012ac1eb146c4612cc"
+      "sha256": "ef7f2d94259f32af606c08d3525a7e9ac263fb9db449a96de5c941b0e8c37add"
     }
   ]
 }

@@ -71,7 +71,7 @@ List-wrapper roles and generic-return contracts need reconsideration. Independen
 
 Services need clear duties; scenarios understandable dependencies and completion. Before parallel, check inputs, read/write conflicts and failure joins; before transaction, scope/resources; after phased execution, recovery owners.
 
-Ordinary check failure is not automatic rollback; REQUIRED is not separate commit; co-location does not change domains; remote failure does not prove no transaction occurred. Explain these concrete effects.
+A check failure ends its enclosing block and rolls back only when that block is the transaction; REQUIRED is not separate commit; co-location does not change domains; remote failure does not prove no transaction occurred. Explain these concrete effects.
 
 ## Review Benefits and Costs
 

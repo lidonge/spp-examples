@@ -1,30 +1,38 @@
 domain cboddeposit;
 
-Role InterestIncomeAccount {
-    String accountNumber;
+Role InterestIncomeAccount;
+
+Role CollectionInterestIncomeAccount;
+
+Role PrincipalRecoveryAccount;
+
+take InterestSubject as InterestIncomeAccount {
+    takeall;
     quantum BigDecimal(19, 2) balance;
 }
 
-Role CollectionInterestIncomeAccount {
-    String accountNumber;
+take CollectionSubject as CollectionInterestIncomeAccount {
+    takeall;
     quantum BigDecimal(19, 2) balance;
 }
 
-Role PrincipalRecoveryAccount {
-    String accountNumber;
+take PrincipalSubject as PrincipalRecoveryAccount {
+    takeall;
     quantum BigDecimal(19, 2) balance;
 }
 
-take BankAccount as InterestIncomeAccount {
-    mapsame;
+// The three internal accounts are opened together, so each subject is its own role with its own table.
+
+Role InterestSubject short interestSubject {
+    String accountNumber;
 }
 
-take BankAccount as CollectionInterestIncomeAccount {
-    mapsame;
+Role CollectionSubject short collectionSubject {
+    String accountNumber;
 }
 
-take BankAccount as PrincipalRecoveryAccount {
-    mapsame;
+Role PrincipalSubject short principalSubject {
+    String accountNumber;
 }
 
 Contract InternalAccountOpeningAgreement {
@@ -33,41 +41,34 @@ Contract InternalAccountOpeningAgreement {
     PrincipalRecoveryAccount principalRecovery;
 }
 
-atomic check checkInternalAccountNumbers(
-    BankAccount interestSubject,
-    BankAccount collectionSubject,
-    BankAccount principalSubject
-) {
+atomic check checkInternalAccountNumbers( InterestSubject, CollectionSubject, PrincipalSubject ) {
     require(
-        interestSubject.accountNumber != null
-            && interestSubject.accountNumber != ""
-            && collectionSubject.accountNumber != null
-            && collectionSubject.accountNumber != ""
-            && principalSubject.accountNumber != null
-            && principalSubject.accountNumber != "",
-        "INTERNAL_ACCOUNT_NUMBER_REQUIRED"
+        interestSubject.accountNumber != BLANK
+            && collectionSubject.accountNumber != BLANK
+            && principalSubject.accountNumber != BLANK,
+        RejectionCode.INTERNAL_ACCOUNT_NUMBER_REQUIRED
     );
     require(
         interestSubject.accountNumber != collectionSubject.accountNumber
             && interestSubject.accountNumber != principalSubject.accountNumber
             && collectionSubject.accountNumber != principalSubject.accountNumber,
-        "INTERNAL_ACCOUNTS_MUST_DIFFER"
+        RejectionCode.INTERNAL_ACCOUNTS_MUST_DIFFER
     );
 }
 
 atomic calculate prepareInternalAccounts(
-    BankAccount interestSubject,
-    BankAccount collectionSubject,
-    BankAccount principalSubject,
+    InterestSubject,
+    CollectionSubject,
+    PrincipalSubject,
     InterestIncomeAccount,
     CollectionInterestIncomeAccount,
     PrincipalRecoveryAccount,
     InternalAccountOpeningAgreement
 ) {
-    InterestIncomeAccount.accountNumber = interestSubject.accountNumber;
-    CollectionInterestIncomeAccount.accountNumber = collectionSubject.accountNumber;
-    PrincipalRecoveryAccount.accountNumber = principalSubject.accountNumber;
-    InternalAccountOpeningAgreement.interestIncome = InterestIncomeAccount;
-    InternalAccountOpeningAgreement.collectionIncome = CollectionInterestIncomeAccount;
-    InternalAccountOpeningAgreement.principalRecovery = PrincipalRecoveryAccount;
+    interestIncomeAccount.accountNumber = interestSubject.accountNumber;
+    collectionInterestIncomeAccount.accountNumber = collectionSubject.accountNumber;
+    principalRecoveryAccount.accountNumber = principalSubject.accountNumber;
+    internalAccountOpeningAgreement.interestIncome = interestIncomeAccount;
+    internalAccountOpeningAgreement.collectionIncome = collectionInterestIncomeAccount;
+    internalAccountOpeningAgreement.principalRecovery = principalRecoveryAccount;
 }

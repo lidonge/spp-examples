@@ -12,8 +12,7 @@ The [quantum service](/sources/petstore-demo/petshop/payment/petshop-10-services
 
 ```spp
 quantum update payOrderFunds(Buyer, Merchant, PaymentAgreement) {
-    Buyer.wallet -= PaymentAgreement.paymentAmount;
-    Merchant.cash += PaymentAgreement.paymentAmount;
+    buyer.wallet -> merchant.cash : paymentAgreement.paymentAmount;
 }
 ```
 
@@ -21,8 +20,8 @@ The caller supplies the permitted bounds. This is the bounded invocation inside 
 
 ```spp
 payOrderFunds bounds {
-    Buyer.wallet: [0, null];
-    Merchant.cash: [0, null];
+    buyer.wallet: [0, null];
+    merchant.cash: [0, null];
 };
 ```
 

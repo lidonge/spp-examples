@@ -22,7 +22,7 @@ Static checks do not prove current remote settlement capability, and startup doe
 
 ## Build and Local Demonstration
 
-Run at repository root with the documented JDK 17, Maven and dependencies:
+Run at repository root with the documented JDK 25, Maven and dependencies:
 
 ```bash
 mvn -pl :petstore-demo -am package -DskipTests -Dspp.environment=develop

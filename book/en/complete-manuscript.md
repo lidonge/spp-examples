@@ -206,6 +206,10 @@ Conversely, different entity types can play the same role. A person purchases ho
 
 There is no one-to-one relationship between entity types and roles. One entity can play many roles; one role can admit different entities. Role-oriented modeling identifies required participating identities from behavior before assigning entities to them.
 
+## One Participant per Role
+
+A service names each participant by its role, once. Two cash drawers in one transfer are two roles, each played by the same entity, not two parameters of one type. Business rules then say which one pays and which one receives. [Chapter 15](#section-17) shows the short names that rules use.
+
 ## Composition and stable role identity
 
 A participant member in a Role declares intrinsic composition. `Role CartLine { Buyer; Goods; int quantity; }` already includes Buyer and Goods. Each take joins its explicit players with those intrinsic members; separate take clauses are alternatives. Neither operation replaces these roles or flattens every source property. Services depend on the declared structure, including intermediate role identities. See [Chapter 14](#section-16).
@@ -457,7 +461,7 @@ Validation checks conditions on existing facts without modifying participants: p
 
 Ordinary validation success continues execution; failure ends its execution scope. Failed payment eligibility prevents amount preparation and debit. A validation surrounding a local scope can execute that scope if allowed or skip it and continue later work.
 
-The scenario may explicitly request reversal of the current transaction on validation failure. Reversing existing changes differs from merely ending a scope. The scenario chooses whether rejection causes rollback; Part III presents the syntax.
+A validation failure ends its enclosing block. Directly in a transaction block it rolls the transaction back; in a nested serial block it ends only that block, and `breakTransaction` rolls back from any depth. The scenario's structure chooses the effect; Part III presents the syntax.
 
 Calculation answers “how much,” validation “may we proceed.” Calculations cannot hide business rejection inside formulas. Validations do not call each other; scenarios arrange them.
 
@@ -934,7 +938,7 @@ Role CartLine {
 }
 ```
 
-Buyer and Goods are already intrinsic participants. Repeating `take Buyer, Goods as CartLine` and assigning the same players to the same members adds no information. Services use `CartLine.Buyer`, `CartLine.Goods` and `CartLine.quantity`. Generated Java/JSON keeps ordinary bean property names.
+Buyer and Goods are already intrinsic participants. Repeating `take Buyer, Goods as CartLine` and assigning the same players to the same members adds no information. Services read `cartLine.buyer`, `cartLine.goods` and `cartLine.quantity`. Generated Java/JSON keeps ordinary bean property names.
 
 Declaring only quantity and silently adding members through an empty take would leave the service contract incomplete. Explicit member names remain valid. Two Buyer members must be distinguished by name; a type alone cannot select between them.
 
@@ -999,6 +1003,21 @@ The Goods relationship is intrinsic. The scalar mappings select goods name and p
 
 Participant collections retain their element identities. They are not converted into one scalar player. Explicit member names remain necessary when several members share a type.
 
+## Binding a player in APP
+
+An SPP `take` joins roles in the business model. APP can also bind a role to a player from another domain with `play`. The Petstore application binds its buyer to the customer domain's person:
+
+```app
+play Buyer by customer.Person {
+    customerNumber = customerNumber;
+    name = name;
+    email = email;
+    address = address;
+}
+```
+
+The mapping lists the role facts that the player supplies. A role carries all facts of its player: the APP `play` when there is one, otherwise the first `take` in declaration order. Further takes of the same role only map their own sources onto those facts and add none. Two roles played by one entity, such as a giving and a receiving position, therefore address the same stored facts under different business names. A role passed where its player is expected books the player's quantum position, so a transfer between two roles of one player moves one conserved attribute between two positions.
+
 ## Stable independent identity and APP storage
 
 Extending composition must not change an existing role identity. A role table without an explicit key receives an APP-only String roleId. A named independent key can be declared as follows:
@@ -1035,11 +1054,25 @@ Ordinary business atomic services are query, check, calculate and update. They r
 
 Ordinary query is built-in. Scenarios call `findBuyer` and similar services directly; APP/PHY retrieve facts and complete input participants without redeclaring standard queries. There is no business return value such as `buyer = findBuyer()`. Identity confirmation is execution state, not inferred from nonempty fields. Completion need not load the whole role chain; property analysis and caching can optimize it as described in Part II, Chapter 11.
 
-An omitted instance name defaults to its type. Multiple participants of one type need aliases. Omitted arguments require unique matching by complete type and collection dimension; ambiguity requires explicit selection.
+A service signature lists participant types only, as in `(Buyer, Goods, StockLine[])`. Its body refers to each participant by a short name: the type name in lower camel case, so `buyer`, `goods` and, for an array, `stockLines`. A type can declare its own, for example `Entity ExternalLoss short loss, losses`; the second name is the array form. Writing an explicit parameter name is a compile error, as is a short name used twice in one signature. A type appears once per shape, so a selector and its result collection can share a type, but two scalar records of one entity need two roles. Omitted call arguments still require unique matching by complete type and collection dimension; ambiguity requires explicit selection.
+
+When other participants supply the lookup values, the read lists them with `by`. The target's key fields are taken from the listed participants through their take mappings, or from a field set to a constant:
+
+```spp
+Role Book { String code; int edition; }
+Role Selection { String requestedCode; }
+take Selection as Book { String code = requestedCode; }
+
+readonly Scenario serial readSelectedBook(Book, Selection) {
+    findBook by selection, book.edition = 3;
+}
+```
+
+With APP declaring `Book.code` and `Book.edition` as the primary key, the code comes from `selection.requestedCode` and the edition from the constant. Each key field needs exactly one source, and the compiler checks the take relation and the field types.
 
 ## Validation Checks Eligibility
 
-check reads facts and uses require for requirements without changing participants. Ordinary failure ends its lexical scope, not automatically a transaction rollback. Supported explicit control requests reversal.
+check reads facts and uses require for requirements without changing participants. A failing check ends its enclosing bare block. A bare block is an explicit `serial { }` or `parallel { }`, a `transaction { }` or a failure handler; the bodies of `if`/`else` and of a guarded check are transparent. When that block is the transaction itself, the failure rolls the whole transaction back. To leave only part of the logic, wrap it in an extra `serial { }`: a failing check there exits only that block and the transaction continues. Outside a transaction a failing check only ends its block. `checkXXX,breakTransaction` rolls back the whole transaction from any depth.
 
 Visible checks clarify admission. Actual quantum bounds must be enforced at settlement, not substituted by earlier balance reads.
 
@@ -1049,8 +1082,8 @@ calculate changes candidate facts through formulas. It may call pure calculation
 
 ```spp
 atomic calculate priceLine(OrderLine) {
-    OrderLine.amount = roundHalfUp(
-        OrderLine.unitPrice * OrderLine.quantity, 2);
+    orderLine.amount = roundHalfUp(
+        orderLine.unitPrice * orderLine.quantity, 2);
 }
 ```
 
@@ -1077,6 +1110,8 @@ Line amount uses unit price times quantity, rounded to two decimals as agreed. `
 
 BigDecimal is one physical option. Some operations still require explicit rounding or another representation; exact decimal does not finitely represent all mathematical results.
 
+A result can also declare its precision, scale and rounding mode, such as `BigDecimal(15,0,DOWN) qualifiedUnits;`, and the calculation then uses ordinary division: the repeating quotient of 0.29 by 0.03 is computed at high precision and the assignment rounds it toward zero to 9. A calculation local can declare the mode the same way, for example `BigDecimal(18,6,HALF_UP) rate`. If a calculation may lose fractional digits at a target that has a scale but no rounding mode, the compiler warns and uses `DOWN`. Choosing the mode in SPP keeps the business rule the same across PHY representations.
+
 ## Rules Execute in Defined Order
 
 Petstore calculates lines and subtotal, then membership discount, shipping and total. These depend on facts at the current execution point.
@@ -1093,9 +1128,9 @@ A schematic subtotal service, omitting domain and other definitions:
 
 ```spp
 atomic calculate sumOrderLines(ShopOrder) {
-    ShopOrder.subtotal = 0;
+    shopOrder.subtotal = 0;
     for (OrderLine line : ShopOrder.lines) {
-        ShopOrder.subtotal += line.amount;
+        shopOrder.subtotal += line.amount;
     }
 }
 ```
@@ -1126,17 +1161,16 @@ Scenario serial fundShopWallet(
     Buyer, SettlementAccount, WalletFundingAgreement) {
     checkBuyerCredential; checkFundingAmount; prepareWalletFunding;
     parallel { findBuyer; findSettlementAccount; }
-    identify(Buyer); identify(SettlementAccount);
+    identify(buyer); identify(settlementAccount);
     transaction {
         transferWalletFunds bounds {
-            SettlementAccount.balance: [null, null];
-            Buyer.wallet: [0, null];
+            buyer.wallet: [0, null];
         };
     }
 }
 ```
 
-Inputs identify buyer, source account and agreement. Credentials and amount are checked, relationships prepared, then both sides queried concurrently. After identity confirmation, the explicit transaction executes fund transfer with bounds declared at the call.
+Inputs identify buyer, source account and agreement; the body names them `buyer`, `settlementAccount` and `walletFundingAgreement`. Credentials and amount are checked, relationships prepared, then both sides queried concurrently. After identity confirmation, the explicit transaction executes fund transfer with the wallet's lower bound declared at the call. The settlement account is the funding source of this demonstration and is left unbounded. A scenario that only reads is declared `readonly Scenario`, and the compiler rejects any update in it.
 
 ## Contracts in Scenarios
 
@@ -1237,15 +1271,16 @@ The system retains query baselines. After scenario calculation and validation, b
 
 Two requests read one profile. The first changes address; the second changes phone using stale facts. Its save must detect the changed baseline instead of restoring the old address with the whole old profile. Optimistic locking avoids holding a record lock throughout query and calculation while checking competition at write time.
 
-This coexists with automatic locking for queries inside a transaction. Outside queries establish baselines without prelocking; inside queries lock according to property type and the transaction's modifications.
+Finds that load the participants of an updating service are plain snapshot reads, inside or outside a transaction. They take no row locks. Locking happens afterwards, once per transaction, so two scenarios that find the same positions in opposite order cannot deadlock in the database before they reach the quantum step.
 
-|Queried Facts|Read Inside a Transaction|
+|Queried Facts|What Protects Them|
 |---|---|
-|Ordinary participant|Automatic locking; current JDBC uses `SELECT ... FOR UPDATE`|
-|Quantum facts|No ordinary read lock; quantum implementation protects settlement|
-|Participant with ordinary and quantum facts|Ordinary facts lock if this transaction modifies them; quantum-only changes add no ordinary read lock|
+|Ordinary participant|The write locks the row and compares the revision token read at the find. A fact changed by another transaction since then is rejected with `PERSISTENCE_VERSION_CONFLICT`; the caller re-reads and retries the scenario|
+|Quantum facts|No ordinary read lock. The transaction locks every position it moves in one sorted order, by attribute and then position key, and checks bounds at settlement|
+|Participant with ordinary and quantum facts|Ordinary facts are protected by the revision compare at the write; quantum facts by the sorted settlement lock|
+|Query the APP declares `locked`|Keeps its row lock, because the application asked for it; declare it only on one scalar key|
 
-SPP does not explicitly write select for update, but runtime locking exists. Outside profile queries protect later saves with baselines; inside queries lock ordinary records. Locking those does not mean locking wallet quantum facts. See [transaction reads](../references/spp-transaction-reads.md).
+SPP does not write select for update. The runtime locks at the write and at settlement, not at the find. Locking an ordinary record does not mean locking wallet quantum facts. The [transaction reads reference](../references/spp-transaction-reads.md) describes the earlier read-locking design; this chapter reflects the current rule.
 
 ## Local Joint Commit
 
@@ -1275,7 +1310,7 @@ Ordinary saves do not affect quantum inputs or outcomes, and quantum order is ex
 
 SPP omits `try/catch/throw` so scenarios describe business rules and processing while APP defines technical-failure strategy executed by runtime and PHY. Business specialists need eligibility and joint-change requirements, not database connections, timeout types or low-level exceptions. Design separates error interception from business flow; [participant execution](../references/spp-participant-execution.md) also excludes technical exceptions as SPP branch conditions.
 
-Unsatisfied business conditions are explicit results. A shipped order may be ineligible for cancellation. Ordinary check ends its block; guard controls its enclosed steps; `breakTransction` explicitly requests reversal. Conditions and effects stay visible rather than hidden in exception classes.
+Unsatisfied business conditions are explicit results. A shipped order may be ineligible for cancellation. A failing check ends its enclosing bare block and, when that block is the transaction, rolls the transaction back; a guard controls its enclosed steps; `breakTransaction` rolls back the whole transaction from any depth. Conditions and effects stay visible rather than hidden in exception classes.
 
 Technical faults are not business facts. A database failure does not mean no order exists; payment timeout does not mean no settlement occurred. Catching these and choosing “not found” or “pay again” risks wrong decisions. APP defines confirmation, retry and recovery using execution and commit evidence, without presenting uncertainty as fact.
 
@@ -1307,14 +1342,14 @@ Petstore saves acceptance before reserving inventory. With ten available and ele
 
 ```spp
 transaction { insertPetReservationAgreement; }
-prepareReservationInventory; findStockLine; identify(StockLine[]);
+prepareReservationInventory; findStockLine; identify(stockLines);
 transaction {
     reserveRequestedInventory bounds {
-        StockLine[].available: [0, null]; StockLine[].reserved: [0, null]; };
+        stockLines.available: [0, null]; stockLines.reserved: [0, null]; };
     confirmPetReservation; updatePetReservationAgreement;
 } fail {
     if (ResultInfo.failure.recoveryStatus == "ROLLED_BACK" || ResultInfo.failure.recoveryStatus == "REVERSED") {
-        findStockLine; identify(StockLine[]);
+        findStockLine; identify(stockLines);
         rejectPetReservation;
         transaction { updatePetReservationAgreement; }
     }
@@ -1361,12 +1396,35 @@ Petstore declares wallet quantum and defines bilateral funding:
 ```spp
 quantum update transferWalletFunds(
     Buyer, SettlementAccount, WalletFundingAgreement) {
-    SettlementAccount.balance -= WalletFundingAgreement.amount;
-    Buyer.wallet += WalletFundingAgreement.amount;
+    settlementAccount.balance -> buyer.wallet : walletFundingAgreement.amount;
 }
 ```
 
-The service states the relationship; bounds specify this call's range. Limits generally belong to wallet-role properties, so scenarios query them before passing them. One transfer service can serve wallets with different limits.
+The arrow moves one amount from the first position to the second. The amount is evaluated once, a negative or null amount is rejected, and zero has no effect. The compiler rejects a direct assignment or increment of a quantum field, so a transfer is the only way to change one. Two roles of one entity can move the same attribute between different keys, and writing the same endpoint on both sides is an error. Several transfers in one service are several movements, each with its own amount. The service states the relationship; bounds specify this call's range. Limits generally belong to wallet-role properties, so scenarios query them before passing them. One transfer service can serve wallets with different limits.
+
+## Transfers over a Collection
+
+A slip with several lines moves each line's units between two holders. The quantum update loops over participant collections and each iteration is one conserved transfer; the whole slip is all or none:
+
+```spp
+quantum update moveSlip(Slip, Giving[], Receiving[]) {
+    for (SlipLine line : slip.lines) {
+        for (Giving source : givings) {
+            for (Receiving target : receivings) {
+                if (source.kind == line.kind && target.kind == line.kind) {
+                    source.pieces -> target.pieces : line.units;
+                }
+            }
+        }
+    }
+}
+```
+
+The two collections can be roles of one player, or one collection of the player. Each element is a distinct position of the player's conserved attribute. A transfer endpoint must be a participant parameter or an element of a loop over a participant collection parameter, otherwise compilation fails with `SPP_QUANTUM_LOOP_ENDPOINT`. A position is one object: key it once in its collection however many lines move it, because a key that occurs twice is rejected with `QUANTUM_COLLECTION_IDENTITY_REQUIRED_OR_DUPLICATED`.
+
+The transaction locks every position of both collections before the body runs, in the order of attribute and then position key, so two slips moving between the same positions in opposite directions never wait on each other. Bounds on the call, such as `givings.pieces: [0, null]`, are checked after each leg, so a later leg cannot repay a position that an earlier leg overdrew. Any failure rolls back every leg. An empty slip applies no transfer and is rejected. A boolean fact that nothing set is `false` in generated models.
+
+When the application binds the quantum stores of several domains to one QService, one transaction reaches the service as one netted command covering every store it touches; stores bound to a different service are settled separately.
 
 ## Query Wallet Limits First
 
@@ -1538,7 +1596,7 @@ Static checks do not prove current remote settlement capability, and startup doe
 
 ## Build and Local Demonstration
 
-Run at repository root with the documented JDK 17, Maven and dependencies:
+Run at repository root with the documented JDK 25, Maven and dependencies:
 
 ```bash
 mvn -pl :petstore-demo -am package -DskipTests -Dspp.environment=develop
@@ -2053,7 +2111,7 @@ After opening but before funding, the buyer exists with zero balance: an interpr
 
 ## Funding Shows a Conserved Pair
 
-Funding 500 increases Buyer.wallet by 500 and decreases SettlementAccount.balance by 500. From zero, results are 500 and −500, still summing to zero.
+Funding 500 increases `buyer.wallet` by 500 and decreases `settlementAccount.balance` by 500. From zero, results are 500 and −500, still summing to zero.
 
 The negative source is a counterpart within the demo boundary. Real integration must confirm funding source, payment and settlement eligibility; this does not permit unconditional gifts.
 
@@ -2061,8 +2119,7 @@ The negative source is a counterpart within the demo boundary. Real integration 
 
 ```spp
 quantum update transferWalletFunds(Buyer, SettlementAccount, WalletFundingAgreement) {
-    SettlementAccount.balance -= WalletFundingAgreement.amount;
-    Buyer.wallet += WalletFundingAgreement.amount;
+    settlementAccount.balance -> buyer.wallet : walletFundingAgreement.amount;
 }
 ```
 
@@ -2075,18 +2132,17 @@ From the same source:
 ```spp
 checkBuyerCredential; checkFundingAmount; prepareWalletFunding;
 parallel { findBuyer; findSettlementAccount; }
-identify(Buyer); identify(SettlementAccount);
+identify(buyer); identify(settlementAccount);
 transaction {
     transferWalletFunds bounds {
-        SettlementAccount.balance: [null, null];
-        Buyer.wallet: [0, null];
+        buyer.wallet: [0, null];
     };
 }
 ```
 
 Check inputs, prepare relationships, query buyer and source. Inputs are ready and independent, permitting concurrency. The transaction handles prepared transfer without looking up the amount inside the update.
 
-Queried balances do not replace actual bounds: other funding or payment can intervene. This example uses a zero wallet lower bound and unlimited source bounds. Role-owned limits, if required, must be queried and passed to the quantum call.
+Queried balances do not replace actual bounds: other funding or payment can intervene. This example uses a zero wallet lower bound and leaves the settlement source unbounded. Role-owned limits, if required, must be queried and passed to the quantum call.
 
 ## Inventory Receipt Uses the Same Structure
 
@@ -2149,11 +2205,11 @@ From [payment](../../demos/petstore/src/main/spp/petshop/payment/petshop-scene-p
 transaction {
     transaction REQUIRED {
         payOrderFunds bounds {
-            Buyer.wallet: [0, null]; Merchant.cash: [0, null];
+            buyer.wallet: [0, null]; merchant.cash: [0, null];
         };
     }
     updateShopOrder;
-    insertReceipt(PaymentAgreement.receipt);
+    insertReceipt(paymentAgreement.receipt);
 }
 ```
 
@@ -2220,14 +2276,14 @@ The second boundary is:
 ```spp
 transaction {
     reserveRequestedInventory bounds {
-        StockLine[].available: [0, null];
-        StockLine[].reserved: [0, null];
+        stockLines.available: [0, null];
+        stockLines.reserved: [0, null];
     };
     confirmPetReservation; updatePetReservationAgreement;
 } fail {
     if (ResultInfo.failure.recoveryStatus == "ROLLED_BACK" ||
         ResultInfo.failure.recoveryStatus == "REVERSED") {
-        findStockLine; identify(StockLine[]);
+        findStockLine; identify(stockLines);
         rejectPetReservation;
         transaction { updatePetReservationAgreement; }
     }
@@ -2594,7 +2650,7 @@ List-wrapper roles and generic-return contracts need reconsideration. Independen
 
 Services need clear duties; scenarios understandable dependencies and completion. Before parallel, check inputs, read/write conflicts and failure joins; before transaction, scope/resources; after phased execution, recovery owners.
 
-Ordinary check failure is not automatic rollback; REQUIRED is not separate commit; co-location does not change domains; remote failure does not prove no transaction occurred. Explain these concrete effects.
+A check failure ends its enclosing block and rolls back only when that block is the transaction; REQUIRED is not separate commit; co-location does not change domains; remote failure does not prove no transaction occurred. Explain these concrete effects.
 
 ## Review Benefits and Costs
 
@@ -3448,6 +3504,9 @@ This appendix gives language conventions and experiment commands used by the dra
 |Role|Participating identity and role facts|
 |Contract|Parties, terms and scenario results|
 |take ... as|Single, joint or further role playing|
+|play ... by|APP binding of a role to a player, possibly in another domain|
+|short|Short names of a participant type: `short x, xs` (scalar, array)|
+|find... by|Read a participant by key from other participants or a constant|
 |mapsame|Explicit compatible same-name mapping; not default|
 |takeall|Import player properties and generate mappings|
 |business|Explain true business use of a suspicious technical ID and remove habitual-ID warning|
@@ -3460,9 +3519,9 @@ This appendix gives language conventions and experiment commands used by the dra
 |transaction ... fail|Business handling after execution and technical recovery|
 |ResultInfo|Built-in scenario result/recovery participant, not an atomic parameter|
 
-Entries use participants or collections; names can default. Argument-free calls require unique type binding. There are no business return values. Scalar input identity stays stable, while mutable collection contents can change.
+Entries list participant types or collections, once per role; bodies use short names that default to the lower-camel type name. Argument-free calls require unique type binding. There are no business return values. Scalar input identity stays stable, while mutable collection contents can change.
 
-Ordinary check ends lexical scope and does not default to rollback. Explicit reversal uses the repository spelling `breakTransction`. Participant execution defines conditions and provisional control flow; the text does not assume universal support across transaction modes.
+A failing check ends its enclosing bare block and rolls back the transaction when that block is the transaction block; a nested `serial { }` exits only itself. `checkXXX,breakTransaction` rolls back from any depth. Participant execution defines conditions and provisional control flow; the text does not assume universal support across transaction modes.
 
 ## Example Backend Coverage
 

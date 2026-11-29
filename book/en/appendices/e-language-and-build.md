@@ -13,6 +13,9 @@ This appendix gives language conventions and experiment commands used by the dra
 |Role|Participating identity and role facts|
 |Contract|Parties, terms and scenario results|
 |take ... as|Single, joint or further role playing|
+|play ... by|APP binding of a role to a player, possibly in another domain|
+|short|Short names of a participant type: `short x, xs` (scalar, array)|
+|find... by|Read a participant by key from other participants or a constant|
 |mapsame|Explicit compatible same-name mapping; not default|
 |takeall|Import player properties and generate mappings|
 |business|Explain true business use of a suspicious technical ID and remove habitual-ID warning|
@@ -25,9 +28,9 @@ This appendix gives language conventions and experiment commands used by the dra
 |transaction ... fail|Business handling after execution and technical recovery|
 |ResultInfo|Built-in scenario result/recovery participant, not an atomic parameter|
 
-Entries use participants or collections; names can default. Argument-free calls require unique type binding. There are no business return values. Scalar input identity stays stable, while mutable collection contents can change.
+Entries list participant types or collections, once per role; bodies use short names that default to the lower-camel type name. Argument-free calls require unique type binding. There are no business return values. Scalar input identity stays stable, while mutable collection contents can change.
 
-Ordinary check ends lexical scope and does not default to rollback. Explicit reversal uses the repository spelling `breakTransction`. Participant execution defines conditions and provisional control flow; the text does not assume universal support across transaction modes.
+A failing check ends its enclosing bare block and rolls back the transaction when that block is the transaction block; a nested `serial { }` exits only itself. `checkXXX,breakTransaction` rolls back from any depth. Participant execution defines conditions and provisional control flow; the text does not assume universal support across transaction modes.
 
 ## Example Backend Coverage
 

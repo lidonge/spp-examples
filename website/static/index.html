@@ -13,11 +13,11 @@
 
     <span class="tok-key">transaction</span> {
         payOrderFunds <span class="tok-key">bounds</span> {
-            Buyer.wallet: [<span class="tok-num">0</span>, null];
-            Merchant.cash: [<span class="tok-num">0</span>, null];
+            buyer.wallet: [<span class="tok-num">0</span>, null];
+            merchant.cash: [<span class="tok-num">0</span>, null];
         };
         updateShopOrder;
-        insertReceipt(PaymentAgreement.receipt);
+        insertReceipt(paymentAgreement.receipt);
     }
 }</code></pre><p class="code-caption">Illustrative excerpt; omitted preparation and lookup steps are present in the demo source.</p></div></div></section>
 <section class="proof section-pad"><div class="section-label">FROM IDEA TO EXECUTION <span>04</span></div><div class="proof-head"><h2>Two domains of proof.<br><em>One language model.</em></h2><p>The project is being tested against both a complete commerce journey and selected banking deposit transactions. Each example exposes different modeling and consistency questions.</p></div><div class="proof-grid"><a href="/examples/#petstore" class="proof-card"><span class="proof-top">01 / PETSTORE <span aria-hidden="true">↗</span></span><div><h3>A complete customer journey</h3><p>Browse, cart, order, payment, fulfillment, cancellation, returns, and reservation.</p></div><span class="proof-meta">MULTIPLE DOMAINS · BUSINESS SCENES</span></a><a href="/examples/#deposit" class="proof-card bank"><span class="proof-top">02 / DEPOSIT SYSTEM <span aria-hidden="true">↗</span></span><div><h3>Consistency under pressure</h3><p>Account opening, cash deposit, repayment allocation, recorded postings, reversal, and failure handling.</p></div><span class="proof-meta">TRANSACTIONS · QUANTUM FACTS</span></a></div></section>

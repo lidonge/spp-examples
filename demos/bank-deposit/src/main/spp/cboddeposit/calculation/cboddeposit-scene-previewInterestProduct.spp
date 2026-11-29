@@ -1,8 +1,8 @@
 domain cboddeposit;
 
 Scenario serial previewInterestProduct(
-    BankDate start,
-    BankDate end,
+    BankDate,
+    PeriodEnd,
     InterestCalendar,
     InterestPeriod,
     InterestProduct
@@ -11,8 +11,8 @@ Scenario serial previewInterestProduct(
     checkBankDate(end);
     decodeBankDate(start);
     decodeBankDate(end);
-    checkBankDays(start, end, InterestCalendar);
-    calculateBankDays(start, end, InterestCalendar, InterestPeriod);
+    checkBankDays(start, end, interestCalendar);
+    calculateBankDays(start, end, interestCalendar, normal);
     checkInterestPeriod;
     calculateInterestProduct;
 }

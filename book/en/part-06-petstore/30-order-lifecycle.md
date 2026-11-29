@@ -37,11 +37,11 @@ From [payment](../../../demos/petstore/src/main/spp/petshop/payment/petshop-scen
 transaction {
     transaction REQUIRED {
         payOrderFunds bounds {
-            Buyer.wallet: [0, null]; Merchant.cash: [0, null];
+            buyer.wallet: [0, null]; merchant.cash: [0, null];
         };
     }
     updateShopOrder;
-    insertReceipt(PaymentAgreement.receipt);
+    insertReceipt(paymentAgreement.receipt);
 }
 ```
 

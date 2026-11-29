@@ -42,6 +42,15 @@ tables entities {
 }
 
 tables roles {
+    table INTEREST_SUBJECTS(InterestSubject) {
+        primarykey(InterestSubject.accountNumber);
+    }
+    table COLLECTION_SUBJECTS(CollectionSubject) {
+        primarykey(CollectionSubject.accountNumber);
+    }
+    table PRINCIPAL_SUBJECTS(PrincipalSubject) {
+        primarykey(PrincipalSubject.accountNumber);
+    }
     table INTEREST_INCOME_ACCOUNTS(InterestIncomeAccount) {
         primarykey(InterestIncomeAccount.accountNumber);
     }
@@ -103,20 +112,34 @@ scope {
     local(in requestContext, out responseContext) {
         quantum resource(
             cashLedger,
-            DepositAccount.interestBase,
             CashSettlementAccount.balance,
+            DepositAccount.interestBase,
+            DepositAccount.overdraftInterest,
+            DepositAccount.collectionInterest,
+            DepositAccount.overdraftPrincipal,
             InterestIncomeAccount.balance,
-            CollectionInterestIncomeAccount.balance,
-            PrincipalRecoveryAccount.balance
+            CollectionInterestIncomeAccount.balance
         ) settleCashDeposit;
         quantum resource(
             cashLedger,
-            DepositAccount.interestBase,
             CashSettlementAccount.balance,
+            DepositAccount.interestBase,
+            DepositAccount.overdraftInterest,
+            DepositAccount.collectionInterest,
+            DepositAccount.overdraftPrincipal,
             InterestIncomeAccount.balance,
-            CollectionInterestIncomeAccount.balance,
-            PrincipalRecoveryAccount.balance
+            CollectionInterestIncomeAccount.balance
         ) reverseCashDeposit;
+        quantum resource(
+            cashLedger,
+            CashSettlementAccount.balance,
+            DepositAccount.interestBase,
+            DepositAccount.overdraftInterest,
+            DepositAccount.collectionInterest,
+            DepositAccount.overdraftPrincipal,
+            InterestIncomeAccount.balance,
+            CollectionInterestIncomeAccount.balance
+        ) originateClaims;
         duplicate key(
             DepositAccount.accountNumber,
             CashSettlementAccount.accountNumber

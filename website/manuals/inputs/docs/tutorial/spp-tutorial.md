@@ -30,7 +30,7 @@ database-table or generic JSON DTO classes.
 
 ## 2. Prepare the basic SDK
 
-Install Java 17+ and Maven 3.6.3+. The following commands use a POSIX shell and run
+Install JDK 25 and Maven 3.9+. The following commands use a POSIX shell and run
 from the SDK source root. Windows users can use WSL, or adapt paths and classpath
 separators to their shell.
 
@@ -76,7 +76,7 @@ atomic check verifyAmount(Facts) {
     require(Facts.amount == 14, "The amount must be 14");
 }
 
-Scenario serial preview(Facts) {
+readonly Scenario serial preview(Facts) {
     prepare;
     twice;
     verifyAmount;
@@ -151,7 +151,7 @@ java -cp "target/classes:target/tutorial-lib/*:$(cat target/runtime-classpath.tx
 Expect `BUSINESS PASS preview`. The small
 [`VerifyTutorial.java`](../../sdk-tools/samples/tutorial/VerifyTutorial.java)
 acceptance adapter invokes the generic runner and checks the resulting business
-status. It contains no implementation of the ledger calculation. Java 17 runs
+status. It contains no implementation of the ledger calculation. Java 25 runs
 this source file directly using the generated project's classpath.
 
 The generic runner also prints `PASS preview`, meaning execution returned without
@@ -230,6 +230,223 @@ submit the stale object or disable protection just to make the write succeed.
 The example's `jdbc:h2:mem:...;DB_CLOSE_DELAY=-1` database lasts for the JVM's
 lifetime, even when connections close. A file URL persists across restarts.
 Check the effective PHY URL when investigating retained data.
+
+### Read a participant by key
+
+When other participants supply the lookup values, declare how they play the
+target role and list them on the read.
+
+```spp
+Role Book { String code; int edition; }
+Role Selection { String requestedCode; }
+Role Publication { int edition; }
+take Selection as Book { String code = requestedCode; }
+take Publication as Book { mapsame; }
+const int CURRENT_EDITION = 3;
+
+Scenario serial readSelectedBook(Book, Selection, Publication) {
+    findBook by Selection, Publication;
+}
+Scenario serial readCurrentBook(Book, Selection) {
+    findBook by Selection, Publication.edition = CURRENT_EDITION;
+}
+```
+
+With APP declaring `Book.code` and `Book.edition` as the primary key, the
+first read gets the code from `Selection.requestedCode` and the edition
+from `Publication.edition`. The second read supplies the edition as a named
+constant through its performer field. `Book.edition = 3` binds the target
+field directly. Each key field needs exactly one source. The compiler
+checks the take relation, field types, and declared widths. Binding works
+in scenarios and is independent of APP key order. The generated scenario
+sets the keys immediately before the read and keeps them on the target
+afterward.
+
+For a declared list query such as
+`atomic query listCopies(key Book book, Copy[] matches);`, the values bind to
+`book`'s APP primary key. The query still fills `matches`.
+
+A failing plain check or `identify` ends its enclosing bare block. Only an
+explicit `serial { }`/`parallel { }` block, a `transaction { }` block or a
+failure handler is a bare block; the bodies of `if`/`else` and of a guarded
+check are transparent. When the enclosing bare block is the `transaction { }`
+itself, the failure rolls the whole transaction back, exactly as
+`,breakTransaction` does. A check inside an `if` body that sits directly in the
+transaction therefore also rolls it back. To leave only part of the logic, wrap
+it in an extra `serial { }`: a failing check there exits only that block and
+the transaction continues and commits. Outside a transaction a failing check
+only ends its block.
+
+Use `,breakTransaction` to roll back the whole transaction from any depth,
+including from inside a nested bare block.
+
+### One participant per role
+
+A service signature lists types. In the body, refer to each participant by its
+short name. The default is the type name in lower camel case. Declare a shared
+short name on the type when it reads better in business rules.
+
+```spp
+domain sampledomain;
+
+Entity ExternalLoss short loss, losses {
+    String registrationNumber;
+}
+
+Entity Operator {
+    String operatorNumber;
+    String operatorName;
+}
+
+Role LossRegisteringOperator short registrar;
+Role LossReleasingOperator short releaser;
+
+Scenario serial readLossOperators(LossRegisteringOperator, LossReleasingOperator) {
+    findLossRegisteringOperator by registrar.operatorNumber = "R1";
+    findLossReleasingOperator by releaser.operatorNumber = "R2";
+}
+```
+
+The optional second name in `short loss, losses` names an array parameter.
+Without it, `ExternalLoss[]` adds `s` to the scalar short name. An explicit
+parameter name causes `SPP_EXPLICIT_PARAMETER_NAME`. A reused short name in the
+same signature causes `SPP_PARAMETER_SHORT_NAME_COLLISION`. Calculation locals
+still declare their own names. A type-name reference such as
+`ExternalLoss.registrationNumber` remains available when it resolves
+unambiguously. Use short names in new source.
+
+A participant type can appear once per shape in a service signature.
+`(ExternalLoss, ExternalLoss[])` can express a selector and a result collection.
+Two scalar records of the same entity need two roles. If the entity plays each
+role, you can omit the role's fields and map its key in APP.
+
+```app
+play LossRegisteringOperator by sampledomain.Operator { operatorNumber = operatorNumber; }
+play LossReleasingOperator by sampledomain.Operator { operatorNumber = operatorNumber; }
+```
+
+For an SPP `take`, use `Role PeriodEnd;` and `take Period as PeriodEnd;` to
+reuse the fields of `Period`. A calculation expecting `Period` can receive
+`PeriodEnd`. It can also receive another compatible role played by `Period` when
+the formal parameter names `PeriodEnd`. The caller's participant receives the
+changed facts. The types still identify distinct participants in a signature.
+
+A role carries all facts of its player: the APP `play` when there is one,
+otherwise the first `take` in declaration order. Further takes of the role only
+map their own sources onto those facts. They add no facts, so a quantum fact of
+such a source is not pulled in. `findRegionOffice by regionLink` also works when
+`regionLink` is itself a role: the key is read through the player of
+`regionLink` and its take mappings. A role passed where its player is expected
+books the quantum position of the player, so a transfer between two roles of one
+player moves one conserved attribute between two positions.
+
+### Declare decimal rounding
+
+Declare the precision, scale and rounding mode on the result. Use ordinary
+division in the calculation.
+
+```spp
+Role AccrualBasis {
+    BigDecimal(15,2) amount;
+    BigDecimal(15,2) unit;
+}
+Role AccrualResult {
+    BigDecimal(15,0,DOWN) qualifiedUnits;
+}
+atomic calculate accrue(AccrualBasis, AccrualResult) {
+    AccrualResult.qualifiedUnits = AccrualBasis.amount / AccrualBasis.unit;
+}
+```
+
+With `amount` equal to `0.29` and `unit` equal to `0.03`, the repeating
+quotient is computed at high precision. Assignment rounds it toward zero,
+giving `9` at scale zero. A calculation local can declare rounding the same
+way, for example `BigDecimal(18,6,HALF_UP) rate`.
+
+If a calculation may lose fractional digits at a target with a scale and
+no rounding mode, the compiler warns and uses `DOWN`. Choose the mode in
+SPP so the same business rule applies across PHY representations.
+
+### Move a variable number of lines in one transaction
+
+A slip with several lines moves each line's units between two holders. Give the
+quantum update the collections of positions and loop over the lines. Each
+iteration is one conserved transfer, the whole slip is all-or-none.
+
+```spp
+Entity Slot { String owner; String kind; quantum BigDecimal(16,0) pieces; }
+Role Giving short giving, givings;
+Role Receiving short receiving, receivings;
+take Slot as Giving;
+take Slot as Receiving;
+quantum update moveSlip(Slip, Giving[], Receiving[]) {
+    for (SlipLine line : slip.lines) {
+        for (Giving source : givings) {
+            for (Receiving target : receivings) {
+                if (source.kind == line.kind && target.kind == line.kind) {
+                    source.pieces -> target.pieces : line.units;
+                }
+            }
+        }
+    }
+}
+```
+
+The scenario keys the positions once per kind, finds them with a plural find
+keyed by the player (`repository(argument(0, Slot.owner), argument(0, Slot.kind),
+givings) using records findGivings;`; keying the role collection by the role is
+refused, because the rows belong to the player) and calls `moveSlip(slip, givings, receivings)` in a transaction. The two
+collections may be roles of one player, or one collection of the player
+(`for (Slot source : slots) { for (Slot target : slots) { ... } }`). Both are
+resolved as positions of the player's conserved attribute, so the transfers move
+one attribute between distinct positions. APP declares the attribute once,
+`quantum resource(movement, Slot.pieces) moveSlip;`. An existing loop from one
+scalar source to a collection of members is unchanged.
+
+The finds that load the positions take no row locks. After the finds the
+transaction locks every position of both collections in the order of attribute
+then position key, so two slips moving between the same positions in opposite
+directions never wait on each other, however they find the two collections. A
+non-quantum fact changed by another transaction since the find is rejected at the
+write with PERSISTENCE_VERSION_CONFLICT; retry the scenario. A position is
+one object: key it once in its collection however many lines move it, and the
+legs that touch it accumulate on it. A key that occurs twice in a collection, or
+once in each of two collections, is rejected with
+`QUANTUM_COLLECTION_IDENTITY_REQUIRED_OR_DUPLICATED`.
+
+Bounds on the call, `bounds { givings.pieces: [0, null]; }`, are checked after
+each leg, so a later leg cannot repay a position an earlier leg overdrew. Any
+failure rolls back every leg of the slip. An endpoint must be a participant
+parameter or an element of a loop over a participant collection parameter. A
+local copy, an element of a local collection or of a collection that is a fact
+of another participant is refused with `SPP_QUANTUM_LOOP_ENDPOINT`. Run
+`spp-basic explain` with that code, or with
+`QUANTUM_COLLECTION_IDENTITY_REQUIRED_OR_DUPLICATED` or `QUANTUM_BOUND_REJECTED`,
+to read the rule and an example. An empty slip applies no transfer and is
+rejected. A boolean fact that nothing set is `false` in a generated model.
+
+### Bind a quantum role across domains
+
+Declare the role and the transfer in the consumer SPP. The provider SPP defines
+its own position independently. In the consumer APP, select the provider and
+map the role fields to its position fields.
+
+```app
+play ProviderPlayedRole by positions.Position {
+    accountCode = account;
+    currency = currency;
+    claim = outstanding;
+}
+```
+
+Here `account` and `currency` are the provider's primary key. The transfer
+into `played.claim` books `Position.outstanding` for that key. Deploy both
+domains in a LOCAL environment with one JDBC quantum store. To try a second
+provider, see the `reserves.Reserve` binding in the
+[generated H2 sample](../../sdk-tools/samples/custom-services/README.md).
+Each lookup checks both alternatives. One matching position supplies the
+balance. A missing position reads as zero and rejects transfers. An overlapping
+key is an error for both reads and transfers.
 
 ## 7. Add a custom technical service
 

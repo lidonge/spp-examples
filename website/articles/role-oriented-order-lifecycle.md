@@ -12,7 +12,6 @@ The [order model](/sources/petstore-demo/petshop/order/petshop-00-model.spp/) de
 
 ```spp
 take Goods as OrderLine {
-    Goods goods = Goods;
     String name = name;
     BigDecimal unitPrice = price;
 }
@@ -32,7 +31,7 @@ This is the declaration from the [payment scenario](/sources/petstore-demo/petsh
 
 There is no need to bundle the entire application state into a generic context object. Nor does a buyer number replace the buyer participant at the service boundary. An incoming participant may initially contain only enough information to identify it; a query service fills its facts into that same participant instance.
 
-When a role is unambiguous, S++ permits its type name to identify the participant. Calls such as `checkBuyerCredential;` use the available roles without repeating a conventional argument list. Explicit names and arguments remain available when several participants or collection mappings would make that shorthand ambiguous.
+The signature lists participant types once. Inside the scenario each participant has a short name, by default the type name in lower camel case: `buyer`, `merchant`, `shopOrder`, `paymentAgreement`. Calls such as `checkBuyerCredential;` use the available participants without repeating an argument list. Two records of the same entity, such as a giving and a receiving account, are two roles rather than two parameters of one type.
 
 ## Checks, calculations and changes are visible separately
 
@@ -40,7 +39,7 @@ The payment flow looks up participants, checks ownership and eligibility, prepar
 
 This helps a reviewer ask specific questions. Is the buyer allowed to pay? Does the order belong to that buyer? How is the amount calculated? Which balances and records change together? The source places these decisions in identifiable services and blocks.
 
-Checks also need explicit failure semantics. A failed ordinary check controls business flow; it does not automatically request transaction rollback. S++ provides an explicit rollback convention where required. Technical failures are handled by the generated application/runtime rather than expressed as business `try`/`catch` branches.
+Checks also need explicit failure semantics. A failed check ends its enclosing block. Directly in a transaction block that rolls the transaction back, while a check inside a nested serial block leaves only that block; `breakTransaction` rolls back from any depth. Technical failures are handled by the generated application/runtime rather than expressed as business `try`/`catch` branches.
 
 ## One lifecycle contains several independent scenarios
 

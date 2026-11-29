@@ -1,5 +1,12 @@
 [
   {
+    "slug": "whats-new-roles-short-names-transfers",
+    "title": "What’s New in S++: Roles, Short Names and Collection Transfers",
+    "description": "Participant short names, role play, arrow-only quantum transfers over collections, commit-time locking and check rollback in the basic SDK.",
+    "date": "2026-11-29",
+    "file": "whats-new-roles-short-names-transfers.md"
+  },
+  {
     "slug": "business-logic-and-database-design",
     "title": "Why Business Logic Should Not Depend on Database Design",
     "description": "How S++ separates business participants from storage: role mappings, order-time snapshots and physical numeric representation in the Petstore demo.",

@@ -14,7 +14,7 @@ Role CartLine {
 }
 ```
 
-Buyer and Goods are already intrinsic participants. Repeating `take Buyer, Goods as CartLine` and assigning the same players to the same members adds no information. Services use `CartLine.Buyer`, `CartLine.Goods` and `CartLine.quantity`. Generated Java/JSON keeps ordinary bean property names.
+Buyer and Goods are already intrinsic participants. Repeating `take Buyer, Goods as CartLine` and assigning the same players to the same members adds no information. Services read `cartLine.buyer`, `cartLine.goods` and `cartLine.quantity`. Generated Java/JSON keeps ordinary bean property names.
 
 Declaring only quantity and silently adding members through an empty take would leave the service contract incomplete. Explicit member names remain valid. Two Buyer members must be distinguished by name; a type alone cannot select between them.
 
@@ -78,6 +78,21 @@ The Goods relationship is intrinsic. The scalar mappings select goods name and p
 `mapsame;` enables compatible same-name mappings; it is not implied by an empty take block. Retrieving Product.name does not by itself select it as Goods.name. The existing `takeall;` keyword is a compatible explicit property-import form; new models should prefer complete Role declarations so service dependencies remain visible.
 
 Participant collections retain their element identities. They are not converted into one scalar player. Explicit member names remain necessary when several members share a type.
+
+## Binding a player in APP
+
+An SPP `take` joins roles in the business model. APP can also bind a role to a player from another domain with `play`. The Petstore application binds its buyer to the customer domain's person:
+
+```app
+play Buyer by customer.Person {
+    customerNumber = customerNumber;
+    name = name;
+    email = email;
+    address = address;
+}
+```
+
+The mapping lists the role facts that the player supplies. A role carries all facts of its player: the APP `play` when there is one, otherwise the first `take` in declaration order. Further takes of the same role only map their own sources onto those facts and add none. Two roles played by one entity, such as a giving and a receiving position, therefore address the same stored facts under different business names. A role passed where its player is expected books the player's quantum position, so a transfer between two roles of one player moves one conserved attribute between two positions.
 
 ## Stable independent identity and APP storage
 

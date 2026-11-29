@@ -11,12 +11,35 @@ Petstore declares wallet quantum and defines bilateral funding:
 ```spp
 quantum update transferWalletFunds(
     Buyer, SettlementAccount, WalletFundingAgreement) {
-    SettlementAccount.balance -= WalletFundingAgreement.amount;
-    Buyer.wallet += WalletFundingAgreement.amount;
+    settlementAccount.balance -> buyer.wallet : walletFundingAgreement.amount;
 }
 ```
 
-The service states the relationship; bounds specify this call's range. Limits generally belong to wallet-role properties, so scenarios query them before passing them. One transfer service can serve wallets with different limits.
+The arrow moves one amount from the first position to the second. The amount is evaluated once, a negative or null amount is rejected, and zero has no effect. The compiler rejects a direct assignment or increment of a quantum field, so a transfer is the only way to change one. Two roles of one entity can move the same attribute between different keys, and writing the same endpoint on both sides is an error. Several transfers in one service are several movements, each with its own amount. The service states the relationship; bounds specify this call's range. Limits generally belong to wallet-role properties, so scenarios query them before passing them. One transfer service can serve wallets with different limits.
+
+## Transfers over a Collection
+
+A slip with several lines moves each line's units between two holders. The quantum update loops over participant collections and each iteration is one conserved transfer; the whole slip is all or none:
+
+```spp
+quantum update moveSlip(Slip, Giving[], Receiving[]) {
+    for (SlipLine line : slip.lines) {
+        for (Giving source : givings) {
+            for (Receiving target : receivings) {
+                if (source.kind == line.kind && target.kind == line.kind) {
+                    source.pieces -> target.pieces : line.units;
+                }
+            }
+        }
+    }
+}
+```
+
+The two collections can be roles of one player, or one collection of the player. Each element is a distinct position of the player's conserved attribute. A transfer endpoint must be a participant parameter or an element of a loop over a participant collection parameter, otherwise compilation fails with `SPP_QUANTUM_LOOP_ENDPOINT`. A position is one object: key it once in its collection however many lines move it, because a key that occurs twice is rejected with `QUANTUM_COLLECTION_IDENTITY_REQUIRED_OR_DUPLICATED`.
+
+The transaction locks every position of both collections before the body runs, in the order of attribute and then position key, so two slips moving between the same positions in opposite directions never wait on each other. Bounds on the call, such as `givings.pieces: [0, null]`, are checked after each leg, so a later leg cannot repay a position that an earlier leg overdrew. Any failure rolls back every leg. An empty slip applies no transfer and is rejected. A boolean fact that nothing set is `false` in generated models.
+
+When the application binds the quantum stores of several domains to one QService, one transaction reaches the service as one netted command covering every store it touches; stores bound to a different service are settled separately.
 
 ## Query Wallet Limits First
 

@@ -44,7 +44,7 @@ Validation checks conditions on existing facts without modifying participants: p
 
 Ordinary validation success continues execution; failure ends its execution scope. Failed payment eligibility prevents amount preparation and debit. A validation surrounding a local scope can execute that scope if allowed or skip it and continue later work.
 
-The scenario may explicitly request reversal of the current transaction on validation failure. Reversing existing changes differs from merely ending a scope. The scenario chooses whether rejection causes rollback; Part III presents the syntax.
+A validation failure ends its enclosing block. Directly in a transaction block it rolls the transaction back; in a nested serial block it ends only that block, and `breakTransaction` rolls back from any depth. The scenario's structure chooses the effect; Part III presents the syntax.
 
 Calculation answers “how much,” validation “may we proceed.” Calculations cannot hide business rejection inside formulas. Validations do not call each other; scenarios arrange them.
 

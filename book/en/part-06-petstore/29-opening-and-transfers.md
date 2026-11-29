@@ -14,7 +14,7 @@ After opening but before funding, the buyer exists with zero balance: an interpr
 
 ## Funding Shows a Conserved Pair
 
-Funding 500 increases Buyer.wallet by 500 and decreases SettlementAccount.balance by 500. From zero, results are 500 and −500, still summing to zero.
+Funding 500 increases `buyer.wallet` by 500 and decreases `settlementAccount.balance` by 500. From zero, results are 500 and −500, still summing to zero.
 
 The negative source is a counterpart within the demo boundary. Real integration must confirm funding source, payment and settlement eligibility; this does not permit unconditional gifts.
 
@@ -22,8 +22,7 @@ The negative source is a counterpart within the demo boundary. Real integration 
 
 ```spp
 quantum update transferWalletFunds(Buyer, SettlementAccount, WalletFundingAgreement) {
-    SettlementAccount.balance -= WalletFundingAgreement.amount;
-    Buyer.wallet += WalletFundingAgreement.amount;
+    settlementAccount.balance -> buyer.wallet : walletFundingAgreement.amount;
 }
 ```
 
@@ -36,18 +35,17 @@ From the same source:
 ```spp
 checkBuyerCredential; checkFundingAmount; prepareWalletFunding;
 parallel { findBuyer; findSettlementAccount; }
-identify(Buyer); identify(SettlementAccount);
+identify(buyer); identify(settlementAccount);
 transaction {
     transferWalletFunds bounds {
-        SettlementAccount.balance: [null, null];
-        Buyer.wallet: [0, null];
+        buyer.wallet: [0, null];
     };
 }
 ```
 
 Check inputs, prepare relationships, query buyer and source. Inputs are ready and independent, permitting concurrency. The transaction handles prepared transfer without looking up the amount inside the update.
 
-Queried balances do not replace actual bounds: other funding or payment can intervene. This example uses a zero wallet lower bound and unlimited source bounds. Role-owned limits, if required, must be queried and passed to the quantum call.
+Queried balances do not replace actual bounds: other funding or payment can intervene. This example uses a zero wallet lower bound and leaves the settlement source unbounded. Role-owned limits, if required, must be queried and passed to the quantum call.
 
 ## Inventory Receipt Uses the Same Structure
 

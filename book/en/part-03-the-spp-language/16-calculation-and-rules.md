@@ -10,6 +10,8 @@ Line amount uses unit price times quantity, rounded to two decimals as agreed. `
 
 BigDecimal is one physical option. Some operations still require explicit rounding or another representation; exact decimal does not finitely represent all mathematical results.
 
+A result can also declare its precision, scale and rounding mode, such as `BigDecimal(15,0,DOWN) qualifiedUnits;`, and the calculation then uses ordinary division: the repeating quotient of 0.29 by 0.03 is computed at high precision and the assignment rounds it toward zero to 9. A calculation local can declare the mode the same way, for example `BigDecimal(18,6,HALF_UP) rate`. If a calculation may lose fractional digits at a target that has a scale but no rounding mode, the compiler warns and uses `DOWN`. Choosing the mode in SPP keeps the business rule the same across PHY representations.
+
 ## Rules Execute in Defined Order
 
 Petstore calculates lines and subtotal, then membership discount, shipping and total. These depend on facts at the current execution point.
@@ -26,9 +28,9 @@ A schematic subtotal service, omitting domain and other definitions:
 
 ```spp
 atomic calculate sumOrderLines(ShopOrder) {
-    ShopOrder.subtotal = 0;
+    shopOrder.subtotal = 0;
     for (OrderLine line : ShopOrder.lines) {
-        ShopOrder.subtotal += line.amount;
+        shopOrder.subtotal += line.amount;
     }
 }
 ```
