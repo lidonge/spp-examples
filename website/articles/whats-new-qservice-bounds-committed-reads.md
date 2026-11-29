@@ -4,7 +4,7 @@ This note follows [the previous summary](/articles/whats-new-pick-explicit-bound
 
 ## Call bounds are enforced inside the command
 
-A mutation in a logical command may carry an optional interval on the value the quantum takes after the command. The service checks it inside the quantum locks, on the net result of the whole command, together with the attribute's own bounds. If any leg would leave its interval the command fails with `LOWER_BOUND` or `UPPER_BOUND`, naming the offending quantum, and no leg is applied. There is no read-then-check window in which another command can slip in.
+A mutation in a logical command may carry an optional interval on the value the quantum takes after the command. The service checks it inside the quantum locks, together with the attribute's own bounds. If any leg would leave its interval the command fails with `LOWER_BOUND` or `UPPER_BOUND`, naming the offending quantum, and no leg is applied. There is no read-then-check window in which another command can slip in.
 
 The interval is narrowed against the attribute's configured range, never widened. It is part of the command identity: a retry with the same key but a different interval is rejected, and a replay or restart returns the original verdict instead of judging again against newer state. A reversal repeats the interval so that it matches the original command, but it is not held to it, because it restores a previous state. The service advertises the feature as `INVOCATION_BOUNDS` on its capabilities endpoint.
 
