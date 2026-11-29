@@ -3708,7 +3708,7 @@ Mature accounting, idempotency and coordination middleware reduces handwritten c
 
 ## F9 COBOL and S++ Code Size in the Bank Case
 
-The count was made on October 14, 2026, using case source and reference documents at repository revision `92ed491b`. Original COBOL and COPYBOOK files were read from the local bank-source directory, without modification or copying their contents into this book. That directory must be obtained separately. File inventories and figures are preserved in the appendix's [count results](../附录/统计资料/bank-code-count.json).
+The count was made on October 14, 2026, using case source and reference documents at repository revision `92ed491b`. Original COBOL and COPYBOOK files were read from the local bank-source directory, without modification or copying their contents into this book. That directory must be obtained separately. The figures are given in the tables of this appendix.
 
 ### Source Scope and Deduplication
 
@@ -3716,15 +3716,15 @@ The “directly located for analysis” scope selects nine COBOL programs identi
 
 |Program|Source Responsibility|Physical Lines|Lines Excluding Blanks and Comments|
 |---|---|---:|---:|
-|GSA01102|Front-office acceptance of a general deposit|2,325|1,820|
-|KSADEP0|Deposit core, repayment allocation and reversal|4,197|3,508|
-|CSAQRY1|Account eligibility and acceptance checks|2,654|1,867|
-|KSAFEE0|Fee entry point|384|310|
-|CSAFEE0|Fee rules|415|331|
-|CCMDAT1|Calendar and day counting|2,856|2,563|
-|CSAPRD2|Deposit and agreement accrual products|483|315|
-|CSAPRD4|Overdraft accrual products|237|154|
-|GCCBAAR|Accounting-rule integration and configuration-source analysis|605|542|
+|the legacy cash-deposit transaction|Front-office acceptance of a general deposit|2,325|1,820|
+|the legacy deposit program|Deposit core, repayment allocation and reversal|4,197|3,508|
+|the legacy query module|Account eligibility and acceptance checks|2,654|1,867|
+|the legacy fee program|Fee entry point|384|310|
+|the legacy fee module|Fee rules|415|331|
+|the legacy date module|Calendar and day counting|2,856|2,563|
+|the legacy product module A|Deposit and agreement accrual products|483|315|
+|the legacy product module B|Overdraft accrual products|237|154|
+|the legacy accounting-rule program|Accounting-rule integration and configuration-source analysis|605|542|
 |Total|Nine programs|14,156|11,410|
 
 Active `COPY` statements in those programs directly reference 135 COPYBOOKs. Nested references add another 26, yielding 161 distinct files. A shared COPYBOOK is counted once by actual file, even when several programs or repeated statements reference it. Invocation and expansion counts do not multiply it.
@@ -3735,8 +3735,6 @@ The broader “all related” scope selects 22 programs explicitly mentioned in 
 |---|---:|---:|---:|---:|---:|---:|
 |Directly located for analysis|9|161|14,156|23,488|37,644|22,589|
 |All related programs mentioned in documentation|22|192|20,626|24,961|45,587|28,358|
-
-See the [direct-source inventory](../附录/统计资料/bank-direct-source-files.csv) and [all-related-source inventory](../附录/统计资料/bank-related-source-files.csv) for per-file figures. They contain locations and counts, not bank source contents.
 
 ### Current S++ Source
 
@@ -3757,15 +3755,6 @@ SPP and enums total 979 nonblank, noncomment lines describing the business model
 Physical lines follow each file's original line breaks. COBOL nonblank, noncomment counts use fixed-format processing: exclude lines whose seventh column is `*` or `/`, take content from columns 8–72, remove inline comments following `*>`, and count remaining nonempty lines. Sequence columns and right-hand identification areas are not code. Data definitions, `COPY` directives, procedures and control declarations still count; these are not business-statement counts.
 
 COPYBOOKs follow the same rule. SPP, enums, APP and PHY remove `//` and `/* … */` comments while preserving comment symbols in strings, then count remaining nonempty physical lines. COPYBOOKs are not expanded and repeatedly counted inside every program.
-
-The [reproduction script](../附录/统计资料/count-bank-code.py) takes the original COBOL root directory. Run from the repository root:
-
-```bash
-python3 book/附录/统计资料/count-bank-code.py /path/to/original/cobol-root \
-  --output-dir /tmp/bank-demo-code-count
-```
-
-The root must contain the original program and COPYBOOK category directories. The script writes two source inventories and a summary JSON. Changes to source or reference documents can change scope and results; recount and identify the revision. Neither current scope contains unresolved or ambiguous COPYBOOK references.
 
 ### Limits of the Comparison
 

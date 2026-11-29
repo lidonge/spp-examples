@@ -3049,7 +3049,7 @@ for suffix in (&quot;.spp&quot;, &quot;.enum&quot;, &quot;.app&quot;, &quot;.phy
 <p>若只做常规单体商店，采用本地事务、合并部分模型、减少跨域适配，并把恢复缩减为本地回滚，项目可能约为 6,000～10,000 行。但这一较小范围没有覆盖多域部署及其结果确认与恢复职责，应单独列出，不能直接作为相同能力的比较。</p>
 <p>已有账务、幂等与协调中间件越完善，需要手写的代码越少；反之，自行开发通用恢复设施会超出上述范围。行数还受格式影响，SPP 当前有多条语句写在一行的情况。因此“一万到两万行”只用于解释项目维护规模，不能推导精确的生产率倍数或开发工时。</p>
 <h2 id="f9-cobol-s">F9 某银行案例的 COBOL 与 S++ 代码量</h2>
-<p>2026 年 10 月 14 日，以本仓库 <code>92ed491b</code> 的案例源码和来源文档为统计基线。原 COBOL 与 COPYBOOK 从本地银行来源目录读取，没有改动，也没有复制原源码到本书。该目录需单独取得；统计文件清单与数字保存在本附录的<a href="https://github.com/lidonge/spp-examples/blob/main/book/附录/统计资料/bank-code-count.json">统计结果</a>中。</p>
+<p>2026 年 10 月 14 日，以本仓库 <code>92ed491b</code> 的案例源码和来源文档为统计基线。原 COBOL 与 COPYBOOK 从本地银行来源目录读取，没有改动，也没有复制原源码到本书。该目录需单独取得；统计数字见本附录的表格。</p>
 <h3 id="_223">来源范围与去重</h3>
 <p>“直接定位分析”口径选取来源文档中有程序文件名或具体行号定位的 9 个 COBOL 程序。这里的“定位分析”表示已有源码追踪依据，不表示整份程序的所有分支都已迁移：</p>
 <table>
@@ -3063,55 +3063,55 @@ for suffix in (&quot;.spp&quot;, &quot;.enum&quot;, &quot;.app&quot;, &quot;.phy
 </thead>
 <tbody>
 <tr>
-<td>GSA01102</td>
+<td>the legacy cash-deposit transaction</td>
 <td>一般存入前台受理</td>
 <td style="text-align: right;">2,325</td>
 <td style="text-align: right;">1,820</td>
 </tr>
 <tr>
-<td>KSADEP0</td>
+<td>the legacy deposit program</td>
 <td>存款核心、偿还分配及冲正</td>
 <td style="text-align: right;">4,197</td>
 <td style="text-align: right;">3,508</td>
 </tr>
 <tr>
-<td>CSAQRY1</td>
+<td>the legacy query module</td>
 <td>账户资格与受理检查</td>
 <td style="text-align: right;">2,654</td>
 <td style="text-align: right;">1,867</td>
 </tr>
 <tr>
-<td>KSAFEE0</td>
+<td>the legacy fee program</td>
 <td>收费入口</td>
 <td style="text-align: right;">384</td>
 <td style="text-align: right;">310</td>
 </tr>
 <tr>
-<td>CSAFEE0</td>
+<td>the legacy fee module</td>
 <td>收费规则</td>
 <td style="text-align: right;">415</td>
 <td style="text-align: right;">331</td>
 </tr>
 <tr>
-<td>CCMDAT1</td>
+<td>the legacy date module</td>
 <td>日历与天数</td>
 <td style="text-align: right;">2,856</td>
 <td style="text-align: right;">2,563</td>
 </tr>
 <tr>
-<td>CSAPRD2</td>
+<td>the legacy product module A</td>
 <td>存款及协议积数</td>
 <td style="text-align: right;">483</td>
 <td style="text-align: right;">315</td>
 </tr>
 <tr>
-<td>CSAPRD4</td>
+<td>the legacy product module B</td>
 <td>透支积数</td>
 <td style="text-align: right;">237</td>
 <td style="text-align: right;">154</td>
 </tr>
 <tr>
-<td>GCCBAAR</td>
+<td>the legacy accounting-rule program</td>
 <td>账务规则接入与配置来源分析</td>
 <td style="text-align: right;">605</td>
 <td style="text-align: right;">542</td>
@@ -3159,7 +3159,6 @@ for suffix in (&quot;.spp&quot;, &quot;.enum&quot;, &quot;.app&quot;, &quot;.phy
 </tr>
 </tbody>
 </table>
-<p>逐文件清单分别见<a href="https://github.com/lidonge/spp-examples/blob/main/book/附录/统计资料/bank-direct-source-files.csv">直接来源清单</a>与<a href="https://github.com/lidonge/spp-examples/blob/main/book/附录/统计资料/bank-related-source-files.csv">全部相关来源清单</a>。清单只保存文件位置与行数，不包含银行源码内容。</p>
 <h3 id="s_2">当前 S++ 源码</h3>
 <p>仅统计案例生产源目录中的 SPP、枚举、APP、PHY，不统计历史资料、Java 测试、测试输入、网页、构建脚本、生成 Java 或公共编译器与运行框架。</p>
 <table>
@@ -3208,11 +3207,6 @@ for suffix in (&quot;.spp&quot;, &quot;.enum&quot;, &quot;.app&quot;, &quot;.phy
 <h3 id="_224">计数与复现</h3>
 <p>物理行数按文件原始换行计数。COBOL 去除空行与注释后的行数按固定格式处理：排除第 7 列为 <code>*</code> 或 <code>/</code> 的注释行，在第 8～72 列取有效内容，移除 <code>*&gt;</code> 后的行内注释，再计非空行；不把序号列及右侧标识区当作代码。该计数仍包含数据定义、<code>COPY</code> 指令、过程与控制声明，不是业务语句数。</p>
 <p>COPYBOOK 使用同一规则。SPP、枚举、APP、PHY 去除 <code>//</code> 与 <code>/* … */</code> 注释，保留字符串中的注释符号，计剩余非空物理行。统计没有把 COPYBOOK 展开到每个程序中重复累计。</p>
-<p><a href="https://github.com/lidonge/spp-examples/blob/main/book/附录/统计资料/count-bank-code.py">复现脚本</a>接受原 COBOL 根目录作为参数，可在仓库根目录执行：</p>
-<pre><code class="language-bash">python3 book/附录/统计资料/count-bank-code.py /path/to/original/cobol-root \
-  --output-dir /tmp/bank-demo-code-count
-</code></pre>
-<p>根目录中应具有原程序与 COPYBOOK 的分类目录。脚本输出两份来源清单和汇总 JSON；源码或来源文档变化后，选取范围与结果也可能变化，应重新统计并标明版本。当前两种来源范围均没有未解析或歧义的 COPYBOOK 引用。</p>
 <h3 id="_225">比较结论的范围</h3>
 <p>以上来源规模与当前实现规模可用于解释表达的集中程度，不能证明所有来源代码已经完成等价转换。9 个或 22 个来源程序的全部内容包含更多交易方式、共享配置及未迁移分支；S++ 案例只覆盖已明确实现和验证的业务路径。</p>
 <p>角色与服务模型集中表达这些路径中的规则、参与关系与执行边界，工具提供大量重复实现，APP、PHY 接入存储与运行能力。案例仍依赖公共框架，科目及外部事实仍有演示配置，授权续办和普通 Saga 恢复等边界见 F4。不能把来源全部行数与案例行数的商，写成无条件的压缩倍数或完整替代结论。</p>

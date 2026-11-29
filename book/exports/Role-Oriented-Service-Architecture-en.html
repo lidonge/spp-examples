@@ -3048,7 +3048,7 @@ for suffix in (&quot;.spp&quot;, &quot;.enum&quot;, &quot;.app&quot;, &quot;.phy
 <p>A conventional monolith with local transactions, merged models, less domain adaptation and only local rollback may need 6,000–10,000 lines. That narrower scope omits domain deployment and its confirmation/recovery and is not an equivalent-capability baseline.</p>
 <p>Mature accounting, idempotency and coordination middleware reduces handwritten code; building such general facilities can exceed these ranges. Formatting also matters. Ten to twenty thousand describes maintenance scale, not an exact productivity multiplier or development time.</p>
 <h2 id="f9-cobol-and-s-code-size-in-the-bank-case">F9 COBOL and S++ Code Size in the Bank Case<a class="headerlink" href="#f9-cobol-and-s-code-size-in-the-bank-case" title="Permanent link">¶</a></h2>
-<p>The count was made on October 14, 2026, using case source and reference documents at repository revision <code>92ed491b</code>. Original COBOL and COPYBOOK files were read from the local bank-source directory, without modification or copying their contents into this book. That directory must be obtained separately. File inventories and figures are preserved in the appendix's <span class="repository-reference" title="Repository reference (not published here): ../附录/统计资料/bank-code-count.json">count results</span>.</p>
+<p>The count was made on October 14, 2026, using case source and reference documents at repository revision <code>92ed491b</code>. Original COBOL and COPYBOOK files were read from the local bank-source directory, without modification or copying their contents into this book. That directory must be obtained separately. The figures are given in the tables of this appendix.</p>
 <h3 id="source-scope-and-deduplication">Source Scope and Deduplication<a class="headerlink" href="#source-scope-and-deduplication" title="Permanent link">¶</a></h3>
 <p>The “directly located for analysis” scope selects nine COBOL programs identified by program filename or specific line references in the source documentation. Located analysis means there is a source-tracing basis; it does not mean every branch of each program has been migrated.</p>
 <table>
@@ -3062,55 +3062,55 @@ for suffix in (&quot;.spp&quot;, &quot;.enum&quot;, &quot;.app&quot;, &quot;.phy
 </thead>
 <tbody>
 <tr>
-<td>GSA01102</td>
+<td>the legacy cash-deposit transaction</td>
 <td>Front-office acceptance of a general deposit</td>
 <td style="text-align: right;">2,325</td>
 <td style="text-align: right;">1,820</td>
 </tr>
 <tr>
-<td>KSADEP0</td>
+<td>the legacy deposit program</td>
 <td>Deposit core, repayment allocation and reversal</td>
 <td style="text-align: right;">4,197</td>
 <td style="text-align: right;">3,508</td>
 </tr>
 <tr>
-<td>CSAQRY1</td>
+<td>the legacy query module</td>
 <td>Account eligibility and acceptance checks</td>
 <td style="text-align: right;">2,654</td>
 <td style="text-align: right;">1,867</td>
 </tr>
 <tr>
-<td>KSAFEE0</td>
+<td>the legacy fee program</td>
 <td>Fee entry point</td>
 <td style="text-align: right;">384</td>
 <td style="text-align: right;">310</td>
 </tr>
 <tr>
-<td>CSAFEE0</td>
+<td>the legacy fee module</td>
 <td>Fee rules</td>
 <td style="text-align: right;">415</td>
 <td style="text-align: right;">331</td>
 </tr>
 <tr>
-<td>CCMDAT1</td>
+<td>the legacy date module</td>
 <td>Calendar and day counting</td>
 <td style="text-align: right;">2,856</td>
 <td style="text-align: right;">2,563</td>
 </tr>
 <tr>
-<td>CSAPRD2</td>
+<td>the legacy product module A</td>
 <td>Deposit and agreement accrual products</td>
 <td style="text-align: right;">483</td>
 <td style="text-align: right;">315</td>
 </tr>
 <tr>
-<td>CSAPRD4</td>
+<td>the legacy product module B</td>
 <td>Overdraft accrual products</td>
 <td style="text-align: right;">237</td>
 <td style="text-align: right;">154</td>
 </tr>
 <tr>
-<td>GCCBAAR</td>
+<td>the legacy accounting-rule program</td>
 <td>Accounting-rule integration and configuration-source analysis</td>
 <td style="text-align: right;">605</td>
 <td style="text-align: right;">542</td>
@@ -3158,7 +3158,6 @@ for suffix in (&quot;.spp&quot;, &quot;.enum&quot;, &quot;.app&quot;, &quot;.phy
 </tr>
 </tbody>
 </table>
-<p>See the <span class="repository-reference" title="Repository reference (not published here): ../附录/统计资料/bank-direct-source-files.csv">direct-source inventory</span> and <span class="repository-reference" title="Repository reference (not published here): ../附录/统计资料/bank-related-source-files.csv">all-related-source inventory</span> for per-file figures. They contain locations and counts, not bank source contents.</p>
 <h3 id="current-s-source">Current S++ Source<a class="headerlink" href="#current-s-source" title="Permanent link">¶</a></h3>
 <p>Only production SPP, enums, APP and PHY are counted. Historical material, Java tests, test inputs, web pages, build scripts, generated Java, and shared compilers and runtime frameworks are excluded.</p>
 <table>
@@ -3207,11 +3206,6 @@ for suffix in (&quot;.spp&quot;, &quot;.enum&quot;, &quot;.app&quot;, &quot;.phy
 <h3 id="counting-and-reproduction">Counting and Reproduction<a class="headerlink" href="#counting-and-reproduction" title="Permanent link">¶</a></h3>
 <p>Physical lines follow each file's original line breaks. COBOL nonblank, noncomment counts use fixed-format processing: exclude lines whose seventh column is <code>*</code> or <code>/</code>, take content from columns 8–72, remove inline comments following <code>*&gt;</code>, and count remaining nonempty lines. Sequence columns and right-hand identification areas are not code. Data definitions, <code>COPY</code> directives, procedures and control declarations still count; these are not business-statement counts.</p>
 <p>COPYBOOKs follow the same rule. SPP, enums, APP and PHY remove <code>//</code> and <code>/* … */</code> comments while preserving comment symbols in strings, then count remaining nonempty physical lines. COPYBOOKs are not expanded and repeatedly counted inside every program.</p>
-<p>The <span class="repository-reference" title="Repository reference (not published here): ../附录/统计资料/count-bank-code.py">reproduction script</span> takes the original COBOL root directory. Run from the repository root:</p>
-<pre><code class="language-bash">python3 book/附录/统计资料/count-bank-code.py /path/to/original/cobol-root \
-  --output-dir /tmp/bank-demo-code-count
-</code></pre>
-<p>The root must contain the original program and COPYBOOK category directories. The script writes two source inventories and a summary JSON. Changes to source or reference documents can change scope and results; recount and identify the revision. Neither current scope contains unresolved or ambiguous COPYBOOK references.</p>
 <h3 id="limits-of-the-comparison">Limits of the Comparison<a class="headerlink" href="#limits-of-the-comparison" title="Permanent link">¶</a></h3>
 <p>Source and implementation sizes help explain how concentrated the expression is; they do not prove equivalent conversion of every source line. Entire source programs include other transaction modes, shared configuration and unmigrated branches. The S++ case covers business paths explicitly implemented and verified.</p>
 <p>Role and service models concentrate their rules, participating relationships and execution boundaries. Tools supply repetitive implementation, and APP/PHY connect storage and runtime facilities. The case still depends on shared frameworks, uses demonstration configuration for accounts and external facts, and retains authorization-resumption and ordinary Saga recovery limits described in F4. Dividing all source lines by case lines does not establish an unconditional compression factor or full replacement.</p></article></body></html>

@@ -1,5 +1,5 @@
 {
-  "revision": "ff8053ce318e87e75105f20ac4a93e3bdf9280ff",
+  "revision": "e3f5ea82ffb0c02c1636c59ddcb03117fbd8a5b9",
   "branch": "main",
   "license": "Apache-2.0",
   "files": [
@@ -9,8 +9,8 @@
     },
     {
       "path": "sdk-tools/docs/user-guide.md",
-      "sha256": "aecc150376c7b8b254f82e1f38b6a79f7ea58880d0dc6efc6e278b0df1f23490",
-      "upstreamSha256": "1340c1a1ab726bb58ba65355404d8361ddb7853116fe67a53ce3577b1bb95286",
+      "sha256": "fa52d7a077e2fd1f2dc19e18f01d778f020ad32c5a5a078b99f79f8d0cc03dde",
+      "upstreamSha256": "a58aba890488bef5db57c4071c27d3ee4e736001a7748100944c4d39dce02128",
       "localPatch": "The diagnostic reference link points into the SDK source tree, which this site does not publish; replaced by a plain-text path."
     },
     {
@@ -83,7 +83,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/reserves.app",
-      "sha256": "d37a0fc6d502578498b756019124eda8dd9daee8bb5096b34456a0fbe446a65e"
+      "sha256": "d814fd7f76182965fe544ae01181decb3cb9521dec603e902e4b18ce0a308c6c"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/reserves.phy",
@@ -211,7 +211,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/LegacyFormTest.java",
-      "sha256": "7eb5342b5e2cefff0ee363a61cb421ccae199b99878aee6dff57d78cb0691de3"
+      "sha256": "05dfa58ada3f652fa5a6035ee69dd8966f65cc2fbdd49282e1de4a2fc9979aa6"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/SameFieldTransferTest.java",
