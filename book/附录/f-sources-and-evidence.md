@@ -45,7 +45,7 @@ Petstore 代码统计保留 F7 所列的独立基线；本次银行案例与新�
 
 ## F4 某银行存款案例验证
 
-当前某银行存款案例已完成对齐新语法与运行协议的重构。生产源位于[案例目录](../../demos/bank-deposit/src/main/spp/cboddeposit)，只使用 SPP、APP、PHY，没有手写生产 Java。SPP 不使用 `try/catch/throw`；生成的 Java 与运行时内部仍可用异常处理承接技术故障。历史源仅保留作规则对照，不能作为当前可执行示例。
+当前某银行存款案例已完成对齐新语法与运行协议的重构。生产源位于[案例目录](../../demos/bank-deposit/src/main/spp/bankdeposit)，只使用 SPP、APP、PHY，没有手写生产 Java。SPP 不使用 `try/catch/throw`；生成的 Java 与运行时内部仍可用异常处理承接技术故障。历史源仅保留作规则对照，不能作为当前可执行示例。
 
 本节以主线 `0fafa21d` 为当前案例检查基线，引用仓库中已有记录，本次书稿修改没有重新运行银行业务测试。[最新验证记录](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/latest-refactoring-verification.md)按批次保存命令、结果及适用范围：
 

@@ -8,7 +8,7 @@ The public project is the authoritative maintenance home of the current Petstore
 | --- | --- |
 | `book/` | `book/` |
 | `petstore-demo/` | `demos/petstore/` |
-| `xbod-deposit-demo/` | `demos/bank-deposit/` |
+| `bank-deposit-demo/` | `demos/bank-deposit/` |
 | `website/` | `website/` |
 
 Only these two current demos migrate. Earlier `business-showcase`, `credit-commerce`, `petstore`, `invoice` and `petclient` experiments remain in the compiler workspace. Compiler/runtime internals, original bank COBOL, credentials, database files and compiled Java are not included in the public project.

@@ -9,7 +9,7 @@ REPO=Path(__file__).resolve().parents[3]
 OUT=args.output_dir
 OUT.mkdir(parents=True,exist_ok=True)
 if not ROOT.is_dir():parser.error('COBOL source directory does not exist')
-text='\n'.join(p.read_text() for p in (REPO/'demos/bank-deposit/docs').glob('*.md'))+'\n'+(REPO/'book/references/cbod-gsa01102-deposit-analysis.md').read_text()
+text='\n'.join(p.read_text() for p in (REPO/'demos/bank-deposit/docs').glob('*.md'))+'\n'+(REPO/'book/references/legacy-deposit-analysis.md').read_text()
 all_tokens=set(re.findall(r'\b[A-Z][A-Z0-9]{4,14}\b',text))
 anchored=set(re.findall(r'\b([A-Z][A-Z0-9]{4,14})(?::\d|\.cbl\b)',text))
 programs={p.stem:p for p in ROOT.rglob('*.cbl') if p.is_file()}

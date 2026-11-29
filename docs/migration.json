@@ -4,7 +4,7 @@
   "layout": {
     "book": "book",
     "petstore-demo": "demos/petstore",
-    "xbod-deposit-demo": "demos/bank-deposit"
+    "bank-deposit-demo": "demos/bank-deposit"
   },
   "scope": "Current source snapshot plus working-tree changes; compiler/runtime implementation and unrelated legacy demos are excluded.",
   "book_license": "All rights reserved; publicly available for reading",

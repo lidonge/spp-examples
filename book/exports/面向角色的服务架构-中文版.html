@@ -1806,17 +1806,17 @@ transaction {
 <p>欠款与敞口仍按案例的量子属性约定处理，但不能再重复计入上述资金守恒组。资金守恒与债务变化各自表达自己的含义。当前 APP 指定资金守恒组，运行时仍记录其他量子属性的实际变化、范围与反交易信息。</p>
 <p>分量需要保留足够精度。三位利息可以按确认的业务数学规则计算，物理列不能静默截断；需要舍入时，由业务明确舍入政策。演示参数与从来源追踪到的规则也需要分别标明。</p>
 <h2 id="_190">查询与计算先准备，事务内完成成交</h2>
-<p><a href="https://github.com/lidonge/spp-examples/blob/main/demos/bank-deposit/src/main/spp/cboddeposit/deposit/cboddeposit-scene-depositCash.spp">现金存入场景</a>先并行查询客户账户、资格、资金对方和积数事实，再校验归属、资格与授权，计算费用、偿还分量、分录及积数。需要共同成立的更新放在明确的事务边界中。</p>
+<p><a href="https://github.com/lidonge/spp-examples/blob/main/demos/bank-deposit/src/main/spp/bankdeposit/deposit/bankdeposit-scene-depositCash.spp">现金存入场景</a>先并行查询客户账户、资格、资金对方和积数事实，再校验归属、资格与授权，计算费用、偿还分量、分录及积数。需要共同成立的更新放在明确的事务边界中。</p>
 <p>开户只建立零余额，存入才形成真实资金变化。银行内部收款账户也要先建立，不能在第一次还息时凭空生成非零资金。</p>
 <p>事务内先执行量子成交，其后积数与办理信息的计算形成普通保存所需事实，再保存账户信息、存入合约和分录。这些计算有前后依赖，由串行流程保留；可并行的普通更新仍受其准备条件约束。场景声明完整业务边界，APP、PHY 决定怎样落实到实际资源。</p>
 <h2 id="_191">授权校验与授权续办</h2>
 <p>待授权是一种业务结果，不应统一当成技术异常。当前案例支持资格和授权评估；待授权申请的持久化、授权域归属及跨进程续办仍有需要明确的范围。</p>
 <p>完整续办应在授权事实到达后重新查询和校验可能变化的资格，再根据当前事实执行。已有授权判断不能代替完整续办流程。这项区别记录在案例的<a href="https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/known-issues-latest.md">已知问题</a>中。</p>
 <h2 id="_192">原交易驱动冲正</h2>
-<p><a href="https://github.com/lidonge/spp-examples/blob/main/demos/bank-deposit/src/main/spp/cboddeposit/reversal/cboddeposit-scene-reverseCash.spp">现金冲正场景</a>查询原合约、实际分录与当前账户事实，校验原交易归属、收款账户、冲正资格及分录证据，再按原成交分量形成反向变化。当前政策或贷款状态变化，不应导致重新分配原交易金额。</p>
+<p><a href="https://github.com/lidonge/spp-examples/blob/main/demos/bank-deposit/src/main/spp/bankdeposit/reversal/bankdeposit-scene-reverseCash.spp">现金冲正场景</a>查询原合约、实际分录与当前账户事实，校验原交易归属、收款账户、冲正资格及分录证据，再按原成交分量形成反向变化。当前政策或贷款状态变化，不应导致重新分配原交易金额。</p>
 <p>例如，先存入 100 元，后来又存入 5 元，撤销第一笔应保留后来的 5 元。冲正不能把整个账户恢复成第一笔之前的快照。同样，原交易的手续费及收款内部户已经记录在成交约定中，不能按当前费率或当前账户路由重新选择。</p>
 <p>合约保存成交分录的快照，冲正前将实际分录与该证据比较。科目、金额或记录被破坏时，应明确拒绝，不能只看总额平衡就继续办理。跨日、Mode2、积数和当前资格也有自己的检查与计算。</p>
-<p>案例另外提供<a href="https://github.com/lidonge/spp-examples/blob/main/demos/bank-deposit/src/main/spp/cboddeposit/reversal/cboddeposit-scene-previewCashReversal.spp">只读冲正试算</a>：执行相同的事前查询、校验和候选计算，但不成交、不保存。展示八条候选分录，不意味着账务已经变化；正式冲正仍需重新核对当前事实。</p>
+<p>案例另外提供<a href="https://github.com/lidonge/spp-examples/blob/main/demos/bank-deposit/src/main/spp/bankdeposit/reversal/bankdeposit-scene-previewCashReversal.spp">只读冲正试算</a>：执行相同的事前查询、校验和候选计算，但不成交、不保存。展示八条候选分录，不意味着账务已经变化；正式冲正仍需重新核对当前事实。</p>
 <h2 id="_193">同一失败在不同部署下怎样恢复</h2>
 <p>develop 环境让相关更新共用本地事务资源。冲正分录保存失败时，量子与普通变化共同回滚，原交易仍未冲正，可以在确认结果后重新办理。</p>
 <p>testing 环境把量子库与普通记录分开。量子成交后，普通 Saga 阶段可能已经部分提交；随后分录保存失败，系统可以反交易量子资金，已提交的普通事实却未必已经恢复。当前案例明确保留 <code>RECOVERY_REQUIRED</code> 和 <code>handled=false</code>，不能把资金恢复当作整笔业务已经撤销。</p>
@@ -2910,7 +2910,7 @@ export SPP_TESTING_LEDGER_JDBC_URL='jdbc:h2:file:/tmp/spp-book-testing-ledger'
 <p>这些是仓库已有验证记录，编写书稿时没有重新运行对应业务测试。记录中的临时日志路径用于追踪当次证据，独立环境需按记录重新执行才能取得新的运行结果。</p>
 <p><a href="https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/petstore/docs/known-issues.md">已知问题</a>记录初始化重试的实现边界，以及分库零记录技术恢复的已实现范围；具体机制与验证见 <a href="https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/petstore/docs/quantum-opening-recovery.md">分库零记录技术恢复</a>。功能回归没有提供附录 C 所定义的串并行性能基准。</p>
 <h2 id="f4">F4 某银行存款案例验证</h2>
-<p>当前某银行存款案例已完成对齐新语法与运行协议的重构。生产源位于<a href="https://github.com/lidonge/spp-examples/blob/main/demos/bank-deposit/src/main/spp/cboddeposit">案例目录</a>，只使用 SPP、APP、PHY，没有手写生产 Java。SPP 不使用 <code>try/catch/throw</code>；生成的 Java 与运行时内部仍可用异常处理承接技术故障。历史源仅保留作规则对照，不能作为当前可执行示例。</p>
+<p>当前某银行存款案例已完成对齐新语法与运行协议的重构。生产源位于<a href="https://github.com/lidonge/spp-examples/blob/main/demos/bank-deposit/src/main/spp/bankdeposit">案例目录</a>，只使用 SPP、APP、PHY，没有手写生产 Java。SPP 不使用 <code>try/catch/throw</code>；生成的 Java 与运行时内部仍可用异常处理承接技术故障。历史源仅保留作规则对照，不能作为当前可执行示例。</p>
 <p>本节以主线 <code>0fafa21d</code> 为当前案例检查基线，引用仓库中已有记录，本次书稿修改没有重新运行银行业务测试。<a href="https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/latest-refactoring-verification.md">最新验证记录</a>按批次保存命令、结果及适用范围：</p>
 <table>
 <thead>

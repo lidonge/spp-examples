@@ -102,7 +102,7 @@ def build_sources(repo, docs_repo, output):
     """Publish the source-language demo files, without build products or credentials."""
     mapping = {}
     summaries = []
-    for demo, directory, label in [('petstore-demo', 'demos/petstore', 'Petstore'), ('xbod-deposit-demo', 'demos/bank-deposit', 'Bank deposit')]:
+    for demo, directory, label in [('petstore-demo', 'demos/petstore', 'Petstore'), ('bank-deposit-demo', 'demos/bank-deposit', 'Bank deposit')]:
         root = repo / directory / 'src/main/spp'
         files = sorted(p for p in root.rglob('*') if p.suffix in {'.spp', '.app', '.phy', '.enum'})
         urls = {path: f'/sources/{demo}/{path.relative_to(root).as_posix()}/' for path in files}
@@ -147,7 +147,7 @@ def build_sources(repo, docs_repo, output):
             source_page(output, urls[path], f'{path.name} · {relative.parent} · {label}', body, nav)
         summaries.append(f'<h2><a href="/sources/{demo}/">{label}</a></h2><p>{len(files)} files · <a href="/sources/{demo}/">Browse online</a> · <a href="/sources/downloads/{demo}.zip" download>Download ZIP</a></p>')
         print(f'Built {len(files)} {label} source pages')
-    source_page(output, '/sources/', 'Demo source', '<h1>Read the demo source</h1><p>Explore the business models and scenarios alongside their application and physical configuration. These are the current source-language files from the two demonstrations.</p>' + ''.join(summaries), '<a class="book-index" href="/book/">Read the English book</a><a class="book-index" href="/sources/petstore-demo/">Petstore</a><a class="book-index" href="/sources/xbod-deposit-demo/">Bank deposit</a>')
+    source_page(output, '/sources/', 'Demo source', '<h1>Read the demo source</h1><p>Explore the business models and scenarios alongside their application and physical configuration. These are the current source-language files from the two demonstrations.</p>' + ''.join(summaries), '<a class="book-index" href="/book/">Read the English book</a><a class="book-index" href="/sources/petstore-demo/">Petstore</a><a class="book-index" href="/sources/bank-deposit-demo/">Bank deposit</a>')
     return mapping
 
 

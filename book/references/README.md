@@ -9,7 +9,7 @@ These reserved-rights companion documents accompany the book and migrated demos.
 - [app-technical-services](app-technical-services.md)
 - [atomic-calculation-services](atomic-calculation-services.md)
 - [automatic-transaction-update-concurrency](automatic-transaction-update-concurrency.md)
-- [cbod-gsa01102-deposit-analysis](cbod-gsa01102-deposit-analysis.md)
+- [legacy-deposit-analysis](legacy-deposit-analysis.md)
 - [deployment-environments-and-physical-defaults](deployment-environments-and-physical-defaults.md)
 - [english-demo-presentation](english-demo-presentation.md)
 - [implicit-participant-crud](implicit-participant-crud.md)

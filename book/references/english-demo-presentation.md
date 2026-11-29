@@ -4,7 +4,7 @@
 
 ## Scope and decisions
 
-The public Petstore and XBOD deposit demonstrations use English as their primary language. Petstore catalogue localization remains available in Chinese; the selected language does not change the monetary unit. Supporting legacy engineering documents and regression records retain their original language.
+The public Petstore and bank deposit demonstrations use English as their primary language. Petstore catalogue localization remains available in Chinese; the selected language does not change the monetary unit. Supporting legacy engineering documents and regression records retain their original language.
 
 Both public walkthroughs use US dollars (USD). Numeric amounts are illustrative and remain unchanged; this is not currency conversion. Petstore uses an English/USD currency formatter. The bank workbench prefixes decimal text with its currency code without converting it to a JavaScript number, so a value such as `100.005000` remains exact in the display.
 
@@ -32,7 +32,7 @@ The chapter files and complete manuscript use English currency words and USD exa
 ## Verification and publication
 
 1. Check formatter stability and compare token sequences for formatting changes.
-2. Generate the demo Java from current SPP/APP/PHY sources and run the existing Petstore and XBOD acceptance suites.
+2. Generate the demo Java from current SPP/APP/PHY sources and run the existing Petstore and bank deposit acceptance suites.
 3. Exercise both actual web applications in isolated databases: English defaults, USD display, preserved decimal values, checks, payment/refund or deposit/reversal, receipt inquiries, alternate catalogue locale and mobile layout.
 4. Rebuild the static English book and source browser; check local page links and section anchors.
 5. Publish to `https://us.servpp.top/` and verify live page and download content.
@@ -41,7 +41,7 @@ The website builder provides canonical HTTPS page URLs, `robots.txt` and `sitema
 
 ## Acceptance results — October 15, 2026
 
-- XBOD: 88 tests passed; Petstore: 39 tests passed. Both suites had zero failures, errors or skips. All production Java was generated from the current source-language files.
+- Bank deposit: 88 tests passed; Petstore: 39 tests passed. Both suites had zero failures, errors or skips. All production Java was generated from the current source-language files.
 - Petstore's actual browser journey passed in a fresh in-memory database: English default catalogue and participant names, USD wallet and prices, funding and stock receipt, order/payment/shipping/delivery/return, paid cancellation, request replay, Chinese/English catalogue switching and reservation. No browser script errors occurred.
 - The bank's actual browser journey passed: English/USD defaults, exact `USD 100.005000` display, rejected deposit, read-only preview, reversal, receipt lookup, original receipt currency despite a changed form selection, history, controlled in-flight inputs, network failure and 390px mobile layout. No browser script errors occurred.
 - All 114 source-language files passed stable-format verification. Business tokens were retained; the intended descriptive strings and locale defaults changed. The additional product APP mapping increases description-column capacity to 200 characters.
@@ -51,8 +51,8 @@ The website builder provides canonical HTTPS page URLs, `robots.txt` and `sitema
 Commands and evidence:
 
 ```bash
-mvn -pl :petstore-demo,xbod-deposit-demo -am test \
-  '-Dtest=Petstore*Test,Xbod*Test' -Dsurefire.failIfNoSpecifiedTests=false
+mvn -pl :petstore-demo,bank-deposit-demo -am test \
+  '-Dtest=Petstore*Test,BankDeposit*Test' -Dsurefire.failIfNoSpecifiedTests=false
 # After aligning APP/PHY locale defaults and product description capacity:
 mvn -pl :petstore-demo -am package \
   '-Dtest=Petstore*Test' -Dsurefire.failIfNoSpecifiedTests=false
@@ -60,4 +60,4 @@ python3 website/format_demo_sources.py --check
 python3 website/check_site.py
 ```
 
-Local evidence is in `/tmp/spp-english-demo-tests.log` (bank acceptance and initial Petstore validation), `/tmp/spp-english-petstore-tests.log` (successful Petstore acceptance/package), `/tmp/spp-english-petstore-browser.log` and `/tmp/spp-english-xbod-browser.log`. These temporary files are verification evidence rather than required runtime artifacts.
+Local evidence is in `/tmp/spp-english-demo-tests.log` (bank acceptance and initial Petstore validation), `/tmp/spp-english-petstore-tests.log` (successful Petstore acceptance/package), `/tmp/spp-english-petstore-browser.log` and `/tmp/spp-english-bankdeposit-browser.log`. These temporary files are verification evidence rather than required runtime artifacts.

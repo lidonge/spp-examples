@@ -41,7 +41,7 @@ mvn -pl :petstore-demo -am package -DskipTests
 ./demos/petstore/run-demo.sh web
 # http://127.0.0.1:8086/
 
-mvn -pl :xbod-deposit-demo -am package -DskipTests
+mvn -pl :bank-deposit-demo -am package -DskipTests
 ./demos/bank-deposit/run-demo.sh web
 # http://127.0.0.1:8089/
 ```

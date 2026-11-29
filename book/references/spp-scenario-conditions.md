@@ -27,4 +27,4 @@ Scenario serial submit(Request request, context Admission admission, context Res
 
 编译时检查所有分支的角色引用、条件类型、服务参数和事务模式，包括运行时可能不会选中的分支。数字比较沿用 PHY 表示的生成机制，业务源无需改成 BigDecimal 方法链。现有 Scenario 的串并行行为不变。
 
-XBOD 的 `cboddeposit-85-deposit-route.spp` 用可选银行资格和积数事实选择四种已有准备场景。当前新增源路由已生成并编译，旧 Java 入口尚未切换或删除；它是迁移步骤，不是纯源语言 demo 完成证明。
+原系统的 `bankdeposit-85-deposit-route.spp` 用可选银行资格和积数事实选择四种已有准备场景。当前新增源路由已生成并编译，旧 Java 入口尚未切换或删除；它是迁移步骤，不是纯源语言 demo 完成证明。

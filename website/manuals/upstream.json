@@ -1,13 +1,11 @@
 {
-  "revision": "a669a9b12f98ef8d83ae5adbdb9fa9b077c396b0",
+  "revision": "ff8053ce318e87e75105f20ac4a93e3bdf9280ff",
   "branch": "main",
   "license": "Apache-2.0",
   "files": [
     {
       "path": "docs/tutorial/spp-tutorial.md",
-      "sha256": "306f9ce6f28d258e60be67a6fe35db1504f22f4fb3f23a143aae772df02988ae",
-      "upstreamSha256": "a25f5d188227e0b127aa08f1df94f6d954db88a4890072b0d55bdd21c6f3dfbd",
-      "localPatch": "Quantum-loop locking paragraph aligned with upstream docs/quantum-transfer.md (hydration finds take no row locks, a669a9b); upstream tutorial text still describes the pre-a669a9b behaviour. Remove this patch when upstream corrects the tutorial."
+      "sha256": "306f9ce6f28d258e60be67a6fe35db1504f22f4fb3f23a143aae772df02988ae"
     },
     {
       "path": "sdk-tools/docs/user-guide.md",

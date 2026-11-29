@@ -43,7 +43,7 @@ Temporary log paths identify original evidence; independent environments must re
 
 ## F4 Verification of the Bank Deposit Case
 
-The bank deposit case has completed its migration to current syntax and runtime protocols. Its [production source](../../../demos/bank-deposit/src/main/spp/cboddeposit) uses only SPP, APP and PHY, with no handwritten production Java. SPP does not use `try/catch/throw`; generated Java and runtime internals can still use exception handling for technical failures. Historical source remains for rule comparison, not as current executable examples.
+The bank deposit case has completed its migration to current syntax and runtime protocols. Its [production source](../../../demos/bank-deposit/src/main/spp/bankdeposit) uses only SPP, APP and PHY, with no handwritten production Java. SPP does not use `try/catch/throw`; generated Java and runtime internals can still use exception handling for technical failures. Historical source remains for rule comparison, not as current executable examples.
 
 This section checks the case against main revision `0fafa21d` and cites existing repository evidence. The manuscript update did not rerun bank tests. The [latest verification record](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/latest-refactoring-verification.md) preserves commands, results and scope by batch:
 

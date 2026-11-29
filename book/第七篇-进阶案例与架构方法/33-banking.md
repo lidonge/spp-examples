@@ -37,7 +37,7 @@
 
 ## 查询与计算先准备，事务内完成成交
 
-[现金存入场景](../../demos/bank-deposit/src/main/spp/cboddeposit/deposit/cboddeposit-scene-depositCash.spp)先并行查询客户账户、资格、资金对方和积数事实，再校验归属、资格与授权，计算费用、偿还分量、分录及积数。需要共同成立的更新放在明确的事务边界中。
+[现金存入场景](../../demos/bank-deposit/src/main/spp/bankdeposit/deposit/bankdeposit-scene-depositCash.spp)先并行查询客户账户、资格、资金对方和积数事实，再校验归属、资格与授权，计算费用、偿还分量、分录及积数。需要共同成立的更新放在明确的事务边界中。
 
 开户只建立零余额，存入才形成真实资金变化。银行内部收款账户也要先建立，不能在第一次还息时凭空生成非零资金。
 
@@ -51,13 +51,13 @@
 
 ## 原交易驱动冲正
 
-[现金冲正场景](../../demos/bank-deposit/src/main/spp/cboddeposit/reversal/cboddeposit-scene-reverseCash.spp)查询原合约、实际分录与当前账户事实，校验原交易归属、收款账户、冲正资格及分录证据，再按原成交分量形成反向变化。当前政策或贷款状态变化，不应导致重新分配原交易金额。
+[现金冲正场景](../../demos/bank-deposit/src/main/spp/bankdeposit/reversal/bankdeposit-scene-reverseCash.spp)查询原合约、实际分录与当前账户事实，校验原交易归属、收款账户、冲正资格及分录证据，再按原成交分量形成反向变化。当前政策或贷款状态变化，不应导致重新分配原交易金额。
 
 例如，先存入 100 元，后来又存入 5 元，撤销第一笔应保留后来的 5 元。冲正不能把整个账户恢复成第一笔之前的快照。同样，原交易的手续费及收款内部户已经记录在成交约定中，不能按当前费率或当前账户路由重新选择。
 
 合约保存成交分录的快照，冲正前将实际分录与该证据比较。科目、金额或记录被破坏时，应明确拒绝，不能只看总额平衡就继续办理。跨日、Mode2、积数和当前资格也有自己的检查与计算。
 
-案例另外提供[只读冲正试算](../../demos/bank-deposit/src/main/spp/cboddeposit/reversal/cboddeposit-scene-previewCashReversal.spp)：执行相同的事前查询、校验和候选计算，但不成交、不保存。展示八条候选分录，不意味着账务已经变化；正式冲正仍需重新核对当前事实。
+案例另外提供[只读冲正试算](../../demos/bank-deposit/src/main/spp/bankdeposit/reversal/bankdeposit-scene-previewCashReversal.spp)：执行相同的事前查询、校验和候选计算，但不成交、不保存。展示八条候选分录，不意味着账务已经变化；正式冲正仍需重新核对当前事实。
 
 ## 同一失败在不同部署下怎样恢复
 
