@@ -26,7 +26,7 @@ With APP declaring `Book.code` and `Book.edition` as the primary key, the code c
 
 ## Validation Checks Eligibility
 
-check reads facts and uses require for requirements without changing participants. A failing check ends its enclosing bare block. A bare block is an explicit `serial { }` or `parallel { }`, a `transaction { }` or a failure handler; the bodies of `if`/`else` and of a guarded check are transparent. When that block is the transaction itself, the failure rolls the whole transaction back. To leave only part of the logic, wrap it in an extra `serial { }`: a failing check there exits only that block and the transaction continues. Outside a transaction a failing check only ends its block. `checkXXX,breakTransaction` rolls back the whole transaction from any depth.
+check reads facts and uses require for requirements without changing participants. A failing check ends its enclosing bare block, at any depth of `if`/`else` nesting. A bare block is an explicit `serial { }` or `parallel { }`, a `transaction { }` or a failure handler; the bodies of `if`/`else` and of a guarded check are transparent. When that block is the transaction itself, the failure rolls the whole transaction back. To leave only part of the logic, wrap it in an extra `serial { }`: a failing check there exits only that block and the transaction continues. Outside a transaction a failing check only ends its block. `checkXXX,breakTransaction` rolls back the whole transaction from any depth.
 
 Visible checks clarify admission. Actual quantum bounds must be enforced at settlement, not substituted by earlier balance reads.
 

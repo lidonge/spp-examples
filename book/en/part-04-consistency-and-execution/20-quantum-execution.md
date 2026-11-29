@@ -37,7 +37,21 @@ quantum update moveSlip(Slip, Giving[], Receiving[]) {
 
 The two collections can be roles of one player, or one collection of the player. Each element is a distinct position of the player's conserved attribute. A transfer endpoint must be a participant parameter or an element of a loop over a participant collection parameter, otherwise compilation fails with `SPP_QUANTUM_LOOP_ENDPOINT`. A position is one object: key it once in its collection however many lines move it, because a key that occurs twice is rejected with `QUANTUM_COLLECTION_IDENTITY_REQUIRED_OR_DUPLICATED`.
 
-The transaction locks every position of both collections before the body runs, in the order of attribute and then position key, so two slips moving between the same positions in opposite directions never wait on each other. Bounds on the call, such as `givings.pieces: [0, null]`, are checked after each leg, so a later leg cannot repay a position that an earlier leg overdrew. Any failure rolls back every leg. An empty slip applies no transfer and is rejected. A boolean fact that nothing set is `false` in generated models.
+Instead of the nested loops and `if`, the transfer can name its two positions with `pick`:
+
+```spp
+quantum update moveSlip(Slip, Giving[], Receiving[]) {
+    for (SlipLine line : slip.lines) {
+        Giving source = pick givings by owner = slip.giver and kind = line.kind;
+        Receiving target = pick receivings by owner = slip.taker and kind = line.kind;
+        source.pieces -> target.pieces : line.units;
+    }
+}
+```
+
+Each `pick` yields exactly one element of the collection parameter, and the local is that element, usable as a transfer endpoint. A line with no matching position is `QUANTUM_MATCH_MISSING`, and one matching two is `QUANTUM_MATCH_AMBIGUOUS`; either rolls back the whole slip, where the nested loops would silently do nothing or transfer twice. The key must cover the whole position identity, otherwise the compiler reports `PICK_KEY_INCOMPLETE`; fields that the find hydrating the collection already fixes may be left out. `pick first` and `pick last` state which of several matches to take. The same expression reads one element in a calculate or check.
+
+The transaction locks every position of both collections before the body runs, in the order of attribute and then position key, so two slips moving between the same positions in opposite directions never wait on each other. Bounds on the call, such as `givings.pieces: [0, null]`, are checked after each leg, so a later leg cannot repay a position that an earlier leg overdrew. Any failure rolls back every leg. Every position a call can debit, including the elements of a loop, needs an explicit entry in the call's `bounds` block, named by the scenario argument; an unlimited debit is written `[null, null]`, and a missing entry is the compile error `SPP_QUANTUM_BOUND_REQUIRED`. The limit is a fact of the business transaction, usually read from the contract, so it is not declared on the account. Credit-only positions need no entry. An empty slip applies no transfer and is rejected. A boolean fact that nothing set is `false` in generated models.
 
 When the application binds the quantum stores of several domains to one QService, one transaction reaches the service as one netted command covering every store it touches; stores bound to a different service are settled separately.
 

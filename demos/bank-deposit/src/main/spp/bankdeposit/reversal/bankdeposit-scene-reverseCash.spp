@@ -54,6 +54,7 @@ Scenario serial reverseCash(
     checkDepositPostings;
     transaction {
         reverseCashDeposit bounds {
+            cashSettlementAccount.balance: [null, null];
             depositAccount.interestBase: [0, null];
             depositAccount.overdraftInterest: [null, 0];
             depositAccount.collectionInterest: [null, 0];

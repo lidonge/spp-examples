@@ -1072,7 +1072,7 @@ With APP declaring `Book.code` and `Book.edition` as the primary key, the code c
 
 ## Validation Checks Eligibility
 
-check reads facts and uses require for requirements without changing participants. A failing check ends its enclosing bare block. A bare block is an explicit `serial { }` or `parallel { }`, a `transaction { }` or a failure handler; the bodies of `if`/`else` and of a guarded check are transparent. When that block is the transaction itself, the failure rolls the whole transaction back. To leave only part of the logic, wrap it in an extra `serial { }`: a failing check there exits only that block and the transaction continues. Outside a transaction a failing check only ends its block. `checkXXX,breakTransaction` rolls back the whole transaction from any depth.
+check reads facts and uses require for requirements without changing participants. A failing check ends its enclosing bare block, at any depth of `if`/`else` nesting. A bare block is an explicit `serial { }` or `parallel { }`, a `transaction { }` or a failure handler; the bodies of `if`/`else` and of a guarded check are transparent. When that block is the transaction itself, the failure rolls the whole transaction back. To leave only part of the logic, wrap it in an extra `serial { }`: a failing check there exits only that block and the transaction continues. Outside a transaction a failing check only ends its block. `checkXXX,breakTransaction` rolls back the whole transaction from any depth.
 
 Visible checks clarify admission. Actual quantum bounds must be enforced at settlement, not substituted by earlier balance reads.
 
@@ -1164,13 +1164,14 @@ Scenario serial fundShopWallet(
     identify(buyer); identify(settlementAccount);
     transaction {
         transferWalletFunds bounds {
+            settlementAccount.balance: [null, null];
             buyer.wallet: [0, null];
         };
     }
 }
 ```
 
-Inputs identify buyer, source account and agreement; the body names them `buyer`, `settlementAccount` and `walletFundingAgreement`. Credentials and amount are checked, relationships prepared, then both sides queried concurrently. After identity confirmation, the explicit transaction executes fund transfer with the wallet's lower bound declared at the call. The settlement account is the funding source of this demonstration and is left unbounded. A scenario that only reads is declared `readonly Scenario`, and the compiler rejects any update in it.
+Inputs identify buyer, source account and agreement; the body names them `buyer`, `settlementAccount` and `walletFundingAgreement`. Credentials and amount are checked, relationships prepared, then both sides queried concurrently. After identity confirmation, the explicit transaction executes fund transfer with the bounds declared at the call: the wallet's lower bound, and an explicit `[null, null]` for the settlement account, because every position a call can debit needs a bound and an unlimited one says so. A scenario that only reads is declared `readonly Scenario`, and the compiler rejects any update in it.
 
 ## Contracts in Scenarios
 
@@ -1284,7 +1285,7 @@ SPP does not write select for update. The runtime locks at the write and at sett
 
 ## Local Joint Commit
 
-Petstore develop uses LOCAL. Domains share a JVM and the required database, schema and connection resources, so quantum and ordinary changes enter one local transaction. Recovery applies within that resource scope.
+Petstore develop uses LOCAL. Domains share a JVM and the required database, schema and connection resources, so quantum and ordinary changes enter one local transaction. Recovery applies within that resource scope. A LOCAL transaction whose calls make no quantum transfer commits as a plain JDBC transaction on its one shared resource; a quantum transfer in LOCAL still requires that shared resource.
 
 The same database name does not prove a common transaction connection. Separate processes do not gain LOCAL merely by accessing one database. Compilation and startup validate actual identities.
 
@@ -1422,7 +1423,21 @@ quantum update moveSlip(Slip, Giving[], Receiving[]) {
 
 The two collections can be roles of one player, or one collection of the player. Each element is a distinct position of the player's conserved attribute. A transfer endpoint must be a participant parameter or an element of a loop over a participant collection parameter, otherwise compilation fails with `SPP_QUANTUM_LOOP_ENDPOINT`. A position is one object: key it once in its collection however many lines move it, because a key that occurs twice is rejected with `QUANTUM_COLLECTION_IDENTITY_REQUIRED_OR_DUPLICATED`.
 
-The transaction locks every position of both collections before the body runs, in the order of attribute and then position key, so two slips moving between the same positions in opposite directions never wait on each other. Bounds on the call, such as `givings.pieces: [0, null]`, are checked after each leg, so a later leg cannot repay a position that an earlier leg overdrew. Any failure rolls back every leg. An empty slip applies no transfer and is rejected. A boolean fact that nothing set is `false` in generated models.
+Instead of the nested loops and `if`, the transfer can name its two positions with `pick`:
+
+```spp
+quantum update moveSlip(Slip, Giving[], Receiving[]) {
+    for (SlipLine line : slip.lines) {
+        Giving source = pick givings by owner = slip.giver and kind = line.kind;
+        Receiving target = pick receivings by owner = slip.taker and kind = line.kind;
+        source.pieces -> target.pieces : line.units;
+    }
+}
+```
+
+Each `pick` yields exactly one element of the collection parameter, and the local is that element, usable as a transfer endpoint. A line with no matching position is `QUANTUM_MATCH_MISSING`, and one matching two is `QUANTUM_MATCH_AMBIGUOUS`; either rolls back the whole slip, where the nested loops would silently do nothing or transfer twice. The key must cover the whole position identity, otherwise the compiler reports `PICK_KEY_INCOMPLETE`; fields that the find hydrating the collection already fixes may be left out. `pick first` and `pick last` state which of several matches to take. The same expression reads one element in a calculate or check.
+
+The transaction locks every position of both collections before the body runs, in the order of attribute and then position key, so two slips moving between the same positions in opposite directions never wait on each other. Bounds on the call, such as `givings.pieces: [0, null]`, are checked after each leg, so a later leg cannot repay a position that an earlier leg overdrew. Any failure rolls back every leg. Every position a call can debit, including the elements of a loop, needs an explicit entry in the call's `bounds` block, named by the scenario argument; an unlimited debit is written `[null, null]`, and a missing entry is the compile error `SPP_QUANTUM_BOUND_REQUIRED`. The limit is a fact of the business transaction, usually read from the contract, so it is not declared on the account. Credit-only positions need no entry. An empty slip applies no transfer and is rejected. A boolean fact that nothing set is `false` in generated models.
 
 When the application binds the quantum stores of several domains to one QService, one transaction reaches the service as one netted command covering every store it touches; stores bound to a different service are settled separately.
 
@@ -2135,6 +2150,7 @@ parallel { findBuyer; findSettlementAccount; }
 identify(buyer); identify(settlementAccount);
 transaction {
     transferWalletFunds bounds {
+        settlementAccount.balance: [null, null];
         buyer.wallet: [0, null];
     };
 }
@@ -2142,7 +2158,7 @@ transaction {
 
 Check inputs, prepare relationships, query buyer and source. Inputs are ready and independent, permitting concurrency. The transaction handles prepared transfer without looking up the amount inside the update.
 
-Queried balances do not replace actual bounds: other funding or payment can intervene. This example uses a zero wallet lower bound and leaves the settlement source unbounded. Role-owned limits, if required, must be queried and passed to the quantum call.
+Queried balances do not replace actual bounds: other funding or payment can intervene. This example uses a zero wallet lower bound and writes `[null, null]` for the settlement source, which is debited and so needs an explicit bound. Role-owned limits, if required, must be queried and passed to the quantum call.
 
 ## Inventory Receipt Uses the Same Structure
 

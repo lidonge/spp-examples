@@ -1,5 +1,12 @@
 [
   {
+    "slug": "whats-new-pick-explicit-bounds-scopes",
+    "title": "What’s New in S++: Pick, Explicit Bounds and Scope Rules",
+    "description": "The pick expression, mandatory bounds for debited quantum positions, check and local-scope rules, and plain JDBC local transactions in the basic SDK.",
+    "date": "2026-11-29",
+    "file": "whats-new-pick-explicit-bounds-scopes.md"
+  },
+  {
     "slug": "whats-new-roles-short-names-transfers",
     "title": "What’s New in S++: Roles, Short Names and Collection Transfers",
     "description": "Participant short names, role play, arrow-only quantum transfers over collections, commit-time locking and check rollback in the basic SDK.",

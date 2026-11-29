@@ -77,14 +77,16 @@ Another excerpt from that scenario:
 
 ```spp
         reserveInventory bounds {
-            StockLine[].available: [0, null];
-            StockLine[].reserved: [0, null];
+            stockLines.available: [0, null];
+            stockLines.reserved: [0, null];
         };
 ```
 
 Quantum updates express changes to shared quantities. The caller constrains their
 settlement: availability and reserved stock may not become negative; null means
-that side is unbounded. Bounds are enforced at settlement, not merely by a stale
+that side is unbounded. Every position a call can debit needs an entry, and an
+unlimited debit is written [null, null] (a missing entry is the compile error
+SPP_QUANTUM_BOUND_REQUIRED). Bounds are enforced at settlement, not merely by a stale
 pre-check. The surrounding transaction also contains ordinary persistence.
 
 A failing check ends its enclosing bare block. Directly in a transaction block

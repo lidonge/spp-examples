@@ -1,16 +1,16 @@
 {
-  "revision": "61a3eb7defcdf498eb7ca72a4d1653c5877e46ac",
+  "revision": "286efe2dcc3e032709091b6ef8af411400ebe75e",
   "branch": "main",
   "license": "Apache-2.0",
   "files": [
     {
       "path": "docs/tutorial/spp-tutorial.md",
-      "sha256": "306f9ce6f28d258e60be67a6fe35db1504f22f4fb3f23a143aae772df02988ae"
+      "sha256": "88dc9960bd4bffdc090d7929bf85810d2a903eae14a2b88f470af67e7a7544ab"
     },
     {
       "path": "sdk-tools/docs/user-guide.md",
-      "sha256": "fa52d7a077e2fd1f2dc19e18f01d778f020ad32c5a5a078b99f79f8d0cc03dde",
-      "upstreamSha256": "a58aba890488bef5db57c4071c27d3ee4e736001a7748100944c4d39dce02128",
+      "sha256": "94c6308b26dc92247cc9b4fc7f0f1db11746b9e7b7424c4bd43db207ab22c85b",
+      "upstreamSha256": "05008860e68736ee6cf63528719847930c8aedccacc71d17594e04bdd3180352",
       "localPatch": "The diagnostic reference link points into the SDK source tree, which this site does not publish; replaced by a plain-text path."
     },
     {
@@ -55,7 +55,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger-quantum.spp",
-      "sha256": "bbe63a80c6b7c295d669643a7878b52af60c25918acf5de701de5e7b88bff2c0"
+      "sha256": "bec0e4c09e756d680619cf561548f4bb0e88bb0f9f70185e0e3d12ad5b80776e"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger.app",
@@ -179,7 +179,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/serial/client.spp",
-      "sha256": "368feb43af215e7a4d560f4681564529ba0b2c1948043b6036169f7e9c274576"
+      "sha256": "df1fcc3afcdd590ae53f21fa478b084a7dfa127e09de9e18e593f91e401a49fe"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/serial/provider.app",

@@ -112,6 +112,16 @@ participants. SPP prepares the business data and checks the result. No handwritt
 Java implementation of the scenario is needed. This example has no business
 persistence and therefore needs no PHY file.
 
+A service is bound by the scope that lists it. Services that no scope lists take
+the default local scope. APP files of one domain may each declare their own
+`local { }` scope (for example a shared file and a flow-specific file): when all
+local scopes carry the same `in`/`out` headers (or none), they are interchangeable
+and an unlisted service takes the first, so a flow does not have to list every
+service. Local scopes with different headers make an unlisted service ambiguous,
+because the choice would change its headers; list the service in the scope you
+mean. The order of the staged `.spp`, `.enum` and `.app` files does not matter:
+an enum literal such as `Status.DONE` resolves wherever its enum is declared.
+
 ## 4. Check and generate
 
 From the SDK source root:
@@ -276,6 +286,9 @@ transaction therefore also rolls it back. To leave only part of the logic, wrap
 it in an extra `serial { }`: a failing check there exits only that block and
 the transaction continues and commits. Outside a transaction a failing check
 only ends its block.
+This holds at any depth of `if`/`else` nesting and inside the braces of a guarded
+check: a failing check ends the enclosing `serial`/`parallel`/`transaction` block
+(or the scenario body) and none of the statements that follow the `if` run.
 
 Use `,breakTransaction` to roll back the whole transaction from any depth,
 including from inside a nested bare block.
@@ -403,6 +416,49 @@ one attribute between distinct positions. APP declares the attribute once,
 `quantum resource(movement, Slot.pieces) moveSlip;`. An existing loop from one
 scalar source to a collection of members is unchanged.
 
+#### Pick the positions by key
+
+The nested loops above only select two positions. `pick` states the selection
+directly and checks that it found exactly one element:
+
+```spp
+quantum update moveSlip(Slip, Giving[], Receiving[]) {
+    for (SlipLine line : slip.lines) {
+        Giving source = pick givings by owner = slip.giver and kind = line.kind;
+        Receiving target = pick receivings by owner = slip.taker and kind = line.kind;
+        source.pieces -> target.pieces : line.units;
+    }
+}
+```
+
+`pick <collection parameter> by field = expression [and field = expression]...`
+yields the element whose fields equal the expressions. The local is the element
+itself, and it can be a transfer endpoint. A line with no matching position is
+`QUANTUM_MATCH_MISSING` and a key that matches two is `QUANTUM_MATCH_AMBIGUOUS`;
+both roll back the slip, where the nested loops would silently do nothing or
+transfer twice. The key must cover the whole position identity here (owner and
+kind), otherwise the compiler reports `PICK_KEY_INCOMPLETE`. A field that the query hydrating the collection already fixes (for example `owner`, when the scenario finds the giver's positions by a scalar key participant) may be left out of the key: `pick givings by kind = line.kind`. Everything else in
+this section is unchanged: the whole collection is locked in key order, elements
+no line picks included, and bounds apply after each leg.
+
+The same expression reads one element in a calculate or check, replacing a loop
+that searches a collection:
+
+```spp
+atomic calculate tally(Slip, Slot[]) {
+    for (SlipLine line : slip.lines) {
+        Slot held = pick slots by owner = slip.giver and kind = line.kind;
+        slip.total += held.rank * line.units;
+    }
+}
+```
+
+There the codes are `PICK_MATCH_MISSING` and `PICK_MATCH_AMBIGUOUS`. When the
+original logic takes one of several matches, say so with `pick first` or
+`pick last`; in a calculate or check a `first`/`last` pick that finds nothing
+leaves the local null. Run `spp-basic explain PICK_KEY` (or any code named
+here) for the rule and an example.
+
 The finds that load the positions take no row locks. After the finds the
 transaction locks every position of both collections in the order of attribute
 then position key, so two slips moving between the same positions in opposite
@@ -413,6 +469,12 @@ one object: key it once in its collection however many lines move it, and the
 legs that touch it accumulate on it. A key that occurs twice in a collection, or
 once in each of two collections, is rejected with
 `QUANTUM_COLLECTION_IDENTITY_REQUIRED_OR_DUPLICATED`.
+
+Every position the call can debit needs an explicit bound at the call site, named
+by the scenario argument; write `[null, null]` when the debit has no limit. A
+missing entry is the compile error `SPP_QUANTUM_BOUND_REQUIRED`, and a credit-only
+position needs none. The limit belongs to the transaction, not the account, so the
+scenario reads it from the customer contract.
 
 Bounds on the call, `bounds { givings.pieces: [0, null]; }`, are checked after
 each leg, so a later leg cannot repay a position an earlier leg overdrew. Any

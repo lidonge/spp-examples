@@ -38,6 +38,7 @@ parallel { findBuyer; findSettlementAccount; }
 identify(buyer); identify(settlementAccount);
 transaction {
     transferWalletFunds bounds {
+        settlementAccount.balance: [null, null];
         buyer.wallet: [0, null];
     };
 }
@@ -45,7 +46,7 @@ transaction {
 
 Check inputs, prepare relationships, query buyer and source. Inputs are ready and independent, permitting concurrency. The transaction handles prepared transfer without looking up the amount inside the update.
 
-Queried balances do not replace actual bounds: other funding or payment can intervene. This example uses a zero wallet lower bound and leaves the settlement source unbounded. Role-owned limits, if required, must be queried and passed to the quantum call.
+Queried balances do not replace actual bounds: other funding or payment can intervene. This example uses a zero wallet lower bound and writes `[null, null]` for the settlement source, which is debited and so needs an explicit bound. Role-owned limits, if required, must be queried and passed to the quantum call.
 
 ## Inventory Receipt Uses the Same Structure
 

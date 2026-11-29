@@ -16,13 +16,14 @@ Scenario serial fundShopWallet(
     identify(buyer); identify(settlementAccount);
     transaction {
         transferWalletFunds bounds {
+            settlementAccount.balance: [null, null];
             buyer.wallet: [0, null];
         };
     }
 }
 ```
 
-Inputs identify buyer, source account and agreement; the body names them `buyer`, `settlementAccount` and `walletFundingAgreement`. Credentials and amount are checked, relationships prepared, then both sides queried concurrently. After identity confirmation, the explicit transaction executes fund transfer with the wallet's lower bound declared at the call. The settlement account is the funding source of this demonstration and is left unbounded. A scenario that only reads is declared `readonly Scenario`, and the compiler rejects any update in it.
+Inputs identify buyer, source account and agreement; the body names them `buyer`, `settlementAccount` and `walletFundingAgreement`. Credentials and amount are checked, relationships prepared, then both sides queried concurrently. After identity confirmation, the explicit transaction executes fund transfer with the bounds declared at the call: the wallet's lower bound, and an explicit `[null, null]` for the settlement account, because every position a call can debit needs a bound and an unlimited one says so. A scenario that only reads is declared `readonly Scenario`, and the compiler rejects any update in it.
 
 ## Contracts in Scenarios
 
