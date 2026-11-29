@@ -1,5 +1,12 @@
 [
   {
+    "slug": "whats-new-qservice-bounds-committed-reads",
+    "title": "What’s New in QService: Server-Side Bounds, Committed Reads and Sequenced Markets",
+    "description": "Invocation bounds enforced inside the command, a committed-read endpoint, an append-only identity registry and per-market sequencing domains in the QService reference runtime.",
+    "date": "2026-11-30",
+    "file": "whats-new-qservice-bounds-committed-reads.md"
+  },
+  {
     "slug": "whats-new-pick-explicit-bounds-scopes",
     "title": "What’s New in S++: Pick, Explicit Bounds and Scope Rules",
     "description": "The pick expression, mandatory bounds for debited quantum positions, check and local-scope rules, and plain JDBC local transactions in the basic SDK.",
