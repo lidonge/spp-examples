@@ -6,7 +6,7 @@ This note follows [the previous summary](/articles/whats-new-qservice-bounds-com
 
 A role can declare several `take` clauses. Takes whose participants a request supplies together are now treated as joint; a request that supplies only one take's participants selects that take; an exactly declared joint take wins over the others. Hydrating a stored role row keeps the performer binding the request supplied, so a role found by key no longer fails with `ROLE_PERFORMER_VARIANT_INVALID`. Roles with a single take are unaffected: their facts stay independent of the performer.
 
-A role that was never found and never filled is not materialized. Before this fix its empty facts were written back onto the performers it shares with sibling roles, and a later find of a sibling could see a missing key and end with a false `EN083`. [Chapter 14](/book/part-03-the-spp-language/14-take/) states the rule.
+A role that was never found and never filled is not materialized. Before this fix its empty facts were written back onto the performers it shares with sibling roles, and a later find of a sibling could see a missing key and fail with a false not-found result. [Chapter 14](/book/part-03-the-spp-language/14-take/) states the rule.
 
 ## Interface technology lives in APP and PHY
 
