@@ -966,7 +966,7 @@ take B as R;
 take A, B as R;
 ```
 
-With the referenced types declared, the valid combinations are `{R1, R2, A}`, `{R1, R2, B}` or `{R1, R2, A, B}`. R1 and R2 are mandatory in every row. When explicit take clauses exist, intrinsic composition alone is not an additional alternative; without a take clause it is the default branch. Persistence requires one complete declared combination. In an inline layout, inactive player identity columns are null; in a separate layout, their relationship rows are absent.
+With the referenced types declared, the valid combinations are `{R1, R2, A}`, `{R1, R2, B}` or `{R1, R2, A, B}`. R1 and R2 are mandatory in every row. When explicit take clauses exist, intrinsic composition alone is not an additional alternative; without a take clause it is the default branch. Persistence requires one complete declared combination. At run time, takes whose participants a request supplies together are joint; a request that supplies the participants of only one take selects that take. A role that was never found and never filled stays blank and unidentified; it is not materialized onto the performers it shares with other roles, so a later lookup of a sibling role still sees its own key. In an inline layout, inactive player identity columns are null; in a separate layout, their relationship rows are absent.
 
 If Person plays Buyer and Product plays Goods, the composition can be traced to those sources. Buyer and Goods remain distinct intermediate business identities.
 
@@ -1439,7 +1439,7 @@ Each `pick` yields exactly one element of the collection parameter, and the loca
 
 The transaction locks every position of both collections before the body runs, in the order of attribute and then position key, so two slips moving between the same positions in opposite directions never wait on each other. Bounds on the call, such as `givings.pieces: [0, null]`, are checked after each leg, so a later leg cannot repay a position that an earlier leg overdrew. Any failure rolls back every leg. Every position a call can debit, including the elements of a loop, needs an explicit entry in the call's `bounds` block, named by the scenario argument; an unlimited debit is written `[null, null]`, and a missing entry is the compile error `SPP_QUANTUM_BOUND_REQUIRED`. The limit is a fact of the business transaction, usually read from the contract, so it is not declared on the account. Credit-only positions need no entry. An empty slip applies no transfer and is rejected. A boolean fact that nothing set is `false` in generated models.
 
-When the application binds the quantum stores of several domains to one QService, one transaction reaches the service as one netted command covering every store it touches; stores bound to a different service are settled separately. The service also enforces call bounds itself, inside the command, so no leg is applied when a bound is violated; the committed value of one quantum can also be read from the service without taking part in a transaction.
+Several domains can be composed in one application on one QService: the application binds every domain's quantum store to the same endpoint and namespace, and a consumer domain whose quantum roles are all played by other domains declares no store of its own. One transaction then reaches the service as one command covering every store it touches; stores bound to a different service are still reported as a distributed transfer that is not yet supported. Each domain contributes its own quantum definitions to the shared store; an attribute declared by several domains must be declared identically, or deployment fails with `QUANTUM_DEFINITION_CONFLICT` naming both domains. A play that moves no quantum needs no coordinator in any transaction mode, because the consumer only reads the provider's record. The service also enforces call bounds itself, inside the command, so no leg is applied when a bound is violated; the committed value of one quantum can also be read from the service without taking part in a transaction. The client reads the quantum facts of repository objects through that committed read, so a scenario sees its own settled commands, and a position is opened, idempotently, once the owner object has committed.
 
 ## Query Wallet Limits First
 
@@ -1607,6 +1607,8 @@ Business source stays in source directories; generated Java is in target. Direct
 
 Generation detects undefined facts, ambiguous binding, illegal calls, unsupported propagation and contradictory resources. Startup checks actual override parameters, environments, identities, provider contracts and readiness.
 
+Resolution does not depend on file names. All domains are validated before any is generated, and APP files are compiled in two passes (tables first), so a provider may sort before or after its consumers, two domains may play each other's roles, and one domain's tables and scope may be split over several APP files. A table or service declared twice is reported with both declaring files.
+
 Static checks do not prove current remote settlement capability, and startup does not replace concurrency or fault tests. Each supplies different evidence.
 
 ## Build and Local Demonstration
@@ -1620,6 +1622,21 @@ SPP_PETSTORE_JDBC_URL='jdbc:h2:file:/tmp/spp-book-petstore' \
 ```
 
 The web demo defaults to 8086. This uses an independent experimental database; reusing the path retains old data. Appendix E provides variables and multiprocess commands.
+
+## Interface Declarations in APP and PHY
+
+Interface technology never appears in SPP. A scenario is business behavior; its HTTP method, path, query parameters, wire names and the HTTP status of a business rejection are deployment choices declared in APP:
+
+```app
+@parameter(path="{id}/Deposit/Initiate", method="POST")
+@payload(request  = "order.facilityId=path.id, order.amount=body.Deposit.Amount",
+         response = "Reference=deposit.depositId, Deposit.Amount=deposit.amount")
+{ initiateDeposit; }
+
+@rejectionStatus(FACILITY_NOT_FOUND="404", FACILITY_NOT_ACTIVE="409", fallback="400") { }
+```
+
+`@parameter` selects the method (GET, POST, PUT, PATCH or DELETE; PUT without it), `@payload` maps path, query and body names to participant fields and back, and `@rejectionStatus` maps the rejection codes of a domain to statuses, with technical failures always 500. Names are checked at compile time. The generated OpenAPI carries the declared methods, query parameters and statuses, and a runtime dispatcher serves them. For the other direction, a PHY `remote` declaration with `adapter openApiClient` calls another REST service while the remote atomic stays unchanged in SPP and APP; business outcomes such as an absent party are mapped from status codes. Money travels as a plain decimal with its scale preserved (120.00 stays 120.00) in requests, responses and path or query values.
 
 ## Numbers and Resources
 

@@ -1,5 +1,5 @@
 {
-  "revision": "286efe2dcc3e032709091b6ef8af411400ebe75e",
+  "revision": "5ee037c40308806eb49aec4eed0ec002354a2a40",
   "branch": "main",
   "license": "Apache-2.0",
   "files": [
@@ -9,9 +9,9 @@
     },
     {
       "path": "sdk-tools/docs/user-guide.md",
-      "sha256": "94c6308b26dc92247cc9b4fc7f0f1db11746b9e7b7424c4bd43db207ab22c85b",
-      "upstreamSha256": "05008860e68736ee6cf63528719847930c8aedccacc71d17594e04bdd3180352",
-      "localPatch": "The diagnostic reference link points into the SDK source tree, which this site does not publish; replaced by a plain-text path."
+      "sha256": "8c83155dfa8de1832d60f7f3a4a08ccc5eb9a898749d1f7e0e202c7403c63462",
+      "upstreamSha256": "1aeae605f18f257f59a53cbd5d13b655e6e8871b69548d4d1a9a21a5faf25203",
+      "localPatch": "The diagnostic reference link points into the SDK source tree, which this site does not publish; replaced by a plain-text path. One sentence about how legs are combined in a QService command is reworded neutrally until the bounds semantics are unified upstream."
     },
     {
       "path": "sdk-tools/docs/builtin-technical-services.md",

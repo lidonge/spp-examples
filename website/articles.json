@@ -1,5 +1,12 @@
 [
   {
+    "slug": "whats-new-adapters-composed-qservice-order-independence",
+    "title": "What’s New in S++: Interface Adapters, Composed QService Domains and Order-Independent Builds",
+    "description": "Multi-take roles, APP interface adapters and the openApiClient PHY adapter, several domains on one QService, order-independent compilation and runtime hot-path caching in the basic SDK.",
+    "date": "2026-11-30",
+    "file": "whats-new-adapters-composed-qservice-order-independence.md"
+  },
+  {
     "slug": "whats-new-qservice-bounds-committed-reads",
     "title": "What’s New in QService: Server-Side Bounds, Committed Reads and Sequenced Markets",
     "description": "Invocation bounds enforced inside the command, a committed-read endpoint, an append-only identity registry and per-market sequencing domains in the QService reference runtime.",
