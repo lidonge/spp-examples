@@ -42,7 +42,9 @@ take B as R;
 take A, B as R;
 ```
 
-With the referenced types declared, the valid combinations are `{R1, R2, A}`, `{R1, R2, B}` or `{R1, R2, A, B}`. R1 and R2 are mandatory in every row. When explicit take clauses exist, intrinsic composition alone is not an additional alternative; without a take clause it is the default branch. Persistence requires one complete declared combination. At run time, takes whose participants a request supplies together are joint; a request that supplies the participants of only one take selects that take. A role that was never found and never filled stays blank and unidentified; it is not materialized onto the performers it shares with other roles, so a later lookup of a sibling role still sees its own key. In an inline layout, inactive player identity columns are null; in a separate layout, their relationship rows are absent.
+With the referenced types declared, the valid combinations are `{R1, R2, A}`, `{R1, R2, B}` or `{R1, R2, A, B}`. R1 and R2 are mandatory. Intrinsic composition alone is the default only when no explicit take exists. Persistence requires one complete declared combination.
+
+At run time, takes whose participants a request supplies together are joint; supplying only one take's participants selects that take. A role never found or filled remains blank and unidentified: shared performers do not materialize it, and a sibling lookup retains its own key. Inactive player identities are null in inline storage or absent in separate association storage.
 
 If Person plays Buyer and Product plays Goods, the composition can be traced to those sources. Buyer and Goods remain distinct intermediate business identities.
 

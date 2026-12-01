@@ -34,7 +34,7 @@ Aggregating lines in a contract does not mean the contract plays each line. Comp
 
 ## Internal Keys and Business IDs
 
-Conventional developers often add a unique `id` to identify objects and database records. S++ does not require a business field merely for technical location: the compiler provides a business-invisible internal entity key. Technical uniqueness does not require a business ID.
+S++ provides a business-invisible internal entity key for technical identity. Database uniqueness alone does not justify declaring a business `id`.
 
 Habitual fields such as `id` or `customerId` can imply nonexistent business credentials. The compiler checks suspicious habitual IDs and warns developers to confirm real meaning.
 
@@ -46,9 +46,7 @@ Entity Receipt {
 }
 ```
 
-The customer uses this value. If its only purpose is database uniqueness, the internal key already serves that responsibility. `business` explains why a seemingly technical ID belongs in the business model.
-
-Its purpose is resolving ambiguity. Review still asks who uses the number, in which activity and how it supports processing or verification. “Internally unique” describes technology, not a business credential.
+Review asks who uses the number, in which activity and how it supports processing or verification. The `business` annotation explains that purpose rather than merely asserting uniqueness.
 
 Models are organized by membership, goods, cart, orders and other functions. See the [Petstore source guide](../../../demos/petstore/docs/language-tour.md).
 

@@ -47,7 +47,7 @@ This definition is from [pricing source](../../../demos/petstore/src/main/spp/pe
 
 Ordinary update is also built-in. After preparing complete facts, scenarios call standard insert, update or delete services suffixed by participant type. Current participants are passed; the framework retains technical baselines without a business before snapshot. Business calculations and checks stay outside the built-in update. Quantum updates describe special-property deltas and settlement requirements.
 
-The categories clarify dependencies. Preparation and checks can often precede the settlement boundary, leaving protected updates inside. Business and concurrency constraints still matter; calling each category once is not automatically complete business.
+Preparation and checks may precede settlement where dependencies permit; earlier checks do not replace protected execution.
 
 ---
 
