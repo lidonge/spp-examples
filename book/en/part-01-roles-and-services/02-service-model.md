@@ -2,43 +2,46 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-“Transfer” names a behavior. To understand the business activity it forms, we need to know who supplies funds, who receives them, the amount and the constraints. Conversely, placing two accounts together does not transfer money. Participants and behavior jointly form a meaningful business activity.
+A transfer behavior cannot identify a payment without a source, destination and agreed terms. Two accounts, conversely, do not move money merely by existing. A business result depends on both the participating capacities and the behavior applied to them.
 
-In “service = participants × behavior,” service has its broad, traditional meaning, as in order-placement or payment service: participants jointly complete business and produce an intended result. Multiplication emphasizes that both are necessary. Behavior needs participants to carry it; participants must enter behavior to produce a business result.
+## The Service Model
 
-SPP further distinguishes **services** from **scenarios**. A service carries a defined business responsibility. A scenario organizes participants and services around a complete business objective. This chapter explains the common model and its mapping to those concepts.
-
-## A Simple Expression
-
-Write a business activity as:
+The conceptual expression is:
 
 ```text
 B = p × b
-Business activity = participants × behavior
+B: business activity or result
+p: participant (or structured combination of participants)
+b: behavior applied in their business capacities
 ```
 
-Here p denotes a participant or participant combination, b a behavior with business purpose, and B the activity with its objective and result. A complete service in the traditional sense can combine multiple activities. Appendix A gives the full notation and conditions.
+The word *service* in the familiar phrase “service = participants × behavior” denotes a complete business activity. In SPP's language model, an atomic **service** has one defined responsibility, while a **scenario** composes services and participants toward the complete objective. These are different levels of description.
 
-Multiplication is a modeling expression, not numerical multiplication of account values and methods. Nor does it imply that all business steps obey ordinary algebra. It helps identify missing participants, behavior or results in a definition.
+The multiplication sign expresses *joint contribution to a business result*, not the numerical product of a database object and a function. Its important consequence is that a behavior cannot be interpreted independently of participant roles and their contracts. Payment, refund and wallet funding may share a transfer mechanism but have different sources, destinations, permissions and business meanings.
 
-## Participants Determine the Concrete Meaning
+## Contribution, Decomposition and Composition
 
-Buyer-to-merchant payment, merchant-to-buyer refund and settlement-account-to-wallet funding all involve different relationships. Naming all of them pay obscures the differences. The model must identify who plays each role, which facts change, and which contract expresses the agreement.
+A complex activity can be analyzed into smaller responsibilities:
 
-Participants are also more than a collection of primitive interface parameters. An account number locates an account but does not fully express payer eligibility, account facts or confirmed identity. An amount must belong to an explicit payment agreement so the caller knows whether it is a quotation, payment or refund. A participant is therefore more than a conventional class: it needs the relevant role information.
+```text
+Purchase = eligibility + quotation + inventory commitment + order formation
+```
 
-## From Complete Business to Services and Scenarios
+This is a decomposition of responsibilities, not an arithmetic equality of money or inventory. A scenario can compose the corresponding services, preserve dependencies and define the common completion result.
 
-A conventional order-payment service queries buyer, merchant and order, confirms eligibility, prepares the amount, transfers funds and records order state and a receipt. Together these activities fulfill the objective of paying an order.
+For a *fixed participant context* and a composition operator that preserves the behavior's meaning, one may express a distributive modeling rule:
 
-|Concept|Meaning in Order Payment|
-|---|---|
-|Service|A defined responsibility: query a participant, check eligibility, prepare an amount, transfer funds or save an order|
-|Scenario|Organize buyer, merchant, order and payment contract; combine services; express sequence, transaction boundaries and completion requirements|
+```text
+p × (b1 ⊕ b2) ≡ (p × b1) ⊕ (p × b2)
+```
 
-The fund-transfer service describes a decrease in the buyer's wallet and an increase in merchant funds. The scenario also identifies the order, the source of its amount, eligibility and how fund changes and order records form the payment result. Fund transfer alone cannot replace the entire activity.
+Here `⊕` means a specified composition of compatible activities and `≡` means equivalence of the intended business result. This is conditional: the component behaviors must have well-defined roles, contracts, ordering and failure semantics; neither the algebraic notation nor S++ syntax alone proves arbitrary distribution or reordering. Appendix A develops the formal assumptions.
 
-Analysis therefore starts with “the buyer and merchant complete order payment under a payment agreement.” We then identify service responsibilities and organize them in a scenario. The model begins with the objective; SPP expresses local responsibilities and overall cooperation separately.
+## The Boundary Between Service and Scenario
+
+For payment, querying payer facts, validating eligibility, calculating the amount and transferring funds are separate responsibilities. A scenario binds them to the order and payment agreement, establishes the transaction boundary and determines whether the entire payment completed.
+
+This separation lets a service remain precise without pretending it alone represents the complete business. Chapters 4–7 define the atomic categories and their guarantees.
 
 ---
 
