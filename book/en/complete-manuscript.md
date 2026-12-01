@@ -67,7 +67,7 @@ Monetary examples use US dollars (USD), with English participant names. Amounts 
 
 # Part I — The Basic Model of Roles and Services
 
-We begin with familiar object-oriented experience, move toward complete business activities, and then identify participants, roles and service responsibilities. “Service = participants × behavior” provides a common starting point. Quantum services explain conserved changes; role polymorphism connects existing services to new participants.
+Part I establishes behavior-centered modeling, the participant–behavior service model, role identity, atomic service responsibilities, quantum conservation, and role-based reuse. Execution costs and deployment belong to Part II; language syntax and formal proof obligations are developed in later parts and appendices.
 
 
 ---
@@ -76,51 +76,32 @@ We begin with familiar object-oriented experience, move toward complete business
 
 # Chapter 1 — From Objects to Business Activities
 
-Both object-oriented and role-oriented modeling express entities and their behavior. Their emphasis differs in what they choose as the subject of modeling. Object orientation centers on entities and organizes properties and actions around them. Role orientation centers on business behavior and organizes participants around a complete business objective. The former asks what an object can do; the latter asks who participates in what capacity and how the activity is completed.
+Object-oriented modeling starts with entities and assigns operations to them. Role-oriented modeling starts with a business activity: its objective, participants, rules and completion conditions. Both can use objects; the difference is which concept organizes the model.
 
-This book applies the modeling method to commercial service architecture. Part VII, Chapter 35 further examines its expressive scope and how it constructs complex data structures and algorithms.
+## The Modeling Subject
 
-## Organizing Actions Around Objects
+For a purchase, an object-oriented design may begin with Customer, Product, Inventory and Order, then distribute purchasing across their methods. Each method can be correct while the purchase remains incomplete.
 
-When a store accepts orders, concepts such as customers, products, inventory and orders appear. Object-oriented modeling usually establishes these objects first and attaches actions to them: customers maintain profiles, products adjust prices, inventory reserves quantities, and orders change state. Cooperation among objects completes the business process.
+A role-oriented design instead asks:
 
-Actions belong to their objects. The model emphasizes their properties, capabilities and mutual calls. Interfaces, inheritance and composition help reuse capabilities, while objects and their capabilities remain the starting point for organizing business.
+1. What business result constitutes a completed purchase?
+2. Which participating capacities are required?
+3. Which facts and changes establish that result?
+4. Which operations must succeed together?
 
-## Organizing Participants Around Business Behavior
+The model identifies Buyer, Goods and Seller as participating roles; concrete entities provide their facts. Roles are defined in [Chapter 3](03-roles.md), while the reusable behavior is organized through services and scenarios.
 
-Role-oriented modeling first describes the complete behavior of purchasing: a buyer selects goods, reaches an agreement with a seller, and obtains goods or a delivery commitment. It then identifies roles such as buyer, seller and goods, and lets concrete entities play them.
+## Actions Are Not Complete Behavior
 
-A person purchasing household supplies and a company procuring office equipment are different entities. Both can play the buyer role if they satisfy the qualifications, facts and obligations required by purchasing. The behavior depends on the buyer role; the entity playing it can change.
+Setting an order status, reserving inventory or sending a payment request is an action. Purchasing is a behavior with an objective and a completion criterion. If inventory is reserved but the order agreement is not established, the complete behavior has not succeeded, regardless of the success of an individual operation.
 
-One entity can also participate in different behaviors. Alex is a buyer when purchasing and a seller when operating a store. The participating identity changes with the activity; Alex has not become another person.
+Similarly, serialization and transport are useful operations, but are not business completion criteria. The business result determines which actions matter and which effects require joint settlement or recovery.
 
-Role orientation therefore makes the business activity itself an explicit modeling subject. Its objective, relationships and completion conditions form the model's main thread. Objects join that thread as participants. They still provide facts and carry actual changes, but the complete meaning of the behavior does not belong to one particular entity.
+## One Running Example
 
-## Starting with a Purchase
+Alex purchases two units of goods from a store. The activity must establish eligibility, agreed quantity and price, an inventory commitment and an order record. A successful outcome satisfies those terms together. The model then assigns the necessary responsibilities to participants rather than declaring any single object's method to be the whole purchase.
 
-Alex buys two items. The store confirms purchasing eligibility, checks goods and quantities, calculates the agreed price, reserves inventory and forms an order. Customer and product data provide the facts; eligibility, price, reserved quantity and order terms belong to this activity.
-
-Reading along the purchasing behavior, Alex participates as buyer, a product participates as saleable goods, inventory supports fulfillment, and the order records the agreement. Every query, calculation and update must be explained within that purchase: whose facts does it prepare, which agreement does it serve, and how does it help complete the whole activity?
-
-Suppose two items have been reserved but the order could not be saved. Completing one operation does not mean the purchase has been established. Behavioral completeness requires us to explain whether the agreement was formed and what happens to existing changes. These requirements begin with the objective of completing a purchase and are then assigned to participant operations.
-
-## Actions and Behavior
-
-An action is an operation an object can perform; behavior is an activity with internal logic and purpose. Changing a field is an action; confirming a payment is behavior. The former describes a local change. The latter also explains why it occurs, who participates, and what counts as completion.
-
-This distinction prevents technical steps from becoming business services merely because they are operations. Serialization, sending a request and updating a row are runtime operations, but do not necessarily constitute complete business behavior. A payment cannot be considered complete merely because its request was sent; it requires an interpretable settlement result.
-
-## Different Participating Identities of One Object
-
-A person may be buyer, merchant, payer or account owner in different activities. Their qualifications and facts differ. Buyers concern membership and purchasing relationships; merchants concern business operations; payers concern the funds used. Making one Person class carry all these rules concentrates unrelated business changes in one model.
-
-S++ expresses participating identities through roles. Entities provide natural facts; roles explain how those facts enter particular services. Their relationship is developed in Part I, [Chapter 3](#section-03). For now, read the model by asking who participates in which behavior and in what capacity.
-
-## Constraining Models Through Results
-
-Business modeling must answer what completion means. A successful order means that its agreed content and inventory reservation satisfy the terms. A successful payment means that fund changes and payment status satisfy the terms. These results let us judge decomposition, identify steps that must succeed together, and recognize technical failures requiring recovery.
-
-Role-oriented service architecture retains the facts of the object world while expressing business activities, participating identities and cooperation explicitly. The next chapter connects them through a simple model: service equals participants multiplied by behavior.
+This change of starting point does not eliminate entities or their data. It makes their *capacity in an activity* and the *activity's result* explicit. The next chapter gives that relationship a compact expression.
 
 
 ---
@@ -129,43 +110,46 @@ Role-oriented service architecture retains the facts of the object world while e
 
 # Chapter 2 — Service Equals Participants Multiplied by Behavior
 
-“Transfer” names a behavior. To understand the business activity it forms, we need to know who supplies funds, who receives them, the amount and the constraints. Conversely, placing two accounts together does not transfer money. Participants and behavior jointly form a meaningful business activity.
+A transfer behavior cannot identify a payment without a source, destination and agreed terms. Two accounts, conversely, do not move money merely by existing. A business result depends on both the participating capacities and the behavior applied to them.
 
-In “service = participants × behavior,” service has its broad, traditional meaning, as in order-placement or payment service: participants jointly complete business and produce an intended result. Multiplication emphasizes that both are necessary. Behavior needs participants to carry it; participants must enter behavior to produce a business result.
+## The Service Model
 
-SPP further distinguishes **services** from **scenarios**. A service carries a defined business responsibility. A scenario organizes participants and services around a complete business objective. This chapter explains the common model and its mapping to those concepts.
-
-## A Simple Expression
-
-Write a business activity as:
+The conceptual expression is:
 
 ```text
 B = p × b
-Business activity = participants × behavior
+B: business activity or result
+p: participant (or structured combination of participants)
+b: behavior applied in their business capacities
 ```
 
-Here p denotes a participant or participant combination, b a behavior with business purpose, and B the activity with its objective and result. A complete service in the traditional sense can combine multiple activities. Appendix A gives the full notation and conditions.
+The word *service* in the familiar phrase “service = participants × behavior” denotes a complete business activity. In SPP's language model, an atomic **service** has one defined responsibility, while a **scenario** composes services and participants toward the complete objective. These are different levels of description.
 
-Multiplication is a modeling expression, not numerical multiplication of account values and methods. Nor does it imply that all business steps obey ordinary algebra. It helps identify missing participants, behavior or results in a definition.
+The multiplication sign expresses *joint contribution to a business result*, not the numerical product of a database object and a function. Its important consequence is that a behavior cannot be interpreted independently of participant roles and their contracts. Payment, refund and wallet funding may share a transfer mechanism but have different sources, destinations, permissions and business meanings.
 
-## Participants Determine the Concrete Meaning
+## Contribution, Decomposition and Composition
 
-Buyer-to-merchant payment, merchant-to-buyer refund and settlement-account-to-wallet funding all involve different relationships. Naming all of them pay obscures the differences. The model must identify who plays each role, which facts change, and which contract expresses the agreement.
+A complex activity can be analyzed into smaller responsibilities:
 
-Participants are also more than a collection of primitive interface parameters. An account number locates an account but does not fully express payer eligibility, account facts or confirmed identity. An amount must belong to an explicit payment agreement so the caller knows whether it is a quotation, payment or refund. A participant is therefore more than a conventional class: it needs the relevant role information.
+```text
+Purchase = eligibility + quotation + inventory commitment + order formation
+```
 
-## From Complete Business to Services and Scenarios
+This is a decomposition of responsibilities, not an arithmetic equality of money or inventory. A scenario can compose the corresponding services, preserve dependencies and define the common completion result.
 
-A conventional order-payment service queries buyer, merchant and order, confirms eligibility, prepares the amount, transfers funds and records order state and a receipt. Together these activities fulfill the objective of paying an order.
+For a *fixed participant context* and a composition operator that preserves the behavior's meaning, one may express a distributive modeling rule:
 
-|Concept|Meaning in Order Payment|
-|---|---|
-|Service|A defined responsibility: query a participant, check eligibility, prepare an amount, transfer funds or save an order|
-|Scenario|Organize buyer, merchant, order and payment contract; combine services; express sequence, transaction boundaries and completion requirements|
+```text
+p × (b1 ⊕ b2) ≡ (p × b1) ⊕ (p × b2)
+```
 
-The fund-transfer service describes a decrease in the buyer's wallet and an increase in merchant funds. The scenario also identifies the order, the source of its amount, eligibility and how fund changes and order records form the payment result. Fund transfer alone cannot replace the entire activity.
+Here `⊕` means a specified composition of compatible activities and `≡` means equivalence of the intended business result. This is conditional: the component behaviors must have well-defined roles, contracts, ordering and failure semantics; neither the algebraic notation nor S++ syntax alone proves arbitrary distribution or reordering. Appendix A develops the formal assumptions.
 
-Analysis therefore starts with “the buyer and merchant complete order payment under a payment agreement.” We then identify service responsibilities and organize them in a scenario. The model begins with the objective; SPP expresses local responsibilities and overall cooperation separately.
+## The Boundary Between Service and Scenario
+
+For payment, querying payer facts, validating eligibility, calculating the amount and transferring funds are separate responsibilities. A scenario binds them to the order and payment agreement, establishes the transaction boundary and determines whether the entire payment completed.
+
+This separation lets a service remain precise without pretending it alone represents the complete business. Chapters 4–7 define the atomic categories and their guarantees.
 
 
 ---
@@ -174,47 +158,38 @@ Analysis therefore starts with “the buyer and merchant complete order payment 
 
 # Chapter 3 — Roles and Business Identity
 
-A product in a catalog has a name, specifications and cost. When sold, it also has a selling price, listing status and sales text. Product and saleable goods are closely related but have different responsibilities. S++ uses Product for the product and Goods for its sales role.
+An entity is a concrete business subject; a role is the capacity in which it participates. Product may have a catalog name and specifications, while Goods adds selling status and price. These facts are related but need not have the same owner.
 
-Roles make participating identities part of the model. They can borrow facts from role players and own new facts arising from participation.
+## Facts, Qualification and Identity
 
-## Identity and Eligibility
+A person can play Buyer and Merchant, but membership tier belongs to Buyer while store identity belongs to Merchant. Creating the person does not automatically establish authorization to trade. Eligibility and role-specific facts must be established for the participation in question.
 
-The same Person can play Buyer and Merchant. A person's name is a natural fact, membership tier belongs to the buyer identity, and store name belongs to the merchant identity. Creating a person does not automatically authorize operating a store; role eligibility must be established and checked separately.
+Conversely, a person or a company may play Buyer when each satisfies the Buyer's contract. Role polymorphism is treated in [Chapter 8](08-polymorphism-and-separation.md); here the issue is how the participating identity is modeled.
 
-Changes become easier to locate. Membership discounts concern the buyer role and pricing services, while customer-name maintenance remains in the customer domain. Roles connect activities to entity facts and help distinguish fact ownership.
+## Relationships Can Be Roles
 
-## Joint Role Playing
+A cart line depends on both a Buyer and Goods. Its quantity is a fact of their relationship, not a permanent property of either player alone. A composed role can express those participants together:
 
-Some roles require multiple participants. A cart line involves both goods and buyer: the same goods have different quantities in different buyers' carts. Goods and buyer therefore jointly play CartLine, whose quantity is its own fact.
+```spp
+Role CartLine {
+    Buyer;
+    Goods;
+    int quantity;
+}
+```
 
-Joint role playing expresses relationship-based business. Ask which participants are indispensable to interpreting a role's facts. If cart quantity makes no sense without buyer and goods, its ownership should express that relationship.
+A role can itself play another role. Goods used in an OrderLine may provide current product facts, while OrderLine separately retains agreed quantity, unit price and description. A later price or name change must not rewrite the historical agreement.
 
-## Roles Can Play Other Roles
+## Composition Is Not Flattening
 
-Goods entering an order form an agreed order line. Current selling price can differ from the agreed unit price because historical terms must be retained. Goods can play OrderLine, which owns agreed quantity, unit price and amount.
+A participant member declares intrinsic role composition. When a `take` relationship supplies players, it joins them with those required members; distinct `take` alternatives are not replacements for the role's intrinsic structure. Intermediate role identities remain meaningful. [Chapter 14](../part-03-the-spp-language/14-take.md) specifies these rules.
 
-Alex orders “Kitten Food” at 60 US dollars. The store later renames it “Kitten Formula Food” and raises the price to 65 US dollars. The product page can show the new facts; Alex's old order must still record “Kitten Food” and 60 US dollars.
+A service names each participant once by its role. If two cash drawers appear in a transfer, source and destination are distinct participating roles even if they have the same underlying entity type; [Chapter 15](../part-03-the-spp-language/15-atomic-services.md) shows how rules refer to them.
 
-When goods play an order line, distinguish information read as current goods values from information recorded separately at settlement. The relationship expresses their connection, not an obligation to update historical order names and prices whenever goods change.
+Extensible roles also have stable storage identities. APP maps player associations without replacing a role's own primary key; inline versus separate-table storage is a technical choice, not a change in business uniqueness.
 
-## Roles and Object Types
+Roles therefore distinguish *what an entity is*, *how it participates* and *which facts belong to that participation*.
 
-An object type describes what an entity is; a role describes the capacity in which it participates. Alex remains one person while playing buyer when shopping and seller when running a store. Buyer and seller have different requirements: confirming and paying for purchases versus providing agreed goods.
-
-Conversely, different entity types can play the same role. A person purchases household supplies and a company procures equipment. Both can be buyers. Purchasing services depend on the role's facts, qualifications and obligations. The player is replaceable if those requirements remain satisfied.
-
-There is no one-to-one relationship between entity types and roles. One entity can play many roles; one role can admit different entities. Role-oriented modeling identifies required participating identities from behavior before assigning entities to them.
-
-## One Participant per Role
-
-A service names each participant by its role, once. Two cash drawers in one transfer are two roles, each played by the same entity, not two parameters of one type. Business rules then say which one pays and which one receives. [Chapter 15](#section-17) shows the short names that rules use.
-
-## Composition and stable role identity
-
-A participant member in a Role declares intrinsic composition. `Role CartLine { Buyer; Goods; int quantity; }` already includes Buyer and Goods. Each take joins its explicit players with those intrinsic members; separate take clauses are alternatives. Neither operation replaces these roles or flattens every source property. Services depend on the declared structure, including intermediate role identities. See [Chapter 14](#section-16).
-
-APP gives extensible roles an independent storage identity. Player keys are associations, stored inline or in a separate table. Extending composition does not replace the role primary key, and storage layout does not change business uniqueness or required participation.
 
 ---
 
@@ -222,54 +197,33 @@ APP gives extensible roles an independent storage identity. Player keys are asso
 
 # Chapter 4 — Service Categories and Scenario Organization
 
-Order payment combines business activities and technical support. Eligibility checks, amount calculations and fund transfer are business; request parsing, data conversion, communication protection and storage access make them executable. Separating these categories and then refining business responsibilities clarifies every service in a scenario.
+A business scenario should expose distinct responsibilities rather than disguise an entire workflow as one operation. SPP classifies business services by the effects they are allowed to have.
 
-## Technical and Business Services
+## Business and Technical Responsibilities
 
-Business services directly express business objectives and rules: whether an order may be paid, how much is due, and how money moves from buyer to merchant.
+Checking whether a buyer may pay is a business validation. Checking a message signature is technical security. The former belongs to business meaning; the latter supports trustworthy execution. Protocols, serialization and database connections should be provided through technical contracts without changing the underlying business rule.
 
-Technical services supply execution means: HTTP reception, JSON parsing, message encryption and database connections. Changing the protocol should preserve the business meaning of payer, payee and amount; the technical implementation changes.
+## Atomic Categories
 
-Classification depends on responsibility, not name. Checking a request signature is technical security; checking purchase eligibility is a business rule. Business services declare needed facts and results; technical services obtain facts, transmit information and protect execution under the agreed contract.
-
-## Four Categories of Business Service
-
-|Category|Question|Payment Example|
+| Category | Responsibility | Payment example |
 |---|---|---|
-|Query|What facts do participants have?|Obtain order, buyer and merchant information|
-|Validation|Are business conditions satisfied?|Check order ownership and payment eligibility|
-|Calculation|What result follows from the rules?|Prepare the payment amount from the order|
-|Update|Which business facts actually change?|Transfer funds and record payment state and receipt|
+| Query | Obtain and confirm participant facts | Load order and payer |
+| Validation | Decide whether execution may continue | Check eligibility |
+| Calculation | Derive results from prepared facts | Determine amount due |
+| Update | Apply prepared business changes | Transfer funds or save a receipt |
 
-Ordinary queries and updates are built-in system services whose implementations developers cannot alter. Business calculations and validations are called separately in scenarios. Queries complete facts, validations judge conditions, calculations prepare results, and updates apply changes. Calculating 100 US dollars due does not mean payment occurred; actual changes must complete.
+The update category has two distinct forms:
 
-The categories generalize. Registration queries existing records, validates eligibility, prepares content and establishes identity. Quotation queries goods and membership facts, checks conditions and calculates price, without necessarily making a settlement update.
+- **Ordinary update** persists descriptive facts or status, such as an address or order state.
+- **Quantum service** applies conserved deltas to quantifiable transaction properties, such as balances or available/reserved inventory.
 
-## Updating Descriptive Properties
+Classification follows meaning, not data type: a numeric selling price may be descriptive, while inventory quantity is transactional. Quantum services receive their own definition in [Chapter 5](05-quantum-services.md).
 
-Descriptive properties state what participants are and their information or status: a customer's address, a merchant's store name, or goods changing from listed to unlisted.
+## Scenarios Define Completion
 
-Numbers can also be descriptive. Changing a price from 60 to 65 US dollars changes quotation input; it does not move five US dollars out of an account. Classification depends on business meaning, not whether the field contains a string or number.
+A payment scenario identifies participants, confirms facts, validates conditions, prepares the amount, settles funds and records the agreed outcome. Not every scenario uses every category—for example, quotation can finish without settling a quantum change.
 
-These updates still require protection against competing overwrites and may participate in complete activities. Their distinctive role is maintaining information or status. The consistency chapters discuss protection.
-
-## Updating Quantifiable Transaction Properties
-
-Other properties represent transaction quantities, such as wallet balances and inventory. Their changes must identify amount, source, destination and permitted range.
-
-Payment of 100 US dollars decreases the wallet and increases merchant funds by 100. Reserving two items decreases available and increases reserved quantity by two. Business concerns the transfer and both results, not merely assigning a new field value.
-
-Suppose a wallet contains 500 US dollars and receives 20 after being queried. A 100-dollar payment should subtract from the actual 520, leaving 420. Writing the previously calculated 400 would erase the funding. Transaction updates must express actual deltas and use settlement mechanisms to handle competition, bounds and related changes.
-
-A conserved change between a pair of quantum properties is the smallest quantum service. Later chapters explain source, destination and joint settlement.
-
-## Scenarios Organize the Services
-
-Each category has its responsibility; scenarios combine them into complete business. Payment specifies facts to retrieve, qualifications to check, amount preparation, fund changes, order state and receipts.
-
-One activity can use both update kinds. Payment moves funds and changes order state. The scenario explains how they jointly form its result; the technical layer supplies storage and execution guarantees.
-
-This preserves both clear responsibilities and the whole objective. The next chapter introduces quantum behavior and services through changes in transaction properties.
+The atomic categories make effects visible. The scenario provides the composition, ordering, boundary and completion criterion. Detailed call restrictions appear in [Chapter 7](07-business-service-characteristics.md); the language syntax appears in Part III.
 
 
 ---
@@ -278,71 +232,38 @@ This preserves both clear responsibilities and the whole objective. The next cha
 
 # Chapter 5 — Quantum Behavior and Quantum Services
 
-Changing an address and transferring 100 US dollars both change data but impose very different demands. An address describes a customer; fund changes alter actual assets. Treating both as generic field updates hides the timing, reliability and concurrency requirements of transactions.
+A descriptive update records information; a quantum service transfers a measurable business quantity. Money, stock and reserved inventory require source, destination, amount, bounds and a settlement result rather than merely a new stored value.
 
-These differences explain why quantum services are defined and why their efficient, stable execution is central to asset-transfer systems.
+## Definition and Minimum Unit
 
-## Timeliness
+A **quantum service** is the conserved transfer between two quantum properties within one business dimension. Its minimum unit is a paired decrement and increment:
 
-An alternative contact address usually only needs to become effective before its next use. Even next-day propagation may meet requirements without affecting completed business. An address used by an active delivery has that delivery's timing requirements instead.
+```text
+A.balance -= 100 USD
+B.balance += 100 USD
+sum of deltas = 0 USD
+```
 
-Payment often differs. Buyers wait for confirmation before collecting goods; merchants wait for funds before shipping. Without confirmation, neither can proceed. Transfers must quickly establish whether funds arrived, rather than merely report that an update request was submitted.
+The two changes form one indivisible business transfer. Crediting B without debiting A, or committing only A, does not satisfy the service. Different dimensions such as USD and item counts are not added to claim conservation. Sources for wallet funding or inventory receipt must also be explicit, even when the counterparty is an internal account or supply role.
 
-Transaction systems therefore reduce the time to a definite settlement result. Speed includes reliable confirmation: an earlier response that cannot say whether funds arrived does not accelerate completion.
+## Deltas Instead of Stale Values
 
-## Reliability
+Suppose a wallet is queried at 500 USD, receives 20 USD and then makes a 100 USD payment. A stale assignment of 400 would lose the receipt. The transfer instead applies `−100` to the settled state, yielding 420 USD if those are the only changes.
 
-An unsuccessful address save often leaves the original address and permits another attempt. An unsuccessful transfer must establish whether money was debited, credited or transferred twice. Underpayment, duplicate debit or one-sided completion can cause actual losses.
+The service describes *the change* rather than fixing the eventual observed balance. The executor must check the permitted bounds against the authoritative state and decide the complete conserved transfer. Chapter 20 describes call bounds and settlement; this definition makes no promise that application-side reads protect them.
 
-If A transfers 100 to B, a debit without a credit is incomplete; two debits with one credit are also wrong. Checking that individual methods returned successfully cannot replace verifying their joint result.
+## Settlement Guarantees
 
-If settlement completed but the response was lost, retrying must not transfer another 100. The system needs the original transaction identity and result confirmation. Reliability includes complete settlement, duplicate handling and post-failure confirmation.
+A correct quantum execution must provide:
 
-## Concurrency
+- **Atomicity and conservation:** the paired change succeeds or fails as one result.
+- **Bound enforcement under contention:** simultaneous debits cannot overspend a lower bound.
+- **Idempotent confirmation:** retrying after a lost response must not repeat a settled transfer.
+- **Traceability and inverse recovery:** original deltas and identity remain available for reversal without overwriting later changes.
 
-Customers seldom change addresses, while one account may receive and make many payments concurrently. Popular goods may attract many buyers at once.
+These are required semantics, not automatic consequences of writing two arithmetic expressions. Execution protocols, failure recovery and deployment guarantees are developed in Part IV and Appendix D.
 
-Competition affects the same resource. Two buyers cannot both reserve the last item. Two requests calculating from old balances and overwriting them may lose one change.
-
-Transaction services must protect actual deltas and settlement bounds at high frequency without putting unrelated requests into one queue. Different accounts and products can be handled separately; competition on one resource needs correct arbitration.
-
-## Update Meaning and Conservation
-
-An address update states the new information. A fund transaction also states source, destination and amount. A decrease of 100 at A and increase of 100 at B sum to zero. Moving inventory from available to reserved likewise identifies where quantity went.
-
-The basic expression is the current delta and its related parties, not a previously calculated balance that might overwrite intervening transactions.
-
-Conservation also requires real sources and destinations. Wallet funding must identify the funds' source; inventory receipt must identify supply. Otherwise the new number cannot explain how resources entered the system.
-
-## Failure Handling and Traceability
-
-Without intervening changes, saving the same address again produces the same information. Repeating a credit produces another amount. Transactions need identities distinguishing retries from new business.
-
-Reversal must use the original actual deltas while retaining later business. Restoring an entire old balance may erase subsequent receipts. Original identity, source, destination, amount and result must therefore be traceable.
-
-Settlement and recovery are part of transaction responsibility, rather than an afterthought added upon failure.
-
-## Why Define Quantum Services?
-
-The common problem is expressing a transaction as a clear business unit that cannot be arbitrarily split, with dedicated execution guarantees. SPP defines a quantum service as conservation between a pair of quantum properties: one decreases and the other increases within one business dimension. This is its minimum granularity.
-
-For a transfer of 100 from A to B, the debit and credit can be analyzed separately, but a debit alone cannot count as a transfer. Smaller fragments cannot independently fulfill its objective. The quantum service preserves the complete meaning.
-
-Starting at 1,000 and 200, successful transfer gives 900 and 300; rejection leaves 1,000 and 200. The partial state 900 and 200 is not complete settlement. Commit and recovery mechanisms provide the actual guarantee; Appendix D gives detailed arguments.
-
-## Efficient, Stable Settlement Is the Core Priority
-
-In payment, accounting and inventory systems, queries, validations and calculations prepare facts and results; assets actually change at settlement. Faster pages and queries cannot compensate for settlement that queues indefinitely, duplicates execution or leaves results unknown.
-
-Efficient execution processes valid transactions promptly under specified resources and expected concurrency. Stable execution avoids lost or duplicate changes, preserves bounds and conservation, and confirms or recovers results after faults.
-
-Architecture should distinguish preparation from settlement, and arrange resources, scheduling and recovery around quantum services. Both efficiency and reliability matter; removing checks only produces apparent speed.
-
-## Expressing Them in Services and Scenarios
-
-SPP uses quantum update for balance and inventory deltas; callers specify permitted bounds. Part IV, [Chapter 20](#section-23), develops properties, constraints and actual settlement.
-
-Payment scenarios still organize order queries, eligibility, amount preparation, fund transfer and receipt recording. Quantum services focus on complete transaction changes; scenarios connect them to other responsibilities to complete payment.
+A scenario can combine quantum settlement with ordinary updates, such as recording the order receipt. Its completion rule must account for both. The next chapter examines the properties of delta-based execution.
 
 
 ---
@@ -351,66 +272,45 @@ Payment scenarios still organize order queries, eligibility, amount preparation,
 
 # Chapter 6 — Superposition, Commutativity and Entanglement
 
-A major difference between quantum services and traditional updates is their treatment of values during transactions. A traditional update often obtains and locks the current value before calculating a definite new one. A quantum service expresses its delta; even after that delta settles, the observed property value cannot be determined solely from the earlier query and this delta.
+S++ borrows three words from quantum physics as *architectural analogies*, not claims of physical quantum computation. They describe how uncertain observations, additive deltas and conserved relationships affect transaction execution.
 
-S++ borrows superposition, commutativity and entanglement from quantum terminology to describe value states, execution order and related changes. We begin with balance updates and then discuss order and conservation.
+## Superposition: The Observed Value Is Not Fixed by One Delta
 
-## Superposition Allows Value Uncertainty After Settlement
+A query sees 1,000 USD and a quantum service settles a debit of 100 USD. If an independent debit of 200 also settles, a later observation may show 700 USD rather than 900 USD. Confirmation establishes whether this service's delta settled; observation establishes the balance at a particular point. Neither result implies the other.
 
-An account has 1,000 US dollars and this operation subtracts 100. One traditional approach locks the account with `select for update`, reads 1,000 and writes 900. Other requests cannot change that record during the protected update, so the transaction can determine the value it produces.
+Thus “superposition” denotes uncertainty of the observed value relative to an earlier read and the service's own delta. It does not mean that settlement itself can remain ambiguous after a confirmed outcome.
 
-The quantum service expresses “subtract 100.” Seeing 1,000 in a query does not lock that value until the transaction ends or require the eventual balance to be 900. Other requests may change it meanwhile.
+## Commutativity: A Conditional Result Property
 
-Suppose another concurrent payment of 200 also takes effect:
-
-```text
-Balance at query: 1,000 US dollars
-This delta: −100 US dollars
-Another concurrent delta: −200 US dollars
-Balance after both settle: 1,000 − 100 − 200 = 700 US dollars
-```
-
-This operation's 100 has settled, but the later observed balance need not be 900. Other settlements and execution order affect it. Quantum services guarantee the delta, while allowing the resulting property value to reflect concurrent changes. Observation obtains the concrete facts.
-
-That is the borrowed meaning of “superposition before observation.” After this service settles, the property is not restricted to the value predicted from this operation alone. With no other change it can be 900; with the other debit it can be 700. This debit may have succeeded in both cases.
-
-Superposition thus concerns value uncertainty after settlement and before observation. Confirmation answers whether the delta succeeded; observation answers the property's value at that point. One cannot replace the other. Execution must still enforce bounds, conservation and settlement. Appendix D12 elaborates.
-
-## Commutativity Means Order Does Not Affect the Joint Result
-
-With 1,000 US dollars, service A subtracts 100 and B subtracts 200. If both settle, either order gives 700:
+For fixed deltas `d1` and `d2` on the same property, arithmetic addition commutes:
 
 ```text
-A then B: 1,000 − 100 − 200 = 700
-B then A: 1,000 − 200 − 100 = 700
+(x + d1) + d2 = (x + d2) + d1
 ```
 
-Each service expresses a fixed delta rather than making its intermediate balance a fixed input for the next service. Execution order can therefore be exchanged even when both affect the same quantum property.
+If both changes are admitted and settle under equivalent constraints, their *joint final value* is order-independent. This does **not** prove that every proposed execution order is admissible. For example, with balance 100, lower bound 0 and deltas −150 and +80, a sequential debit-first plan fails at −50 while the combined net change yields 30. Per-command net-bound checks and atomic decision boundaries therefore matter; Chapter 20 specifies the applicable runtime semantics.
 
-Commutativity relates to superposition. Intermediate observations and which change occurs first may differ, but they do not determine already prepared deltas. After all settle, the joint result remains equal. This supports unordered and parallel execution. Appendix B0 proves the two- and multiple-delta cases.
+Commutativity also does not allow arbitrary reordering of reads, validations, ordinary saves or failure-sensitive business decisions. Appendix B sets out the required independence and conflict conditions.
 
-## Entanglement Becomes a Conservation Relationship
+## Entanglement: Conservation Couples Effects
 
-Wallet payment of 100 and merchant receipt of 100 sum to zero. Decreasing available inventory by two and increasing reserved by two also describes conserved transfer. The changes constrain each other; without the counterpart, the destination of money or goods is unexplained.
-
-Money and inventory remain different dimensions even when both are quantum properties. They cannot be added to prove conservation. Products must also be checked under their own identities. A scenario can coordinate them, but conservation groups must reflect actual relationships.
-
-## Multiple Quantum Services Can Be Submitted Together
-
-Commutativity enables several services to become one larger quantum request. Each has defined participants and fixed deltas; execution can collect them and submit them together.
-
-A transfers 100 to B and 200 to C. Separate submission sends two requests and receives two results; merged submission carries both:
+A transfer's debit and credit are coupled by a conservation requirement:
 
 ```text
-Service A: party A −100, party B +100
-Service B: party A −200, party C +200
-Merged request: {A, B}
-Joint delta: party A −300, party B +100, party C +200
+Δsource + Δdestination = 0
 ```
 
-Since order is exchangeable, the sender need not await the first before sending the second just to preserve sequence. The executor can arrange them under a common boundary. The business model retains distinct responsibilities while communication is combined.
+Both parts must share the settlement outcome. This is the borrowed meaning of “entanglement.” It is a business invariant, not a physical quantum state. In inventory reservation, available decreases while reserved increases by the same quantity of the same item; dollars and items are separate conserved dimensions.
 
-This reduces network round trips, packaging and protocol processing. Fixed communication overhead is especially worth combining when services are numerous and individual changes small. Commutativity provides the basis; Appendix D6 explains merged submission and delta aggregation.
+## Combining Quantum Commands
+
+Two fixed transfers from A, one of 100 to B and one of 200 to C, may be represented by aggregate deltas:
+
+```text
+A: −300, B: +100, C: +200
+```
+
+Aggregation can reduce requests and allow an executor to make a coordinated decision, provided identity, bounds, conservation, atomic groups and failure semantics are retained. A mathematical equality of final sums alone does not authorize merging transactions with different contracts or independently significant results. Appendix D develops the execution mechanisms.
 
 
 ---
@@ -419,97 +319,35 @@ This reduces network round trips, packaging and protocol processing. Fixed commu
 
 # Chapter 7 — Queries, Calculations, Validations and Ordinary Updates
 
-Quantum services change quantifiable properties such as balances and inventory. Complete business also retrieves facts, calculates amounts, checks eligibility, and saves information and processing status. Scenarios organize these responsibilities; applications choose execution accordingly.
+Non-quantum atomic services retrieve, derive, judge and persist business facts. Their separation prevents hidden side effects and makes a scenario's dependencies inspectable.
 
-Payment queries buyer and merchant, validates the order, prepares an amount, transfers funds, and saves the order and receipt. Each category has a defined responsibility.
+## Query: Confirm Existing Facts
 
-## Most Queries Naturally Suit Concurrency
+A built-in query completes required participant facts through APP/PHY mappings. An absent participant is not the same as an unavailable source. Queries may overlap only when their inputs are ready and their in-memory completion ranges do not conflict; the scheduling rules appear in Part II and Appendix B.
 
-Ordinary queries and updates are built-in. Developers call them in scenarios but cannot alter their implementations. Separate calculations and validations express rules.
+## Calculation: Derive Prepared Results
 
-Queries obtain existing facts. Querying buyer data does not debit inventory; querying a price does not change the buyer. When inputs are ready and neither query needs the other's result, they can usually start together.
+A calculation uses facts already present and writes derived results, such as `quantity × agreedUnitPrice` or an order subtotal. It does not access repositories, perform validation, save facts or start a scenario. The explicit exception to the atomic no-call rule is calculation-to-calculation reuse.
 
-Petstore queries buyer and goods together for ordering, and buyer and merchant together for payment. The scenario uses completed participant facts afterward. Waiting overlaps, especially for database and external-domain access.
+Calculation call graphs must be acyclic, including indirect calls. Loops over lines are permitted, but an iterative formula must still have a termination rule. A scenario obtains missing facts and validates business preconditions before invoking calculations that require them.
 
-“Most” preserves dependencies. Goods cannot be queried from an order until that order identifies them. Queries also fill in-memory participants; concurrent writes to the same participant property need an explicit fill relationship. Inputs and fact-completion ranges determine concurrency.
+## Validation: Control Execution
 
-A query also needs participant confirmation. Finding no buyer differs from failing to access the customer system. Unconfirmed information cannot be treated as complete calculation input.
+A validation judges eligibility or consistency without changing participant facts. A failed validation stops its enclosing execution scope: directly in a transaction block it causes rollback; inside a nested serial block it ends that block. `breakTransaction` explicitly rolls back from any depth. The caller's scenario structure therefore matters to the meaning of rejection.
 
-## Calculations Can Reuse Calculations
+Validations do not call other validations or scenarios. Calculations derive amounts; validations decide whether the prepared conditions permit continuation.
 
-Calculations use prepared facts and formulas: line amount is unit price times quantity, subtotal sums line amounts, and membership determines discount.
+## Ordinary Update: Save Complete Facts
 
-These formulas can be separate and reusable. Petstore `quoteOrder` calls `priceLine` for order lines and sums their results. Results are written to participants and reused as shared facts.
+Ordinary updates are built-in; application authors do not supply their implementations. They persist descriptive properties or status using facts prepared by earlier queries, calculations and quantum results. They do not conceal additional business queries or calculations.
 
-A calculation may call another calculation, but may not query a database, call validation, update facts or start a scenario. Missing prices must be queried by the scenario first; validity of quantity must be checked there. Readers can then understand calculations from existing facts alone.
+Within a transaction boundary, the generated plan places quantum transactions before ordinary saves. When further preparation is needed after settlement, a serial phase completes it before the relevant save. Independent, fully prepared saves can then run concurrently. This intra-transaction freedom must not be confused with conflict protection between separate requests updating the same record.
 
-The calculation call graph must be acyclic. A calling itself, or A calling B and B calling A, is prohibited recursion. The compiler rejects a cycle even when a base case exists. This does not prohibit for or while iteration. A subtotal can be accumulated in a loop, including calls to a line calculation, provided the service graph has no cycle. Graph checking does not prove loop termination; loops still need clear stopping conditions.
+## Scenario: The Only General Composition Layer
 
-## Scenarios Organize Atomic Cooperation
+Atomic services keep one responsibility; scenarios combine them and express dependencies, serial groups, transactional boundaries and completion. An order-payment scenario can query roles, validate terms, calculate the due amount, perform quantum settlement and then save the order and receipt. The ordinary save cannot start before its inputs exist.
 
-An atomic service carries one defined responsibility. Ordinary atomic services cannot call other services or scenarios. Queries, validations, calculations and saves do their own work; scenarios organize business cooperation explicitly. Built-in queries complete participant facts; built-in updates save fully prepared facts.
-
-Pure calculation-to-calculation reuse is the explicit exception. It remains calculation, not a hidden mixed query-validation-update process.
-
-A payment scenario visibly arranges “query order, validate eligibility, prepare amount, transfer funds, save receipt.” The reader can see when funds change and which facts are saved. Call restrictions keep responsibilities and combinations visible.
-
-Repository access within built-in queries and updates follows APP/PHY configuration. Business developers select participants and call positions; configuration supplies databases, mappings and protocols.
-
-## Validation Controls Continuation
-
-Validation checks conditions on existing facts without modifying participants: payment eligibility, shipping status or a required return reason.
-
-Ordinary validation success continues execution; failure ends its execution scope. Failed payment eligibility prevents amount preparation and debit. A validation surrounding a local scope can execute that scope if allowed or skip it and continue later work.
-
-A validation failure ends its enclosing block. Directly in a transaction block it rolls the transaction back; in a nested serial block it ends only that block, and `breakTransaction` rolls back from any depth. The scenario's structure chooses the effect; Part III presents the syntax.
-
-Calculation answers “how much,” validation “may we proceed.” Calculations cannot hide business rejection inside formulas. Validations do not call each other; scenarios arrange them.
-
-## Calculations and Validations Suit Local Execution
-
-With prepared facts, these services usually work entirely in memory. Line arithmetic and checking order status can execute in the scenario's process without remote calls for each formula or condition.
-
-Both can be deployed locally. Ordinary business usually executes them directly in dependency order rather than creating a concurrent task for each small operation. Calculate lines, sum subtotal, then check payment conditions: clear flow avoids communication, scheduling and join overhead.
-
-Different requests may still run concurrently. Sequential calculation within one request does not serialize the whole system. Large collections or expensive calculations can justify other execution strategies; Part II explains the criteria.
-
-Inputs must be prepared first. Membership discounts need a membership tier: query obtains it and calculation uses it. This avoids hidden external accesses making local computation unexpectedly slow.
-
-## Ordinary Updates Run Concurrently After Quantum Services
-
-Ordinary updates are built-in, with no developer-defined update implementation. They perform no business queries, calculations or validations and call no business services. The scenario supplies all information through queries, calculations and quantum services. Queries retrieve existing facts, calculations prepare facts to save, and quantum services apply actual deltas and complete settlement results. Updates save that prepared information.
-
-For payment, the scenario prepares order, amount and receipt; the quantum service transfers funds. During ordinary saving, neither order save nor receipt save needs information from the other. Each uses complete facts independently.
-
-Within one transaction boundary, the SPP compiler therefore schedules quantum transactions before ordinary updates. Ordinary updates do not change quantum inputs, deltas or results. Quantum transactions need not await saves and are themselves commutative, permitting unordered or merged submission.
-
-If facts still require preparation after the quantum phase, the scenario first completes calculations and validations. Ready ordinary updates can then run concurrently. Exchanging their order changes neither prepared facts nor the result after all are saved. This is the basis of ordinary-update commutativity under the service rules and the generated quantum-first plan.
-
-```text
-Scenario queries, validations and calculations
-                    ↓
-Unordered quantum execution or merged submission
-                    ↓
-Complete settlement results
-                    ↓
-Serial group: further calculations and validations as needed
-                    ↓
-       ┌─ Save order ──────────┐
-       ├─ Save payment receipt ┤
-       └─ Save other facts ────┘
-                    ↓
-Join and complete the transaction
-```
-
-Developers plan calculations and checks preceding saves. After quantum payment, receipt balance, content and completeness may still need preparation. A serial group expresses “obtain quantum result, calculate receipt, validate receipt, save receipt.” A save cannot start before its inputs exist.
-
-Serial groups establish phases; ready ordinary updates within a phase can still run in parallel. Built-in updates always save current complete facts. Appendix B12 explains exchange of updates, and B13 quantum-first scheduling and preparation phases.
-
-Concurrent updates inside one transaction differ from independent transactions competing over the same information. Two profile requests still need version checks or conflict handling to prevent stale overwrite. Intra-transaction exchange does not remove inter-transaction protection.
-
-The arrangement is clear: queries retrieve facts; calculations prepare results; validations control flow; quantum services apply deltas; ordinary updates concurrently save complete facts. Scenarios express dependencies and execution supplies scheduling and transaction guarantees.
-
-This division makes concurrent execution a natural advantage. Explicit dependencies, built-in queries and updates, and quantum commutativity expose independent queries, merged quantum requests and concurrent saving. Fine responsibilities need not become a remote call apiece. Traditional microservices use fine distributed services for scalability and isolation but introduce communication and serial waiting. Part II explains how atomic-service concurrency reduces the response-time cost of finer granularity.
+These constraints let readers locate business decisions and side effects. Language-level forms are specified in Chapters 15–17; dependency analysis, concurrency and deployment are developed in Part II.
 
 
 ---
@@ -518,67 +356,27 @@ This division makes concurrent execution a natural advantage. Explicit dependenc
 
 # Chapter 8 — Reusing Services and Scenarios Through Role Polymorphism
 
-Individual purchases and corporate procurement involve different entities but may both query goods, calculate quotations, validate eligibility and place orders. Services tied to concrete entity types invite duplicate logic when a new purchasing subject appears.
+Role polymorphism allows different entities to participate in an existing business behavior through the same role contract. It reuses responsibilities *without treating different natural entity types as identical*.
 
-Role-oriented services depend on business roles. If different entities satisfy those roles, existing calculations, validations and scenarios can be reused. Change primarily concerns how entities enter roles and provide facts; existing workflows continue with the same roles and rules.
+## Substitution Through a Business Contract
 
-## Role Polymorphism Makes Participants Replaceable
+An individual and a company can both play Buyer if they provide the required identity, facts and qualifications. A purchasing scenario then consumes Buyer, not a branch for each underlying entity type. Role bindings and query mappings supply the relevant data.
 
-Object-oriented developers commonly use interfaces to accept different objects. Role polymorphism also admits different entities, but centers on the capacity in which they enter behavior. People and companies can be buyers; the same person can be a seller elsewhere.
+Substitution is valid only when the role's semantics are satisfied. Mapping a company name into a buyer-name field is not sufficient if credit terms, eligibility, address or ownership rules differ. The role contract, not mere structural resemblance, establishes compatibility.
 
-A purchase scenario supporting both needs Buyer identity, delivery information and eligibility. Mapping personal and company names and retrieving delivery facts belong to role relationships and query completion. The scenario uses a prepared Buyer rather than separate individual and corporate scenarios.
+## Reuse at Three Levels
 
-“Playing the role well” means satisfying its facts and meaning: identity, property mapping, role-owned facts and rule inputs. Mapping the company name alone is insufficient. Other purchase facts must also be ready.
+- **Calculation:** `priceLine` multiplies an OrderLine's agreed unit price by quantity regardless of whether its Goods player is food or toys.
+- **Validation:** a quantity or payment-eligibility check evaluates role facts, not the runtime class of the buyer.
+- **Scenario:** quotation and purchasing organize existing role-based services and can accept new players without duplicating the workflow.
 
-## Reusing Calculations on Role Facts
+The reuse boundary is the business contract. A company using the same purchasing rules mainly needs a correct Buyer relationship and fact mapping. A company requiring approval limits, credit settlement or a different discount policy changes behavior, so the relevant roles, calculations, validations or scenario steps must change explicitly.
 
-Line pricing needs agreed unit price and quantity. Food, toys and household goods can reuse it when their entities provide the same meaning of goods facts.
+## What Polymorphism Does Not Guarantee
 
-Kitten food at 60 US dollars for two units yields 120; toys at 30 for three yield 90. Entities differ but the formula is the same. Unit price and quantity belong to the role, avoiding multiplication and rounding implementations for every goods type.
+Role substitution does not automatically make two storage schemas, transaction protocols or deployment configurations equivalent. APP and PHY must still provide required facts and runtime guarantees. Nor does it eliminate domain-specific rules: adding a new kind of buyer is simpler when the contract remains stable, but a new purchasing policy is a real change in the model.
 
-Petstore `priceLine` calculates an OrderLine's amount; `quoteOrder` reuses it for quotation. Reuse occurs both between calculations and when different entities enter the same role. A new product capable of playing Goods can reuse line pricing and quotation.
-
-Likewise, discounts use Buyer membership tier and order amount, without testing the buyer's natural entity type.
-
-## Reusing Validation on Role Conditions
-
-Validation expresses qualifications: positive purchase quantity, an unpaid order, or payer matching order buyer. These conditions concern roles, contracts and processing state.
-
-A person buying two bags and a company buying twenty can use the same quantity check. It reads quantity without caring who supplied it. Payment eligibility can use the same Buyer-order relationship.
-
-New entities can thus reuse existing validations. Scenarios call them in the same positions and branch on acceptance or rejection. Polymorphism reuses the rule; scenario organization preserves where it applies.
-
-## Reusing an Entire Scenario
-
-Scenarios organizing reused calculations and validations can themselves be reused:
-
-```text
-Confirm buyer and goods
-          ↓
-Validate purchase conditions
-          ↓
-Calculate line and order amounts
-          ↓
-Complete quantum transactions
-          ↓
-Further calculations and validations as needed
-          ↓
-Save complete business facts
-```
-
-Individuals and companies supply different entity facts; food and toys supply different product facts. After playing Buyer and Goods correctly, one scenario uses existing responsibilities to complete purchasing. Reuse covers whole behavior, not just a method or formula.
-
-If quotation and ordering already support individuals, adding corporate procurement under the same prices, conditions and terms mainly requires the company to enter Buyer and provide facts. Quantity checks, line pricing, subtotal and saving remain reusable.
-
-Roles connect reuse: entities satisfy roles, services use roles, and scenarios organize services. New entities can enter existing capabilities through existing roles.
-
-## Distinguishing Participant Changes from Rule Changes
-
-First identify where change occurs. Replacing an individual with a company under unchanged rules preserves existing services and scenarios. Adding approval, credit purchasing or exclusive prices changes rules, so introduce the required roles, validations, calculations or steps explicitly. Existing applicable services remain reusable.
-
-Business expansion starts by locating existing roles and services, explaining how new entities play them, and adding genuinely new terms. Capability can admit new participants without repeating logic for each entity type.
-
-Role polymorphism supports reuse of fine-grained services and scenarios. The next part discusses the call costs of fine granularity and distributed deployment, and how concurrency and merged requests reduce scenario response time.
+The principle is therefore precise: **entities may vary while services and scenarios remain reusable to the extent that their required role contracts and behavior stay unchanged.** Part II next examines how those fine-grained responsibilities can execute efficiently.
 
 
 ---
