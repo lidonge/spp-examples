@@ -89,7 +89,7 @@ A role-oriented design instead asks:
 3. Which facts and changes establish that result?
 4. Which operations must succeed together?
 
-The model identifies Buyer, Goods and Seller as participating roles; concrete entities provide their facts. Roles are defined in [Chapter 3](03-roles.md), while the reusable behavior is organized through services and scenarios.
+The model identifies Buyer, Goods and Seller as participating roles; concrete entities provide their facts. Roles are defined in [Chapter 3](part-01-roles-and-services/03-roles.md), while the reusable behavior is organized through services and scenarios.
 
 ## Actions Are Not Complete Behavior
 
@@ -164,7 +164,7 @@ An entity is a concrete business subject; a role is the capacity in which it par
 
 A person can play Buyer and Merchant, but membership tier belongs to Buyer while store identity belongs to Merchant. Creating the person does not automatically establish authorization to trade. Eligibility and role-specific facts must be established for the participation in question.
 
-Conversely, a person or a company may play Buyer when each satisfies the Buyer's contract. Role polymorphism is treated in [Chapter 8](08-polymorphism-and-separation.md); here the issue is how the participating identity is modeled.
+Conversely, a person or a company may play Buyer when each satisfies the Buyer's contract. Role polymorphism is treated in [Chapter 8](part-01-roles-and-services/08-polymorphism-and-separation.md); here the issue is how the participating identity is modeled.
 
 ## Relationships Can Be Roles
 
@@ -182,9 +182,9 @@ A role can itself play another role. Goods used in an OrderLine may provide curr
 
 ## Composition Is Not Flattening
 
-A participant member declares intrinsic role composition. When a `take` relationship supplies players, it joins them with those required members; distinct `take` alternatives are not replacements for the role's intrinsic structure. Intermediate role identities remain meaningful. [Chapter 14](../part-03-the-spp-language/14-take.md) specifies these rules.
+A participant member declares intrinsic role composition. When a `take` relationship supplies players, it joins them with those required members; distinct `take` alternatives are not replacements for the role's intrinsic structure. Intermediate role identities remain meaningful. [Chapter 14](part-03-the-spp-language/14-take.md) specifies these rules.
 
-A service names each participant once by its role. If two cash drawers appear in a transfer, source and destination are distinct participating roles even if they have the same underlying entity type; [Chapter 15](../part-03-the-spp-language/15-atomic-services.md) shows how rules refer to them.
+A service names each participant once by its role. If two cash drawers appear in a transfer, source and destination are distinct participating roles even if they have the same underlying entity type; [Chapter 15](part-03-the-spp-language/15-atomic-services.md) shows how rules refer to them.
 
 Extensible roles also have stable storage identities. APP maps player associations without replacing a role's own primary key; inline versus separate-table storage is a technical choice, not a change in business uniqueness.
 
@@ -217,13 +217,13 @@ The update category has two distinct forms:
 - **Ordinary update** persists descriptive facts or status, such as an address or order state.
 - **Quantum service** applies conserved deltas to quantifiable transaction properties, such as balances or available/reserved inventory.
 
-Classification follows meaning, not data type: a numeric selling price may be descriptive, while inventory quantity is transactional. Quantum services receive their own definition in [Chapter 5](05-quantum-services.md).
+Classification follows meaning, not data type: a numeric selling price may be descriptive, while inventory quantity is transactional. Quantum services receive their own definition in [Chapter 5](part-01-roles-and-services/05-quantum-services.md).
 
 ## Scenarios Define Completion
 
 A payment scenario identifies participants, confirms facts, validates conditions, prepares the amount, settles funds and records the agreed outcome. Not every scenario uses every category—for example, quotation can finish without settling a quantum change.
 
-The atomic categories make effects visible. The scenario provides the composition, ordering, boundary and completion criterion. Detailed call restrictions appear in [Chapter 7](07-business-service-characteristics.md); the language syntax appears in Part III.
+The atomic categories make effects visible. The scenario provides the composition, ordering, boundary and completion criterion. Detailed call restrictions appear in [Chapter 7](part-01-roles-and-services/07-business-service-characteristics.md); the language syntax appears in Part III.
 
 
 ---
@@ -611,7 +611,7 @@ Entity Receipt {
 
 Review asks who uses the number, in which activity and how it supports processing or verification. The `business` annotation explains that purpose rather than merely asserting uniqueness.
 
-Models are organized by membership, goods, cart, orders and other functions. See the [Petstore source guide](../../../demos/petstore/docs/language-tour.md).
+Models are organized by membership, goods, cart, orders and other functions. See the [Petstore source guide](../../demos/petstore/docs/language-tour.md).
 
 
 ---
@@ -736,7 +736,7 @@ Role and association writes use the same local transaction resource and roll bac
 
 New relationships do not backfill historical business facts. Business rules determine whether they are required. Adding inline columns requires a schema migration; separate tables can receive new association rows, but cannot invent real relationships. APP selects layout; PHY selects the database and deployment. Neither changes business cardinality or obligations.
 
-See the [composition and storage specification](../../references/role-composition-and-storage.md).
+See the [composition and storage specification](../references/role-composition-and-storage.md).
 
 
 ---
@@ -784,7 +784,7 @@ atomic calculate priceLine(OrderLine) {
 }
 ```
 
-This definition is from [pricing source](../../../demos/petstore/src/main/spp/petshop/order/petshop-20-calculations.spp), with line wrapping for presentation.
+This definition is from [pricing source](../../demos/petstore/src/main/spp/petshop/order/petshop-20-calculations.spp), with line wrapping for presentation.
 
 ## Updates Apply Changes
 
@@ -851,7 +851,7 @@ A Scenario expresses one defined business activity through explicit participants
 
 ## Reading a Funding Scenario
 
-From [wallet funding source](../../../demos/petstore/src/main/spp/petshop/payment/petshop-scene-fundShopWallet.spp):
+From [wallet funding source](../../demos/petstore/src/main/spp/petshop/payment/petshop-scene-fundShopWallet.spp):
 
 ```spp
 Scenario serial fundShopWallet(
