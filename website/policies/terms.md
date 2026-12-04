@@ -36,7 +36,7 @@ To the extent permitted by law, AetherHome LLC is not liable for indirect, incid
 
 ## Governing law
 
-The laws of [STATE], United States, govern these terms. You retain the protections of mandatory laws that apply where you live.
+The laws of the State of Illinois, United States, govern these terms. You retain the protections of mandatory laws that apply where you live.
 
 ## Changes and contact
 

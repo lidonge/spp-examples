@@ -9,9 +9,9 @@ ServPP is a developer platform and SDK for S++. You can develop your own S++ pro
 | Plan | Monthly price (USD) | Included conversion allowance |
 | --- | --- | --- |
 | Eval | $0 | A small allowance for trying conversion, reset every 30 days |
-| PLUS | $10 | Base weekly allowance for one user |
-| PRO | $100 | 4× the PLUS allowance for one user |
-| ULTRA | $200 | 12× the PLUS allowance for one user |
+| PLUS | $20 | Base weekly allowance for one user |
+| PRO | $70 | 4× the PLUS allowance for one user |
+| ULTRA | $180 | 12× the PLUS allowance for one user |
 | TEAM | From $200 for one seat | ULTRA allowance per seat. The monthly total depends on the number of seats. |
 
 Paid subscriptions bill monthly. Included conversion credits reset every seven days from the start of your plan, and unused plan credits expire at reset. You can buy extra credits as a one-time pack. Purchased pack credits expire 12 months after purchase.
