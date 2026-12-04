@@ -29,6 +29,8 @@ ALLOWED_GITHUB_PATHS = {
     '/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/' + document
     for document in ARCHIVED_DEMO_DOCUMENTS
 }
+POLICY_ROUTES = ('/pricing/', '/terms/', '/privacy/', '/refund/')
+SUPPORT_LINK = 'mailto:adhikarireda@gmail.com'
 
 
 class Links(HTMLParser):
@@ -53,6 +55,12 @@ verification_files = {p for p in root.glob('google*.html')
 pages = {p: Links(p.read_text()) for p in root.rglob('*.html') if p not in verification_files}
 errors = []
 checked = 0
+for route in POLICY_ROUTES:
+    policy_page = root / route.strip('/') / 'index.html'
+    if policy_page not in pages:
+        errors.append(f'Missing policy page: {route}')
+    elif not re.search(r'Last updated: \d{4}-\d{2}-\d{2}', policy_page.read_text()):
+        errors.append(f'{route}: missing policy update date')
 for page, parsed in pages.items():
     text = page.read_text()
     relative = '/' + page.relative_to(root).as_posix()
@@ -61,6 +69,11 @@ for page, parsed in pages.items():
     canonical = re.findall(r'<link rel="canonical" href="([^"]+)"', text)
     if canonical != ['https://us.servpp.top' + relative]:
         errors.append(f'{page.relative_to(root)}: missing, duplicate or incorrect canonical URL')
+    footers = re.findall(r'<footer\b[^>]*>(.*?)</footer>', text, re.S)
+    footer_links = Links(''.join(footers)).targets
+    for href in (*POLICY_ROUTES, SUPPORT_LINK):
+        if href not in footer_links:
+            errors.append(f'{relative}: missing footer link {href}')
     for pattern, label in [(r'<title>[^<]+</title>', 'title'),
                            (r'<meta name="description" content="[^"]+"', 'description'),
                            (r'<meta property="og:title" content="[^"]+"', 'sharing title'),

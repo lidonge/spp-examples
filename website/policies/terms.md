@@ -1,0 +1,43 @@
+# Terms of Service
+
+Last updated: 2026-12-04
+
+These terms govern your use of the ServPP developer platform and SDK, provided by AetherHome LLC, a United States company. By creating an account or using the service, you agree to these terms.
+
+## Service and accounts
+
+ServPP provides S++ development tools and plan-based tools for converting COBOL and Java to S++. You can develop your own S++ projects for free with the Basic SDK under its open-source license. Provide accurate account information, keep your sign-in details and SDK device tokens secure, and contact us if you suspect unauthorized access. If you sign up for an organization, you must have authority to accept these terms on its behalf.
+
+## SDK license and acceptable use
+
+AetherHome LLC grants you a limited, non-exclusive, non-transferable license to use the proprietary SDK tools within the features, seats, credits and deployment rights of your plan while you have access to that plan. The Basic SDK and other open-source components remain governed by their respective licenses.
+
+You must have the right to use the code you convert. Do not use the service to process unlawful code, infringe others’ rights, distribute malicious code, interfere with the service, bypass its license or credit checks, or reverse engineer the proprietary SDK, except to the extent that applicable law permits it.
+
+The generated S++ belongs to you. AetherHome LLC retains its rights in the SDK and platform. Any separately licensed components included in an output remain subject to their own licenses.
+
+## Billing, credits and plan changes
+
+Paddle.com processes orders as the reseller and merchant of record. It handles billing, taxes and refunds under the [Paddle Buyer Terms](https://www.paddle.com/legal/checkout-buyer-terms). See [Pricing](/pricing/) for monthly plan prices and our [Refund Policy](/refund/) for refund eligibility.
+
+Paid plans renew monthly unless canceled. Included conversion credits reset every seven days from the start of your paid plan. Eval allowance resets every 30 days. Unused plan credits expire at reset. Purchased credit packs are separate and expire 12 months after purchase.
+
+Upgrades take effect immediately once payment is confirmed, with a prorated charge for the remainder of the current billing period. Downgrades and cancellations take effect at the end of the current billing period. You can manage your subscription in the platform’s billing workspace.
+
+## Suspension and termination
+
+We may suspend or end access for a material breach of these terms, nonpayment, unlawful activity, or a security or abuse risk. We will give notice when reasonably possible. You can stop using the service at any time and cancel future subscription renewals through the billing workspace.
+
+## Warranties and liability
+
+To the extent permitted by law, we provide the service and SDK as available and without implied warranties, including merchantability, fitness for a particular purpose and noninfringement. We do not guarantee uninterrupted service or error-free output. Review and test converted code before using it in production.
+
+To the extent permitted by law, AetherHome LLC is not liable for indirect, incidental, special or consequential damages arising from use of the service or SDK. Mandatory consumer rights and liabilities that cannot lawfully be limited remain in effect.
+
+## Governing law
+
+The laws of [STATE], United States, govern these terms. You retain the protections of mandatory laws that apply where you live.
+
+## Changes and contact
+
+We publish updates here with a new date and give notice of material changes as required by law. For help or questions about these terms, email [adhikarireda@gmail.com](mailto:adhikarireda@gmail.com).

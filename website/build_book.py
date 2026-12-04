@@ -20,6 +20,13 @@ from markdown.treeprocessors import Treeprocessor
 
 BASE = Path(__file__).resolve().parent
 BOOK_COPYRIGHT_URL = 'https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md'
+POLICY_PAGES = {
+    'pricing': ('Pricing', 'Compare ServPP plans, monthly prices and conversion allowances.'),
+    'terms': ('Terms of Service', 'Read the terms for using the ServPP platform and SDK.'),
+    'privacy': ('Privacy Policy', 'Learn how AetherHome LLC handles personal data for ServPP.'),
+    'refund': ('Refund Policy', 'Check ServPP refund eligibility and how to request a refund.'),
+}
+SUPPORT_EMAIL = 'adhikarireda@gmail.com'
 
 
 def page_url(relative):
@@ -70,6 +77,36 @@ def header(section='book'):
 
 def article_entries():
     return json.loads((BASE / 'articles.json').read_text())
+
+
+def build_policy_pages(output):
+    for slug, (title, description) in POLICY_PAGES.items():
+        source = BASE / 'policies' / f'{slug}.md'
+        body = markdown.markdown(source.read_text(encoding='utf-8'), extensions=['tables'])
+        document = f'''<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="{html.escape(description, quote=True)}">
+  <title>{html.escape(title)} | S++ (ServPP)</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/book.css">
+  <script src="/site.js" defer></script>
+</head>
+<body class="book-page">
+  {header(slug)}
+  <main id="main-content" class="policy-content">
+    <article class="book-article">{body}</article>
+  </main>
+  <footer class="policy-footer"></footer>
+</body>
+</html>
+'''
+        target = output / slug / 'index.html'
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(document, encoding='utf-8')
 
 
 def build_articles(output):
@@ -203,11 +240,12 @@ def build(source, output):
     print(f'Built {len(files)} English book pages from {source}')
     build_articles(output)
     build_manuals(BASE, output, header, PublicLinksExtension)
+    build_policy_pages(output)
     build_search_assets(output)
 
 
 def build_search_assets(output):
-    """Provide canonical page URLs and a sitemap for public search discovery."""
+    """Add shared footer links, canonical URLs and search metadata to public pages."""
     origin = 'https://us.servpp.top'
     namespace = 'http://www.sitemaps.org/schemas/sitemap/0.9'
     ET.register_namespace('', namespace)
@@ -250,6 +288,19 @@ def build_search_assets(output):
         if structured:
             metadata += '<script type="application/ld+json">' + json.dumps(structured, ensure_ascii=False).replace('<', '\\u003c') + '</script>'
         text = text.replace('</head>', metadata + '</head>')
+        current_page = ' aria-current="page"'
+        links = ''.join(
+            f'<a href="/{slug}/"{current_page if relative == f"/{slug}/" else ""}>{title}</a>'
+            for slug, (title, _) in POLICY_PAGES.items()
+        )
+        footer_links = (
+            f'<nav class="policy-links" aria-label="Pricing, policies and support">{links}'
+            f'<a href="mailto:{SUPPORT_EMAIL}">Support: {SUPPORT_EMAIL}</a></nav>'
+        )
+        before_footer_end, closing_tag, after_footer = text.rpartition('</footer>')
+        if not closing_tag:
+            raise ValueError(f'Missing footer in {path}')
+        text = before_footer_end + footer_links + closing_tag + after_footer
         path.write_text(text)
         node = ET.SubElement(sitemap, f'{{{namespace}}}url')
         ET.SubElement(node, f'{{{namespace}}}loc').text = canonical
