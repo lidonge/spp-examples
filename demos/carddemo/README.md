@@ -17,6 +17,8 @@ The original COBOL is not copied into this repository. It is fetched from the up
 
 ## Results
 
+**Summary:** 34 business programs (25,640 lines of COBOL plus 9,315 lines in the 52 copybooks they use; system copybooks such as DFHAID, SQLCA and the MQ copybooks are not in the upstream repository and are not counted) became 32 S++ files with 3,422 lines, shared APP/PHY included.
+
 * 12 core batch programs and 22 online flows are translated: 34 programs with a difftest suite, 3 further programs (the IMS authorization flows) delivered as specifications only.
 * **2,693 differential cases, 0 differences.** Each case runs the original COBOL program under GnuCOBOL 3.1.2 (IBM dialect, Berkeley DB indexed files; OCESQL and PostgreSQL for the three Db2 programs) and the generated S++ service on the same synthetic input, and compares response records, file after-images, COMMAREA bytes, exit status and abend class. Per-case SHA-256 digests are in `evidence/*-difftest.json`.
 * **3,481 native `.spptest` tests pass** (0 failures, 0 skips, 115 files). The suites are exported from the archived differential runs and executed by the stock Basic `spp test --functional` command. Expected values that go beyond the business outputs (intermediate typed facts) are S++ snapshots; they are gated by the archived oracle fingerprints of the enclosing business output. See [`evidence/spptest.md`](evidence/spptest.md).

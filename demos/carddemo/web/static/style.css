@@ -64,3 +64,7 @@ a { color:var(--accent); }
 .source-listing { padding:12px; }
 .source-listing h1 { margin-bottom:8px; }
 .source-listing .source-code { max-height:none; }
+.summary { list-style:none; margin:10px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:8px 18px; font-size:14px; }
+.summary li { background:#f4f6fa; border:1px solid var(--line); border-radius:6px; padding:4px 10px; }
+.summary b { font-size:16px; }
+.summary span { color:var(--muted); }
