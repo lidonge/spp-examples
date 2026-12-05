@@ -10,7 +10,9 @@ import re
 
 BASE = Path(__file__).resolve().parent
 CONFIG = json.loads((BASE / 'site_config.json').read_text())
-SUPPORT_EMAIL = 'adhikarireda@gmail.com'
+SUPPORT_EMAIL = 'support@servpp.top'
+SALES_EMAIL = 'sales@servpp.top'
+INVESTORS_EMAIL = 'investors@servpp.top'
 GITHUB_BASIC = 'https://github.com/lidonge/spp-basic'
 GITHUB_EXAMPLES = 'https://github.com/lidonge/spp-examples'
 CARDDEMO_SOURCE = GITHUB_EXAMPLES + '/tree/main/demos/carddemo'
@@ -46,7 +48,7 @@ def header(section=None):
 
 def footer():
     return f'''<footer class="site-footer"><div class="footer-grid">
-<div><a href="/" class="footer-logo" aria-label="S++ home">S++</a><p>S++ makes core business systems readable and reviewable by humans again.</p><p>Contact: <a href="mailto:{SUPPORT_EMAIL}">{SUPPORT_EMAIL}</a></p></div>
+<div><a href="/" class="footer-logo" aria-label="S++ home">S++</a><p>S++ makes core business systems readable and reviewable by humans again.</p><p>Sales: <a href="mailto:{SALES_EMAIL}">{SALES_EMAIL}</a><br>Support: <a href="mailto:{SUPPORT_EMAIL}">{SUPPORT_EMAIL}</a></p></div>
 <div><h2>Product</h2><ul><li><a href="/product/">Language: SPP, APP, PHY</a></li><li><a href="/product/qservice/">QService</a></li><li><a href="/product/testing/">Testing and debugging</a></li><li><a href="/conversion/">Legacy conversion</a></li></ul></div>
 <div><h2>Explore</h2><ul><li><a href="/demos/">Live demos</a></li><li><a href="/resources/">Documentation</a></li><li><a href="/book/">The book</a></li><li><a href="/articles/">Articles</a></li><li><a href="/pricing/">Pricing</a></li></ul></div>
 <div><h2>Company</h2><ul><li><a href="/investors/">Investors</a></li><li><a href="{GITHUB_BASIC}">Open-source SDK</a></li><li><a href="{GITHUB_EXAMPLES}">Examples repository</a></li><li><a href="https://platform.servpp.top/login">ServPP Platform</a></li></ul></div>
@@ -160,7 +162,7 @@ def code(text, label=None, caption=None):
 
 def cta_band(heading='Talk to us about your core systems.', text='Evaluate S++ on a real business flow, or ask how verifiable conversion would work for your legacy estate.'):
     return f'''<section class="band band-dark"><div class="wrap"><h2>{heading}</h2><p class="section-intro">{text}</p>
-<div class="btn-row"><a class="btn btn-primary" href="mailto:{SUPPORT_EMAIL}">Email {SUPPORT_EMAIL}</a><a class="btn btn-secondary" href="/demos/">Try the live demos</a></div></section></div>'''.replace('</section></div>', '</div></section>')
+<div class="btn-row"><a class="btn btn-primary" href="mailto:{SALES_EMAIL}">Email {SALES_EMAIL}</a><a class="btn btn-secondary" href="/demos/">Try the live demos</a></div></section></div>'''.replace('</section></div>', '</div></section>')
 
 
 # ---------------------------------------------------------------- pages
@@ -419,8 +421,8 @@ def investors():
 <h2>Use of funds, by direction</h2>
 <ul><li><strong>Conversion delivery capacity:</strong> more legacy languages and runtimes.</li><li><strong>The specialised model and training data.</strong></li><li><strong>QService high-performance edition.</strong></li><li><strong>Go-to-market overseas.</strong></li></ul>
 <h2>Get in touch</h2>
-<p>Write to <a class="link-arrow" href="mailto:{SUPPORT_EMAIL}">{SUPPORT_EMAIL}</a>. Tell us who you are and what you would like to explore.</p>
-<div class="btn-row"><a class="btn btn-dark" href="mailto:{SUPPORT_EMAIL}?subject=S%2B%2B%20investment%20and%20partnership">Contact us</a><a class="btn btn-outline" href="/conversion/">Read the evidence</a></div></div></section>'''
+<p>Write to <a class="link-arrow" href="mailto:{INVESTORS_EMAIL}">{INVESTORS_EMAIL}</a>. Tell us who you are and what you would like to explore.</p>
+<div class="btn-row"><a class="btn btn-dark" href="mailto:{INVESTORS_EMAIL}?subject=S%2B%2B%20investment%20and%20partnership">Contact us</a><a class="btn btn-outline" href="/conversion/">Read the evidence</a></div></div></section>'''
     return document('Investors | S++ (ServPP)', 'S++ is open to investment and strategic partnership. Directions for use of funds and how to contact us.', body, 'investors')
 
 

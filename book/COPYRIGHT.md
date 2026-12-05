@@ -8,4 +8,4 @@ Except as permitted by applicable law or separately authorized in writing, no pe
 
 The MIT license elsewhere in this repository applies to the demonstration and website code, not to the book. Code excerpts that are independently available from MIT-licensed demo files retain their original code license. Third-party quotations and materials retain their respective rights and notices.
 
-For publication, translation, adaptation or other permissions, contact [hello@servpp.top](mailto:hello@servpp.top).
+For publication, translation, adaptation or other permissions, contact [legal@servpp.top](mailto:legal@servpp.top).

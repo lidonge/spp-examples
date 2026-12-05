@@ -40,4 +40,4 @@ The laws of the State of Illinois, United States, govern these terms. You retain
 
 ## Changes and contact
 
-We publish updates here with a new date and give notice of material changes as required by law. For help or questions about these terms, email [adhikarireda@gmail.com](mailto:adhikarireda@gmail.com).
+We publish updates here with a new date and give notice of material changes as required by law. For help or questions about these terms, email [support@servpp.top](mailto:support@servpp.top).

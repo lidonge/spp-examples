@@ -14,7 +14,7 @@ The 14 days run from the date of the relevant charge. Cancel your subscription b
 
 ## How to request a refund
 
-Use the support link on your Paddle receipt, visit [Paddle buyer support](https://paddle.net/), or email [adhikarireda@gmail.com](mailto:adhikarireda@gmail.com) so we can help you submit the request. Include your order number or receipt reference and the email used at checkout. Paddle processes the refund.
+Use the support link on your Paddle receipt, visit [Paddle buyer support](https://paddle.net/), or email [billing@servpp.top](mailto:billing@servpp.top) so we can help you submit the request. Include your order number or receipt reference and the email used at checkout. Paddle processes the refund.
 
 ## EU and UK consumer rights
 

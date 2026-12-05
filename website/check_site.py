@@ -35,7 +35,7 @@ ALLOWED_GITHUB_PATHS = {
 EXTERNAL_ROUTES = ('/demo/',)
 FORBIDDEN = re.compile(r'XBOD|CBOD', re.I)
 POLICY_ROUTES = ('/pricing/', '/terms/', '/privacy/', '/refund/')
-SUPPORT_LINK = 'mailto:adhikarireda@gmail.com'
+SUPPORT_LINK = 'mailto:support@servpp.top'
 
 
 class Links(HTMLParser):

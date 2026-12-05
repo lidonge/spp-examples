@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-04
 
-AetherHome LLC, United States, is the controller of personal data for the ServPP platform and SDK. Contact us at [adhikarireda@gmail.com](mailto:adhikarireda@gmail.com).
+AetherHome LLC, United States, is the controller of personal data for the ServPP platform and SDK. Contact us at [privacy@servpp.top](mailto:privacy@servpp.top).
 
 ## What we collect
 
@@ -38,4 +38,4 @@ ServPP uses only an essential session cookie to keep your platform session secur
 
 ## Your rights
 
-Depending on where you live, you may have the right to access, correct or delete your data, request a portable copy, restrict or object to processing, or withdraw consent. To make a request, email [adhikarireda@gmail.com](mailto:adhikarireda@gmail.com). We may verify your identity before acting on your request. You can also complain to your local data protection authority.
+Depending on where you live, you may have the right to access, correct or delete your data, request a portable copy, restrict or object to processing, or withdraw consent. To make a request, email [privacy@servpp.top](mailto:privacy@servpp.top). We may verify your identity before acting on your request. You can also complain to your local data protection authority.
