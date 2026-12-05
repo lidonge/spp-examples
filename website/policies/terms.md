@@ -20,7 +20,7 @@ The generated S++ belongs to you. AetherHome LLC retains its rights in the SDK a
 
 Paddle.com processes orders as the reseller and merchant of record. It handles billing, taxes and refunds under the [Paddle Buyer Terms](https://www.paddle.com/legal/checkout-buyer-terms). See [Pricing](/pricing/) for monthly plan prices and our [Refund Policy](/refund/) for refund eligibility.
 
-Paid plans renew monthly unless canceled. Included conversion credits reset every seven days from the start of your paid plan. Eval allowance resets every 30 days. Unused plan credits expire at reset. Purchased credit packs are separate and expire 12 months after purchase.
+Paid plans renew monthly unless canceled. Included conversion credits reset every seven days from the start of your paid plan. Eval allowance resets every 30 days. Unused plan credits expire at reset. Purchased credit packs are separate and do not expire.
 
 Upgrades take effect immediately once payment is confirmed, with a prorated charge for the remainder of the current billing period. Downgrades and cancellations take effect at the end of the current billing period. You can manage your subscription in the platform’s billing workspace.
 
