@@ -4,6 +4,7 @@
   var session = sessionStorage.getItem('carddemo-session');
   var current = null;
   var cache = {};
+  var initialCobolScroll;
   var $ = function (id) { return document.getElementById(id); };
 
   function el(tag, attrs, children) {
@@ -91,6 +92,9 @@
       form.appendChild(btn);
     });
     $('out').hidden = true;
+    $('tab-calls').textContent = '';
+    $('tab-changes').textContent = '';
+    activateTab('source');
     loadSource(id);
   }
 
@@ -210,21 +214,128 @@
     });
   }
 
-  function loadSource(id) {
-    var p = $('tab-source');
-    function render(s) {
-      p.textContent = '';
-      var left = el('div', { class: 'pane' }, [el('h3', {}, [document.createTextNode('COBOL '), el('small', { text: s.cobol.file + ' (' + s.cobol.license + ')' })])]);
-      s.cobol.excerpts.forEach(function (x) {
-        left.appendChild(el('div', { class: 'small' }, [el('a', { href: x.url, rel: 'noopener', text: 'lines ' + x.from + '-' + x.to + ' at upstream pin' })]));
-        left.appendChild(el('pre', { class: 'cobol', text: x.text }));
+  function sourceListing(source, cobol, linkFor) {
+    var pre = el('pre', { class: 'source-code' + (cobol ? ' cobol' : ''), tabindex: '0', 'aria-label': source.file });
+    var fragment = document.createDocumentFragment();
+    source.lines.forEach(function (line, index) {
+      var number = index + 1;
+      var row = el('span', { class: 'source-line' });
+      if (cobol) {
+        row.id = 'cobol-L' + number;
+        if (source.highlights.some(function (r) { return number >= r.from && number <= r.to; })) row.classList.add('business-line');
+      }
+      row.appendChild(el('span', { class: 'line-number', text: String(number).padStart(4) + '  ' }));
+      var cursor = 0;
+      (source.links[number] || []).forEach(function (link) {
+        row.appendChild(document.createTextNode(line.slice(cursor, link.start)));
+        row.appendChild(linkFor(link, line.slice(link.start, link.end)));
+        cursor = link.end;
       });
-      var right = el('div', { class: 'pane' }, [el('h3', {}, [document.createTextNode('S++ '), el('small', { text: s.spp.file + ' - scenarios: ' + s.scenarios })]), el('pre', { text: s.spp.text })]);
-      p.appendChild(el('div', { class: 'cols' }, [left, right]));
+      row.appendChild(document.createTextNode(line.slice(cursor)));
+      fragment.appendChild(row);
+    });
+    pre.appendChild(fragment);
+    return pre;
+  }
+
+  function renderSource(s) {
+    var panel = $('tab-source');
+    var jumps = el('div', { class: 'source-jumps small' });
+    var cobol;
+    var flashTimer;
+    function scrollToLine(number) {
+      var row = $('cobol-L' + number);
+      cobol.scrollTop += row.getBoundingClientRect().top - cobol.getBoundingClientRect().top - 10;
     }
-    if (cache[id]) return render(cache[id]);
-    p.textContent = 'Loading source...';
-    api('source/' + id, null, 'GET').then(function (s) { cache[id] = s; if (current === id) render(s); });
+    function flash(ranges, first) {
+      clearTimeout(flashTimer);
+      var rows = [];
+      cobol.querySelectorAll('.source-flash').forEach(function (row) { row.classList.remove('source-flash'); });
+      ranges.forEach(function (r) {
+        for (var n = r.from; n <= r.to; n++) rows.push($('cobol-L' + n));
+      });
+      rows.forEach(function (row) { row.classList.add('source-flash'); });
+      scrollToLine(first);
+      flashTimer = setTimeout(function () {
+        rows.forEach(function (row) { row.classList.remove('source-flash'); });
+      }, 1600);
+    }
+    function cobolAnchor(text, target, action) {
+      var anchor = el('a', { href: '#cobol-L' + target, text: text });
+      anchor.addEventListener('click', function (event) {
+        event.preventDefault();
+        action();
+      });
+      return anchor;
+    }
+
+    cobol = sourceListing(s.cobol, true, function (link, text) {
+      if (!link.page) {
+        return cobolAnchor(text, link.target, function () {
+          flash([{ from: link.target, to: link.target }], link.target);
+        });
+      }
+      var url = API + 'listing/' + encodeURIComponent(link.page) + (link.target ? '#L' + link.target : '');
+      var anchor = el('a', { href: url, text: text, 'aria-haspopup': 'dialog' });
+      anchor.addEventListener('click', function (event) {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        $('source-frame').src = url;
+        $('source-dialog').showModal();
+      });
+      return anchor;
+    });
+    var spp = sourceListing(s.spp, false, function (link, text) {
+      var ranges = link.ranges;
+      return cobolAnchor(text, ranges[0].from, function () {
+        jumps.replaceChildren(document.createTextNode('COBOL paragraphs '));
+        ranges.forEach(function (range) {
+          jumps.appendChild(cobolAnchor(range.name, range.from, function () { flash([range], range.from); }));
+        });
+        flash(ranges, ranges[0].from);
+      });
+    });
+
+    function title(source) {
+      return source.file.split('/').pop() + ' — ' + source.lineCount + ' lines';
+    }
+    var copybookCount = '+ ' + s.cobol.copybookLineCount + ' copybook lines';
+    var credits = el('div', { class: 'small source-credits' }, [
+      el('a', { href: s.cobol.url, rel: 'noopener', text: s.cobol.license }),
+      document.createTextNode(s.cobol.unavailableIncludes.length
+        ? ' · System includes unavailable: ' + s.cobol.unavailableIncludes.join(', ') : '')
+    ]);
+    panel.replaceChildren(el('div', { class: 'cols source-cols' }, [
+      el('section', { class: 'pane' }, [
+        el('h3', { text: title(s.cobol) + ' ' + copybookCount }), credits, jumps, cobol
+      ]),
+      el('section', { class: 'pane' }, [
+        el('h3', { text: title(s.spp) }),
+        el('div', { class: 'small source-credits', text: 'Scenarios ' + s.scenarios }),
+        spp
+      ])
+    ]));
+    initialCobolScroll = function () { scrollToLine(s.cobol.highlights[0].from); };
+    scrollToBusinessRange();
+  }
+
+  function scrollToBusinessRange() {
+    if ($('tab-source').hidden || !initialCobolScroll) return;
+    initialCobolScroll();
+    initialCobolScroll = null;
+  }
+
+  function loadSource(id) {
+    initialCobolScroll = null;
+    if (cache[id]) return renderSource(cache[id]);
+    $('tab-source').textContent = 'Loading source…';
+    api('source/' + id, null, 'GET').then(function (s) {
+      if (!s.ok) throw new Error(s.error || 'Could not load source');
+      cache[id] = s;
+      if (current === id) renderSource(s);
+    }).catch(function (error) {
+      if (current === id && !cache[id]) $('tab-source').textContent = error.message;
+    });
   }
 
   function loadData() {
@@ -241,12 +352,20 @@
     });
   }
 
-  Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) {
-    b.addEventListener('click', function () {
-      Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (x) { x.classList.toggle('active', x === b); });
-      ['source', 'calls', 'changes', 'data'].forEach(function (t) { $('tab-' + t).hidden = (t !== b.getAttribute('data-tab')); });
-      if (b.getAttribute('data-tab') === 'data') loadData();
+  function activateTab(tab) {
+    document.querySelectorAll('.tabs button').forEach(function (button) {
+      button.classList.toggle('active', button.getAttribute('data-tab') === tab);
     });
+    ['source', 'calls', 'changes', 'data'].forEach(function (name) { $('tab-' + name).hidden = name !== tab; });
+    if (tab === 'source') scrollToBusinessRange();
+    if (tab === 'data') loadData();
+  }
+  document.querySelectorAll('.tabs button').forEach(function (button) {
+    button.addEventListener('click', function () { activateTab(button.getAttribute('data-tab')); });
+  });
+  $('source-close').addEventListener('click', function () { $('source-dialog').close(); });
+  $('source-dialog').addEventListener('close', function () {
+    if (!$('source-dialog').open) $('source-frame').removeAttribute('src');
   });
 
   $('reset').addEventListener('click', function () {

@@ -29,6 +29,7 @@ public final class DemoServer {
 
     private final Engine engine = new Engine();
     private final Ops ops;
+    private final Sources sources;
     private final Map<String, Session> sessions = new ConcurrentHashMap<>();
     private final Map<String, long[]> buckets = new ConcurrentHashMap<>();   // ip -> {tokens*1000, lastNanosMs}
     private final Map<String, long[]> created = new ConcurrentHashMap<>();   // ip -> {windowStart, count}
@@ -40,6 +41,7 @@ public final class DemoServer {
     DemoServer(String base) throws Exception {
         this.base = base;
         this.ops = new Ops(engine);
+        this.sources = new Sources();
     }
 
     public static void main(String[] args) throws Exception {
@@ -52,7 +54,7 @@ public final class DemoServer {
         ScheduledExecutorService sweeper = Executors.newSingleThreadScheduledExecutor(r -> { Thread t = new Thread(r, "sweeper"); t.setDaemon(true); return t; });
         sweeper.scheduleAtFixedRate(demo::sweep, 1, 1, TimeUnit.MINUTES);
         http.start();
-        System.out.println("CardDemo S++ demo listening on 127.0.0.1:" + port + " base=" + base);
+        System.out.println("CardDemo S++ demo listening on 127.0.0.1:" + http.getAddress().getPort() + " base=" + base);
     }
 
     private void sweep() {
@@ -136,9 +138,15 @@ public final class DemoServer {
             return;
         }
         if (name.startsWith("source/") && method.equals("GET")) {
-            ObjectNode r = Sources.describe(name.substring(7));
+            ObjectNode r = sources.describe(name.substring(7));
             if (r == null) json(ex, 404, Engine.MAPPER.createObjectNode().put("ok", false).put("error", "unknown operation"));
-            else { r.put("ok", true); json(ex, 200, r); }
+            else json(ex, 200, r);
+            return;
+        }
+        if (name.startsWith("listing/") && (method.equals("GET") || method.equals("HEAD"))) {
+            byte[] page = sources.listing(name.substring(8));
+            if (page == null) send(ex, 404, "text/plain; charset=utf-8", "Not found");
+            else send(ex, 200, TYPES.get("html"), page);
             return;
         }
         if (!method.equals("POST")) { json(ex, 405, Engine.MAPPER.createObjectNode().put("ok", false).put("error", "method not allowed")); return; }

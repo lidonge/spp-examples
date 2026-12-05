@@ -10,7 +10,8 @@ cli="${BASIC_CLI_JAR:?set BASIC_CLI_JAR}"
 m2="${SDK_M2:?set SDK_M2}"
 upstream="${UPSTREAM_DIR:?set UPSTREAM_DIR to a checkout of aws-samples/aws-mainframe-modernization-carddemo at the pinned commit}"
 export JAVA_HOME="${JAVA_HOME:?set JAVA_HOME}"
-work="$(mktemp -d)"
+mkdir -p "$(dirname -- "$out")"
+work="$(mktemp -d "$(dirname -- "$out")/.carddemo-build.XXXXXXXX")"
 trap 'rm -rf -- "$work"' EXIT
 deps=(com/h2database/h2/2.2.224/h2-2.2.224.jar jakarta/annotation/jakarta.annotation-api/2.1.1/jakarta.annotation-api-2.1.1.jar
       jakarta/validation/jakarta.validation-api/3.0.2/jakarta.validation-api-3.0.2.jar
@@ -27,17 +28,22 @@ for f in TransactionViewFixture AccountUpdateFixture CardMasterFixture UserSecur
 ls "$here"/java/*.java >> "$work/sources"
 mkdir -p "$work/classes"
 "$JAVA_HOME/bin/javac" -nowarn -cp "$cp_arg" -d "$work/classes" @"$work/sources"
-rm -rf "$out"; mkdir -p "$out/lib" "$out/logs"
 cp -r "$work/gen/src/main/resources/." "$work/classes/" 2>/dev/null || true
 mkdir -p "$work/classes/web" "$work/classes/locale" "$work/classes/spp" "$work/classes/cobol"
 cp "$here"/static/* "$work/classes/web/"
 cp "$root/app/locale/en.json" "$work/classes/locale/en.json"
 cp "$root"/spp/*.spp "$work/classes/spp/"
-for p in app/cbl/COSGN00C.cbl app/cbl/COACTVWC.cbl app/cbl/COCRDLIC.cbl app/cbl/COCRDSLC.cbl app/cbl/COCRDUPC.cbl \
-         app/cbl/COTRN00C.cbl app/cbl/COTRN01C.cbl app/cbl/COTRN02C.cbl app/cbl/COBIL00C.cbl \
-         app/app-transaction-type-db2/cbl/COTRTLIC.cbl; do
-    mkdir -p "$work/classes/cobol/$(dirname "$p")"; cp "$upstream/$p" "$work/classes/cobol/$p"; done
-cp "$upstream/LICENSE" "$work/classes/cobol/LICENSE"; cp "$upstream/NOTICE" "$work/classes/cobol/NOTICE"
+programs=(app/cbl/COSGN00C.cbl app/cbl/COACTVWC.cbl app/cbl/COCRDLIC.cbl app/cbl/COCRDSLC.cbl app/cbl/COCRDUPC.cbl
+          app/cbl/COTRN00C.cbl app/cbl/COTRN01C.cbl app/cbl/COTRN02C.cbl app/cbl/COBIL00C.cbl
+          app/app-transaction-type-db2/cbl/COTRTLIC.cbl)
+python3 "$here/package-sources.py" "$upstream" 59cc6c2fd7ebd7ef7925cad552a01a4b8b6e4d5e \
+    "$work/classes/cobol" "${programs[@]}"
+mkdir -p "$work/classes/specs"
+for program in "${programs[@]}"; do
+    name="${program##*/}"
+    cp "$root/specs/${name%.cbl}.json" "$work/classes/specs/"
+done
+rm -rf "$out"; mkdir -p "$out/lib" "$out/logs"
 (cd "$work/classes" && "$JAVA_HOME/bin/jar" --create --file "$out/lib/carddemo-demo.jar" --main-class demo.carddemo.DemoServer .)
 cp "$cli" "$out/lib/spp-basic-cli.jar"
 for d in "${deps[@]}"; do cp "$m2/$d" "$out/lib/"; done

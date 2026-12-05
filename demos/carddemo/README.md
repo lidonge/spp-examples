@@ -29,9 +29,9 @@ The demo runs the S++ services only. There is no COBOL runtime in it.
 1. The Basic CLI generates Java from `spp/` (`generate --source spp --environment testing`).
 2. `web/java/Ops.java` plays the role of the CICS terminal and the keyed files around the services: it validates field *shape* (numeric, width, date format), prepares the facts a scenario needs and applies the results to the visitor's data. Every business decision (validation order, outcome, identifiers, amounts, paging, quantum transfer) is taken by the generated S++ scenarios, whose request and response are shown next to each operation. The same split is used by the differential harness in `tools/` (Python adapters around the same scenarios).
 3. Each visitor gets a private in-memory copy of the synthetic seed data; it is loaded into an embedded H2 database for each call and read back, so the "rows changed" panel is a real before/after of the tables.
-4. `web/DemoServer` serves the static page and a JSON API on `127.0.0.1` only, under a configurable base path (default `/demo/carddemo`), and is meant to sit behind a reverse proxy. Limits: 4 KB request bodies, 200 characters per field, 30 requests burst and 5 per second per client address, 2,000 operations and 30 minutes idle per session, 300 sessions, all sessions cleared every 6 hours. Requests never touch the file system: static files and source excerpts come from a fixed set of classpath resources.
+4. `web/DemoServer` serves the static page and a JSON API on `127.0.0.1` only, under a configurable base path (default `/demo/carddemo`), and is meant to sit behind a reverse proxy. Limits: 4 KB request bodies, 200 characters per field, 30 requests burst and 5 per second per client address, 2,000 operations and 30 minutes idle per session, 300 sessions, all sessions cleared every 6 hours. Requests never touch the file system: static files, source listings and the build-time source allowlist come from classpath resources.
 
-Build (needs JDK 25, a Basic CLI jar that supports APP range queries, its dependency cache and a checkout of the pinned upstream):
+Build (needs Git, Python 3.9 or newer, JDK 25, a Basic CLI jar that supports APP range queries, its dependency cache and a checkout of the pinned upstream):
 
 ```bash
 export JAVA_HOME=/path/to/jdk-25
@@ -44,7 +44,9 @@ PORT=18101 DEMO_BASE=/demo/carddemo out/carddemo/start.sh
 
 Open `http://127.0.0.1:18101/demo/carddemo/`. Demo users: `USER0001` / `PASSWORD` (regular), `ADMIN001` / `PASSWORD` (administrator). Seed accounts are `00000000001` to `00000000005`, cards `4000000000001000` to `4000000000001007`. Keys must be entered at full width, as on the 3270 screens.
 
-The build copies the COBOL files that the page excerpts into the jar, together with the upstream `LICENSE` and `NOTICE`.
+The Source tab shows the complete COBOL and S++ files for each operation. It opens the COBOL pane at the first highlighted business range. S++ declaration links jump to the corresponding COBOL paragraphs. COPY and SQL INCLUDE open a listing, literal calls to packaged programs open their program listings, and PERFORM jumps to the paragraph in its defining source.
+
+The build reads the pinned Git objects and packages the ten COBOL programs, their published literal callees, referenced copybooks and SQL includes, and the upstream `LICENSE` and `NOTICE`. The additional line count includes every occurrence of a packaged include. The CICS system copybooks `DFHAID` and `DFHBMSCA` and the Db2 system include `SQLCA` have explanation pages because the upstream repository does not ship their sources.
 
 ## Reproducing the differential results
 
