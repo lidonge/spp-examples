@@ -25,10 +25,15 @@ ALLOWED_GITHUB_PATHS = {
     '/lidonge/spp-basic',
     '/lidonge/spp-basic/tree/main/examples',
     '/lidonge/spp-examples',
+    '/lidonge/spp-examples/tree/main/demos/carddemo',
+    '/lidonge/spp-examples/tree/main/demos/opex-exchange',
 } | {
     '/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/' + document
     for document in ARCHIVED_DEMO_DOCUMENTS
 }
+# Live demos are deployed separately from this build; their routes are not expected in dist.
+EXTERNAL_ROUTES = ('/demo/',)
+FORBIDDEN = re.compile(r'XBOD|CBOD', re.I)
 POLICY_ROUTES = ('/pricing/', '/terms/', '/privacy/', '/refund/')
 SUPPORT_LINK = 'mailto:adhikarireda@gmail.com'
 
@@ -93,14 +98,16 @@ for page, parsed in pages.items():
             if f'href="{destination}"' not in navigation.group(1):
                 errors.append(f'{page.relative_to(root)}: missing platform or basic source navigation')
     if page == root / 'index.html':
-        if not navigation or '<a href="https://github.com/lidonge/spp-basic/tree/main/examples">Source</a>' not in navigation.group(1):
-            errors.append('Homepage Source navigation must open the public examples repository directly')
         if 'https://github.com/lidonge/spp-examples' not in parsed.targets:
             errors.append('Homepage must link to the public examples repository')
         if 'Public platform registration is not open yet.' not in text:
             errors.append('Homepage must disclose the current registration availability')
+    if FORBIDDEN.search(text):
+        errors.append(f'{page.relative_to(root)}: forbidden word in public page')
     for href in parsed.targets:
         link = urlsplit(href)
+        if link.path.startswith(EXTERNAL_ROUTES):
+            continue
         if link.hostname and link.hostname.lower() in {'github.com', 'www.github.com', 'raw.githubusercontent.com'}:
             if link.hostname.lower() != 'github.com' or link.path.rstrip('/') not in ALLOWED_GITHUB_PATHS:
                 errors.append(f'{page.relative_to(root)}: unapproved GitHub repository link: {href}')

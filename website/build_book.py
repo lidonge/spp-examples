@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 
 import markdown
 from build_manuals import build_manuals
+from site_pages import build_site_pages, header as site_header
 from markdown.extensions import Extension
 from markdown.treeprocessors import Treeprocessor
 
@@ -70,9 +71,8 @@ def title_of(path):
 
 
 def header(section='book'):
-    markup = '''<header class="topbar"><a href="/" class="wordmark" aria-label="S++ home"><span class="mark">S<span>++</span></span><span class="wordmark-divider"></span><span class="wordmark-sub">Business systems language</span></a><nav aria-label="Main navigation"><a href="/">Home</a><a href="/examples/">Examples</a><a href="/guide/">Guide</a><a href="/book/">Book</a><a href="/sources/">Source</a><a href="https://github.com/lidonge/spp-basic">GitHub</a><a class="nav-contact" href="https://platform.servpp.top/login">Platform <span aria-hidden="true">↗</span></a></nav><button class="menu-toggle" aria-label="Open menu" aria-expanded="false">Menu ☰</button></header>'''
-    markup = markup.replace('<a href="/sources/">Source</a>', '<a href="/sources/">Source</a><a href="/articles/">Articles</a>')
-    return markup.replace(f'href="/{section}/"', f'href="/{section}/" aria-current="page"')
+    key = {'book': 'resources', 'articles': 'resources', 'sources': 'resources'}.get(section, section)
+    return site_header(key)
 
 
 def article_entries():
@@ -91,7 +91,7 @@ def build_policy_pages(output):
   <meta name="description" content="{html.escape(description, quote=True)}">
   <title>{html.escape(title)} | S++ (ServPP)</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/pro.css">
   <link rel="stylesheet" href="/book.css">
   <script src="/site.js" defer></script>
 </head>
@@ -129,7 +129,7 @@ def build_articles(output):
 
 def article_page(output, url, title, body, sidebar, published=None):
     date = f'<time datetime="{published}">Published {published}</time>' if published else 'PRACTICAL INTRODUCTIONS'
-    document = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)} | S++ (ServPP)</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/book.css"><script src="/site.js" defer></script></head><body class="book-page">{header('articles')}<div class="book-layout"><aside class="book-sidebar"><nav aria-label="Articles">{sidebar}</nav></aside><main id="main-content"><div class="book-meta"><span>S++ (SERVPP) · {date}</span><a href="/guide/">Language guide</a></div><article class="book-article">{body}</article><footer class="book-footer"><a href="/articles/">All articles</a><a href="/examples/">Working examples</a><a href="mailto:hello@servpp.top">Discuss an evaluation</a></footer></main></div></body></html>'''
+    document = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)} | S++ (ServPP)</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/pro.css"><link rel="stylesheet" href="/book.css"><script src="/site.js" defer></script></head><body class="book-page">{header('articles')}<div class="book-layout"><aside class="book-sidebar"><nav aria-label="Articles">{sidebar}</nav></aside><main id="main-content"><div class="book-meta"><span>S++ (SERVPP) · {date}</span><a href="/guide/">Language guide</a></div><article class="book-article">{body}</article><footer class="book-footer"><a href="/articles/">All articles</a><a href="/examples/">Working examples</a><a href="mailto:adhikarireda@gmail.com">Discuss an evaluation</a></footer></main></div></body></html>'''
     target = output / url.lstrip('/') / 'index.html'
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(document)
@@ -189,7 +189,7 @@ def build_sources(repo, docs_repo, output):
 
 
 def source_page(output, url, title, body, sidebar):
-    document = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)} — S++ source</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/book.css"><script src="/site.js" defer></script><script src="/book.js" defer></script></head><body class="book-page">{header('sources')}<div class="book-layout"><aside class="book-sidebar"><details class="book-toc" open><summary>Source contents</summary><nav aria-label="Source files">{sidebar}</nav></details></aside><main><div class="book-meta"><span>DEMO SOURCE · SPP / APP / PHY</span><a href="/book/">Read the book</a></div><article class="book-article">{body}</article><footer class="book-footer"><a href="/sources/">All demo sources</a><a href="/">S++ home</a></footer></main></div></body></html>'''
+    document = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)} — S++ source</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/pro.css"><link rel="stylesheet" href="/book.css"><script src="/site.js" defer></script><script src="/book.js" defer></script></head><body class="book-page">{header('sources')}<div class="book-layout"><aside class="book-sidebar"><details class="book-toc" open><summary>Source contents</summary><nav aria-label="Source files">{sidebar}</nav></details></aside><main id="main-content"><div class="book-meta"><span>DEMO SOURCE · SPP / APP / PHY</span><a href="/book/">Read the book</a></div><article class="book-article">{body}</article><footer class="book-footer"><a href="/sources/">All demo sources</a><a href="/">S++ home</a></footer></main></div></body></html>'''
     target = output / url.lstrip('/') / 'index.html'
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(document)
@@ -232,8 +232,8 @@ def build(source, output):
         nav = ''.join(sidebar).replace(f'href="{pages[path]}"', f'href="{pages[path]}" aria-current="page"')
         quicklinks = '<a href="/book/">Contents</a><a href="/book/complete-manuscript/">Complete book</a>'
         document = f'''<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="{html.escape(title, quote=True)} — S++ modeling, language mechanisms and engineering practice."><title>{html.escape(title)} — S++</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/book.css"><script src="/site.js" defer></script><script src="/book.js" defer></script></head>
-<body class="book-page">{header()}<div class="book-layout"><aside class="book-sidebar"><details class="book-toc" open><summary>Book contents</summary><nav aria-label="Book contents"><label class="toc-search">Find a chapter<input type="search" id="chapter-search" placeholder="Search chapter titles" autocomplete="off"></label>{nav}<p id="chapter-search-empty" hidden>No matching chapters.</p></nav></details></aside><main id="main-content"><div class="book-meta"><span>ENGLISH EDITION · OCTOBER 15, 2026</span><div>{quicklinks}</div></div><article class="book-article">{body}</article>{note}<footer class="book-footer"><a href="/book/">← Book contents</a><a href="/">S++ home</a><a href="mailto:hello@servpp.top">Get in touch</a><a href="/book/copyright/">Book: all rights reserved</a></footer></main></div></body></html>'''
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="{html.escape(title, quote=True)} — S++ modeling, language mechanisms and engineering practice."><title>{html.escape(title)} — S++</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/pro.css"><link rel="stylesheet" href="/book.css"><script src="/site.js" defer></script><script src="/book.js" defer></script></head>
+<body class="book-page">{header()}<div class="book-layout"><aside class="book-sidebar"><details class="book-toc" open><summary>Book contents</summary><nav aria-label="Book contents"><label class="toc-search">Find a chapter<input type="search" id="chapter-search" placeholder="Search chapter titles" autocomplete="off"></label>{nav}<p id="chapter-search-empty" hidden>No matching chapters.</p></nav></details></aside><main id="main-content"><div class="book-meta"><span>ENGLISH EDITION · OCTOBER 15, 2026</span><div>{quicklinks}</div></div><article class="book-article">{body}</article>{note}<footer class="book-footer"><a href="/book/">← Book contents</a><a href="/">S++ home</a><a href="mailto:adhikarireda@gmail.com">Get in touch</a><a href="/book/copyright/">Book: all rights reserved</a></footer></main></div></body></html>'''
         target = output / pages[path].lstrip('/') / 'index.html'
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(document)
@@ -241,6 +241,7 @@ def build(source, output):
     build_articles(output)
     build_manuals(BASE, output, header, PublicLinksExtension)
     build_policy_pages(output)
+    build_site_pages(output)
     build_search_assets(output)
 
 
@@ -252,7 +253,7 @@ def build_search_assets(output):
     sitemap = ET.Element(f'{{{namespace}}}urlset')
     articles = {f'/articles/{entry["slug"]}/': entry for entry in article_entries()}
     descriptions = {
-        '/': 'S++ (ServPP) is an experimental role-oriented language for business systems. Explore explicit participants, services and transactions through working demos.',
+        '/': 'S++ (ServPP) keeps business rules in one concise, reviewable layer, delivers ledger-grade performance with quantum conservation, and converts legacy code verifiably.',
         '/guide/': 'Learn how S++ (ServPP) separates business models, roles, checks and scenarios from deployment and physical implementation using SPP, APP and PHY.',
         '/examples/': 'Explore S++ (ServPP) business modeling through Petstore ordering, payment and returns, and selected banking deposit and reversal transactions.',
         '/articles/': 'Practical articles on business modeling, role-oriented programming and business transaction boundaries with S++ (ServPP) examples and source.',
