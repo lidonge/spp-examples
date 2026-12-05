@@ -2,7 +2,7 @@
 
 S++ describes business systems through participants, roles, atomic services, scenarios and explicit consistency boundaries. APP and PHY select how those business descriptions run.
 
-**[Read the English book](https://us.servpp.top/book/)** · **[Browse demo source](https://us.servpp.top/sources/)** · **[Project website](https://us.servpp.top/)** · **[Report an issue](https://github.com/lidonge/spp-examples/issues)**
+**[Read the English book](https://servpp.com/book/)** · **[Browse demo source](https://servpp.com/sources/)** · **[Project website](https://servpp.com/)** · **[Report an issue](https://github.com/lidonge/spp-examples/issues)**
 
 Petstore and bank demos use the public basic compiler/runtime by default.
 Missing optional official enhancements produce compilation warnings rather than
@@ -60,7 +60,7 @@ python3 website/check_site.py
 python3 -m http.server 18777 --directory website/dist
 ```
 
-Generated pages are not separately maintained or committed. The book, demo files and website tools in this repository are the authoritative inputs. The production site is `https://us.servpp.top/`.
+Generated pages are not separately maintained or committed. The book, demo files and website tools in this repository are the authoritative inputs. The production site is `https://servpp.com/`.
 
 ## Contributing and verification
 

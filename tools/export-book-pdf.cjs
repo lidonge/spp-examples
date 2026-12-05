@@ -15,7 +15,7 @@ const base=process.env.SPP_BOOK_PREVIEW || 'http://127.0.0.1:18977';
      const original=a.getAttribute('href');
      if(original.startsWith('#'))continue;
      const u=new URL(a.href);
-     if(u.origin===location.origin)a.href='https://us.servpp.top'+u.pathname+u.search+u.hash;
+     if(u.origin===location.origin)a.href='https://servpp.com'+u.pathname+u.search+u.hash;
     }
    });
    await page.emulateMedia({media:'print'});

@@ -72,7 +72,7 @@ for page, parsed in pages.items():
     if relative.endswith('index.html'):
         relative = relative[:-len('index.html')]
     canonical = re.findall(r'<link rel="canonical" href="([^"]+)"', text)
-    if canonical != ['https://us.servpp.top' + relative]:
+    if canonical != ['https://servpp.com' + relative]:
         errors.append(f'{page.relative_to(root)}: missing, duplicate or incorrect canonical URL')
     footers = re.findall(r'<footer\b[^>]*>(.*?)</footer>', text, re.S)
     footer_links = Links(''.join(footers)).targets

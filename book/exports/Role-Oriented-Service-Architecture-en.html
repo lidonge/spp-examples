@@ -664,7 +664,7 @@ Sum of changes: 0
         OrderLine.unitPrice * OrderLine.quantity, 2);
 }
 </code></pre>
-<p>This definition is from <a href="https://us.servpp.top/sources/petstore-demo/petshop/order/petshop-20-calculations.spp/">pricing source</a>, with line wrapping for presentation.</p>
+<p>This definition is from <a href="https://servpp.com/sources/petstore-demo/petshop/order/petshop-20-calculations.spp/">pricing source</a>, with line wrapping for presentation.</p>
 <h2 id="updates-apply-changes">Updates Apply Changes<a class="headerlink" href="#updates-apply-changes" title="Permanent link">¶</a></h2>
 <p>Ordinary update is also built-in. After preparing complete facts, scenarios call standard insert, update or delete services suffixed by participant type. Current participants are passed; the framework retains technical baselines without a business before snapshot. Business calculations and checks stay outside the built-in update. Quantum updates describe special-property deltas and settlement requirements.</p>
 <p>The categories clarify dependencies. Preparation and checks can often precede the settlement boundary, leaving protected updates inside. Business and concurrency constraints still matter; calling each category once is not automatically complete business.</p>
@@ -698,7 +698,7 @@ Sum of changes: 0
 <h1 id="chapter-17-serial-and-parallel-scenarios-and-contract-formation">Chapter 17 — Serial and Parallel Scenarios and Contract Formation<a class="headerlink" href="#chapter-17-serial-and-parallel-scenarios-and-contract-formation" title="Permanent link">¶</a></h1>
 <p>Atomic services explain local responsibilities; Scenario expresses one defined business activity. Readers should see participants, qualifications, dependencies and commit boundaries without tracing hidden calls through layers.</p>
 <h2 id="reading-a-funding-scenario">Reading a Funding Scenario<a class="headerlink" href="#reading-a-funding-scenario" title="Permanent link">¶</a></h2>
-<p>From <a href="https://us.servpp.top/sources/petstore-demo/petshop/payment/petshop-scene-fundShopWallet.spp/">wallet funding source</a>:</p>
+<p>From <a href="https://servpp.com/sources/petstore-demo/petshop/payment/petshop-scene-fundShopWallet.spp/">wallet funding source</a>:</p>
 <pre><code class="language-spp">Scenario serial fundShopWallet(
     Buyer, SettlementAccount, WalletFundingAgreement) {
     checkBuyerCredential; checkFundingAmount; prepareWalletFunding;
@@ -839,7 +839,7 @@ Sum of changes: 0
 <p>These are decisions, not a universal instruction to reverse all steps. Uncommitted changes can roll back; quantum services automatically reverse original transactions without a separately written business inverse. Business still decides cancellation, release or continued fulfillment. Later partial refunds or fees are new activities, not erasing original payment history.</p>
 <p>Compensation respects layering. Refund eligibility is SPP; timeout executing the refund is APP. SPP defines qualifications, amounts and result; APP confirms, retries and recovers. Timeout is not business rejection.</p>
 <h2 id="example-retain-an-accepted-reservation-and-record-rejection">Example: Retain an Accepted Reservation and Record Rejection<a class="headerlink" href="#example-retain-an-accepted-reservation-and-record-rejection" title="Permanent link">¶</a></h2>
-<p>Petstore saves acceptance before reserving inventory. With ten available and eleven requested, acceptance exists but reservation cannot settle. The scenario retains the original number and records rejection for insufficient stock. From the <a href="https://us.servpp.top/sources/petstore-demo/petshop/reservation/petshop-scene-reserveShopPet.spp/">actual scenario</a>, omitting initial checks:</p>
+<p>Petstore saves acceptance before reserving inventory. With ten available and eleven requested, acceptance exists but reservation cannot settle. The scenario retains the original number and records rejection for insufficient stock. From the <a href="https://servpp.com/sources/petstore-demo/petshop/reservation/petshop-scene-reserveShopPet.spp/">actual scenario</a>, omitting initial checks:</p>
 <pre><code class="language-spp">transaction { insertPetReservationAgreement; }
 prepareReservationInventory; findStockLine; identify(StockLine[]);
 transaction {
@@ -856,7 +856,7 @@ transaction {
 </code></pre>
 <p>The first transaction independently saves acceptance; failure of the later one does not delete it. Success marks RESERVED. Failure first rolls back uncommitted effects or automatically reverses the settled quantum phase, then enters fail.</p>
 <p><code>ResultInfo</code> is a built-in scenario participant, not an input declaration. The example acts only for ROLLED_BACK or REVERSED: confirmed rollback or recovery of committed phases. It re-queries stock, calculates rejection and saves state in a fresh transaction, outside the failed boundary.</p>
-<p><a href="https://us.servpp.top/sources/petstore-demo/petshop/reservation/petshop-35-reservation.spp/">Rejection calculation</a> marks REJECTED and distinguishes INSUFFICIENT_STOCK from RESERVATION_NOT_COMPLETED using recovered stock and requested quantity. Ten available against eleven yields the same reservation number, insufficient-stock reason and unchanged 10 available/0 reserved. A later ordinary-save fault despite sufficient stock instead records reservation not completed.</p>
+<p><a href="https://servpp.com/sources/petstore-demo/petshop/reservation/petshop-35-reservation.spp/">Rejection calculation</a> marks REJECTED and distinguishes INSUFFICIENT_STOCK from RESERVATION_NOT_COMPLETED using recovered stock and requested quantity. Ten available against eleven yields the same reservation number, insufficient-stock reason and unchanged 10 available/0 reserved. A later ordinary-save fault despite sufficient stock instead records reservation not completed.</p>
 <p>fail does not manually add inventory back. System rollback or automatic reversal handles that; fail expresses the business choice to preserve acceptance and record final rejection.</p>
 <p>Unknown outcomes give RECOVERY_REQUIRED, so this example does not declare safe rejection. fail may record pending verification facts, but technical failure continues to APP and is not considered recovered merely because fail ran. After successful handling, status remains FAILED with handled true, rather than converting the original transaction to success. Current support is outer transaction fail in serial scenarios; multiple input contracts use <code>fail(targetContract)</code>. See <span class="repository-reference" title="Repository reference (not published here): ../references/spp-transaction-failure-handling.md">failure and system results</span>.</p>
 <h2 id="technical-failures-are-defined-in-app">Technical Failures Are Defined in APP<a class="headerlink" href="#technical-failures-are-defined-in-app" title="Permanent link">¶</a></h2>
@@ -1049,7 +1049,7 @@ SPP_PETSTORE_JDBC_URL='jdbc:h2:file:/tmp/spp-book-petstore' \
 <p>Encryption, compression, tracing and throttling have similar value. Technical developers maintain facilities while business describes facts and results. Updated capability can serve many scenarios through configuration.</p>
 <h2 id="bind-java-technical-services-through-app-interception">Bind Java Technical Services Through APP Interception<a class="headerlink" href="#bind-java-technical-services-through-app-interception" title="Permanent link">¶</a></h2>
 <p>Capabilities need not all be built into the compiler. Technical developers can implement Java services and bind them around scenario or atomic calls. SPP remains business; APP chooses targets and stages; PHY chooses classes and parameters.</p>
-<p>To record all shop-service durations without modifying each payment, order or query, Petstore's <a href="https://us.servpp.top/sources/petstore-demo/petshop/technical-services.app/">technical APP</a> declares:</p>
+<p>To record all shop-service durations without modifying each payment, order or query, Petstore's <a href="https://servpp.com/sources/petstore-demo/petshop/technical-services.app/">technical APP</a> declares:</p>
 <pre><code class="language-app">technical services { invocationTrace; }
 intercept services {
     before: invocationTrace;
@@ -1058,7 +1058,7 @@ intercept services {
 }
 </code></pre>
 <p><code>invocationTrace</code> names a capability. <code>intercept services</code> matches all generated services in this domain, including scenarios, ordinary CRUD and quantum services. <code>intercept scenarios</code> limits it to scenarios; <code>intercept findBuyer, reserveShopPet</code> selects named services. This is a technical binding, not a business call to a logging atomic service.</p>
-<p>Its <a href="https://us.servpp.top/sources/petstore-demo/petshop/technical-services.phy/">PHY</a> specifies:</p>
+<p>Its <a href="https://servpp.com/sources/petstore-demo/petshop/technical-services.phy/">PHY</a> specifies:</p>
 <pre><code class="language-phy">phy {
     technical service invocationTrace {
         implementation: &quot;com.servpp.service.technical.InvocationTraceService&quot;;
@@ -1444,8 +1444,8 @@ intercept scenarios {
 <p>Quotation reads Buyer tier, Goods price and CartLine quantity, without knowing the original database, supplier or external system. Another legal Goods player supplying those facts can reuse calculation and validation.</p>
 <p>Meaning still matters: having a <code>price</code> field does not authorize arbitrary substitution for sales goods. Existing Petstore demonstrates concrete chains; new players need models, mappings and verification, not merely matching fields.</p>
 <h2 id="follow-both-business-and-technical-source">Follow Both Business and Technical Source<a class="headerlink" href="#follow-both-business-and-technical-source" title="Permanent link">¶</a></h2>
-<p>Read <span class="repository-reference" title="Repository reference (not published here): ../../demos/petstore/docs/implementation-path.md">requirements</span>, then the <a href="https://us.servpp.top/sources/petstore-demo/petshop/payment/petshop-scene-payShopOrder.spp/">payment scenario</a> and its named calculations/checks. Ask what each uses, produces and waits for.</p>
-<p>Then read <a href="https://us.servpp.top/sources/petstore-demo/petshop/petshop.app/">APP</a> and <a href="https://us.servpp.top/sources/petstore-demo/petshop/petshop.phy/">PHY</a> for storage, guards, transactions and resources. Functional directories organize source without changing domain identity or requiring a particular deployment machine.</p>
+<p>Read <span class="repository-reference" title="Repository reference (not published here): ../../demos/petstore/docs/implementation-path.md">requirements</span>, then the <a href="https://servpp.com/sources/petstore-demo/petshop/payment/petshop-scene-payShopOrder.spp/">payment scenario</a> and its named calculations/checks. Ask what each uses, produces and waits for.</p>
+<p>Then read <a href="https://servpp.com/sources/petstore-demo/petshop/petshop.app/">APP</a> and <a href="https://servpp.com/sources/petstore-demo/petshop/petshop.phy/">PHY</a> for storage, guards, transactions and resources. Functional directories organize source without changing domain identity or requiring a particular deployment machine.</p>
 <p>Next establish participants and resource sources, then follow one set of amounts and quantities.</p>
 <hr />
 <p><a id="section-34"></a></p>
@@ -1458,7 +1458,7 @@ intercept scenarios {
 <h2 id="funding-shows-a-conserved-pair">Funding Shows a Conserved Pair<a class="headerlink" href="#funding-shows-a-conserved-pair" title="Permanent link">¶</a></h2>
 <p>Funding 500 increases Buyer.wallet by 500 and decreases SettlementAccount.balance by 500. From zero, results are 500 and −500, still summing to zero.</p>
 <p>The negative source is a counterpart within the demo boundary. Real integration must confirm funding source, payment and settlement eligibility; this does not permit unconditional gifts.</p>
-<p><a href="https://us.servpp.top/sources/petstore-demo/petshop/payment/petshop-scene-fundShopWallet.spp/">Funding source</a> states:</p>
+<p><a href="https://servpp.com/sources/petstore-demo/petshop/payment/petshop-scene-fundShopWallet.spp/">Funding source</a> states:</p>
 <pre><code class="language-spp">quantum update transferWalletFunds(Buyer, SettlementAccount, WalletFundingAgreement) {
     SettlementAccount.balance -= WalletFundingAgreement.amount;
     Buyer.wallet += WalletFundingAgreement.amount;
@@ -1481,7 +1481,7 @@ transaction {
 <p>Queried balances do not replace actual bounds: other funding or payment can intervene. This example uses a zero wallet lower bound and unlimited source bounds. Role-owned limits, if required, must be queried and passed to the quantum call.</p>
 <h2 id="inventory-receipt-uses-the-same-structure">Inventory Receipt Uses the Same Structure<a class="headerlink" href="#inventory-receipt-uses-the-same-structure" title="Permanent link">¶</a></h2>
 <p>Receiving ten decreases StockSupply.balance by ten and increases StockLine.available by ten. The properties differ from money but still need source, destination, quantity and settlement bounds.</p>
-<p>The <a href="https://us.servpp.top/sources/petstore-demo/petshop/catalogue/petshop-scene-receiveShopStock.spp/">receipt scenario</a> confirms goods, prepares stock/source, queries both concurrently and calls <code>receiveInventory</code>, whose facade binds to <a href="https://us.servpp.top/sources/petstore-demo/inventory/inventory.spp/">inventory quantum definitions</a>. No database address or protocol enters business calls.</p>
+<p>The <a href="https://servpp.com/sources/petstore-demo/petshop/catalogue/petshop-scene-receiveShopStock.spp/">receipt scenario</a> confirms goods, prepares stock/source, queries both concurrently and calls <code>receiveInventory</code>, whose facade binds to <a href="https://servpp.com/sources/petstore-demo/inventory/inventory.spp/">inventory quantum definitions</a>. No database address or protocol enters business calls.</p>
 <p>Similar structure does not require a generic action. Funding and stock receipt have different units and qualifications; distinct names preserve meaning.</p>
 <h2 id="record-a-checkable-baseline">Record a Checkable Baseline<a class="headerlink" href="#record-a-checkable-baseline" title="Permanent link">¶</a></h2>
 <table>
@@ -1521,11 +1521,11 @@ transaction {
 <h1 id="chapter-30-quotation-ordering-payment-and-shipping">Chapter 30 — Quotation, Ordering, Payment and Shipping<a class="headerlink" href="#chapter-30-quotation-ordering-payment-and-shipping" title="Permanent link">¶</a></h1>
 <p>Continue with wallet 500 and available stock ten. A VIP buys two at 60. Distinct quotation, ordering, payment and shipping activities organize different service categories.</p>
 <h2 id="quotation-forms-candidate-terms">Quotation Forms Candidate Terms<a class="headerlink" href="#quotation-forms-candidate-terms" title="Permanent link">¶</a></h2>
-<p>Subtotal 120, discount 12, discounted amount 108 qualifies for free shipping, so total is 108. See <a href="https://us.servpp.top/sources/petstore-demo/petshop/order/petshop-20-calculations.spp/">calculations</a>.</p>
+<p>Subtotal 120, discount 12, discounted amount 108 qualifies for free shipping, so total is 108. See <a href="https://servpp.com/sources/petstore-demo/petshop/order/petshop-20-calculations.spp/">calculations</a>.</p>
 <p>Queried prices, quantities and tier produce a candidate, not persistent settlement. Lines retain names, quantities, unit prices and amounts; the order retains discount, shipping and total. Numerical price is descriptive quotation input, not automatically a quantum property.</p>
 <p>Later price changes leave old agreed lines unchanged. Business requires historical terms; APP snapshots implement saving and querying them.</p>
 <h2 id="ordering-connects-terms-and-reservation">Ordering Connects Terms and Reservation<a class="headerlink" href="#ordering-connects-terms-and-reservation" title="Permanent link">¶</a></h2>
-<p>The <a href="https://us.servpp.top/sources/petstore-demo/petshop/order/petshop-scene-placeShopOrder.spp/">order scenario</a> has four dependency phases:</p>
+<p>The <a href="https://servpp.com/sources/petstore-demo/petshop/order/petshop-scene-placeShopOrder.spp/">order scenario</a> has four dependency phases:</p>
 <ol>
 <li>Prepare selection and query buyer/catalog concurrently.</li>
 <li>Locate and query cart, validate it and calculate quotation.</li>
@@ -1537,7 +1537,7 @@ transaction {
 <p>The compiler schedules quantum and ordinary work by preparation dependencies. <code>preparePurchaseReceipt</code> is inside the current transaction; not every statement can execute as a simultaneous save. Calculation precedes dependent receipt insertion. Built-in saves do no hidden completion.</p>
 <h2 id="payment-makes-amount-and-parties-explicit">Payment Makes Amount and Parties Explicit<a class="headerlink" href="#payment-makes-amount-and-parties-explicit" title="Permanent link">¶</a></h2>
 <p>Payment reads the formed order instead of cart or recalculating discounts. It verifies ownership and eligibility, prepares 108 and receipt, then transfers and saves.</p>
-<p>From <a href="https://us.servpp.top/sources/petstore-demo/petshop/payment/petshop-scene-payShopOrder.spp/">payment</a>:</p>
+<p>From <a href="https://servpp.com/sources/petstore-demo/petshop/payment/petshop-scene-payShopOrder.spp/">payment</a>:</p>
 <pre><code class="language-spp">transaction {
     transaction REQUIRED {
         payOrderFunds bounds {
@@ -1551,7 +1551,7 @@ transaction {
 <p>Wallet becomes 392 and merchant gains 108. Quantum services conserve funds; ordinary services save order and receipt. Their ready inputs permit parallel saving under supporting configuration.</p>
 <p>Inner REQUIRED joins the outer logical boundary, not an independent settlement. APP/PHY determine joint physical commit or phases and recovery. SPP alone does not prove two databases share a transaction.</p>
 <h2 id="shipping-uses-another-inventory-pair">Shipping Uses Another Inventory Pair<a class="headerlink" href="#shipping-uses-another-inventory-pair" title="Permanent link">¶</a></h2>
-<p><a href="https://us.servpp.top/sources/petstore-demo/petshop/fulfillment/petshop-scene-shipShopOrder.spp/">Shipping</a> queries buyer/order, prepares and queries inventory, checks status and reserved quantity, then prepares agreement and receipt.</p>
+<p><a href="https://servpp.com/sources/petstore-demo/petshop/fulfillment/petshop-scene-shipShopOrder.spp/">Shipping</a> queries buyer/order, prepares and queries inventory, checks status and reserved quantity, then prepares agreement and receipt.</p>
 <p>Two move reserved to sold: available 8, reserved 0, sold 2. Ordinary saves retain state, tracking and receipt. Payment conserves money; shipping conserves quantities, with different completion conditions.</p>
 <h2 id="check-each-stage">Check Each Stage<a class="headerlink" href="#check-each-stage" title="Permanent link">¶</a></h2>
 <table>
@@ -1631,14 +1631,14 @@ transaction {
 </tr>
 </tbody>
 </table>
-<p><a href="https://us.servpp.top/sources/petstore-demo/petshop/returns/petshop-scene-requestShopReturn.spp/">Return request</a> needs buyer, original order and request. <a href="https://us.servpp.top/sources/petstore-demo/petshop/returns/petshop-scene-approveShopReturn.spp/">Approval</a> adds funds and stock. Policies requiring physical receipt first need that fact and eligibility; demo rules are not universal.</p>
+<p><a href="https://servpp.com/sources/petstore-demo/petshop/returns/petshop-scene-requestShopReturn.spp/">Return request</a> needs buyer, original order and request. <a href="https://servpp.com/sources/petstore-demo/petshop/returns/petshop-scene-approveShopReturn.spp/">Approval</a> adds funds and stock. Policies requiring physical receipt first need that fact and eligibility; demo rules are not universal.</p>
 <p>Use confirmed amounts and quantities, not old wallet/stock snapshots that erase later business.</p>
 <h2 id="business-refund-versus-automatic-inverse">Business Refund Versus Automatic Inverse<a class="headerlink" href="#business-refund-versus-automatic-inverse" title="Permanent link">¶</a></h2>
 <p>Canceling a successful payment is new refund business with eligibility, contract and receipt. Undoing a payment that failed during execution restores its original effects; quantum inverses need no separate business service.</p>
 <p>Ordinary restoration protects later versions under Part IV, Chapter 21. The current implementation still requires corresponding compensation capability; simple save logic is not proof all deployments already provide automatic conditional inverse updates.</p>
 <p>If quantum funds settle but cross-resource order save fails, APP recovers committed phases. Full confirmed recovery permits declaring reversal; partial failure remains pending. SPP does not take over remote result queries and database retries.</p>
 <h2 id="reservation-intentionally-retains-acceptance">Reservation Intentionally Retains Acceptance<a class="headerlink" href="#reservation-intentionally-retains-acceptance" title="Permanent link">¶</a></h2>
-<p>The <a href="https://us.servpp.top/sources/petstore-demo/petshop/reservation/petshop-scene-reserveShopPet.spp/">reservation scenario</a> first saves acceptance and number, then reserves and confirms in a second transaction. Competition may cause the second to fail while acceptance survives.</p>
+<p>The <a href="https://servpp.com/sources/petstore-demo/petshop/reservation/petshop-scene-reserveShopPet.spp/">reservation scenario</a> first saves acceptance and number, then reserves and confirms in a second transaction. Competition may cause the second to fail while acceptance survives.</p>
 <p>With ten available and eleven requested, quantum bounds reject reservation. After confirmed rollback or inverse execution, the scenario records rejection while keeping the number for queries.</p>
 <p>The second boundary is:</p>
 <pre><code class="language-spp">transaction {
@@ -1656,7 +1656,7 @@ transaction {
     }
 }
 </code></pre>
-<p>The fresh stock query supports reason selection: insufficient current stock versus another incomplete reservation. <a href="https://us.servpp.top/sources/petstore-demo/petshop/reservation/petshop-35-reservation.spp/">Model and calculation</a> define it. Business does not catch database exceptions; it handles accepted applications after recovery confirmation.</p>
+<p>The fresh stock query supports reason selection: insufficient current stock versus another incomplete reservation. <a href="https://servpp.com/sources/petstore-demo/petshop/reservation/petshop-35-reservation.spp/">Model and calculation</a> define it. Business does not catch database exceptions; it handles accepted applications after recovery confirmation.</p>
 <h2 id="three-different-failure-paths">Three Different Failure Paths<a class="headerlink" href="#three-different-failure-paths" title="Permanent link">¶</a></h2>
 <table>
 <thead>
@@ -1721,7 +1721,7 @@ transaction {
 </tbody>
 </table>
 <p>Business reviews parties, amount, eligibility and handling; developers review storage/calls; operators resources. AI helps each, but understanding payment does not require reviewing all generated Java and drivers. Runtime evidence still verifies guarantees.</p>
-<p>Snippets come from <a href="https://us.servpp.top/sources/petstore-demo/petshop/petshop.app/">APP</a> and <a href="https://us.servpp.top/sources/petstore-demo/petshop/petshop.phy/">PHY</a>.</p>
+<p>Snippets come from <a href="https://servpp.com/sources/petstore-demo/petshop/petshop.app/">APP</a> and <a href="https://servpp.com/sources/petstore-demo/petshop/petshop.phy/">PHY</a>.</p>
 <h2 id="retain-agreed-facts-through-mapping">Retain Agreed Facts Through Mapping<a class="headerlink" href="#retain-agreed-facts-through-mapping" title="Permanent link">¶</a></h2>
 <pre><code class="language-app">table SHOP_ORDER_LINES(OrderLine) {
     primarykey(OrderLine.lineNumber);
@@ -1759,7 +1759,7 @@ transaction {
 <p>These proposals from Part V, Chapter 24, are not proven complete multilevel caches, compiler pruning or generic output projection in this example. Add keys, invalidation, permissions and unloaded-field save contracts, not just fewer scenario queries.</p>
 <p>Display caches for wallets and availability do not replace actual payment/reservation bounds. “Two cached items” cannot guarantee buying two.</p>
 <h2 id="extend-the-existing-logging-example">Extend the Existing Logging Example<a class="headerlink" href="#extend-the-existing-logging-example" title="Permanent link">¶</a></h2>
-<p><a href="https://us.servpp.top/sources/petstore-demo/petshop/technical-services.app/">Technical APP</a> binds invocationTrace to shop services with intercept services, while <a href="https://us.servpp.top/sources/petstore-demo/petshop/technical-services.phy/">PHY</a> supplies generic Java logging. SPP has no added logging calls.</p>
+<p><a href="https://servpp.com/sources/petstore-demo/petshop/technical-services.app/">Technical APP</a> binds invocationTrace to shop services with intercept services, while <a href="https://servpp.com/sources/petstore-demo/petshop/technical-services.phy/">PHY</a> supplies generic Java logging. SPP has no added logging calls.</p>
 <p>Business reviews payment, status and rejection reasons; technology reviews events. A fail-handled reservation normally returns AFTER even though reservation failed. Logs omit customer/order contents.</p>
 <p>Part V, Chapter 27, shows custom Java metrics, alerts and controls through APP/PHY. Query caches and output masking need data adapters. See <span class="repository-reference" title="Repository reference (not published here): https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/petstore/docs/technical-services.md">technical example</span>.</p>
 <h2 id="apply-security-and-governance-to-entries">Apply Security and Governance to Entries<a class="headerlink" href="#apply-security-and-governance-to-entries" title="Permanent link">¶</a></h2>
@@ -1833,17 +1833,17 @@ Interest owed separately falls by 10: this is a debt-settlement fact.
 <p>Debt and exposure continue to follow the case's quantum-property conventions, but must not be counted again in the fund-conservation group above. Fund conservation and changes in debt express different facts. APP specifies the current fund-conservation group; the runtime still records actual changes, bounds and inverse-transaction information for the other quantum properties.</p>
 <p>Components need sufficient precision. Three-decimal interest can follow the agreed business mathematics; physical columns must not silently truncate it. Any required rounding must be explicit business policy. Demonstration parameters must also be distinguished from rules traced to original sources.</p>
 <h2 id="prepare-through-queries-and-calculations-then-settle-within-the-transaction">Prepare Through Queries and Calculations, Then Settle Within the Transaction<a class="headerlink" href="#prepare-through-queries-and-calculations-then-settle-within-the-transaction" title="Permanent link">¶</a></h2>
-<p>The <a href="https://us.servpp.top/sources/bank-deposit-demo/bankdeposit/deposit/bankdeposit-scene-depositCash.spp/">cash-deposit scenario</a> first queries the customer account, eligibility, funding counterparties and accrual facts in parallel. It then checks ownership, eligibility and authorization, and calculates fees, repayment components, postings and accruals. Updates that must hold together belong within an explicit transaction boundary.</p>
+<p>The <a href="https://servpp.com/sources/bank-deposit-demo/bankdeposit/deposit/bankdeposit-scene-depositCash.spp/">cash-deposit scenario</a> first queries the customer account, eligibility, funding counterparties and accrual facts in parallel. It then checks ownership, eligibility and authorization, and calculates fees, repayment components, postings and accruals. Updates that must hold together belong within an explicit transaction boundary.</p>
 <p>Opening an account establishes only a zero balance; depositing cash creates actual fund movements. The bank's internal recipient accounts must also be opened first. A first interest repayment cannot create nonzero funds from nothing.</p>
 <p>Within the transaction, quantum settlement comes first. Subsequent calculations of accrual and processing information prepare facts for ordinary saves, which persist account metadata, the deposit contract and postings. These calculations have dependencies preserved by the serial flow; parallel ordinary updates remain subject to their prerequisites. The scenario declares the complete business boundary, while APP and PHY implement it using actual resources.</p>
 <h2 id="authorization-checks-and-resuming-after-authorization">Authorization Checks and Resuming After Authorization<a class="headerlink" href="#authorization-checks-and-resuming-after-authorization" title="Permanent link">¶</a></h2>
 <p>Pending authorization is a business outcome, not a generic technical exception. The current case supports eligibility and authorization assessment. Persisting pending applications, choosing the authorization domain and resuming across processes still have boundaries to resolve.</p>
 <p>A complete resumption flow should requery and recheck potentially changed eligibility after authorization arrives, then execute against current facts. Existing authorization checks do not constitute that complete workflow. The case's <span class="repository-reference" title="Repository reference (not published here): https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/known-issues-latest.md">known issues</span> records the distinction.</p>
 <h2 id="reversal-driven-by-the-original-transaction">Reversal Driven by the Original Transaction<a class="headerlink" href="#reversal-driven-by-the-original-transaction" title="Permanent link">¶</a></h2>
-<p>The <a href="https://us.servpp.top/sources/bank-deposit-demo/bankdeposit/reversal/bankdeposit-scene-reverseCash.spp/">cash-reversal scenario</a> queries the original contract, actual postings and current account facts. It checks original ownership, recipient accounts, reversal eligibility and posting evidence, then derives reverse movements from the original settled components. Changed policies or loan status must not cause reallocation of the original amount.</p>
+<p>The <a href="https://servpp.com/sources/bank-deposit-demo/bankdeposit/reversal/bankdeposit-scene-reverseCash.spp/">cash-reversal scenario</a> queries the original contract, actual postings and current account facts. It checks original ownership, recipient accounts, reversal eligibility and posting evidence, then derives reverse movements from the original settled components. Changed policies or loan status must not cause reallocation of the original amount.</p>
 <p>If 100 US dollars is deposited and another five US dollars arrives later, reversing the first deposit must preserve the later five US dollars. Reversal must not restore the entire account to its old snapshot. Similarly, the original agreement records the fee and internal recipient accounts; current rates or account routing must not select them again.</p>
 <p>The contract preserves a snapshot of settled postings. Before reversal, actual postings are compared against that evidence. Corrupted accounts, amounts or records must cause explicit rejection; balanced totals alone do not justify proceeding. Cross-day handling, Mode2, accruals and current eligibility also have their own checks and calculations.</p>
-<p>A separate <a href="https://us.servpp.top/sources/bank-deposit-demo/bankdeposit/reversal/bankdeposit-scene-previewCashReversal.spp/">read-only reversal preview</a> runs the same preparatory queries, checks and candidate calculations without settlement or persistence. Displaying eight candidate posting lines does not mean accounting facts have changed. Formal reversal must check current facts again.</p>
+<p>A separate <a href="https://servpp.com/sources/bank-deposit-demo/bankdeposit/reversal/bankdeposit-scene-previewCashReversal.spp/">read-only reversal preview</a> runs the same preparatory queries, checks and candidate calculations without settlement or persistence. Displaying eight candidate posting lines does not mean accounting facts have changed. Formal reversal must check current facts again.</p>
 <h2 id="recovery-from-the-same-failure-under-different-deployments">Recovery from the Same Failure Under Different Deployments<a class="headerlink" href="#recovery-from-the-same-failure-under-different-deployments" title="Permanent link">¶</a></h2>
 <p>In develop, related updates share a local transaction resource. If saving reversal postings fails, quantum and ordinary changes roll back together. The original transaction remains unreversed and can be retried after the outcome is confirmed.</p>
 <p>In testing, quantum storage and ordinary records are separate. After quantum settlement, some ordinary Saga stages may already have committed. A later posting-save failure can trigger an inverse transaction for quantum funds, while already-committed ordinary facts may remain. The current case explicitly preserves <code>RECOVERY_REQUIRED</code> and <code>handled=false</code>. Restoring funds is not proof that the whole business activity has been undone.</p>
@@ -2719,7 +2719,7 @@ Other request effective: C = {e}, observed 700
 <tbody>
 <tr>
 <td>Independent concurrent queries followed by fact use</td>
-<td><a href="https://us.servpp.top/sources/petstore-demo/petshop/order/petshop-scene-placeShopOrder.spp/">Ordering</a>, <a href="https://us.servpp.top/sources/petstore-demo/petshop/payment/petshop-scene-payShopOrder.spp/">payment</a></td>
+<td><a href="https://servpp.com/sources/petstore-demo/petshop/order/petshop-scene-placeShopOrder.spp/">Ordering</a>, <a href="https://servpp.com/sources/petstore-demo/petshop/payment/petshop-scene-payShopOrder.spp/">payment</a></td>
 </tr>
 <tr>
 <td>In-place completion and identity</td>
@@ -2739,7 +2739,7 @@ Other request effective: C = {e}, observed 700
 </tr>
 <tr>
 <td>Quotation reuses line calculation</td>
-<td><a href="https://us.servpp.top/sources/petstore-demo/petshop/order/petshop-20-calculations.spp/">Pricing</a>: quoteOrder and priceLine</td>
+<td><a href="https://servpp.com/sources/petstore-demo/petshop/order/petshop-20-calculations.spp/">Pricing</a>: quoteOrder and priceLine</td>
 </tr>
 <tr>
 <td>Lexical checks, guards and reversal</td>
@@ -2747,11 +2747,11 @@ Other request effective: C = {e}, observed 700
 </tr>
 <tr>
 <td>Record rejection after recovery</td>
-<td><a href="https://us.servpp.top/sources/petstore-demo/petshop/reservation/petshop-scene-reserveShopPet.spp/">Reservation</a>, <span class="repository-reference" title="Repository reference (not published here): ../references/spp-transaction-failure-handling.md">system results</span></td>
+<td><a href="https://servpp.com/sources/petstore-demo/petshop/reservation/petshop-scene-reserveShopPet.spp/">Reservation</a>, <span class="repository-reference" title="Repository reference (not published here): ../references/spp-transaction-failure-handling.md">system results</span></td>
 </tr>
 <tr>
 <td>Local calculation/validation generation</td>
-<td>SppService (maintainer reference: <code>../../lang/src/main/java/com/servpp/lang/models/SppService.java</code>): isLocalService; generator (maintainer reference: <code>../../generator/src/main/java/com/servpp/generator/openapi/MustacheClassWriter.java</code>); <a href="https://us.servpp.top/sources/petstore-demo/petshop/petshop.app/">APP</a></td>
+<td>SppService (maintainer reference: <code>../../lang/src/main/java/com/servpp/lang/models/SppService.java</code>): isLocalService; generator (maintainer reference: <code>../../generator/src/main/java/com/servpp/generator/openapi/MustacheClassWriter.java</code>); <a href="https://servpp.com/sources/petstore-demo/petshop/petshop.app/">APP</a></td>
 </tr>
 </tbody>
 </table>
@@ -2870,7 +2870,7 @@ export SPP_TESTING_LEDGER_JDBC_URL='jdbc:h2:file:/tmp/spp-book-testing-ledger'
 <p>That record also covers complete Chrome flows in develop, three-JVM testing with four isolated file databases, and shop restart. After shutdown, checks compare fund totals, per-goods stock/supply and per-transaction delta sums.</p>
 <p>Temporary log paths identify original evidence; independent environments must rerun commands to obtain their own results. <span class="repository-reference" title="Repository reference (not published here): https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/petstore/docs/known-issues.md">Known limitations</span> cover opening retries and split zero recovery, detailed in <span class="repository-reference" title="Repository reference (not published here): https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/petstore/docs/quantum-opening-recovery.md">recovery design</span>. Functional regression is not Appendix C's serial/parallel benchmark.</p>
 <h2 id="f4-verification-of-the-bank-deposit-case">F4 Verification of the Bank Deposit Case<a class="headerlink" href="#f4-verification-of-the-bank-deposit-case" title="Permanent link">¶</a></h2>
-<p>The bank deposit case has completed its migration to current syntax and runtime protocols. Its <a href="https://us.servpp.top/sources/bank-deposit-demo/#bankdeposit">production source</a> uses only SPP, APP and PHY, with no handwritten production Java. SPP does not use <code>try/catch/throw</code>; generated Java and runtime internals can still use exception handling for technical failures. Historical source remains for rule comparison, not as current executable examples.</p>
+<p>The bank deposit case has completed its migration to current syntax and runtime protocols. Its <a href="https://servpp.com/sources/bank-deposit-demo/#bankdeposit">production source</a> uses only SPP, APP and PHY, with no handwritten production Java. SPP does not use <code>try/catch/throw</code>; generated Java and runtime internals can still use exception handling for technical failures. Historical source remains for rule comparison, not as current executable examples.</p>
 <p>This section checks the case against main revision <code>0fafa21d</code> and cites existing repository evidence. The manuscript update did not rerun bank tests. The <span class="repository-reference" title="Repository reference (not published here): https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/latest-refactoring-verification.md">latest verification record</span> preserves commands, results and scope by batch:</p>
 <table>
 <thead>

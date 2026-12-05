@@ -35,9 +35,9 @@ The chapter files and complete manuscript use English currency words and USD exa
 2. Generate the demo Java from current SPP/APP/PHY sources and run the existing Petstore and bank deposit acceptance suites.
 3. Exercise both actual web applications in isolated databases: English defaults, USD display, preserved decimal values, checks, payment/refund or deposit/reversal, receipt inquiries, alternate catalogue locale and mobile layout.
 4. Rebuild the static English book and source browser; check local page links and section anchors.
-5. Publish to `https://us.servpp.top/` and verify live page and download content.
+5. Publish to `https://servpp.com/` and verify live page and download content.
 
-The website builder provides canonical HTTPS page URLs, `robots.txt` and `sitemap.xml`. The owner can add the URL-prefix property `https://us.servpp.top/` in Google Search Console, verify ownership and submit `sitemap.xml`. These steps aid discovery but do not guarantee indexing or ranking.
+The website builder provides canonical HTTPS page URLs, `robots.txt` and `sitemap.xml`. The owner can add the URL-prefix property `https://servpp.com/` in Google Search Console, verify ownership and submit `sitemap.xml`. These steps aid discovery but do not guarantee indexing or ranking.
 
 ## Acceptance results — October 15, 2026
 

@@ -247,7 +247,7 @@ def build(source, output):
 
 def build_search_assets(output):
     """Add shared footer links, canonical URLs and search metadata to public pages."""
-    origin = 'https://us.servpp.top'
+    origin = 'https://servpp.com'
     namespace = 'http://www.sitemaps.org/schemas/sitemap/0.9'
     ET.register_namespace('', namespace)
     sitemap = ET.Element(f'{{{namespace}}}urlset')

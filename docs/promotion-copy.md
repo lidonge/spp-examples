@@ -8,7 +8,7 @@ I am developing S++ (ServPP), a role-oriented language for business systems. It 
 
 The public site includes an English book and browsable source for a Petstore lifecycle and selected banking deposit transactions. I am looking for feedback from engineers who maintain complex business workflows: which rules are hardest to keep visible in your current implementation?
 
-https://us.servpp.top/
+https://servpp.com/
 
 ## Business facts and storage
 
@@ -16,7 +16,7 @@ An old order should keep its accepted name and price when the product catalogue 
 
 This article uses the S++ Petstore model to explain participant associations, storage-only keys and order-time snapshots, with links to the actual definitions.
 
-https://us.servpp.top/articles/business-logic-and-database-design/
+https://servpp.com/articles/business-logic-and-database-design/
 
 ## Roles and the order lifecycle
 
@@ -24,7 +24,7 @@ A person can act as a buyer; a product can participate as goods and then as an o
 
 Here is a practical walk through participants, shared checks and independent business scenarios in the Petstore demonstration. The language is still in development, and feedback on the model is welcome.
 
-https://us.servpp.top/articles/role-oriented-order-lifecycle/
+https://servpp.com/articles/role-oriented-order-lifecycle/
 
 ## Transactions and business failure
 
@@ -32,4 +32,4 @@ An accepted reservation can remain a useful business fact even when inventory ca
 
 This S++ example uses separate transaction boundaries and explicit failure handling to preserve the application and record rejection after recovery. The article also distinguishes local rollback, reverse financial operations and business compensation.
 
-https://us.servpp.top/articles/business-transactions-and-infrastructure/
+https://servpp.com/articles/business-transactions-and-infrastructure/
