@@ -80,7 +80,7 @@ quantum update applyBillPayment(BillPaymentAccount, BillPaymentLeg, BillPaymentP
 }
 ```
 
-In the synthetic duplicate case, a $123.45 balance drops to zero, the two existing transaction rows remain byte-for-byte identical, and the response reports the duplicate. The GnuCOBOL fallback matched all 80 cases for account rows, transaction rows, business responses, and COMMAREA identity fields. [Bill-payment evidence](evidence/COBIL00C-difftest.json) · [Oracle boundary](evidence/cics-oracle.md)
+In the synthetic duplicate case, a $123.45 balance drops to zero, the two existing transaction rows remain byte-for-byte identical, and the response reports the duplicate. The GnuCOBOL fallback matched all 80 cases for account rows, transaction rows, business responses, and COMMAREA identity fields. [Bill-payment evidence](evidence/COBIL00C-difftest.json)
 
 ## What the batch conversion measured
 

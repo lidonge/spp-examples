@@ -11,7 +11,9 @@ ignored={'.git','target','__pycache__','.venv'}
 files=[p for p in ROOT.rglob('*') if p.is_file() and not ignored.intersection(p.relative_to(ROOT).parts) and not p.is_relative_to(ROOT/'website/dist')]
 for p in files:
  rel=p.relative_to(ROOT)
- if p.suffix.lower() in {'.cbl','.cob','.cpy','.pem','.key','.jks','.p12','.mv.db','.sqlite','.rdb','.jar','.class'}:
+ if p.suffix.lower()=='.cob' and rel.parts[:3]==('demos','carddemo','oracle'):
+  pass  # our own GnuCOBOL oracle stubs/drivers for the public AWS CardDemo sample (Apache-2.0); no customer COBOL
+ elif p.suffix.lower() in {'.cbl','.cob','.cpy','.pem','.key','.jks','.p12','.mv.db','.sqlite','.rdb','.jar','.class'}:
   errors.append(f'Excluded file type: {rel}')
  if p.name in {'.env','.git-credentials'}:
   errors.append(f'Local credential file: {rel}')
