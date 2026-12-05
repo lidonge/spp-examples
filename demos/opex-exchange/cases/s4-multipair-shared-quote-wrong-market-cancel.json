@@ -1,0 +1,24 @@
+{
+  "name": "s4-multipair-shared-quote-wrong-market-cancel",
+  "pairs": [
+    {"pair": "BTC_USDT", "leftFraction": "0.001", "rightFraction": "0.01"},
+    {"pair": "ETH_USDT", "leftFraction": "0.001", "rightFraction": "0.01"}
+  ],
+  "users": {
+    "alice": {"balances": {"BTC": "1"}},
+    "carol": {"balances": {"ETH": "2"}},
+    "bob": {"balances": {"USDT": "300"}}
+  },
+  "commands": [
+    {"op": "new", "pair": "BTC_USDT", "ref": "btc-ask", "user": "alice", "side": "ASK", "qty": "1", "price": "90"},
+    {"op": "new", "pair": "ETH_USDT", "ref": "eth-ask", "user": "carol", "side": "ASK", "qty": "2", "price": "40"},
+    {"op": "new", "pair": "BTC_USDT", "ref": "btc-bid", "user": "bob", "side": "BID", "qty": "1", "price": "100"},
+    {"op": "new", "pair": "ETH_USDT", "ref": "eth-bid", "user": "bob", "side": "BID", "qty": "1", "price": "50"},
+    {"op": "new", "pair": "BTC_USDT", "ref": "btc-rest", "user": "bob", "side": "BID", "qty": "1", "price": "80"},
+    {"op": "new", "pair": "ETH_USDT", "ref": "eth-rest", "user": "bob", "side": "BID", "qty": "1", "price": "30"},
+    {"op": "new", "pair": "ETH_USDT", "ref": "over-shared-balance", "user": "bob", "side": "BID", "qty": "2", "price": "31"},
+    {"op": "cancel", "pair": "ETH_USDT", "ref": "btc-rest", "user": "bob"},
+    {"op": "cancel", "pair": "BTC_USDT", "ref": "btc-rest", "user": "bob"},
+    {"op": "cancel", "pair": "ETH_USDT", "ref": "eth-rest", "user": "bob"}
+  ]
+}

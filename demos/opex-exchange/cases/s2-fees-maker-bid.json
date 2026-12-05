@@ -1,0 +1,12 @@
+{
+  "name": "s2-fees-maker-bid",
+  "pairs": [{"pair": "BTC_USDT", "leftFraction": "0.001", "rightFraction": "0.01"}],
+  "users": {
+    "alice": {"balances": {"BTC": "1"}, "makerFee": "0", "takerFee": "0.001"},
+    "bob": {"balances": {"USDT": "100"}, "makerFee": "0.01", "takerFee": "0"}
+  },
+  "commands": [
+    {"op": "new", "ref": "bid-maker", "user": "bob", "side": "BID", "qty": "1", "price": "100"},
+    {"op": "new", "ref": "ask-taker", "user": "alice", "side": "ASK", "qty": "1", "price": "100"}
+  ]
+}

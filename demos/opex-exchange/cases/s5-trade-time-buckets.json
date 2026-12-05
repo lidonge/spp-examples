@@ -1,0 +1,23 @@
+{
+  "name": "s5-trade-time-buckets",
+  "tradeLimit": 2,
+  "statistics": {
+    "tickerSince": "2026-12-01T00:00:00Z",
+    "firstCandle": "2026-12-01T00:00:00Z",
+    "candleSeconds": 60,
+    "candleCount": 3
+  },
+  "pairs": [{"pair": "BTC_USDT", "leftFraction": "0.001", "rightFraction": "0.01"}],
+  "users": {
+    "alice": {"balances": {"BTC": "3"}},
+    "bob": {"balances": {"USDT": "1000"}}
+  },
+  "commands": [
+    {"op": "new", "ref": "offer100", "user": "alice", "side": "ASK", "qty": "1", "price": "100", "at": "2026-12-01T00:00:01Z"},
+    {"op": "new", "ref": "offer105", "user": "alice", "side": "ASK", "qty": "1", "price": "105", "at": "2026-12-01T00:00:02Z"},
+    {"op": "new", "ref": "offer110", "user": "alice", "side": "ASK", "qty": "1", "price": "110", "at": "2026-12-01T00:00:03Z"},
+    {"op": "new", "ref": "before-minute", "user": "bob", "side": "BID", "qty": "1", "price": "100", "at": "2026-12-01T00:00:59Z"},
+    {"op": "new", "ref": "on-minute", "user": "bob", "side": "BID", "qty": "1", "price": "105", "at": "2026-12-01T00:01:00Z"},
+    {"op": "new", "ref": "after-minute", "user": "bob", "side": "BID", "qty": "1", "price": "110", "at": "2026-12-01T00:01:01Z"}
+  ]
+}

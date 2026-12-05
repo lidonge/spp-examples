@@ -1,0 +1,63 @@
+{
+  "name": "s3-self-trade-sweep",
+  "description": "Consume an external maker and a same-owner maker in price order. The incoming GTC remainder rests and releases on cancel. Verify the next engine cancel returns ORDER_NOT_FOUND.",
+  "pairs": [
+    {
+      "pair": "BTC_USDT",
+      "leftFraction": "0.001",
+      "rightFraction": "0.01",
+      "minOrder": "0"
+    }
+  ],
+  "users": {
+    "alice": {
+      "balances": {
+        "BTC": "10",
+        "USDT": "1000"
+      },
+      "makerFee": "0.001",
+      "takerFee": "0.002"
+    },
+    "bob": {
+      "balances": {
+        "BTC": "10"
+      }
+    }
+  },
+  "commands": [
+    {
+      "op": "new",
+      "ref": "external",
+      "user": "bob",
+      "side": "ASK",
+      "qty": "1",
+      "price": "100"
+    },
+    {
+      "op": "new",
+      "ref": "own",
+      "user": "alice",
+      "side": "ASK",
+      "qty": "1",
+      "price": "101"
+    },
+    {
+      "op": "new",
+      "ref": "sweep",
+      "user": "alice",
+      "side": "BID",
+      "qty": "3",
+      "price": "101"
+    },
+    {
+      "op": "cancel",
+      "ref": "sweep",
+      "user": "alice"
+    },
+    {
+      "op": "cancel",
+      "ref": "sweep",
+      "user": "alice"
+    }
+  ]
+}

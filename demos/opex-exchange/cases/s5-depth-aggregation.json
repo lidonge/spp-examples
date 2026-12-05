@@ -1,0 +1,23 @@
+{
+  "name": "s5-depth-aggregation",
+  "depthLimit": 2,
+  "tradeLimit": 2,
+  "pairs": [{"pair": "BTC_USDT", "leftFraction": "0.001", "rightFraction": "0.01"}],
+  "users": {
+    "alice": {"balances": {"BTC": "4"}},
+    "bob": {"balances": {"USDT": "800"}},
+    "carol": {"balances": {"BTC": "1", "USDT": "100"}}
+  },
+  "commands": [
+    {"op": "new", "ref": "ask-first", "user": "alice", "side": "ASK", "qty": "1", "price": "100"},
+    {"op": "new", "ref": "ask-fifo", "user": "carol", "side": "ASK", "qty": "1", "price": "100"},
+    {"op": "new", "ref": "ask-second", "user": "alice", "side": "ASK", "qty": "1", "price": "105"},
+    {"op": "new", "ref": "ask-third", "user": "alice", "side": "ASK", "qty": "1", "price": "110"},
+    {"op": "new", "ref": "bid-high", "user": "bob", "side": "BID", "qty": "1", "price": "99"},
+    {"op": "new", "ref": "bid-high-fifo", "user": "carol", "side": "BID", "qty": "1", "price": "99"},
+    {"op": "new", "ref": "bid-lower", "user": "bob", "side": "BID", "qty": "1", "price": "98"},
+    {"op": "new", "ref": "take-part", "user": "bob", "side": "BID", "qty": "1.5", "price": "100", "tif": "IOC"},
+    {"op": "cancel", "ref": "ask-fifo", "user": "carol"},
+    {"op": "cancel", "ref": "bid-high", "user": "bob"}
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "name": "s3-funded-market-buy",
+  "description": "A funded gateway market bid freezes its quantity times submitted price. The engine sweeps both asks at maker prices and returns the unused quote. An underfunded quote commitment rejects at admission.",
+  "pairs": [
+    {
+      "pair": "BTC_USDT",
+      "leftFraction": "0.001",
+      "rightFraction": "0.01",
+      "minOrder": "0",
+      "orderTypes": "LIMIT_ORDER,MARKET_ORDER"
+    }
+  ],
+  "users": {
+    "alice": {
+      "balances": {
+        "BTC": "5"
+      }
+    },
+    "bob": {
+      "balances": {
+        "USDT": "225"
+      }
+    }
+  },
+  "commands": [
+    {
+      "op": "new",
+      "ref": "a1",
+      "user": "alice",
+      "side": "ASK",
+      "type": "LIMIT",
+      "tif": "GTC",
+      "qty": "1",
+      "price": "100"
+    },
+    {
+      "op": "new",
+      "ref": "a2",
+      "user": "alice",
+      "side": "ASK",
+      "type": "LIMIT",
+      "tif": "GTC",
+      "qty": "1",
+      "price": "110"
+    },
+    {
+      "op": "new",
+      "ref": "b1",
+      "user": "bob",
+      "side": "BID",
+      "type": "MARKET",
+      "tif": "IOC",
+      "qty": "2",
+      "price": "120"
+    },
+    {
+      "op": "new",
+      "ref": "b2",
+      "user": "bob",
+      "side": "BID",
+      "type": "MARKET",
+      "tif": "IOC",
+      "qty": "2",
+      "price": "110"
+    }
+  ]
+}

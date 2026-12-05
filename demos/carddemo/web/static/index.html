@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CardDemo on S++ - live demo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>AWS CardDemo, rebuilt in S++</h1>
+    <p class="sub">Operate the credit-card application yourself. Business rules run as generated S++ services; the original COBOL is shown next to each operation, not executed.</p>
+  </div>
+  <div class="tools">
+    <span id="who" class="who">not signed on</span>
+    <button id="reset" type="button" title="Restore your private copy of the seed data">Reset my data</button>
+  </div>
+</header>
+<main>
+  <nav id="nav" aria-label="Operations"></nav>
+  <section id="work">
+    <div class="note">
+      Every visitor works on a private, in-memory copy of synthetic data (it expires after 30 minutes idle).
+      Demo users: <code>USER0001</code> / <code>PASSWORD</code> and <code>ADMIN001</code> / <code>PASSWORD</code>.
+      Seed accounts <code>00000000001</code> to <code>00000000005</code>; cards <code>4000000000001000</code> to <code>...1007</code>.
+      Keys must be entered at full width, as in the original 3270 screens.
+    </div>
+    <h2 id="title"></h2>
+    <form id="form" autocomplete="off"></form>
+    <div id="out" hidden>
+      <div id="msg" class="msg"></div>
+      <div id="records"></div>
+      <div class="tabs" role="tablist">
+        <button type="button" data-tab="source" class="active">COBOL vs S++ source</button>
+        <button type="button" data-tab="calls">S++ request / response</button>
+        <button type="button" data-tab="changes">Database rows changed</button>
+        <button type="button" data-tab="data">My data</button>
+      </div>
+      <div id="tab-source" class="tabpane"></div>
+      <div id="tab-calls" class="tabpane" hidden></div>
+      <div id="tab-changes" class="tabpane" hidden></div>
+      <div id="tab-data" class="tabpane" hidden></div>
+    </div>
+  </section>
+</main>
+<footer>
+  <span>Source, tests and build instructions are open: <a id="repo" href="https://github.com/lidonge/spp-examples/tree/main/demos/carddemo" rel="noopener">github.com/lidonge/spp-examples / demos / carddemo</a>.</span>
+  <span>Original COBOL: <a href="https://github.com/aws-samples/aws-mainframe-modernization-carddemo" rel="noopener">AWS CardDemo</a> (Apache-2.0) pinned at <code id="pin"></code>.</span>
+  <span>Fair use limits: 5 requests/s, 2000 operations per session.</span>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,196 @@
+{
+  "name": "s6-fake-custody-payment-replay-withdraw-lifecycle",
+  "source": "OPEX c246a3cf6d1662a2e6048fc7a247add3a91c767e",
+  "mode": "deterministic-fake-custody",
+  "configuration": {
+    "currency": "USDT",
+    "precision": "0.01",
+    "otpRequiredCount": 0,
+    "depositSnapshotEnabled": true,
+    "systemUuid": "system",
+    "initialBalances": {
+      "system": {"MAIN": "500.00", "CASHOUT": "0.00"},
+      "alice": {"MAIN": "0.00", "CASHOUT": "0.00"}
+    },
+    "withdrawGateway": {
+      "id": "fake-usdt-bank",
+      "enabled": true,
+      "type": "OFF_CHAIN",
+      "fee": "2.00",
+      "minimum": "10.00",
+      "maximum": "100.00"
+    },
+    "fakeProvider": {
+      "payoutRef": "payout-001",
+      "behavior": "accept-once-then-replay-identically"
+    }
+  },
+  "checkpoints": [
+    {
+      "id": "payment-callback-first",
+      "action": {"method": "commitPaymentDeposit", "userId": "alice", "currency": "USDT", "amount": "100.00", "reference": "payment-001", "description": "fake bank receipt", "transferMethod": "BANK_DEPOSIT"},
+      "expected": {
+        "result": "success",
+        "depositRowsByReference": 1,
+        "depositEventsByReference": 1,
+        "depositStatus": "DONE",
+        "balances": {"system": {"MAIN": "400.00", "CASHOUT": "0.00"}, "alice": {"MAIN": "100.00", "CASHOUT": "0.00"}}
+      }
+    },
+    {
+      "id": "payment-callback-exact-replay",
+      "action": {"method": "commitPaymentDeposit", "userId": "alice", "currency": "USDT", "amount": "100.00", "reference": "payment-001", "description": "fake bank receipt", "transferMethod": "BANK_DEPOSIT"},
+      "expected": {
+        "result": "transfer_replayed_then_deposit_row_rejected_by_unique_reference",
+        "error": "DUPLICATE_KEY",
+        "ledgerTransfer": "idempotent-existing-transfer",
+        "depositRowsByReference": 1,
+        "depositEventsByReference": 1,
+        "balances": {"system": {"MAIN": "400.00", "CASHOUT": "0.00"}, "alice": {"MAIN": "100.00", "CASHOUT": "0.00"}}
+      }
+    },
+    {
+      "id": "payment-callback-conflicting-payload",
+      "action": {"method": "commitPaymentDeposit", "userId": "alice", "currency": "USDT", "amount": "101.00", "reference": "payment-001", "description": "altered receipt", "transferMethod": "BANK_DEPOSIT"},
+      "expected": {
+        "result": "reject_transfer_reference_payload_conflict",
+        "error": "BAD_REQUEST",
+        "depositRowsByReference": 1,
+        "depositEventsByReference": 1,
+        "balances": {"system": {"MAIN": "400.00", "CASHOUT": "0.00"}, "alice": {"MAIN": "100.00", "CASHOUT": "0.00"}}
+      }
+    },
+    {
+      "id": "withdraw-create-reserve",
+      "action": {"method": "requestWithdraw", "owner": "alice", "amount": "40.00", "currency": "USDT", "gateway": "fake-usdt-bank", "otpRequiredCount": 0},
+      "expected": {
+        "result": "CREATED",
+        "withdrawStatus": "CREATED",
+        "withdrawAmount": "38.00",
+        "appliedFee": "2.00",
+        "requestTransfer": "alice MAIN -> alice CASHOUT 40.00",
+        "balances": {"system": {"MAIN": "400.00", "CASHOUT": "0.00"}, "alice": {"MAIN": "60.00", "CASHOUT": "40.00"}}
+      }
+    },
+    {
+      "id": "withdraw-unauthorized-cancel",
+      "action": {"method": "cancelWithdraw", "actor": "mallory", "owner": "alice", "withdraw": "withdraw-1"},
+      "expected": {
+        "result": "reject_forbidden",
+        "error": "FORBIDDEN",
+        "withdrawStatus": "CREATED",
+        "balances": {"system": {"MAIN": "400.00", "CASHOUT": "0.00"}, "alice": {"MAIN": "60.00", "CASHOUT": "40.00"}}
+      }
+    },
+    {
+      "id": "withdraw-owner-cancel-refund",
+      "action": {"method": "cancelWithdraw", "actor": "alice", "owner": "alice", "withdraw": "withdraw-1"},
+      "expected": {
+        "result": "success",
+        "withdrawStatus": "CANCELED",
+        "refundTransfer": "alice CASHOUT -> alice MAIN 40.00",
+        "balances": {"system": {"MAIN": "400.00", "CASHOUT": "0.00"}, "alice": {"MAIN": "100.00", "CASHOUT": "0.00"}}
+      }
+    },
+    {
+      "id": "withdraw-create-second-reserve",
+      "action": {"method": "requestWithdraw", "owner": "alice", "amount": "40.00", "currency": "USDT", "gateway": "fake-usdt-bank", "otpRequiredCount": 0},
+      "expected": {
+        "result": "CREATED",
+        "withdrawStatus": "CREATED",
+        "balances": {"system": {"MAIN": "400.00", "CASHOUT": "0.00"}, "alice": {"MAIN": "60.00", "CASHOUT": "40.00"}}
+      }
+    },
+    {
+      "id": "admin-accept",
+      "action": {"method": "acceptWithdraw", "actor": "admin-1", "withdraw": "withdraw-2"},
+      "expected": {
+        "result": "ACCEPTED",
+        "withdrawStatus": "ACCEPTED",
+        "balances": {"system": {"MAIN": "400.00", "CASHOUT": "0.00"}, "alice": {"MAIN": "60.00", "CASHOUT": "40.00"}}
+      }
+    },
+    {
+      "id": "provider-payout-success-and-done",
+      "action": {"method": "doneWithdraw", "actor": "admin-1", "withdraw": "withdraw-2", "destTransactionRef": "payout-001", "destAmount": "38.00"},
+      "expected": {
+        "result": "DONE",
+        "withdrawStatus": "DONE",
+        "providerPayoutsByReference": 1,
+        "settlementTransfer": "alice CASHOUT -> system MAIN 40.00",
+        "sourceGeneratedTransferReference": "wallet:withdraw:alice:ACCEPTED:null",
+        "balances": {"system": {"MAIN": "440.00", "CASHOUT": "0.00"}, "alice": {"MAIN": "60.00", "CASHOUT": "0.00"}}
+      }
+    },
+    {
+      "id": "provider-payout-identical-replay-after-done",
+      "action": {"method": "doneWithdraw", "actor": "admin-1", "withdraw": "withdraw-2", "destTransactionRef": "payout-001", "destAmount": "38.00"},
+      "expected": {
+        "result": "reject_withdraw_not_accepted_for_completion",
+        "error": "WithdrawCannotBeDone",
+        "withdrawStatus": "DONE",
+        "providerPayoutsByReference": 1,
+        "balances": {"system": {"MAIN": "440.00", "CASHOUT": "0.00"}, "alice": {"MAIN": "60.00", "CASHOUT": "0.00"}}
+      }
+    },
+    {
+      "id": "withdraw-create-third-reserve",
+      "action": {
+        "method": "requestWithdraw",
+        "owner": "alice",
+        "amount": "20.00",
+        "currency": "USDT",
+        "gateway": "fake-usdt-bank",
+        "otpRequiredCount": 0
+      },
+      "expected": {
+        "result": "CREATED",
+        "withdrawStatus": "CREATED",
+        "withdrawAmount": "18.00",
+        "appliedFee": "2.00",
+        "balances": {
+          "system": {
+            "MAIN": "440.00",
+            "CASHOUT": "0.00"
+          },
+          "alice": {
+            "MAIN": "40.00",
+            "CASHOUT": "20.00"
+          }
+        }
+      }
+    },
+    {
+      "id": "admin-reject-and-refund",
+      "action": {
+        "method": "rejectWithdraw",
+        "actor": "admin-1",
+        "withdraw": "withdraw-3",
+        "reason": "fake provider declined"
+      },
+      "expected": {
+        "result": "REJECTED",
+        "withdrawStatus": "REJECTED",
+        "providerPayoutsByReference": 1,
+        "balances": {
+          "system": {
+            "MAIN": "440.00",
+            "CASHOUT": "0.00"
+          },
+          "alice": {
+            "MAIN": "60.00",
+            "CASHOUT": "0.00"
+          }
+        }
+      }
+    }
+  ],
+  "policyNotes": [
+    "Exact payment callback replay deduplicates the wallet transfer by reference and identical payload, but commitPaymentDeposit then attempts another deposit row with a fresh depositUuid and the same unique transactionRef; the second call fails at deposit persistence and does not publish a second deposit event. The ledger remains credited once.",
+    "A conflicting payload on an existing transferRef is rejected by TransferManagerImpl before deposit persistence or event publication.",
+    "OTP is bypassed only for this fixture by setting otpRequiredCount to zero.",
+    "Withdraw create and cancel transfer refs include LocalDateTime.now(), so replay safety across process restarts is not deterministic at those transitions.",
+    "doneWithdraw builds its settlement transferRef from the pre-update withdraw.destTransactionRef, which is null on the first completion: wallet:withdraw:<owner>:ACCEPTED:null. It does not use doneCommand.destTransactionRef for that transfer. Distinct withdrawals by one owner can therefore collide on a stable transferRef; define a withdrawUuid-based key before claiming safe payout retry.",
+    "A replay after the withdraw row reaches DONE is rejected by canBeDone before settlement. A crash after the settlement transfer commits but before DONE persistence leaves status ACCEPTED; replay then reuses the same current null-based transferRef and the wallet transfer idempotency check can return the existing transfer without double debit, but this is unsafe across distinct withdrawals."
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "name": "s2-fee-precision",
+  "description": "The OPEX fee tier uses inclusive volume bands, AND/OR and highest display order. Fees retain every decimal in the received amount times the selected rate.",
+  "pairs": [
+    {
+      "pair": "BTC_USDT",
+      "leftFraction": "0.001",
+      "rightFraction": "0.01",
+      "minOrder": "0"
+    }
+  ],
+  "users": {
+    "alice": {
+      "balances": {
+        "BTC": "1",
+        "USDT": "10"
+      },
+      "totalAssets": 100,
+      "tradeVolume": 50
+    },
+    "bob": {
+      "balances": {
+        "BTC": "1",
+        "USDT": "10"
+      },
+      "totalAssets": 75,
+      "tradeVolume": 250
+    }
+  },
+  "commands": [
+    {
+      "op": "new",
+      "ref": "a1",
+      "user": "alice",
+      "side": "ASK",
+      "price": "100.01",
+      "qty": "0.001"
+    },
+    {
+      "op": "new",
+      "ref": "b1",
+      "user": "bob",
+      "side": "BID",
+      "price": "100.01",
+      "qty": "0.001",
+      "tif": "IOC"
+    },
+    {
+      "op": "new",
+      "ref": "b2",
+      "user": "bob",
+      "side": "BID",
+      "price": "99.99",
+      "qty": "0.001"
+    },
+    {
+      "op": "new",
+      "ref": "a2",
+      "user": "alice",
+      "side": "ASK",
+      "price": "99.99",
+      "qty": "0.001",
+      "tif": "IOC"
+    }
+  ],
+  "feeTiers": [
+    {
+      "name": "base",
+      "displayOrder": 0,
+      "condition": "AND",
+      "minAssets": 0,
+      "minVolume": 0,
+      "makerFee": "0.001",
+      "takerFee": "0.002"
+    },
+    {
+      "name": "both",
+      "displayOrder": 1,
+      "condition": "AND",
+      "minAssets": 100,
+      "maxAssets": 100,
+      "minVolume": 50,
+      "maxVolume": 50,
+      "makerFee": "0.00013",
+      "takerFee": "0.00015"
+    },
+    {
+      "name": "either",
+      "displayOrder": 2,
+      "condition": "OR",
+      "minAssets": 200,
+      "minVolume": 250,
+      "makerFee": "0.00014",
+      "takerFee": "0.00016"
+    }
+  ]
+}

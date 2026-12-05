@@ -1,0 +1,25 @@
+domain carddemo;
+
+Enum ListingReadStatus { Record, EndOfFile, IoError }
+
+Role ListingRead {
+    ListingReadStatus status;
+    int copiesPerRecord;
+}
+
+Role ListingPlan {
+    int copies;
+    boolean finished;
+}
+
+atomic calculate planIndexedListing(ListingRead, ListingPlan) {
+    ListingPlan.finished = ListingRead.status != ListingReadStatus.Record;
+    ListingPlan.copies = 0;
+    if (!ListingPlan.finished) {
+        ListingPlan.copies = ListingRead.copiesPerRecord;
+    }
+}
+
+readonly Scenario serial listIndexedRecord(ListingRead, ListingPlan) {
+    planIndexedListing;
+}

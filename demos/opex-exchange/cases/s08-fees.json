@@ -1,0 +1,70 @@
+{
+  "name": "s08-fees",
+  "description": "Maker and taker fees in both roles. Fee is charged from MAIN in the asset the party receives, to the platform EXCHANGE wallet, rate fixed per user (tier pinned).",
+  "pairs": [
+    {
+      "pair": "BTC_USDT",
+      "leftFraction": "0.001",
+      "rightFraction": "0.01",
+      "commodityScale": 4
+    }
+  ],
+  "users": {
+    "alice": {
+      "balances": {
+        "BTC": "10"
+      },
+      "makerFee": "0.001",
+      "takerFee": "0.002"
+    },
+    "bob": {
+      "balances": {
+        "USDT": "10000"
+      },
+      "makerFee": "0.0015",
+      "takerFee": "0.0025"
+    }
+  },
+  "commands": [
+    {
+      "op": "new",
+      "ref": "a1",
+      "user": "alice",
+      "side": "ASK",
+      "type": "LIMIT",
+      "tif": "GTC",
+      "qty": "2",
+      "price": "100"
+    },
+    {
+      "op": "new",
+      "ref": "b1",
+      "user": "bob",
+      "side": "BID",
+      "type": "LIMIT",
+      "tif": "GTC",
+      "qty": "1",
+      "price": "100"
+    },
+    {
+      "op": "new",
+      "ref": "b2",
+      "user": "bob",
+      "side": "BID",
+      "type": "LIMIT",
+      "tif": "GTC",
+      "qty": "1",
+      "price": "98"
+    },
+    {
+      "op": "new",
+      "ref": "a2",
+      "user": "alice",
+      "side": "ASK",
+      "type": "LIMIT",
+      "tif": "IOC",
+      "qty": "1",
+      "price": "98"
+    }
+  ]
+}

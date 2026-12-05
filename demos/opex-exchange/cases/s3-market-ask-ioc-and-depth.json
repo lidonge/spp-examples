@@ -1,0 +1,14 @@
+{
+  "name": "s3-market-ask-ioc-and-depth",
+  "pairs": [{"pair": "BTC_USDT", "leftFraction": "0.001", "rightFraction": "0.01", "minOrder": "0", "orderTypes": "LIMIT_ORDER,MARKET_ORDER"}],
+  "users": {
+    "alice": {"balances": {"USDT": "100"}},
+    "bob": {"balances": {"BTC": "2"}},
+    "carol": {"balances": {"BTC": "1"}}
+  },
+  "commands": [
+    {"op": "new", "ref": "bid-maker", "user": "alice", "side": "BID", "qty": "1", "price": "100"},
+    {"op": "new", "ref": "market-ask-full", "user": "bob", "side": "ASK", "qty": "1", "price": "0", "type": "MARKET", "tif": "IOC"},
+    {"op": "new", "ref": "market-ask-empty", "user": "carol", "side": "ASK", "qty": "1", "price": "0", "type": "MARKET", "tif": "IOC"}
+  ]
+}
