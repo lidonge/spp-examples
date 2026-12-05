@@ -98,11 +98,10 @@ Timeout, disconnection or lost commit confirmation can occur after commit. They 
 
 Separation therefore permits cross-layer failure information: definite, meaningful failures become business failures; uncertain ones require confirmation first.
 
-## Unknown Outcomes
+## Evidence and Coverage
 
-Timeout can precede or follow commit. Stable request identity and result lookup confirm the original instead of starting a duplicate with a new identity.
+Stable request identity and result lookup are essential when confirmation is lost. Appendix F distinguishes implemented recovery paths from unresolved coordination and compensation coverage.
 
-The repository contains inverse execution and several recovery evidence paths. Complete durable coordination and compensation have specific coverage limits. Appendix F separates existing evidence from unresolved matters.
 
 ---
 
