@@ -31,7 +31,7 @@ interface Identity {
     /** Selected by IDENTITY=demo (default) or IDENTITY=platform. */
     static Identity fromEnvironment(String issuer) throws Exception {
         String mode = System.getenv().getOrDefault("IDENTITY", "demo");
-        return mode.equals("platform") ? new PlatformSso() : new Demo(issuer);
+        return mode.equals("platform") ? new PlatformSso(issuer) : new Demo(issuer);
     }
 
     /**
@@ -61,13 +61,18 @@ interface Identity {
         }
 
         String issue(String type, long ttl, String user) throws Exception {
+            return issueFor(type, ttl, user == null ? null : "demo-" + user, user);
+        }
+
+        /** Local session token for {@code subject} (null: the anonymous service token); {@code user} only feeds the display claims. */
+        String issueFor(String type, long ttl, String subject, String user) throws Exception {
             long now = System.currentTimeMillis();
             JWTClaimsSet.Builder b = new JWTClaimsSet.Builder().issuer(issuer).issueTime(new Date(now)).expirationTime(new Date(now + ttl))
                     .claim("typ", type).claim("azp", "web-app").jwtID(HexFormat.of().formatHex(WebApp.randomBytes(8)));
             if (user != null) {
-                String email = user + "@demo.local", cap = Character.toUpperCase(user.charAt(0)) + user.substring(1);
-                b.subject("demo-" + user).claim("preferred_username", email).claim("email", email).claim("email_verified", true)
-                        .claim("emailVerified", true).claim("given_name", cap).claim("family_name", "Demo").claim("name", cap + " Demo")
+                String email = subject.startsWith("demo-") ? user + "@demo.local" : "", cap = Character.toUpperCase(user.charAt(0)) + user.substring(1);
+                b.subject(subject).claim("preferred_username", email).claim("email", email).claim("email_verified", true)
+                        .claim("emailVerified", true).claim("given_name", cap).claim("family_name", subject.startsWith("demo-") ? "Demo" : "").claim("name", subject.startsWith("demo-") ? cap + " Demo" : cap)
                         .claim("scope", "openid profile email").claim("realm_access", Map.of("roles", List.of("user")));
             } else {
                 b.subject("service-account-web-app").claim("scope", "profile email");
@@ -102,34 +107,53 @@ interface Identity {
     }
 
     /**
-     * Validates an RS256 access token issued by the platform (SSO). Configuration: SSO_JWKS (the platform's public JWK set as JSON),
-     * SSO_ISSUER (expected iss) and SSO_AUDIENCE (expected aud, default spp-demo-exchange).
-     * Expected claims: iss, aud, sub (stable platform user id), exp, and optionally preferred_username, email, name.
-     * The JWT header must carry a kid that exists in the JWK set.
+     * Sign-in through the website platform. The platform hands a short-lived RS256 JWT to {@code /sso}; {@link #verifyPlatformToken} checks it
+     * once and the exchange then runs its own session (HS256 tokens from {@link #local}, same shape as the demo shim, refreshed by the
+     * web client's normal refresh grant). Configuration: SSO_JWKS (the platform's public JWK set as JSON), SSO_ISSUER (expected iss) and
+     * SSO_AUDIENCE (expected aud, default spp-demo-exchange). Platform token claims: iss, aud, sub (pseudonymous user id), exp, jti; the
+     * header needs a kid that exists in the JWK set. Only local session tokens authenticate API calls; a platform token alone does not.
      */
     final class PlatformSso implements Identity {
         private final JWKSet keys;
         private final String issuer, audience;
+        final Demo local;
+        private final Map<String, Long> seen = new java.util.concurrent.ConcurrentHashMap<>();
 
-        PlatformSso() throws Exception {
+        PlatformSso(String localIssuer) throws Exception {
             String jwks = System.getenv("SSO_JWKS");
             if (jwks == null || jwks.isBlank()) throw new IllegalStateException("IDENTITY=platform needs SSO_JWKS (the platform's public JWK set)");
             this.keys = JWKSet.parse(jwks);
             this.issuer = System.getenv("SSO_ISSUER");
             if (issuer == null || issuer.isBlank()) throw new IllegalStateException("IDENTITY=platform needs SSO_ISSUER");
             this.audience = System.getenv().getOrDefault("SSO_AUDIENCE", "spp-demo-exchange");
+            this.local = new Demo(localIssuer);
         }
 
         @Override public User authenticate(String token) {
+            JWTClaimsSet c = local.verify(token, "Bearer");
+            try {
+                if (c == null || c.getSubject() == null || c.getSubject().startsWith("service-account")) return null;
+                return new User(c.getSubject(), c.getStringClaim("preferred_username"), c.getStringClaim("email"), c.getStringClaim("name"));
+            } catch (java.text.ParseException e) {
+                return null;
+            }
+        }
+
+        /** The platform subject for a valid, unexpired, not yet used platform token, or null. Each token (jti) works once. */
+        String verifyPlatformToken(String token) {
             try {
                 SignedJWT jwt = SignedJWT.parse(token);
                 if (!JWSAlgorithm.RS256.equals(jwt.getHeader().getAlgorithm())) return null;
                 JWK key = keys.getKeyByKeyId(jwt.getHeader().getKeyID());
                 if (!(key instanceof RSAKey rsa) || !jwt.verify(new RSASSAVerifier(rsa.toRSAPublicKey()))) return null;
                 JWTClaimsSet c = jwt.getJWTClaimsSet();
-                if (c.getExpirationTime() == null || c.getExpirationTime().before(new Date()) || c.getSubject() == null) return null;
+                long now = System.currentTimeMillis();
+                if (c.getExpirationTime() == null || c.getExpirationTime().getTime() < now || c.getSubject() == null || c.getJWTID() == null) return null;
+                if (c.getExpirationTime().getTime() > now + 600_000L) return null; // hand-off tokens are short-lived by contract
                 if (!issuer.equals(c.getIssuer()) || c.getAudience() == null || !c.getAudience().contains(audience)) return null;
-                return new User(c.getSubject(), c.getStringClaim("preferred_username"), c.getStringClaim("email"), c.getStringClaim("name"));
+                seen.values().removeIf(exp -> exp < now);
+                if (seen.putIfAbsent(c.getJWTID(), c.getExpirationTime().getTime()) != null) return null;
+                return c.getSubject();
             } catch (Exception e) {
                 return null;
             }

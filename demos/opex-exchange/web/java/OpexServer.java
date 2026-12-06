@@ -122,6 +122,7 @@ public final class OpexServer {
                 webApp.handle(ex, path);
                 return;
             }
+            if (webApp.platformMode() && path.equals("sso")) { ssoPage(ex, method); return; }
             webStatic(ex, path, method);
         } catch (Exception e) {
             e.printStackTrace();
@@ -160,8 +161,34 @@ public final class OpexServer {
     }
 
     /** Runtime configuration read by the web client (window.env). The client secret is a placeholder: the demo shim ignores it. */
+    /**
+     * Platform mode: the platform redirects here with {@code #token=<one-time RS256 JWT>} in the fragment. The page swaps it at the
+     * token endpoint (grant platform_token) for the exchange's own session, stores the refresh token where the web client looks for it
+     * and opens the client, which then signs itself in with its normal refresh grant. The fragment never reaches a server log.
+     */
+    private void ssoPage(HttpExchange ex, String method) throws IOException {
+        if (!(method.equals("GET") || method.equals("HEAD"))) { send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8)); return; }
+        String html = "<!doctype html><meta charset=utf-8><title>Signing in</title><p id=m>Signing in with your website account...</p><script>(async()=>{"
+                + "const m=document.getElementById('m'),t=new URLSearchParams(location.hash.slice(1)).get('token');history.replaceState(null,'',location.pathname);"
+                + "if(!t){m.textContent='No sign-in token. Start from the site sign-in.';return}"
+                + "try{const r=await fetch('" + base + "/auth/realms/opex/protocol/openid-connect/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},"
+                + "body:new URLSearchParams({grant_type:'platform_token',platform_token:t,client_id:'web-app',client_secret:'demo'})});"
+                + "const j=await r.json();if(!r.ok||!j.refresh_token)throw 0;localStorage.setItem('refreshToken',j.refresh_token);location.replace('" + base + "/')}"
+                + "catch(e){m.textContent='Sign-in failed or expired. Please sign in again from the platform.'}})()</script>";
+        webSend(ex, "text/html; charset=utf-8", html.getBytes(StandardCharsets.UTF_8), "no-store");
+    }
+
+    /** Platform mode: the client's own login/registration routes go to the platform sign-in (SSO_LOGIN_URL) instead of a local form. */
+    private String ssoRedirectJs() {
+        String url = System.getenv("SSO_LOGIN_URL");
+        if (!webApp.platformMode() || url == null || url.isBlank()) return "";
+        return "(function(){var u=" + MAPPER.valueToTree(url) + ",re=/\\/(login|register)\\/?$/;function go(){if(re.test(location.pathname))location.replace(u)}"
+                + "['pushState','replaceState'].forEach(function(k){var f=history[k];history[k]=function(){var r=f.apply(this,arguments);go();return r}});"
+                + "addEventListener('popstate',go);go()})();\n";
+    }
+
     private String envJs() {
-        return "window.env = {REACT_APP_ENV: \"production\", REACT_APP_TITLE: \"S++ exchange\", REACT_APP_DESCRIPTION_CONTENT: \"OPEX web client on an S++ exchange engine\","
+        return ssoRedirectJs() + "window.env = {REACT_APP_ENV: \"production\", REACT_APP_TITLE: \"S++ exchange\", REACT_APP_DESCRIPTION_CONTENT: \"OPEX web client on an S++ exchange engine\","
                 + " REACT_APP_API_BASE_URL: \"" + base + "\", REACT_APP_LOGIN_CLIENT_ID: \"web-app\", REACT_APP_CLIENT_ID: \"web-app\","
                 + " REACT_APP_CLIENT_SECRET: \"demo\", REACT_APP_PRELOAD_LANG: \"en\", REACT_APP_LANGS_SUPPORT: \"en\", REACT_APP_DEFAULT_THEME: \"DARK\","
                 + " REACT_APP_SYSTEM_EMAIL_ADDRESS: \"\", REACT_APP_REFERENCE_FIAT_CURRENCY: \"USD\", REACT_APP_CALENDAR_TYPE: \"Gregorian\","

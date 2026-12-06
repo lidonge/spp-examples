@@ -51,6 +51,7 @@ final class WebApp {
     private final OpexEngine engine;
     private final Identity identity;
     private final Identity.Demo demo; // non-null only in demo identity mode
+    private final Identity.PlatformSso sso; // non-null only in platform identity mode
     private final String platformKey = System.getenv("PLATFORM_API_KEY");
     private final String issuer;
     /** The one shared public market (CREDIT/JOY) that every signed-in user trades in. */
@@ -70,6 +71,7 @@ final class WebApp {
         this.issuer = base + REALM;
         this.identity = Identity.fromEnvironment(issuer);
         this.demo = identity instanceof Identity.Demo d ? d : null;
+        this.sso = identity instanceof Identity.PlatformSso p ? p : null;
         this.lobby = new Exchange("w");
         synchronized (server.lock) {
             lobby.setup(engine);
@@ -79,6 +81,9 @@ final class WebApp {
         marketMaker.refreshSafely();
         marketMaker.start();
     }
+
+    /** True in platform identity mode: the site then serves the sign-in hand-off page {@code /sso}. */
+    boolean platformMode() { return sso != null; }
 
     static boolean owns(String path) {
         for (String p : PREFIXES) if (path.startsWith(p)) return true;
@@ -252,29 +257,38 @@ final class WebApp {
         return h.regionMatches(true, 0, "Bearer ", 0, 7) ? h.substring(7).trim() : "invalid";
     }
 
-    private ObjectNode tokenResponse(String user) throws Exception {
+    /** Local session tokens for {@code subject} (null: anonymous service token); the demo shim and the platform mode share the shape. */
+    private ObjectNode tokenResponse(String subject, String user) throws Exception {
+        Identity.Demo issuer = demo != null ? demo : sso.local;
         ObjectNode r = obj();
-        r.put("access_token", demo.issue("Bearer", Identity.Demo.ACCESS_MS, user)).put("expires_in", Identity.Demo.ACCESS_MS / 1000)
+        r.put("access_token", issuer.issueFor("Bearer", Identity.Demo.ACCESS_MS, subject, user)).put("expires_in", Identity.Demo.ACCESS_MS / 1000)
                 .put("refresh_expires_in", Identity.Demo.REFRESH_MS / 1000).put("token_type", "Bearer").put("not-before-policy", 0)
                 .put("session_state", "demo").put("scope", "openid profile email");
-        if (user != null) r.put("refresh_token", demo.issue("Refresh", Identity.Demo.REFRESH_MS, user));
+        if (subject != null) r.put("refresh_token", issuer.issueFor("Refresh", Identity.Demo.REFRESH_MS, subject, user));
         return r;
     }
 
     private ObjectNode token(Map<String, String> p) throws Exception {
-        if (demo == null) throw new ApiError(404, 0, "Sign in on the platform; this server accepts platform-issued tokens");
+        Identity.Demo issuer = demo != null ? demo : sso.local;
         switch (p.getOrDefault("grant_type", "")) {
             case "client_credentials":
-                return tokenResponse(null);
+                return tokenResponse(null, null);
             case "password": {
+                if (demo == null) throw new ApiError(401, 0, "Sign in on the website platform");
                 String user = demo.check(p.get("username"), p.get("password"));
                 if (user == null) throw new ApiError(401, 0, "Invalid user credentials");
-                return tokenResponse(user);
+                return tokenResponse("demo-" + user, user);
             }
             case "refresh_token": {
-                JWTClaimsSet c = demo.verify(p.getOrDefault("refresh_token", ""), "Refresh");
-                if (c == null || c.getSubject() == null || !c.getSubject().startsWith("demo-")) throw new ApiError(400, 0, "Token is not active");
-                return tokenResponse(c.getSubject().substring(5));
+                JWTClaimsSet c = issuer.verify(p.getOrDefault("refresh_token", ""), "Refresh");
+                if (c == null || c.getSubject() == null || c.getSubject().startsWith("service-account")) throw new ApiError(400, 0, "Token is not active");
+                String sub = c.getSubject();
+                return tokenResponse(sub, demo != null ? sub.substring(5) : "Platform");
+            }
+            case "platform_token": { // the one-time hand-off from the website platform (platform identity mode only)
+                String sub = sso == null ? null : sso.verifyPlatformToken(p.getOrDefault("platform_token", ""));
+                if (sub == null) throw new ApiError(400, 0, "Platform token is not valid");
+                return tokenResponse(sub, "Platform");
             }
             default:
                 throw new ApiError(400, 0, "unsupported_grant_type");
