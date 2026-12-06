@@ -2,9 +2,7 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-The earlier parts now meet in one shop: a VIP buyer funds 500 US dollars, buys two goods at 60 each, pays and receives shipment, then examines cancellation, returns and failed reservations. These are illustrative inputs, not fixed demo seeds.
-
-First establish objectives, then SPP expression, then APP/PHY integration and deployment. Meaning, source responsibilities and results can be checked together.
+Follow one illustrative Petstore lifecycle: a VIP buyer funds 500 USD, buys two goods at 60 each, pays and receives shipment. These inputs are not fixed demo seeds.
 
 ## Describe Complete Activities First
 
@@ -43,11 +41,9 @@ Membership and order numbers serve customers, not merely tables. `business` stat
 
 Systems supply queries and ordinary saves; developers write calculations, validations and scenarios. Updates do not retrieve amounts or calculate discounts internally. Visible preparation concentrates rules in readable flows while persistence can be implemented separately.
 
-## What Polymorphism Reuses
+## Role-Based Reuse
 
-Quotation reads Buyer tier, Goods price and CartLine quantity, without knowing the original database, supplier or external system. Another legal Goods player supplying those facts can reuse calculation and validation.
-
-Meaning still matters: having a `price` field does not authorize arbitrary substitution for sales goods. Existing Petstore demonstrates concrete chains; new players need models, mappings and verification, not merely matching fields.
+Quotation consumes Buyer tier, Goods price and CartLine quantity. A new player can reuse it only when its role contract and mappings satisfy the same meaning (Chapter 8).
 
 ## Follow Both Business and Technical Source
 

@@ -2,7 +2,7 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-Continue with wallet 500 and available stock ten. A VIP buys two at 60. Distinct quotation, ordering, payment and shipping activities organize different service categories.
+With wallet 500 and available stock ten, a VIP buys two units at 60. Follow the distinct completion conditions of each stage.
 
 ## Quotation Forms Candidate Terms
 
