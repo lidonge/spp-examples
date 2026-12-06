@@ -33,7 +33,8 @@ final class Exchange {
             Map.entry("QUANTUM_AMOUNT_SCALE", "Amount has more decimals than the asset allows"),
             Map.entry("CR001", "Transfer reference required"), Map.entry("CR002", "Transfer already applied"), Map.entry("CR003", "This asset cannot be moved"),
             Map.entry("CR004", "Amount must be positive with at most 2 decimals"), Map.entry("CR005", "Account not found"), Map.entry("CR006", "Account not owned by this user"),
-            Map.entry("CR007", "Cannot move out more than has been moved in, net"), Map.entry("CR008", "Invalid play-coin grant"),
+            Map.entry("CR007", "Cannot move out more than has been moved in, net"), Map.entry("CR008", "Invalid play-coin grant"), Map.entry("CR009", "Transfer id already used with a different user, asset or amount"),
+            Map.entry("CR010", "Accounts already opened"),
             Map.entry("FX001", "Unknown asset"), Map.entry("FX002", "Amount must be positive"), Map.entry("FX003", "Amount has too many decimals"),
             Map.entry("FX004", "Account not found"), Map.entry("FX005", "Account not owned"), Map.entry("FX006", "Account asset mismatch"));
 
@@ -43,6 +44,8 @@ final class Exchange {
     final boolean world;
     final String base, quote, pair;
     final java.util.List<String> worldTraders = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** True when setup created the world; false when it was restored from a durable store. */
+    boolean fresh;
     final java.util.Set<String> users = java.util.concurrent.ConcurrentHashMap.newKeySet();
     final ArrayDeque<ObjectNode> trades = new ArrayDeque<>();
     final Map<String, BigDecimal> funded = new TreeMap<>();
@@ -70,6 +73,11 @@ final class Exchange {
 
     /** Creates market, traders and an initial resting book, all through the generated S++ scenarios. */
     void setup(OpexEngine e) throws Exception {
+        if (world && e.exists("MARKETS", "symbol", symbol)) { // durable store: keep everything, rebuild the in-memory views
+            trades.clear(); funded.clear(); meta.clear(); users.clear(); worldTraders.clear();
+            restoreWorld(e);
+            return;
+        }
         e.purge(sid);
         trades.clear();
         funded.clear();
@@ -77,7 +85,10 @@ final class Exchange {
         users.clear();
         worldTraders.clear();
         orderCount = tradeCount = 0;
-        if (world) { setupWorld(e); return; }
+        if (world) {
+            if (e.exists("MARKETS", "symbol", symbol)) restoreWorld(e); else { setupWorld(e); fresh = true; }
+            return;
+        }
         e.insert("Market", symbol, Map.ofEntries(Map.entry("symbol", symbol), Map.entry("paymentAsset", "USDT"),
                 Map.entry("commodityAsset", "BTC"), Map.entry("priceTick", "0.01"), Map.entry("quantityTick", "0.001"),
                 Map.entry("minOrder", "1"), Map.entry("maxOrder", "1000000000"), Map.entry("available", true),
@@ -131,14 +142,42 @@ final class Exchange {
         funds(e, "market-maker", "JOY", joy, true);
     }
 
-    /** Opens the three asset accounts (CREDIT, CONV, JOY) for a user the first time they are seen; reference data only. */
-    void ensureUser(OpexEngine e, String name) throws Exception {
-        if (!users.add(name)) return;
-        for (String asset : List.of("CREDIT", "CONV", "JOY")) e.openPosition(account(name, asset), trader(name), asset, BigDecimal.ZERO);
-        e.insert("TraderContract", trader(name), Map.of("trader", trader(name), "creditLine", "0", "makerRate", "0", "takerRate", "0"));
-        e.insert("CreditLedger", trader(name) + "|CREDIT", Map.of("ledgerKey", trader(name) + "|CREDIT", "trader", trader(name), "asset", "CREDIT",
-                "movedIn", "0", "movedOut", "0"));
-        worldTraders.add(name);
+    /** Rebuilds the adapter's in-memory views from the durable store after a restart: fills, order facts and the user list. */
+    private void restoreWorld(OpexEngine e) throws Exception {
+        worldTraders.add("platform");
+        worldTraders.add("market-maker");
+        for (ObjectNode r : e.select("SELECT trader FROM POSITIONS WHERE asset = 'CREDIT' AND trader LIKE ?", sid + ":u%")) {
+            String name = r.path("trader").asText().substring(sid.length() + 1);
+            users.add(name);
+            worldTraders.add(name);
+        }
+        for (ObjectNode r : e.select("SELECT * FROM ORDER_NOTES"))
+            meta.put(r.path("orderid").asText(), new OrderMeta(r.path("timems").asLong(), r.path("owner").asText(), r.path("side").asText(),
+                    new BigDecimal(r.path("price").asText()), new BigDecimal(r.path("origqty").asText()), r.path("tif").asText()));
+        orderCount = meta.size();
+        List<ObjectNode> fills = e.select("SELECT * FROM FILL_RECORDS WHERE market = ? ORDER BY seq DESC LIMIT " + MAX_TRADES, symbol);
+        for (int i = fills.size() - 1; i >= 0; i--) {
+            ObjectNode f = fills.get(i);
+            trades.addLast(MAPPER.createObjectNode().put("seq", f.path("seq").asLong()).put("time", "").put("price", plain(new BigDecimal(f.path("price").asText())))
+                    .put("quantity", plain(new BigDecimal(f.path("quantity").asText()))).put("amount", plain(new BigDecimal(f.path("amount").asText())))
+                    .put("takerSide", f.path("takerside").asText()).put("taker", f.path("taker").asText()).put("takerOrder", f.path("takerorder").asText())
+                    .put("makerOrder", f.path("makerorder").asText()).put("fee", "").put("feeValue", plain(new BigDecimal(f.path("fee").asText())))
+                    .put("feeAsset", f.path("feeasset").asText()).put("timeMs", f.path("timems").asLong()));
+        }
+        tradeCount = e.select("SELECT COALESCE(MAX(seq), 0) AS m FROM FILL_RECORDS WHERE market = ?", symbol).get(0).path("m").asLong();
+    }
+
+    /** Opens a user's three asset accounts, fee contract, credit ledger and the one-time JOY grant: one S++ scenario (enrollTrader). */
+    OpexEngine.Outcome enroll(OpexEngine e, String name) throws Exception {
+        ObjectNode env = MAPPER.createObjectNode();
+        env.putObject("enroll").put("trader", trader(name)).put("creditAccount", account(name, "CREDIT")).put("convAccount", account(name, "CONV"))
+                .put("joyAccount", account(name, "JOY")).put("grantReference", "grant|" + trader(name)).put("ledgerKey", trader(name) + "|CREDIT")
+                .put("creditAsset", "CREDIT").put("convAsset", "CONV").put("joyAsset", "JOY").put("grantAmount", "1000000");
+        for (String r : List.of("creditPos", "convPos", "joyPos", "contract", "ledger", "gateway", "receipt")) env.putObject(r);
+        OpexEngine.Outcome out = e.call("enrollTrader", env);
+        if (out.accepted()) { funded.merge("JOY", new BigDecimal("1000000"), BigDecimal::add); users.add(name); worldTraders.add(name); }
+        else if (out.diagnostic().equals("CR010")) { users.add(name); if (!worldTraders.contains(name)) worldTraders.add(name); }
+        return out;
     }
 
     ObjectNode moveEnvelope(String name, String asset, String amount, String reference, boolean grant) {
@@ -186,7 +225,10 @@ final class Exchange {
         if (out.accepted()) {
             orderCount++;
             JsonNode ticket = out.response().path("ticket");
-            meta.put(ticket.path("orderId").asText(), new OrderMeta(System.currentTimeMillis(), name, side, price, qty, tif));
+            OrderMeta note = new OrderMeta(System.currentTimeMillis(), name, side, price, qty, tif);
+            meta.put(ticket.path("orderId").asText(), note);
+            if (world) e.insert("OrderNote", ticket.path("orderId").asText(), Map.of("orderId", ticket.path("orderId").asText(), "owner", name, "side", side,
+                    "price", plain(price), "origQty", plain(qty), "tif", tif, "timeMs", note.time()));
             for (JsonNode fill : ticket.path("fills")) {
                 tradeCount++;
                 if (trades.size() >= MAX_TRADES) trades.removeFirst();
@@ -199,6 +241,12 @@ final class Exchange {
                         .put("feeValue", plain(OpexEngine.num(fill, "fee"))).put("feeAsset", fill.path("feeAsset").asText())
                         .put("timeMs", System.currentTimeMillis());
                 trades.addLast(t);
+                if (world) e.insert("FillRecord", com.servpp.service.repository.CompositeObjectId.encode(List.of(symbol, tradeCount)),
+                        Map.ofEntries(Map.entry("market", symbol), Map.entry("seq", tradeCount), Map.entry("price", plain(OpexEngine.num(fill, "price"))),
+                                Map.entry("quantity", plain(OpexEngine.num(fill, "quantity"))), Map.entry("amount", plain(OpexEngine.num(fill, "amount"))),
+                                Map.entry("fee", plain(OpexEngine.num(fill, "fee"))), Map.entry("feeAsset", fill.path("feeAsset").asText()),
+                                Map.entry("takerSide", side), Map.entry("taker", name), Map.entry("takerOrder", ticket.path("orderId").asText()),
+                                Map.entry("makerOrder", fill.path("makerOrderId").asText()), Map.entry("timeMs", t.path("timeMs").asLong())));
             }
         }
         return out;

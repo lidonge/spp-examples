@@ -40,6 +40,8 @@ final class MarketMaker {
         this.lock = lock;
         this.cfg = cfg;
         this.mid = this.anchor = cfg.refPrice();
+        ObjectNode last = x.trades.peekLast(); // after a restart, carry on from the last traded price
+        if (last != null) { this.mid = this.anchor = new BigDecimal(last.path("price").asText()); lastSeenTrade = last.path("seq").asLong(); }
     }
 
     Config config() { return cfg; }

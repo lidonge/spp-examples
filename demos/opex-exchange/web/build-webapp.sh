@@ -3,7 +3,7 @@
 # Usage: web/build-webapp.sh OUT_DIR
 # Environment: DEMO_BASE (URL base path baked into the build, default /demo/exchange),
 #              WEBAPP_SRC (optional: an existing checkout of the pinned commit; otherwise it is downloaded).
-# Needs node 20+ and npm. The pinned upstream commits are below; upstream ships no lock file, so transitive packages float.
+# Needs node 20+ and npm. The pinned upstream commits are below; web/webapp-lock/package-lock.json pins every package (upstream ships none).
 set -euo pipefail
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 out="$(realpath -m "${1:?output directory}")"
@@ -23,8 +23,9 @@ rm -rf node_modules build
 # js-api-client is a git dependency on its develop branch upstream; pin it to a commit tarball instead.
 sed -i "s|\"js-api-client\": \"[^\"]*\"|\"js-api-client\": \"https://codeload.github.com/opexdev/js-api-client/tar.gz/$jsapi_sha\"|" package.json
 for p in "$here"/webapp-patches/*.patch; do patch -p1 < "$p"; done
-npm install --no-audit --no-fund --legacy-peer-deps
-npm install ajv@8 --no-save --legacy-peer-deps --no-audit --no-fund   # react-scripts 5 needs ajv 8 next to --legacy-peer-deps
+npm pkg set devDependencies.ajv=^8.17.1   # react-scripts 5 needs ajv 8 next to --legacy-peer-deps; the lock file was made with the same two edits
+cp "$here/webapp-lock/package-lock.json" package-lock.json
+npm ci --legacy-peer-deps --no-audit --no-fund
 PUBLIC_URL="$base" GENERATE_SOURCEMAP=false CI=false NODE_OPTIONS=--max-old-space-size=4096 npm run build
 # The only tradable asset besides CREDIT and JOY is not open yet: label CONV in the wallet.
 python3 - <<'PY'

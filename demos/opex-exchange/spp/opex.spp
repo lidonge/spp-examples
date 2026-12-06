@@ -399,7 +399,7 @@ Scenario serial withdraw(FundsRequest, Asset, Gateway, Position) {
 // Adapted from the S6 custody deposit (idempotent by an external reference receipt) and the funds scenarios above.
 Enum CreditError {
     REFERENCE_REQUIRED: "CR001", DUPLICATE_TRANSFER: "CR002", NOT_MOVABLE: "CR003", AMOUNT_INVALID: "CR004",
-    ACCOUNT_NOT_FOUND: "CR005", ACCOUNT_NOT_OWNED: "CR006", EXCEEDS_MOVED_IN: "CR007", GRANT_INVALID: "CR008"
+    ACCOUNT_NOT_FOUND: "CR005", ACCOUNT_NOT_OWNED: "CR006", EXCEEDS_MOVED_IN: "CR007", GRANT_INVALID: "CR008", TRANSFER_CONFLICT: "CR009", ALREADY_ENROLLED: "CR010"
 }
 const String PLAY_COIN = "JOY";
 const int PLAY_COIN_GRANT = 1000000;
@@ -443,6 +443,11 @@ atomic check checkMoveBasics(MoveRequest, Asset, Position) {
 atomic check checkMovable(MoveRequest) {
     require(move.asset == "CREDIT", CreditError.NOT_MOVABLE);
 }
+// The same reference must carry the same trader, asset and amount; otherwise it is a conflict, not a replay.
+atomic check checkReplayMatches(MoveRequest, TransferReceipt) {
+    require(receipt.amount == null || (receipt.trader == move.trader && receipt.asset == move.asset && receipt.amount == move.amount),
+        CreditError.TRANSFER_CONFLICT);
+}
 atomic check checkNotReplayed(MoveRequest, TransferReceipt) {
     require(receipt.amount == null, CreditError.DUPLICATE_TRANSFER);
 }
@@ -453,10 +458,6 @@ atomic check checkLedgerExists(MoveRequest, CreditLedger) {
 atomic check checkNetOut(MoveRequest, CreditLedger) {
     require(ledger, CreditError.ACCOUNT_NOT_FOUND);
     require(move.amount <= ledger.movedIn - ledger.movedOut, CreditError.EXCEEDS_MOVED_IN);
-}
-// The play coin is granted once per trader: one fixed amount under a per-trader reference.
-atomic check checkGrant(MoveRequest) {
-    require(move.asset == PLAY_COIN && move.amount == PLAY_COIN_GRANT, CreditError.GRANT_INVALID);
 }
 atomic calculate bookIn(MoveRequest, CreditLedger) { ledger.movedIn = ledger.movedIn + move.amount; }
 atomic calculate bookOut(MoveRequest, CreditLedger) { ledger.movedOut = ledger.movedOut + move.amount; }
@@ -472,6 +473,7 @@ quantum update creditOut(MoveRequest, Position, Gateway) { Position.balance -> G
 Scenario serial moveCreditIn(MoveRequest, Asset, Gateway, Position, TransferReceipt, CreditLedger) {
     transaction {
         findReceipt(receipt, move);
+        checkReplayMatches(move, receipt),breakTransaction;
         checkNotReplayed(move, receipt),breakTransaction;
         findMoveAsset(asset, move);
         findMovePosition(position, move);
@@ -490,6 +492,7 @@ Scenario serial moveCreditIn(MoveRequest, Asset, Gateway, Position, TransferRece
 Scenario serial moveCreditOut(MoveRequest, Asset, Gateway, Position, TransferReceipt, CreditLedger) {
     transaction {
         findReceipt(receipt, move);
+        checkReplayMatches(move, receipt),breakTransaction;
         checkNotReplayed(move, receipt),breakTransaction;
         findMoveAsset(asset, move);
         findMovePosition(position, move);
@@ -505,17 +508,106 @@ Scenario serial moveCreditOut(MoveRequest, Asset, Gateway, Position, TransferRec
         insertReceipt(receipt);
     }
 }
-Scenario serial grantPlayCoin(MoveRequest, Asset, Gateway, Position, TransferReceipt) {
+// ---- Read-side journals written by the adapter (fills and order facts), so history survives a restart.
+Entity FillRecord short fillRecord {
+    String(16) market;
+    long seq;
+    BigDecimal(30,10) price;
+    BigDecimal(30,10) quantity;
+    BigDecimal(30,10) amount;
+    BigDecimal(30,10) fee;
+    String(8) feeAsset;
+    String(8) takerSide;
+    String(24) taker;
+    String(64) takerOrder;
+    String(64) makerOrder;
+    long timeMs;
+}
+Entity OrderNote short orderNote {
+    business("Exchange order identifier") String(64) orderId;
+    String(24) owner;
+    String(8) side;
+    BigDecimal(30,10) price;
+    BigDecimal(30,10) origQty;
+    String(8) tif;
+    long timeMs;
+}
+
+// ---- Account opening: three asset accounts, a fee contract, the credit ledger and the one-time play-coin grant.
+Contract EnrollRequest short enroll {
+    String(24) trader;
+    String(24) creditAccount;
+    String(24) convAccount;
+    String(24) joyAccount;
+    String(64) grantReference;
+    String(40) ledgerKey;
+    String(8) creditAsset;
+    String(8) convAsset;
+    String(8) joyAsset;
+    BigDecimal(30,10) grantAmount;
+}
+Role CreditPosition short creditPos;
+Role ConvPosition short convPos;
+Role JoyPosition short joyPos;
+take Position as CreditPosition;
+take Position as ConvPosition;
+take Position as JoyPosition;
+atomic query findEnrollReceipt(TransferReceipt, EnrollRequest);
+atomic query findEnrollGateway(Gateway, EnrollRequest);
+atomic update insertCreditPosition(CreditPosition);
+atomic update insertConvPosition(ConvPosition);
+atomic update insertJoyPosition(JoyPosition);
+atomic update insertContract(TraderContract);
+atomic update insertLedger(CreditLedger);
+
+atomic check checkNotEnrolled(EnrollRequest, TransferReceipt) {
+    require(receipt.amount == null, CreditError.ALREADY_ENROLLED);
+}
+atomic check checkEnrollGrant(EnrollRequest) {
+    require(enroll.joyAsset == PLAY_COIN && enroll.grantAmount == PLAY_COIN_GRANT, CreditError.GRANT_INVALID);
+}
+atomic calculate prepareAccounts(EnrollRequest, CreditPosition, ConvPosition, JoyPosition, TraderContract, CreditLedger) {
+    creditPos.account = enroll.creditAccount;
+    creditPos.trader = enroll.trader;
+    creditPos.asset = enroll.creditAsset;
+    convPos.account = enroll.convAccount;
+    convPos.trader = enroll.trader;
+    convPos.asset = enroll.convAsset;
+    joyPos.account = enroll.joyAccount;
+    joyPos.trader = enroll.trader;
+    joyPos.asset = enroll.joyAsset;
+    contract.trader = enroll.trader;
+    contract.creditLine = 0;
+    contract.makerRate = 0;
+    contract.takerRate = 0;
+    ledger.ledgerKey = enroll.ledgerKey;
+    ledger.trader = enroll.trader;
+    ledger.asset = enroll.creditAsset;
+    ledger.movedIn = 0;
+    ledger.movedOut = 0;
+}
+atomic calculate makeGrantReceipt(EnrollRequest, TransferReceipt) {
+    receipt.reference = enroll.grantReference;
+    receipt.trader = enroll.trader;
+    receipt.asset = enroll.joyAsset;
+    receipt.amount = enroll.grantAmount;
+}
+quantum update grantJoy(EnrollRequest, Gateway, JoyPosition) { Gateway.balance -> JoyPosition.balance : EnrollRequest.grantAmount; }
+
+Scenario serial enrollTrader(EnrollRequest, CreditPosition, ConvPosition, JoyPosition, TraderContract, CreditLedger, Gateway, TransferReceipt) {
     transaction {
-        findReceipt(receipt, move);
-        checkNotReplayed(move, receipt),breakTransaction;
-        findMoveAsset(asset, move);
-        findMovePosition(position, move);
-        checkMoveBasics(move, asset, position),breakTransaction;
-        checkGrant(move),breakTransaction;
-        findMoveGateway(gateway, move);
-        creditIn(move, gateway, position) bounds { gateway.balance: [null, null]; };
-        makeReceipt(move, receipt);
+        findEnrollReceipt(receipt, enroll);
+        checkNotEnrolled(enroll, receipt),breakTransaction;
+        checkEnrollGrant(enroll),breakTransaction;
+        prepareAccounts(enroll, creditPos, convPos, joyPos, contract, ledger);
+        insertCreditPosition(creditPos);
+        insertConvPosition(convPos);
+        insertJoyPosition(joyPos);
+        insertContract(contract);
+        insertLedger(ledger);
+        findEnrollGateway(gateway, enroll);
+        grantJoy(enroll, gateway, joyPos) bounds { gateway.balance: [null, null]; };
+        makeGrantReceipt(enroll, receipt);
         insertReceipt(receipt);
     }
 }

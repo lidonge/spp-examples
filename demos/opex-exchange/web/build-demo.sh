@@ -20,7 +20,8 @@ cp_arg="$cli"
 for d in "${deps[@]}"; do [[ -r "$m2/$d" ]] || { echo "missing $d" >&2; exit 2; }; cp_arg="$cp_arg:$m2/$d"; done
 mkdir -p "$work/source"
 cp "$root"/spp/opex.spp "$root"/spp/opex.app "$work/source/"
-sed 's|\${JDBC}|jdbc:h2:mem:opex;DB_CLOSE_DELAY=-1|' "$root/spp/opex.phy" > "$work/source/opex.phy"
+# The JDBC URL stays a placeholder: start.sh passes it as -DJDBC (embedded H2 in memory, or file mode under DATA_DIR).
+cp "$root/spp/opex.phy" "$work/source/opex.phy"
 "$JAVA_HOME/bin/java" -Djava.io.tmpdir="$work" -jar "$cli" generate --source "$work/source" --output "$work/gen" \
     --package demo.opex --environment develop > "$work/generate.log"
 find "$work/gen/src/main/java/demo/opex" -name '*.java' ! -name ApiUtil.java ! -name OpexApi.java ! -name OpexApiController.java > "$work/sources"

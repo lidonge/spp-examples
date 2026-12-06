@@ -30,7 +30,7 @@ import javax.sql.DataSource;
 final class OpexEngine {
     static final ObjectMapper MAPPER = new ObjectMapper().findAndRegisterModules();
     private static final String MODEL = "demo.opex.opex.model.";
-    static final String JDBC = "jdbc:h2:mem:opex;DB_CLOSE_DELAY=-1";
+    static final String JDBC = System.getProperty("JDBC", "jdbc:h2:mem:opex;DB_CLOSE_DELAY=-1");
 
     final DataSource dataSource = new DriverManagerJdbcDataSource("org.h2.Driver", JDBC, null, null);
     final LocalGeneratedServiceRuntime runtime;
@@ -46,9 +46,53 @@ final class OpexEngine {
         GeneratedApplicationDeployment.install(runtime, "opexApp");
         // global reference data: assets and their gateway positions
         for (String asset : List.of("BTC", "USDT", "CREDIT", "CONV", "JOY")) {
-            insert("Asset", asset, Map.of("code", asset, "scale", asset.length() >= 3 && List.of("BTC", "USDT").contains(asset) ? 8 : 2));
+            if (exists("ASSETS", "code", asset)) continue; // durable store: already there from an earlier run
+            insert("Asset", asset, Map.of("code", asset, "scale", List.of("BTC", "USDT").contains(asset) ? 8 : 2));
             insert("Gateway", asset, Map.of("asset", asset));
             runtime.getQuantumJournalStore().seedCurrentValue("tradingUnits", "Gateway.balance", asset, BigDecimal.ZERO);
+        }
+        purgeClassicOrphans();
+    }
+
+    boolean exists(String table, String column, String key) throws SQLException {
+        try (Connection c = dataSource.getConnection(); var ps = c.prepareStatement("SELECT 1 FROM " + table + " WHERE " + column + " = ?")) {
+            ps.setString(1, key);
+            try (ResultSet r = ps.executeQuery()) { return r.next(); }
+        }
+    }
+
+    /** Reads rows as lower-case-keyed JSON objects. */
+    List<ObjectNode> select(String sql, Object... args) throws SQLException {
+        List<ObjectNode> out = new ArrayList<>();
+        try (Connection c = dataSource.getConnection(); var ps = c.prepareStatement(sql)) {
+            for (int i = 0; i < args.length; i++) ps.setObject(i + 1, args[i]);
+            try (ResultSet r = ps.executeQuery()) {
+                var md = r.getMetaData();
+                while (r.next()) {
+                    ObjectNode o = MAPPER.createObjectNode();
+                    for (int i = 1; i <= md.getColumnCount(); i++) { Object v = r.getObject(i); o.put(md.getColumnLabel(i).toLowerCase(), v == null ? null : v.toString()); }
+                    out.add(o);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** With a durable store, per-visitor sandbox rows (namespaced x + 5 hex digits) of a previous run have no owner any more; drop them. */
+    void purgeClassicOrphans() throws SQLException {
+        String re = "^x[0-9a-f]{5}[:|-]";
+        String[][] targets = {{"BOOK_ORDERS", "market"}, {"POSITIONS", "account"}, {"MARKETS", "symbol"}, {"CONTRACTS", "trader"},
+            {"OPEX_VALUE", "object_id"}, {"QUANTUM_ATTRIBUTE_VALUE", "object_id"}, {"QUANTUM_JOURNAL", "object_id"}, {"SPP_OBJECT_SNAPSHOT", "object_id"}};
+        try (Connection c = dataSource.getConnection()) {
+            for (String[] t : targets) {
+                try (var ps = c.prepareStatement("DELETE FROM " + t[0] + " WHERE REGEXP_LIKE(" + t[1] + ", ?)")) {
+                    ps.setString(1, re);
+                    ps.executeUpdate();
+                } catch (SQLException ex) {
+                    String m = String.valueOf(ex.getMessage()).toUpperCase();
+                    if (!(m.contains("NOT FOUND") || m.contains("NOT_FOUND"))) throw ex;
+                }
+            }
         }
     }
 
@@ -151,6 +195,10 @@ final class OpexEngine {
             ps.setString(2, symbol);
             ps.setInt(3, keep);
             ps.executeUpdate();
+        }
+        try (Connection c = dataSource.getConnection(); var s = c.createStatement()) {
+            s.executeUpdate("DELETE FROM ORDER_NOTES WHERE orderid NOT IN (SELECT orderid FROM BOOK_ORDERS)");
+            s.executeUpdate("DELETE FROM FILL_RECORDS WHERE seq < (SELECT COALESCE(MAX(seq), 0) FROM FILL_RECORDS) - " + keep);
         }
     }
 

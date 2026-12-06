@@ -45,7 +45,7 @@ final class WebApp {
             Map.entry("1w", 604_800_000L), Map.entry("1M", 2_592_000_000L), Map.entry("3M", 7_776_000_000L), Map.entry("1y", 31_536_000_000L));
     static final String SYMBOL = "CREDIT_JOY";
     static final List<String> ASSETS = List.of("CREDIT", "CONV", "JOY");
-    static final String PLAY_COIN_GRANT = "1000000";
+    static final int MAX_USERS = Integer.parseInt(System.getenv().getOrDefault("MAX_USERS", "10000"));
 
     private final OpexServer server;
     private final OpexEngine engine;
@@ -60,6 +60,7 @@ final class WebApp {
     /** Thrown for a Binance-style error response. */
     static final class ApiError extends RuntimeException {
         final int status, code;
+        String diag;
         ApiError(int status, int code, String msg) { super(msg); this.status = status; this.code = code; }
     }
 
@@ -73,7 +74,7 @@ final class WebApp {
         synchronized (server.lock) {
             lobby.setup(engine);
             marketMaker = new MarketMaker(lobby, engine, server.lock, MarketMaker.Config.fromEnvironment());
-            lobby.fundMarketMaker(engine, marketMaker.config().startCredit().toPlainString(), marketMaker.config().startJoy().toPlainString());
+            if (lobby.fresh) lobby.fundMarketMaker(engine, marketMaker.config().startCredit().toPlainString(), marketMaker.config().startJoy().toPlainString());
         }
         marketMaker.refreshSafely();
         marketMaker.start();
@@ -133,6 +134,7 @@ final class WebApp {
             ObjectNode err = obj();
             if (e.code != 0) err.put("code", e.code);
             err.put("msg", e.getMessage()).put("message", e.getMessage());
+            if (e.diag != null) err.put("diagnostic", e.diag);
             server.json(ex, e.status, err);
         } catch (IllegalArgumentException e) {
             server.json(ex, 400, obj().put("code", -1100).put("msg", e.getMessage()).put("message", e.getMessage()));
@@ -232,11 +234,16 @@ final class WebApp {
     private String enroll(Identity.User user) throws Exception {
         String t = traderName(user.subject());
         if (lobby.users.contains(t)) return t;
-        synchronized (server.lock) {
-            lobby.ensureUser(engine, t);
-            lobby.move(engine, "grantPlayCoin", t, "JOY", PLAY_COIN_GRANT, "grant|" + t);
-        }
+        synchronized (server.lock) { enrollLocked(t); }
         return t;
+    }
+
+    /** Caller holds the lock. The cap bounds the number of demo users; the platform's registration is the real gate. */
+    private void enrollLocked(String t) throws Exception {
+        if (lobby.users.contains(t)) return;
+        if (lobby.users.size() >= MAX_USERS) throw new ApiError(503, 0, "The demo has reached its user limit");
+        OpexEngine.Outcome o = lobby.enroll(engine, t);
+        if (!o.accepted() && !o.diagnostic().equals("CR010")) throw new ApiError(500, 0, "Could not open the accounts: " + o.diagnostic());
     }
 
     private static String bearer(HttpExchange ex) {
@@ -303,7 +310,7 @@ final class WebApp {
         String t = traderName(user);
         boolean in = name.equals("credit-in");
         synchronized (server.lock) {
-            lobby.ensureUser(engine, t);
+            enrollLocked(t);
             OpexEngine.Outcome o = lobby.move(engine, in ? "moveCreditIn" : "moveCreditOut", t, "CREDIT", amount, (in ? "in|" : "out|") + id);
             ObjectNode r = obj().put("transferId", id).put("direction", name);
             if (o.accepted() || o.diagnostic().equals("CR002")) {
@@ -311,7 +318,9 @@ final class WebApp {
                 r.put("credit", plain(engine.balance(lobby.account(t, "CREDIT"))));
                 return r;
             }
-            throw new ApiError(o.diagnostic().equals("CR007") ? 409 : 400, 0, o.diagnostic() + ": " + Exchange.DIAGNOSTICS.getOrDefault(o.diagnostic(), o.diagnostic()));
+            ApiError err = new ApiError(o.diagnostic().equals("CR007") || o.diagnostic().equals("CR009") ? 409 : 400, 0, Exchange.DIAGNOSTICS.getOrDefault(o.diagnostic(), o.diagnostic()));
+            err.diag = o.diagnostic();
+            throw err;
         }
     }
 
