@@ -1,0 +1,40 @@
+// Based on IBM CICS GENAPP. Copyright IBM Corp. 2011, 2020.
+// SPDX-License-Identifier: EPL-2.0
+domain genapp;
+
+atomic calculate decideLGIPDB01(StoreFacts, StoreDecision) {
+    StoreDecision.returnCode = ReturnCode.Ok;
+    StoreDecision.applyChanges = false;
+    if (StoreFacts.requestKind != RequestKind.Motor && StoreFacts.requestKind != RequestKind.House &&
+        StoreFacts.requestKind != RequestKind.Endowment && StoreFacts.requestKind != RequestKind.Commercial) {
+        StoreDecision.returnCode = ReturnCode.Unsupported;
+    } else if (StoreFacts.sql == StoreResult.NoRow) {
+        StoreDecision.returnCode = ReturnCode.NoData;
+    } else if (StoreFacts.sql != StoreResult.Success) {
+        StoreDecision.returnCode = ReturnCode.SqlError;
+    } else {
+        StoreDecision.applyChanges = true;
+    }
+}
+
+readonly Scenario serial policyInquiryResult(StoreFacts, StoreDecision) {
+    decideLGIPDB01;
+}
+
+const int CommercialCustomerScanLimit = 21;
+
+Role CommercialScan {
+    boolean customerScan;
+    int maximumRows;
+}
+
+readonly Scenario serial commercialScanLimit(CommercialScan) {
+    limitCommercialScan;
+}
+
+atomic calculate limitCommercialScan(CommercialScan) {
+    CommercialScan.maximumRows = 0;
+    if (CommercialScan.customerScan) {
+        CommercialScan.maximumRows = CommercialCustomerScanLimit;
+    }
+}

@@ -16,6 +16,7 @@ INVESTORS_EMAIL = 'investors@servpp.top'
 GITHUB_BASIC = 'https://github.com/lidonge/spp-basic'
 GITHUB_EXAMPLES = 'https://github.com/lidonge/spp-examples'
 CARDDEMO_SOURCE = GITHUB_EXAMPLES + '/tree/main/demos/carddemo'
+GENAPP_SOURCE = GITHUB_EXAMPLES + '/tree/main/demos/genapp'
 EXCHANGE_SOURCE = GITHUB_EXAMPLES + '/tree/main/demos/opex-exchange'
 
 NAV = [
@@ -211,8 +212,9 @@ def home():
 </div><p class="table-note"><a class="link-arrow" href="/conversion/">Method, evidence table and the CardDemo case study</a></p></div></section>
 
 <section class="band band-dark"><div class="wrap"><p class="kicker">Live demos</p><h2>Try it yourself.</h2>
-<div class="grid grid-2">
+<div class="grid grid-3">
 <div class="card" style="background:#13324f;border-color:#2c5273"><h3>AWS CardDemo, converted from COBOL to S++ {demo_badge()}</h3><p>The public AWS credit-card sample, converted program by program and runnable in your browser.</p><p><a class="link-arrow" href="/demos/#carddemo">Details</a></p></div>
+<div class="card" style="background:#13324f;border-color:#2c5273"><h3>IBM GENAPP insurance sample, converted from COBOL to S++ {demo_badge()}</h3><p>The public IBM CICS insurance sample: customers and motor, endowment, house and commercial policies, runnable in your browser.</p><p><a class="link-arrow" href="/demos/#genapp">Details</a></p></div>
 <div class="card" style="background:#13324f;border-color:#2c5273"><h3>A super exchange on your personal desktop {demo_badge()}</h3><p>A full exchange on one desktop machine, built on QService.</p><p><a class="link-arrow" href="/demos/#exchange">Details</a></p></div>
 </div></div></section>
 
@@ -355,7 +357,7 @@ def conversion():
 <tr><th scope="row">A bank core system</th><td>COBOL</td><td>4,919 programs and 2.77M effective lines; about 340 programs converted and merged so far, each compared case by case with the original.</td></tr>
 <tr><th scope="row">OPEX open-source exchange</th><td>Kotlin / JVM</td><td>32 scenarios and 129 commands; 17 historical traces reproduced.</td></tr>
 <tr><th scope="row">AWS CardDemo (public sample, Apache-2.0)</th><td>COBOL (batch, CICS online, Db2)</td><td>All convertible programs converted; about 2,700 difftest cases with 0 differences, all replayed as <code>.spptest</code> on S++.</td></tr>
-<tr><th scope="row">IBM GENAPP insurance sample</th><td>COBOL (CICS, Db2)</td><td>Pilot in progress.</td></tr>
+<tr><th scope="row">IBM GENAPP insurance sample</th><td>COBOL (CICS, Db2)</td><td>All 31 programs converted; 746 compared operations (714 cases and four 8-step lifecycles) with 0 differences. <a href="/demos/#genapp">Live demo</a>.</td></tr>
 </tbody></table></div></div></section>
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Case study</p><h2>AWS CardDemo, converted from COBOL to S++.</h2>
@@ -390,7 +392,7 @@ def conversion():
 def demos():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Live demos</p><h1>See S++ running.</h1>
-<p class="lead">Two public demos you can try and read: a legacy COBOL sample converted to S++, and an exchange that runs on one desktop machine.</p></div></section>
+<p class="lead">Three public demos you can try and read: two legacy COBOL samples converted to S++, and an exchange that runs on one desktop machine.</p></div></section>
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Demo 1 {demo_badge()}</p><h2>AWS CardDemo converted from COBOL to S++: try it.</h2>
 <div class="split"><div><p>The public AWS CardDemo credit-card sample (Apache-2.0), converted in full: batch programs, CICS online transactions and Db2 access. About 2,700 difftest cases against the COBOL original show 0 differences, and all of them replay as <code>.spptest</code> on S++.</p>
@@ -398,7 +400,13 @@ def demos():
 <div class="btn-row">{demo_buttons('/demo/carddemo/', CARDDEMO_SOURCE, 'Try CardDemo')}</div></div>
 <div class="card"><h3>What you can check</h3><ul><li>Customer, account, card and transaction flows</li><li>Batch and online behaviour in one system</li><li>Business rules written once, in SPP</li><li>The difftest and <code>.spptest</code> evidence</li></ul><p style="margin-top:12px"><a class="link-arrow" href="/conversion/#carddemo">Case study</a></p></div></div></div></section>
 
-<section class="band band-white" id="exchange"><div class="wrap"><p class="kicker">Demo 2 {demo_badge()}</p><h2>A super exchange on your personal desktop</h2>
+<section class="band band-white" id="genapp"><div class="wrap"><p class="kicker">Demo 2 {demo_badge()}</p><h2>IBM GENAPP insurance sample converted from COBOL to S++: try it.</h2>
+<div class="split"><div><p>The public IBM CICS General Insurance Application (GENAPP, EPL-2.0): customer and policy transactions over CICS, Db2 and VSAM. All 31 programs are converted. 714 independent cases and four 8-step lifecycles, 746 operations in all, were compared with the COBOL original and show 0 differences.</p>
+<p>Add a customer, then add, inquire, update and delete motor, endowment, house and commercial policies. The Source tab shows the original COBOL beside the S++, and a summary counts COBOL lines against S++ business lines, with APP and PHY binding counted separately.</p>
+<div class="btn-row">{demo_buttons('/demo/genapp/', GENAPP_SOURCE, 'Try GENAPP')}</div></div>
+<div class="card"><h3>What you can check</h3><ul><li>Customer and four kinds of insurance policy</li><li>Add, inquire, update and delete in one system</li><li>COBOL and S++ side by side, program by program</li><li>The comparison results, in the repository</li></ul></div></div></div></section>
+
+<section class="band" id="exchange"><div class="wrap"><p class="kicker">Demo 3 {demo_badge()}</p><h2>A super exchange on your personal desktop</h2>
 <div class="split"><div><p>A complete exchange, built on QService, runs on one desktop machine. It is based on the translation of the open-source OPEX exchange (Kotlin/JVM) into S++: 32 scenarios, 129 commands, and 17 historical traces reproduced.</p>
 <p>QService has been measured at millions of transactions per second on a CPU or an entry-level GPU (see the <a class="link-arrow" href="/product/qservice/">measured numbers</a>).</p>
 <div class="btn-row">{demo_buttons('/demo/exchange/', EXCHANGE_SOURCE, 'Try the exchange')}</div></div>
@@ -408,7 +416,7 @@ def demos():
 <p class="section-intro">The original examples remain available: an end-to-end commerce journey and bank-deposit transactions, with browsable source.</p>
 <div class="btn-row"><a class="btn btn-dark" href="/examples/">Examples</a><a class="btn btn-outline" href="/sources/">Browse demo source</a></div></div></section>
 {cta_band()}'''
-    return document('Live demos | S++ (ServPP)', 'Try AWS CardDemo converted from COBOL to S++, and an exchange that runs on a single desktop machine, built on QService.', body, 'demos')
+    return document('Live demos | S++ (ServPP)', 'Try AWS CardDemo and IBM GENAPP converted from COBOL to S++, and an exchange that runs on a single desktop machine, built on QService.', body, 'demos')
 
 
 def investors():

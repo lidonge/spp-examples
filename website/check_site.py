@@ -26,6 +26,7 @@ ALLOWED_GITHUB_PATHS = {
     '/lidonge/spp-basic/tree/main/examples',
     '/lidonge/spp-examples',
     '/lidonge/spp-examples/tree/main/demos/carddemo',
+    '/lidonge/spp-examples/tree/main/demos/genapp',
     '/lidonge/spp-examples/tree/main/demos/opex-exchange',
 } | {
     '/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/' + document
