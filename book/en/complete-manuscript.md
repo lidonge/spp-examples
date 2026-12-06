@@ -1337,29 +1337,13 @@ Using different needs of one order, this part introduces caches, on-demand data,
 
 # Chapter 23 — Benefits of Separating Business and Technology
 
-Payment requires eligible parties to transfer an agreed amount and form a verifiable result. Encryption, caches, duplicate detection and database access support execution. S++ puts business in SPP, technical strategies in APP and resources and protocols in PHY, giving each a clear maintenance location.
+Technical capabilities should be reusable without changing business contracts. Chapter 12 defines the layer boundaries; this chapter shows how APP interception and PHY bindings implement that separation.
 
-## Let Business Specialists Review Business Directly
+## Review, Adaptation and Reuse
 
-Changing a member discount from ten to fifteen percent requires checking eligibility, percentage and quotation. Mixed database, conversion and retry code makes specialists understand technology before assessing completeness.
+A discount change belongs to SPP; a new customer endpoint belongs to APP/PHY. A replacement provider must preserve facts, effects and failure semantics, not merely types: timeout cannot become “not found.”
 
-SPP expresses discounts as calculations, conditions as validations and invocation as scenarios. Requirements specialists can review and model with AI. Tools supply queries, saves and integration, so review concerns business facts and rules. Part III, Chapter 12, explains how this reduces freely generated AI code.
-
-Technical work also concentrates. Poor cache hit rates concern access policies; duplicates concern request identification and execution, not payment formulas.
-
-## Adapt One Business to Different Environments
-
-Customer facts can come from local storage or a remote domain. Protocols and protection can change while scenarios still use Buyer with the same meaning.
-
-Moving the customer domain to a separate application changes APP bindings and PHY endpoints and resources, requiring transaction and recovery checks. If providers honor the same contract, payment gains no HTTP conversion or connection-management code.
-
-Replacement must preserve meaning, effects and failures, not just types. A new interface cannot treat timeout as the old “not found.” Separation makes adaptation and verification explicit.
-
-## Reuse Technical Capabilities Centrally
-
-Orders, reservations and funding all need request identification. Separate lock, registration, result and recovery implementations can drift. A shared technical protocol with scenario-specific configuration reduces duplication and centralizes improvements.
-
-Encryption, compression, tracing and throttling have similar value. Technical developers maintain facilities while business describes facts and results. Updated capability can serve many scenarios through configuration.
+Shared request identification, encryption, tracing and throttling reduce duplicated technical implementations across orders, reservations and funding. Configuration selects the scope; implementation and verification establish the guarantees.
 
 ## Bind Java Technical Services Through APP Interception
 
@@ -1416,7 +1400,7 @@ The next chapters discuss performance, security, reliable execution and governan
 
 # Chapter 24 — Performance Through Caching and On-Demand Data
 
-Performance means reducing repeated access and unnecessary data as well as concurrency. SPP retains role organization; APP selects query, transfer and output strategies; PHY supplies resources.
+Optimize repeated access, read sets and output sets independently of business service granularity (Chapter 11).
 
 ## Observe Performance Before Choosing an Optimization
 
@@ -1465,7 +1449,7 @@ Measure full latency, read/output volume, cache hits and source calls. Faster li
 
 # Chapter 25 — Encryption, Fingerprints and Security Services
 
-Correct rules also require trusted requests, protected data and traceable operations. APP organizes authentication, encryption, integrity and output control; PHY supplies protocols, keys and resources. Scenarios operate on trusted business facts.
+Security protects requests, facts and results. Technical authentication and integrity do not replace business eligibility.
 
 ## Protect Transfer and Storage
 
@@ -1516,7 +1500,7 @@ Facilities can serve many scenarios, but algorithms, key management, authenticat
 
 # Chapter 26 — Idempotency, Duplicate Guards and Reliable Execution
 
-Repeated clicks, communication retries and lost confirmation can deliver payment requests more than once. Reliability identifies their relationship to original business so duplicate transport does not duplicate debit. APP defines strategy; SPP retains qualifications, amount and outcome.
+A repeated request must not duplicate business effects. Distinguish request identity, business duplicate rules, concurrent writes and uncertain outcomes.
 
 ## Idempotency Identifies the Same Request
 
@@ -1571,7 +1555,7 @@ The framework supports memory and JDBC stores with different capabilities. Unkno
 
 # Chapter 27 — Runtime Governance and Technical Evolution
 
-Correct models still need capability under variable load, dependency failure and migration. APP organizes tracing, throttling, isolation and recovery; PHY supplies deployment and monitoring. These facilities help detect, locate and handle problems.
+Runtime governance protects capacity and makes failures observable without changing business meaning.
 
 ## Traces and Metrics Locate Problems
 
@@ -1740,9 +1724,7 @@ Check objective completeness, ready inputs, consistent settlement and storage, a
 
 # Chapter 28 — Identifying Roles, Behavior and Services from Requirements
 
-The earlier parts now meet in one shop: a VIP buyer funds 500 US dollars, buys two goods at 60 each, pays and receives shipment, then examines cancellation, returns and failed reservations. These are illustrative inputs, not fixed demo seeds.
-
-First establish objectives, then SPP expression, then APP/PHY integration and deployment. Meaning, source responsibilities and results can be checked together.
+Follow one illustrative Petstore lifecycle: a VIP buyer funds 500 USD, buys two goods at 60 each, pays and receives shipment. These inputs are not fixed demo seeds.
 
 ## Describe Complete Activities First
 
@@ -1781,11 +1763,9 @@ Membership and order numbers serve customers, not merely tables. `business` stat
 
 Systems supply queries and ordinary saves; developers write calculations, validations and scenarios. Updates do not retrieve amounts or calculate discounts internally. Visible preparation concentrates rules in readable flows while persistence can be implemented separately.
 
-## What Polymorphism Reuses
+## Role-Based Reuse
 
-Quotation reads Buyer tier, Goods price and CartLine quantity, without knowing the original database, supplier or external system. Another legal Goods player supplying those facts can reuse calculation and validation.
-
-Meaning still matters: having a `price` field does not authorize arbitrary substitution for sales goods. Existing Petstore demonstrates concrete chains; new players need models, mappings and verification, not merely matching fields.
+Quotation consumes Buyer tier, Goods price and CartLine quantity. A new player can reuse it only when its role contract and mappings satisfy the same meaning (Chapter 8).
 
 ## Follow Both Business and Technical Source
 
@@ -1802,7 +1782,7 @@ Next establish participants and resource sources, then follow one set of amounts
 
 # Chapter 29 — Zero Opening, Funding and Inventory Receipt
 
-Purchasing needs buyer, store, goods, wallet and stock. Establishing participation is separate from moving money or goods: opening creates no gifted balance or stock. Every later nonzero change has a source.
+Opening establishes identities and zero quantum facts; funding and receipt move resources from explicit sources.
 
 ## Opening Prepares Identity and Zero Facts
 
@@ -1874,7 +1854,7 @@ Check negative-amount rejection, absent-identity nonsettlement and original-requ
 
 # Chapter 30 — Quotation, Ordering, Payment and Shipping
 
-Continue with wallet 500 and available stock ten. A VIP buys two at 60. Distinct quotation, ordering, payment and shipping activities organize different service categories.
+With wallet 500 and available stock ten, a VIP buys two units at 60. Follow the distinct completion conditions of each stage.
 
 ## Quotation Forms Candidate Terms
 
@@ -1944,7 +1924,7 @@ These expected illustrative results do not replace runtime evidence. Unknown pay
 
 # Chapter 31 — Cancellation, Returns, Reservations and Failure Handling
 
-Completed order stages determine subsequent services. Cancellation and return are new activities; rollback and inverse execution restore the original failed activity. Both can reverse changes but have different meanings.
+Cancellation and return are new business activities; automatic recovery restores a failed activity (Chapter 21).
 
 ## Follow Established Facts
 
@@ -2021,7 +2001,7 @@ See [failure evidence](https://github.com/lidonge/spp-examples/blob/93d4b68831f1
 
 # Chapter 32 — Technical Configuration, Deployment and Integrated Verification
 
-The preceding chapters expressed participants, quotation, settlement and failure. Now inspect existing configuration, extensions and deployment verification. Part V separation should become concrete files and results.
+Verify the preceding Petstore scenarios against their actual APP/PHY configuration, deployment and persisted results.
 
 ## Put the Layers Together
 
@@ -2145,7 +2125,7 @@ Bank deposits and reversals illustrate complex rules, followed by system migrati
 
 # Chapter 33 — Bank Deposits, Repayment Allocation and Reversal
 
-A bank's deposit business includes admission checks, authorization, repayment allocation, interest accrual, accounting and reversal. It provides a useful test of whether role-oriented service architecture can express complex rules while keeping business and technology separate.
+The bank deposit case tests complex admission, authorization, repayment allocation, interest, accounting and reversal rules.
 
 This chapter uses the repository's [bank deposit case study](../../demos/bank-deposit/README.md). Business logic is expressed in SPP, APP and PHY; tools generate the production Java code. Tests only prepare inputs, invoke generated services, assert outcomes and inject technical faults. Business rules and demonstration configuration have distinct sources; they do not represent every policy of the original bank system.
 
@@ -2246,7 +2226,7 @@ Complex business becomes manageable by expressing rules, participating facts, pr
 
 # Chapter 34 — Migrating an Existing Object-Oriented System
 
-Start with one complete activity. Understand promised results, then identify participants, roles and behavior for explicit comparison with the old system.
+Migrate one complete, verifiable activity at a time, starting from its promised result.
 
 ## Choose a Verifiable Business Line
 
@@ -2285,7 +2265,7 @@ Completion returns to acceptance conditions: clear model, correct behavior, reso
 
 # Chapter 35 — Architecture Review and Capability Boundaries
 
-Review meaning, composition and guarantees. Declarations help discover errors, but designers still judge whether concepts are real, rules complete and implementation honors contracts.
+Review the modeling method, architectural scope and demonstrated implementation guarantees separately.
 
 ## Modeling Method and Architectural Approach Are Two Levels
 
@@ -2390,7 +2370,7 @@ Appendices A–D develop definitions, assumptions, derivations and counterexampl
 
 # Appendix A — The Service Model and Formal Derivations
 
-“Service = participants × behavior” starts business analysis. We explain symbols with a transfer, then decomposition, composition and the precise meanings of equality. Equations use ordinary text readable in Markdown.
+This appendix formalizes the participant–behavior model, composition and the conditions under which equivalence holds.
 
 ## A1 Participants and Behavior Jointly Determine an Activity
 
@@ -2577,7 +2557,7 @@ Sources: S++ concepts (maintainer reference: `../../../spp/docs/cn/concept.md`),
 
 # Appendix B — Conditions for Exchange, Reordering and Parallelism
 
-We first prove fixed quantum-delta commutativity, including changes to the same property. We separately prove independent read/write conditions for general activities, then discuss implementation, bounds and failures.
+Fixed quantum deltas commute algebraically; general activities require separate independence conditions and settlement guarantees.
 
 ## B0 Quantum-Service Commutativity
 
@@ -2706,7 +2686,7 @@ A first: A succeeds, balance 20; B rejects; final 20.
 B first: B succeeds, balance 70; A rejects; final 70.
 ```
 
-The algebraic total is order-independent, but acceptance and final balance are not. A contract may permit settlement order to arbitrate competition, but cannot claim each request's result is independent of order.
+The algebraic total is order-independent, but acceptance and final balance are not. A contract may permit settlement order to arbitrate competition, but cannot claim each request's result is independent of order. These are separate commands. Within one atomic command, bounds apply to each constrained position's aggregate net delta (Chapter 20 and D4).
 
 ## B9 Failures and External Observations
 
@@ -2799,7 +2779,7 @@ Sources: [participant execution](../references/spp-participant-execution.md), [t
 
 # Appendix C — Performance Models and Experimental Methods
 
-Starting with one call, we derive serial, parallel and merged execution, then critical paths, capacity, completion probability and experiments. All numeric examples are hypothetical, not Petstore measurements.
+The following hypothetical examples derive latency, capacity and completion models; they are not measured Petstore results.
 
 ## C1 Cost of One Call
 
@@ -3024,7 +3004,7 @@ Sources: S++ concepts (maintainer reference: `../../../spp/docs/cn/concept.md`) 
 
 # Appendix D — Quantum Services and Conservation Mechanisms
 
-Balances and inventory explain deltas, conservation, bounds, atomic settlement and inverses. Each conclusion separates mathematical grounds from execution conditions, avoiding conservation arithmetic as a substitute for commit guarantees.
+Conservation, command-level bounds, atomic settlement and inverse execution are distinct obligations.
 
 ## D1 Changes as Vectors
 
@@ -3071,11 +3051,11 @@ Each sums to zero. Goods Q needs a separate equation; one missing P and extra Q 
 The caller prepares fixed amount a and postsettlement bounds. Execution uses current x, not an earlier snapshot:
 
 ```text
-Candidate xᵢ' = xᵢ + δᵢ
+Candidate xᵢ' = xᵢ + Σₖ δₖᵢ
 Require Lᵢ ≤ xᵢ' ≤ Uᵢ
 ```
 
-null disables the corresponding side. Participant/contract facts determine limits before invocation; execution handles dynamic balances.
+The sum covers every leg of the same atomic command affecting position i. Check each constrained position once against its net candidate; independent commands retain separate admission decisions. null disables the corresponding side. Participant/contract facts determine limits before invocation; execution handles dynamic balances.
 
 Two debits of 80 may both see 100. After one leaves 20, the other's −60 candidate rejects. Checking and protected writing belong to one mechanism, not a check followed by unprotected write.
 
@@ -3102,7 +3082,7 @@ Net sum = 0
 
 Zero-sum deltas retain conservation after aggregation. Communication merging differs from netting: one request can retain original details. Per-step and net-value bounds need not agree.
 
-From (0,0), A→B100 then B→A100 nets zero. Final-only checks pass; non-overdraft checks reject the first step. The contract must select the semantic boundary instead of assuming conservation permits temporary overdraft.
+From (0,0), A→B100 and B→A100 in one atomic command net zero, so the net-value lower bounds pass. Submitted as separate commands, the first debit rejects under a zero lower bound. Communication batching must not silently change command boundaries, and passing bounds does not waive other constraints.
 
 With n changes, fixed request overhead h and per-change transmission p:
 
@@ -3197,7 +3177,7 @@ Sources: [quantum bounds](../references/quantum-call-bounds.md), [transaction/st
 
 # Appendix E — Language and Engineering Reference
 
-This appendix gives language conventions and experiment commands used by the draft. It aids reading; module source and runtime instructions remain authoritative. Run commands at repository root.
+Use these language conventions and commands with the authoritative module source and runtime instructions; run commands at repository root.
 
 ## Concept Reference
 
