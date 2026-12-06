@@ -37,6 +37,36 @@ atomic calculate sumOrderLines(ShopOrder) {
 
 The loop is sequential. Parallel line processing requires explicit branch results, aggregation and execution support.
 
+## Arrays as Built-in Collections
+
+A participant field can itself be an array with declared order and identity, so structures such as an order book need no hidden containers. From the OPEX case (Chapter 38):
+
+```spp
+Entity MarketAccount short market {
+    String(16) symbol;
+    quantum BigDecimal(32,14) cash;
+    BookQueue[] bids ordered by price unique;
+    BookQueue[] asks ordered by price unique;
+    QueueItem[] fresh;
+}
+
+Role BookQueue {
+    BigDecimal(18,10) price;
+    QueueItem[] items ordered by acceptNo;
+    retire when items.length == 0;
+}
+```
+
+|Form|Meaning|
+|---|---|
+|`xs += x`, `xs -= x`|Append (an ordered array inserts by key; `unique` rejects a duplicate key); remove by element identity|
+|`xs.first`, `xs.last`, `xs.length`|End elements (null when empty) and length|
+|`xs[price <= limit]`|Filtered sub-array in the original order; elements are references|
+|`for (X x : xs)`, `for (X x : -xs)`|Forward and reverse traversal|
+|`retire when ...`|Elements that satisfy the condition at the end of the service are removed; their quantum fields must be zero|
+
+The language offers no sum or average functions; aggregation is an explicit loop. A new element's quantum fields start at zero and change only through transfers in the same service, and an array being traversed cannot be appended to or removed from. Iteration order is deterministic, so replicas that execute the same command reach the same result. APP may bind an array to a physical structure (Chapter 24) without changing these semantics.
+
 ## Candidate and Settled Facts
 
 A calculation may mark an in-memory candidate paid, but only protected updates make it an actual result. Technical failure cannot publish a candidate as settled.
