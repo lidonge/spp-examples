@@ -10,7 +10,9 @@ J="$JAVA_HOME/bin"; W="${WORK:?}"; mkdir -p "$W"
 CPH="$QSVC_CLASSES:$QSVC_SPI:$BASIC_CLASSES/calc-engine/target/classes:$BASIC_CLASSES/amount-expr/target/classes:$BASIC_CLASSES/pushdown-check/target/classes"
 JACK=$(find "$SDK_M2/com/fasterxml/jackson" -name "*.jar" | grep -E "jackson-(core|databind|annotations)/" | grep -v sources | tr "\n" ":")
 CPH="$CPH:$JACK$SDK_M2/org/slf4j/slf4j-api/2.0.9/slf4j-api-2.0.9.jar"
-JAVA_TOOL_OPTIONS="-Dspp.hostedPush.sources=$W/push-src" "$J/java" -jar "$BASIC_CLI_JAR" generate --source "$here/r2-core" --output "$W/gen" --package com.servpp.generated > "$W/generate.log"
+# source = unchanged r2 core + demo layer (credit custody, grant) + the app file that adds those services to the push group
+rm -rf "$W/src" "$W/push-src"; mkdir -p "$W/src"; cp "$here"/r2-core/opexv11.spp "$here"/r2-core/opexv11.phy "$W/src/"; cp "$here"/demo-layer/* "$W/src/"
+JAVA_TOOL_OPTIONS="-Dspp.hostedPush.sources=$W/push-src" "$J/java" -jar "$BASIC_CLI_JAR" generate --source "$W/src" --output "$W/gen" --package com.servpp.generated > "$W/generate.log"
 mkdir -p "$W/classes"
 "$J/javac" --release 25 -g:none -proc:none -cp "$QSVC_SPI:$BASIC_CLASSES/calc-engine/target/classes" -d "$W/classes" "$W/push-src/opexv11/src/spp/gen/opexv11/Push_OrderBook.java"
 "$J/java" -cp "$CPH" com.servpp.impl.quantum.hosted.HostedPushSmokeRecorder "$W/push-src/opexv11/push-groups.json" "$W/classes" \
