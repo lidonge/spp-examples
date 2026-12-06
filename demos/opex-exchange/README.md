@@ -93,3 +93,7 @@ The same S++ trading logic was also hosted on a transactional quantum store with
 ## Licence
 
 The demo code in this directory is MIT-licensed like the rest of this repository. OPEX itself is MIT-licensed, (c) 2021 OPEX, see [`NOTICE`](NOTICE); no OPEX source code is included here.
+
+## QService-hosted variant (work in progress, branch feat/opex-webapp-qsvc)
+
+`qsvc/` holds stage A of moving this demo off embedded H2: the accepted OPEX r2 core (`qsvc/r2-core`, an unchanged copy of the Basic test fixture at b0cbfde) is compiled to a push group, published as a signed hosted jar and run in an embedded QService host (`QServiceHostMain`, QService branch `feat/hosted-host`: sequenced provisioning, read-only query, in-memory store, store selectable by configuration). `qsvc/stagea/StageA.java` drives the generated `submitBuy`/`submitSell` scenarios through it. Measured on a 128-core server, one serial client, 20,000 random GTC/IOC limit orders: about 560 orders/s, p50 1.4 ms (H2 file mode: 51 orders/s, p50 13.6 ms). The CREDIT/CONV/JOY demo layer and the web adapter are not ported yet; the web demo still runs on H2.
