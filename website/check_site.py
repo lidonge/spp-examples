@@ -28,6 +28,9 @@ ALLOWED_GITHUB_PATHS = {
     '/lidonge/spp-examples/tree/main/demos/carddemo',
     '/lidonge/spp-examples/tree/main/demos/genapp',
     '/lidonge/spp-examples/tree/main/demos/opex-exchange',
+    # Upstream sources of the converted public samples (attribution).
+    '/cicsdev/cics-genapp',
+    '/opexdev/core',
 } | {
     '/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/' + document
     for document in ARCHIVED_DEMO_DOCUMENTS
