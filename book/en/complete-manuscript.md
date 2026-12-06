@@ -2701,15 +2701,17 @@ Inputs to every measurement below are the business S++ (read-only, not edited fo
 
 |Path|Measured|
 |---|---|
-|Generated services in one space, single thread, no network or encoding (window: generated services, APP schedule, retirement, result reads, in-memory commit and undo)|11.227 µs per command on average, p50 9.741 µs, p99 33.512 µs; 89,073 commands/s|
-|Hosted direct path, one caller (window adds binary request decoding, binding and synchronous reply encoding; omits HTTP, sequencing and voting)|100,219 orders entered/s, 72,670 fills/s; p50 7.38 µs, p99 19.89 µs|
-|Hosted direct path, 32 concurrent callers, same market|31,850 orders entered/s|
+|Generated services in one space, single thread, no network or encoding (window: generated services, APP schedule, retirement, result reads, in-memory commit and undo)|2.247 µs per command on average, p50 1.71 µs, p99 7.28 µs; 445,107 commands/s (median of 6 runs, range 439,548–469,921); 1,094 bytes allocated per command|
+|Hosted direct path, one caller (window adds binary request decoding, binding and synchronous reply encoding; omits HTTP, sequencing and voting)|198,794 orders entered/s, 144,149 fills/s (median of 6 runs)|
+|Hosted direct path, 32 concurrent callers, same market|78,103 orders entered/s, 56,629 fills/s; two of six runs had millisecond p99|
+
+Measured 2026-12-06 on the merged main branches, pinned to 8 hardware threads, median of six independent runs. The server was shared; its load average was 20–42 during the runs, so the numbers carry noise. A hand-written single-thread prototype of the same order book is still about 3.9 times faster than the generated path.
 
 Concurrency on one market does not scale yet: entry, reconciliation and reply encoding run in one serial transaction, so additional callers wait. Separating entry from a continuous reconcile loop is open work. Matching without a queue, in which parallel spaces admit orders against escrowed shares and vote only near a limit, is a design direction that has not been implemented or benchmarked.
 
 ## Demo
 
-The public demo uses the official OPEX web client (MIT) as front end and the S++ exchange behind it, on one market between two demo assets. A variant on the QService-hosted path (branch `feat/opex-webapp-qsvc`, pending review) runs the trading core unchanged in an embedded QService host and adds a small S++ demo layer for credit custody: idempotent moves in and out by transfer id, a one-time grant and a net-out limit. After `kill -9` and restart, balances, open orders and order ids are identical. Fills shown in the page history are still kept in adapter memory and are lost on restart.
+The public demo uses the official OPEX web client (MIT) as front end and the S++ exchange behind it, on one market between two demo assets. Since 2026-12-06 the public demo runs on the QService-hosted path (memory-mapped request log): it runs the trading core unchanged in an embedded QService host and adds a small S++ demo layer for credit custody: idempotent moves in and out by transfer id, a one-time grant and a net-out limit. After `kill -9` and restart, balances, open orders and order ids are identical. Fills shown in the page history are still kept in adapter memory and are lost on restart.
 
 
 ---
@@ -2744,13 +2746,13 @@ Entity CreditLedger short ledger {
 
 A move in transfers from the gateway's `mirror` into `allowance`; a move out transfers back (`ledger.allowance -> gateway.mirror : move.amount;`). The scenario runs a check `checkNetOut` for a named rejection, and the call declares `bounds { ledger.allowance: [0, null]; ... }`. If two moves out pass the check on the same stale value, the bound rejects the one that would make the allowance negative, with `QUANTUM_BOUND_REJECTED`. A receipt keyed by transfer id makes a replay answer "duplicate" (CR002) and a reused id with different content a conflict (CR009).
 
-**Covers:** the rule set exercised through the generated scenarios and the hosted endpoint, on the QService-hosted demo branch, which is pending review. **Does not cover:** a load test of concurrent moves out.
+**Covers:** the rule set exercised through the generated scenarios and the hosted endpoint, on the QService-hosted public demo. **Does not cover:** a load test of concurrent moves out.
 
 ## Scenario 3 — A Matching Engine as a Generated Pushdown Service
 
 **Claim:** rules such as matching and fees can execute inside QService next to the data; the published numbers come from generated code; deployment does not change semantics.
 
-The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by Basic locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated single-thread execution measured 89,073 commands/s; the hosted direct path with one caller measured 100,219 orders entered/s and 72,670 fills/s, on 2× AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz max), 128 threads, 128 GB RAM, JDK 25, Linux 6.8, with no hand-written server code (Chapter 38 gives windows and percentiles).
+The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by Basic locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated single-thread execution measured 445,107 commands/s (2.247 µs per command); the hosted direct path with one caller measured 198,794 orders entered/s and 144,149 fills/s, on 2× AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz max), 128 threads, 128 GB RAM, JDK 25, Linux 6.8, with no hand-written server code (Chapter 38 gives windows and percentiles).
 
 **Does not cover:** concurrent scaling on one market, which falls with more callers in the current implementation, and the queue-free matching design, which is not implemented.
 
@@ -2799,7 +2801,7 @@ Each CardDemo program record states which parts of the model's draft were kept a
 |Scenario|Claim substantiated|Case evidence|
 |---|---|---|
 |1 Several legs, one quantum update|One atomic command per transaction; all legs conserve|CardDemo CBTRN02C (76 cases); OPEX trading replay|
-|2 Bound instead of check|No read-then-transfer race; no double debit on retry|OPEX demo layer CR007, CR002, CR009 (branch pending review)|
+|2 Bound instead of check|No read-then-transfer race; no double debit on retry|OPEX demo layer CR007, CR002, CR009 (public demo)|
 |3 Generated pushdown matching|Rule push-down into QService; fully generated numbers; same semantics on each deployment|OPEX parity 32 cases / 129 checkpoints × 4 configurations; measurements in Chapter 38|
 |4 Paragraphs into one calculate|Rules in one reviewable place|CardDemo 2,219 + 949 S++ lines for 34 programs; GENAPP 850 lines for 31 programs|
 |5 Reversal as transfers back|Money is never created or lost|Per-command conservation over 23,266 commands|
