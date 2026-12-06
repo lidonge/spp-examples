@@ -101,7 +101,7 @@ for page, parsed in pages.items():
     if page == root / 'index.html':
         if 'https://github.com/lidonge/spp-examples' not in parsed.targets:
             errors.append('Homepage must link to the public examples repository')
-        if 'Public platform registration is not open yet.' not in text:
+        if 'Platform registration is open; paid plans cannot be purchased yet.' not in text:
             errors.append('Homepage must disclose the current registration availability')
     if FORBIDDEN.search(text):
         errors.append(f'{page.relative_to(root)}: forbidden word in public page')
