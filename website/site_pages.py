@@ -357,7 +357,7 @@ def conversion():
 <tr><th scope="row">A bank core system</th><td>COBOL</td><td>4,919 programs and 2.77M effective lines; about 340 programs converted and merged so far, each compared case by case with the original.</td></tr>
 <tr><th scope="row">OPEX open-source exchange</th><td>Kotlin / JVM</td><td>32 scenarios and 129 commands; 17 historical traces reproduced.</td></tr>
 <tr><th scope="row">AWS CardDemo (public sample, Apache-2.0)</th><td>COBOL (batch, CICS online, Db2)</td><td>34 programs converted (three IMS programs as specifications only); 2,693 difftest cases with 0 differences; 3,481 exported <code>.spptest</code> tests pass on S++.</td></tr>
-<tr><th scope="row">IBM GENAPP insurance sample</th><td>COBOL (CICS, Db2)</td><td>All 31 programs converted; 746 compared operations (714 cases and four 8-step lifecycles) with 0 differences. <a href="/demos/#genapp">Live demo</a>.</td></tr>
+<tr><th scope="row">IBM GENAPP insurance sample</th><td>COBOL (CICS, Db2)</td><td>All 31 programs converted; 746 compared operations (714 cases and four 8-step lifecycles) with 0 differences; 842 exported <code>.spptest</code> tests pass on S++. <a href="/demos/#genapp">Live demo</a>.</td></tr>
 </tbody></table></div></div></section>
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Case study</p><h2>AWS CardDemo, converted from COBOL to S++.</h2>
