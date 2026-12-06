@@ -66,10 +66,10 @@ final class MarketMaker {
             String owner = x.trader(NAME);
             List<ObjectNode> mine = new ArrayList<>();
             BigDecimal heldCredit = BigDecimal.ZERO, heldJoy = BigDecimal.ZERO;
-            for (ObjectNode o : engine.orders(x.symbol, true)) {
+            for (ObjectNode o : x.orderRows(engine, true)) {
                 if (!o.path("owner").asText().equals(owner)) continue;
                 mine.add(o);
-                BigDecimal held = engine.held(x.symbol, o.path("seq").asLong());
+                BigDecimal held = new BigDecimal(o.path("held").asText());
                 if (o.path("side").asText().equals("SELL")) heldCredit = heldCredit.add(held); else heldJoy = heldJoy.add(held);
             }
             long now = System.currentTimeMillis();

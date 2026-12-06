@@ -102,6 +102,9 @@ atomic check checkNetOut(MoveRequest, CreditLedger) {
 atomic check checkGrant(MoveRequest) {
     require(move.asset == PLAY_COIN && move.amount == PLAY_COIN_GRANT, CreditError.GRANT_INVALID);
 }
+atomic check checkDeposit(MoveRequest) {
+    require(move.amount > 0, CreditError.AMOUNT_INVALID);
+}
 atomic check checkMoveOutcome(MoveOutcome) {
     require(outcome.status != MoveStatus.CONFLICT, CreditError.TRANSFER_CONFLICT);
     require(outcome.status != MoveStatus.DUPLICATE, CreditError.DUPLICATE_TRANSFER);
@@ -131,5 +134,13 @@ Scenario serial enrollGrant(MoveRequest, Gateway, Position, CreditLedger, MoveOu
         checkGrant(move), breakTransaction;
         grantJoy(move, gateway, pay, ledger, outcome) bounds { gateway.balance: [null, null]; };
         checkGrantOutcome(outcome), breakTransaction;
+    }
+}
+// House funding (the market maker): the same gateway leg as the grant, without a ledger allowance, so the funded credits can never leave.
+Scenario serial depositHouse(MoveRequest, Gateway, Position, CreditLedger, MoveOutcome) {
+    transaction {
+        checkDeposit(move), breakTransaction;
+        grantJoy(move, gateway, pay, ledger, outcome) bounds { gateway.balance: [null, null]; };
+        checkMoveOutcome(outcome), breakTransaction;
     }
 }

@@ -70,7 +70,7 @@ final class WebApp {
         this.issuer = base + REALM;
         this.identity = Identity.fromEnvironment(issuer);
         this.demo = identity instanceof Identity.Demo d ? d : null;
-        this.lobby = new Exchange("w", true);
+        this.lobby = new Exchange("w");
         synchronized (server.lock) {
             lobby.setup(engine);
             marketMaker = new MarketMaker(lobby, engine, server.lock, MarketMaker.Config.fromEnvironment());
@@ -522,7 +522,7 @@ final class WebApp {
         List<ObjectNode> fills = new ArrayList<>();
         synchronized (server.lock) {
             int mine = 0;
-            for (ObjectNode row : engine.orders(x.symbol, true)) if (row.path("owner").asText().equals(x.trader(trader))) mine++;
+            for (ObjectNode row : x.orderRows(engine, true)) if (row.path("owner").asText().equals(x.trader(trader))) mine++;
             if (mine >= Exchange.MAX_LIVE_ORDERS) throw new ApiError(400, -2010, "You have 150 open orders; cancel some.");
             long before = x.tradeCount;
             o = x.place(engine, trader, side, price, qty, tif, false);
@@ -552,7 +552,7 @@ final class WebApp {
     }
 
     private long seqOf(Exchange x, String orderId) throws Exception {
-        for (ObjectNode row : engine.orders(x.symbol, false)) if (row.path("orderid").asText().equals(orderId)) return row.path("seq").asLong();
+        for (ObjectNode row : x.orderRows(engine, false)) if (row.path("orderid").asText().equals(orderId)) return row.path("seq").asLong();
         return 0;
     }
 
@@ -565,12 +565,12 @@ final class WebApp {
         if (++x.operations > 3000) throw new ApiError(429, -1003, "Operation limit for this session reached; sign in again.");
         synchronized (server.lock) {
             ObjectNode row = null;
-            for (ObjectNode o : engine.orders(x.symbol, false)) if (o.path("seq").asLong() == seq) row = o;
+            for (ObjectNode o : x.orderRows(engine, false)) if (o.path("seq").asLong() == seq) row = o;
             if (row == null) throw new ApiError(400, -2011, "Unknown order sent.");
             OpexEngine.Outcome out = x.cancelOutcome(engine, trader, row.path("orderid").asText());
             if (!out.accepted()) throw new ApiError(400, -2011, "Unknown order sent. (" + out.diagnostic() + ")");
             ObjectNode after = null;
-            for (ObjectNode o : engine.orders(x.symbol, false)) if (o.path("seq").asLong() == seq) after = o;
+            for (ObjectNode o : x.orderRows(engine, false)) if (o.path("seq").asLong() == seq) after = o;
             ObjectNode r = orderJson(x, after, false);
             r.put("origClientOrderId", row.path("orderid").asText());
             r.remove(List.of("ouid", "stopPrice", "icebergQty", "time", "updateTime", "isWorking", "origQuoteOrderQty"));
@@ -602,7 +602,7 @@ final class WebApp {
         int limit = openOnly ? 1000 : limit(p, 500, 1000);
         ArrayNode a = MAPPER.createArrayNode();
         synchronized (server.lock) {
-            List<ObjectNode> rows = engine.orders(x.symbol, openOnly);
+            List<ObjectNode> rows = x.orderRows(engine, openOnly);
             String owner = x.trader(trader);
             for (int i = rows.size() - 1; i >= 0 && a.size() < limit; i--) {
                 ObjectNode row = rows.get(i);
@@ -680,15 +680,8 @@ final class WebApp {
     }
 
     /** Fee rates come from the trader's contract row, which the S++ settlement logic reads when it charges fees. */
+    /** Every account trades at fee rate 0 in this demo (the rates are inputs of the S++ scenarios). */
     private BigDecimal[] rates(Exchange x, String trader) {
-        try (var c = engine.dataSource.getConnection(); var ps = c.prepareStatement("SELECT * FROM CONTRACTS WHERE trader = ?")) {
-            ps.setString(1, x.trader(trader));
-            try (ResultSet r = ps.executeQuery()) {
-                if (r.next()) return new BigDecimal[] {r.getBigDecimal("makerRate"), r.getBigDecimal("takerRate")};
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
         return new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO};
     }
 

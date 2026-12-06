@@ -35,7 +35,7 @@ public final class OpexServer {
     private final OpexEngine engine;
     private final WebApp webApp;
     private final Set<String> webFiles = new HashSet<>();
-    final Map<String, Exchange> sessions = new ConcurrentHashMap<>();
+    private volatile long lastLoad;
     private final Map<String, long[]> buckets = new ConcurrentHashMap<>();
     private final Map<String, long[]> created = new ConcurrentHashMap<>();
     private final SecureRandom random = new SecureRandom();
@@ -67,21 +67,6 @@ public final class OpexServer {
 
     private void sweep() {
         long now = System.currentTimeMillis();
-        try {
-            synchronized (lock) {
-                boolean full = now - lastFullReset > TimeUnit.HOURS.toMillis(6);
-                for (var en : sessions.entrySet()) {
-                    if (full || now - en.getValue().lastUsed > IDLE_MS) {
-                        sessions.remove(en.getKey());
-                        engine.purge(en.getKey());
-                    }
-                }
-                if (full) lastFullReset = now;
-                engine.trimJournals();
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
         buckets.values().removeIf(b -> now - b[1] > 120_000);
         created.values().removeIf(b -> now - b[0] > 120_000);
     }
@@ -228,7 +213,7 @@ public final class OpexServer {
         }
         if (name.equals("source") && method.equals("GET")) {
             ObjectNode r = MAPPER.createObjectNode().put("ok", true);
-            for (String f : List.of("opex.spp", "opex.app", "opex.phy")) {
+            for (String f : List.of("opexv11.spp", "demo.spp", "opexv11.app", "opexv11.phy")) {
                 try (InputStream in = OpexServer.class.getResourceAsStream("/spp/" + f)) {
                     String[] lines = new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n", -1);
                     StringBuilder sb = new StringBuilder();
@@ -242,137 +227,76 @@ public final class OpexServer {
         if (!method.equals("POST")) { json(ex, 405, err("method not allowed")); return; }
         JsonNode body = readBody(ex);
         if (body == null) { json(ex, 413, err("request body too large or invalid")); return; }
-        if (name.equals("session")) {
-            if (sessions.size() >= MAX_SESSIONS) { json(ex, 503, err("The demo is full; try again in a few minutes.")); return; }
-            if (!allowNewSession(ip)) { json(ex, 429, err("Too many new sessions from this address.")); return; }
-            byte[] raw = new byte[3];
-            random.nextBytes(raw);
-            String id = ("x" + HexFormat.of().formatHex(raw)).substring(0, 6);
-            Exchange x = new Exchange(id);
-            synchronized (lock) {
-                if (sessions.containsKey(id)) { json(ex, 503, err("Try again.")); return; }
-                x.setup(engine);
-                sessions.put(id, x);
-            }
-            json(ex, 200, MAPPER.createObjectNode().put("ok", true).put("session", id));
+        if (name.equals("session")) { // the per-visitor sandbox no longer exists; the page only needs an id to call the load test
+            json(ex, 200, MAPPER.createObjectNode().put("ok", true).put("session", "shared"));
             return;
         }
-        Exchange x = sessions.get(String.valueOf(ex.getRequestHeaders().getFirst("X-Demo-Session")));
-        if (x == null) { json(ex, 401, err("No session; reload the page.").put("code", "NO_SESSION")); return; }
-        x.lastUsed = System.currentTimeMillis();
-        if (++x.operations > 3000) { json(ex, 429, err("Operation limit for this session reached; reset it.")); return; }
-        ObjectNode out;
-        try {
-            synchronized (lock) {
-                out = switch (name) {
-                    case "reset" -> { x.setup(engine); x.operations = 0; yield MAPPER.createObjectNode().put("ok", true).put("message", "Exchange reset."); }
-                    case "state" -> stateOf(x);
-                    case "order" -> order(x, body);
-                    case "cancel" -> {
-                        ObjectNode r = x.cancel(engine, choice(body, "trader", List.of("alice", "bob")), safeId(body.path("orderId").asText("")));
-                        r.put("ok", true);
-                        r.set("state", x.state(engine));
-                        yield r;
-                    }
-                    case "funds" -> {
-                        BigDecimal amt = dec(body, "amount", new BigDecimal("1000000"));
-                        ObjectNode r = x.funds(engine, choice(body, "trader", List.of("alice", "bob")), choice(body, "asset", List.of("BTC", "USDT")),
-                                OpexEngine.plain(amt), choice(body, "kind", List.of("deposit", "withdraw")).equals("deposit"));
-                        r.put("ok", true);
-                        r.set("state", x.state(engine));
-                        yield r;
-                    }
-                    case "load" -> load(x, body);
-                    default -> null;
-                };
+        if (name.equals("load")) {
+            ObjectNode out;
+            try {
+                synchronized (lock) { out = load(body); }
+            } catch (IllegalArgumentException e) {
+                json(ex, 400, err(e.getMessage()));
+                return;
             }
-            if (out == null) { json(ex, 404, err("unknown endpoint")); return; }
-        } catch (IllegalArgumentException e) {
-            json(ex, 400, err(e.getMessage()));
+            json(ex, 200, out);
             return;
         }
-        json(ex, 200, out);
+        json(ex, 410, err("The per-visitor sandbox is not offered by the QService-hosted exchange; use the exchange page."));
     }
 
-    private ObjectNode stateOf(Exchange x) throws Exception {
-        ObjectNode r = MAPPER.createObjectNode().put("ok", true);
-        r.set("state", x.state(engine));
-        return r;
-    }
-
-    private static String safeId(String id) {
-        if (!id.matches("[A-Za-z0-9_-]{1,40}")) throw new IllegalArgumentException("Invalid order id");
-        return id;
-    }
-
-    private ObjectNode order(Exchange x, JsonNode body) throws Exception {
-        String trader = choice(body, "trader", List.of("alice", "bob"));
-        String side = choice(body, "side", List.of("BUY", "SELL"));
-        String type = choice(body, "type", List.of("LIMIT", "MARKET"));
-        String tif = type.equals("MARKET") ? "IOC" : choice(body, "tif", List.of("GTC", "IOC"));
-        BigDecimal qty = dec(body, "quantity", new BigDecimal("1000"));
-        if (x.liveCount(engine) >= Exchange.MAX_LIVE_ORDERS) return err("Your book is full (150 open orders); cancel some or reset.");
-        BigDecimal price;
-        String note = null;
-        if (type.equals("MARKET")) {
-            BigDecimal slip = dec(body, "protection", new BigDecimal("50")).movePointLeft(2);
-            BigDecimal best = x.best(engine, side.equals("SELL"));
-            if (best == null) return err("No resting orders on the other side; a market order has nothing to match.");
-            price = Exchange.tick(side.equals("BUY") ? best.multiply(BigDecimal.ONE.add(slip)) : best.multiply(BigDecimal.ONE.subtract(slip)));
-            note = "This S++ profile has no market-order type: the order is sent as an IOC limit order at the protection price " + OpexEngine.plain(price) + ".";
-        } else {
-            price = dec(body, "price", new BigDecimal("10000000"));
-        }
-        OpexEngine.Outcome o = x.place(engine, trader, side, price, qty, tif, false);
-        ObjectNode r = x.outcome(o);
-        r.put("ok", true);
-        if (note != null) r.put("note", note);
-        r.set("state", x.state(engine));
-        return r;
-    }
-
-    /** Bounded local burst through the same generated scenario; reports what this machine measured. */
-    private ObjectNode load(Exchange owner, JsonNode body) throws Exception {
+    /**
+     * Bounded local burst through the same generated scenarios on a throw-away QService host (the shared market is untouched,
+     * the web layer is held off meanwhile); reports what this machine measured.
+     */
+    private ObjectNode load(JsonNode body) throws Exception {
         if ("off".equals(System.getenv("LOAD_TEST"))) return err("The load test is disabled on this instance.");
         int n = (int) dec(body, "orders", new BigDecimal(1000)).longValue();
         if (n < 100) throw new IllegalArgumentException("Use at least 100 orders");
         long now = System.currentTimeMillis();
-        if (now - owner.lastLoad < 30_000) return err("One load test per 30 seconds per session.");
-        owner.lastLoad = now;
-        Exchange x = new Exchange(owner.sid + "Z");
-        x.setup(engine);
-        for (String t : List.of("alice", "bob")) {
-            x.funds(engine, t, "BTC", "100000", true);
-            x.funds(engine, t, "USDT", "1000000000", true);
-        }
-        Random rnd = new Random(42);
-        int warm = 100;
+        if (now - lastLoad < 30_000) return err("One load test per 30 seconds.");
+        lastLoad = now;
+        OpexEngine.Host shared = engine.host;
+        var loadHost = new OpexEngine.Host(engine.dir, java.nio.file.Files.createTempDirectory("opex-load").resolve("archive"));
+        Exchange x = new Exchange("l");
         long[] nanos = new long[n];
-        int accepted = 0, rejected = 0, done = 0;
-        long tradesBefore = 0;
-        long budgetEnd = System.nanoTime() + TimeUnit.SECONDS.toNanos(12);
-        long start = 0;
-        for (int i = 0; i < warm + n; i++) {
-            if (i == warm) { start = System.nanoTime(); tradesBefore = x.tradeCount; }
-            if (i >= warm && System.nanoTime() > budgetEnd) break;
-            String t = (i % 2 == 0) ? "alice" : "bob";
-            String side = rnd.nextBoolean() ? "BUY" : "SELL";
-            BigDecimal px = new BigDecimal("50000").add(BigDecimal.valueOf(rnd.nextInt(6001) - 3000, 2));
-            BigDecimal q = BigDecimal.valueOf(1 + rnd.nextInt(200), 3);
-            long t0 = System.nanoTime();
-            var o = x.place(engine, t, side, px, q, rnd.nextInt(5) == 0 ? "IOC" : "GTC", false);
-            long dt = System.nanoTime() - t0;
-            if (i >= warm) {
-                nanos[done++] = dt;
-                if (o.accepted()) accepted++; else rejected++;
+        int accepted = 0, rejected = 0, done = 0, warm = 100;
+        long elapsed = 0, tradesBefore = 0;
+        try {
+            engine.useHost(loadHost);
+            x.setup(engine);
+            for (String t : List.of("alice", "bob")) {
+                x.enroll(engine, t);
+                OpexEngine.Outcome in = x.move(engine, "moveCreditIn", t, "CREDIT", "100000", "load|" + t);
+                if (!in.accepted()) throw new IllegalStateException("load setup failed: " + in.diagnostic());
             }
+            Random rnd = new Random(42);
+            long budgetEnd = System.nanoTime() + TimeUnit.SECONDS.toNanos(12);
+            long start = 0;
+            for (int i = 0; i < warm + n; i++) {
+                if (i == warm) { start = System.nanoTime(); tradesBefore = x.tradeCount; }
+                if (i >= warm && System.nanoTime() > budgetEnd) break;
+                String t = (i % 2 == 0) ? "alice" : "bob";
+                String side = rnd.nextBoolean() ? "BUY" : "SELL";
+                BigDecimal px = new BigDecimal("100").add(BigDecimal.valueOf(rnd.nextInt(6001) - 3000, 2));
+                BigDecimal q = BigDecimal.valueOf(100 + rnd.nextInt(200), 2);
+                long t0 = System.nanoTime();
+                var o = x.place(engine, t, side, px, q, rnd.nextInt(5) == 0 ? "IOC" : "GTC", false);
+                long dt = System.nanoTime() - t0;
+                if (i >= warm) {
+                    nanos[done++] = dt;
+                    if (o.accepted()) accepted++; else rejected++;
+                }
+            }
+            elapsed = System.nanoTime() - start;
+        } finally {
+            engine.useHost(shared);
+            engine.recoverAcceptNo();
+            loadHost.close();
         }
-        long elapsed = System.nanoTime() - start;
         long trades = x.tradeCount - tradesBefore;
         long[] sorted = java.util.Arrays.copyOf(nanos, done);
         java.util.Arrays.sort(sorted);
-        engine.purge(x.sid);
-        engine.trimJournals();
         ObjectNode r = MAPPER.createObjectNode().put("ok", true);
         ObjectNode m = r.putObject("load");
         m.put("orders", done).put("accepted", accepted).put("rejected", rejected).put("trades", trades)
@@ -380,9 +304,9 @@ public final class OpexServer {
                 .put("p50ms", Math.round(sorted[done / 2] / 1e4) / 100.0).put("p99ms", Math.round(sorted[Math.min(done - 1, (int) (done * 0.99))] / 1e4) / 100.0)
                 .put("warmupOrders", warm).put("cores", Runtime.getRuntime().availableProcessors())
                 .put("java", System.getProperty("java.version")).put("os", System.getProperty("os.name") + " " + System.getProperty("os.arch"));
-        m.put("note", "Sequential single-thread burst of random limit orders through the generated placeLimitOrder scenario, "
-                + "including validation, fee calculation, matching and the quantum transfers, on an embedded H2 database in this JVM, "
-                + "on the maker's Mac mini shared with other demos. It is not a throughput claim for the platform.");
+        m.put("note", "Sequential single-thread burst of random limit orders through the generated submitBuy/submitSell scenarios, "
+                + "with matching and the quantum transfers running in an embedded QService hosted push group (in-memory store) in this JVM. "
+                + "It is not a throughput claim for the platform.");
         return r;
     }
 
