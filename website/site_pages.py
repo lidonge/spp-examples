@@ -16,6 +16,7 @@ INVESTORS_EMAIL = 'investors@servpp.top'
 GITHUB_BASIC = 'https://github.com/lidonge/spp-basic'
 GITHUB_EXAMPLES = 'https://github.com/lidonge/spp-examples'
 CARDDEMO_SOURCE = GITHUB_EXAMPLES + '/tree/main/demos/carddemo'
+GENAPP_SOURCE = GITHUB_EXAMPLES + '/tree/main/demos/genapp'
 EXCHANGE_SOURCE = GITHUB_EXAMPLES + '/tree/main/demos/opex-exchange'
 
 NAV = [
@@ -102,7 +103,7 @@ def metrics_table():
 <tr><th scope="row">V100S (2019 GPU)</th><td>large (~65k)</td><td class="num">2.72M</td><td class="num">23 ms</td></tr>
 <tr><th scope="row">RX 5700 XT (entry gaming GPU)</th><td>medium</td><td class="num">1.5M</td><td class="num">not reported</td></tr>
 </tbody></table></div>
-<p class="table-note">Measured on a shared server; results vary by about &plusmn;20%. The bottleneck is QService&rsquo;s input side (host preparation and synchronisation), not the GPU, which is far from saturated. Coordinators scale horizontally. GPUDirect RDMA with persistent kernels would add headroom and has <strong>not</strong> been measured yet.</p>'''
+<p class="table-note"><strong>Hardware:</strong> 2&times; AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz), 128 threads, 128 GB RAM, JDK 25, Linux 6.8; the CPU rows use 8 of its cores and the V100S rows add an NVIDIA V100S in the same server. The RX 5700 XT row was measured on a separate machine. Measured on a shared server; results vary by about &plusmn;20%. The bottleneck is QService&rsquo;s input side (host preparation and synchronisation), not the GPU, which is far from saturated. Coordinators scale horizontally. GPUDirect RDMA with persistent kernels would add headroom and has <strong>not</strong> been measured yet.</p>'''
 
 
 SNIPPET_QUERY = '''repository events
@@ -211,13 +212,14 @@ def home():
 </div><p class="table-note"><a class="link-arrow" href="/conversion/">Method, evidence table and the CardDemo case study</a></p></div></section>
 
 <section class="band band-dark"><div class="wrap"><p class="kicker">Live demos</p><h2>Try it yourself.</h2>
-<div class="grid grid-2">
+<div class="grid grid-3">
 <div class="card" style="background:#13324f;border-color:#2c5273"><h3>AWS CardDemo, converted from COBOL to S++ {demo_badge()}</h3><p>The public AWS credit-card sample, converted program by program and runnable in your browser.</p><p><a class="link-arrow" href="/demos/#carddemo">Details</a></p></div>
-<div class="card" style="background:#13324f;border-color:#2c5273"><h3>A super exchange on your personal desktop {demo_badge()}</h3><p>A full exchange on one desktop machine, built on QService.</p><p><a class="link-arrow" href="/demos/#exchange">Details</a></p></div>
+<div class="card" style="background:#13324f;border-color:#2c5273"><h3>IBM GENAPP insurance sample, converted from COBOL to S++ {demo_badge()}</h3><p>The public IBM CICS insurance sample: customers and motor, endowment, house and commercial policies, runnable in your browser.</p><p><a class="link-arrow" href="/demos/#genapp">Details</a></p></div>
+<div class="card" style="background:#13324f;border-color:#2c5273"><h3>A super exchange on your personal desktop {demo_badge()}</h3><p>A working exchange on one desktop machine, built on QService.</p><p><a class="link-arrow" href="/demos/#exchange">Details</a></p></div>
 </div></div></section>
 
 <section class="band"><div class="wrap"><div class="split">
-<div id="pricing"><p class="kicker">Pricing</p><h2>Free to write and run your own S++.</h2><p>Writing your own S++ is free: write, compile, generate, test and run in production with no metering. The open-source base edition is complete. Revenue comes mainly from conversion, then deployment entitlements and official services.</p><p>Public platform registration is not open yet. Open-source tools and documentation remain available without registration.</p><div class="btn-row"><a class="btn btn-dark" href="/pricing/">See pricing and plans</a></div></div>
+<div id="pricing"><p class="kicker">Pricing</p><h2>Free to write and run your own S++.</h2><p>Writing your own S++ is free: write, compile, generate, test and run in production with no metering. The open-source base edition is complete. Revenue comes mainly from conversion, then deployment entitlements and official services.</p><p>Platform registration is open; paid plans cannot be purchased yet. Open-source tools and documentation remain available without registration.</p><div class="btn-row"><a class="btn btn-dark" href="/pricing/">See pricing and plans</a></div></div>
 <div id="investors"><p class="kicker">Investors</p><h2>Open to investment and strategic partnership.</h2><p>We are looking for partners who share the goal of making core systems reviewable, and who can help us scale conversion delivery and the high-performance QService edition.</p><div class="btn-row"><a class="btn btn-outline" href="/investors/">Investor information</a></div></div>
 </div></div></section>
 {cta_band()}
@@ -298,9 +300,9 @@ def qservice():
 <section class="band"><div class="wrap"><p class="kicker">Measured throughput</p><h2>QService, measured.</h2>
 {metrics_table()}</div></section>
 
-<section class="band"><div class="wrap"><p class="kicker">See it</p><h2>Run it on one desktop.</h2><p class="section-intro">The OPEX exchange demo runs a full exchange on QService on a single desktop machine.</p><div class="btn-row"><a class="btn btn-dark" href="/demos/#exchange">Exchange demo</a><a class="btn btn-outline" href="/product/">Back to product</a></div></div></section>
+<section class="band"><div class="wrap"><p class="kicker">See it</p><h2>Run it on one desktop.</h2><p class="section-intro">The OPEX exchange demo runs a working exchange on QService on a single desktop machine.</p><div class="btn-row"><a class="btn btn-dark" href="/demos/#exchange">Exchange demo</a><a class="btn btn-outline" href="/product/">Back to product</a></div></div></section>
 {cta_band()}'''
-    return document('QService | S++ (ServPP)', 'QService is a business-agnostic conservation executor with measured throughput of millions of transactions per second and no two-phase commit.', body, 'product')
+    return document('QService | S++ (ServPP)', 'QService is a business-agnostic conservation executor with measured throughput of millions of transactions per second at medium to large batch sizes and no two-phase commit.', body, 'product')
 
 
 def testing():
@@ -354,8 +356,8 @@ def conversion():
 <tbody>
 <tr><th scope="row">A bank core system</th><td>COBOL</td><td>4,919 programs and 2.77M effective lines; about 340 programs converted and merged so far, each compared case by case with the original.</td></tr>
 <tr><th scope="row">OPEX open-source exchange</th><td>Kotlin / JVM</td><td>32 scenarios and 129 commands; 17 historical traces reproduced.</td></tr>
-<tr><th scope="row">AWS CardDemo (public sample, Apache-2.0)</th><td>COBOL (batch, CICS online, Db2)</td><td>All convertible programs converted; about 2,700 difftest cases with 0 differences, all replayed as <code>.spptest</code> on S++.</td></tr>
-<tr><th scope="row">IBM GENAPP insurance sample</th><td>COBOL (CICS, Db2)</td><td>Pilot in progress.</td></tr>
+<tr><th scope="row">AWS CardDemo (public sample, Apache-2.0)</th><td>COBOL (batch, CICS online, Db2)</td><td>34 programs converted (three IMS programs as specifications only); 2,693 difftest cases with 0 differences; 3,481 exported <code>.spptest</code> tests pass on S++.</td></tr>
+<tr><th scope="row">IBM GENAPP insurance sample</th><td>COBOL (CICS, Db2)</td><td>All 31 programs converted; 746 compared operations (714 cases and four 8-step lifecycles) with 0 differences. <a href="/demos/#genapp">Live demo</a>.</td></tr>
 </tbody></table></div></div></section>
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Case study</p><h2>AWS CardDemo, converted from COBOL to S++.</h2>
@@ -371,7 +373,7 @@ def conversion():
 </div></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">AI and data</p><h2>A specialised model, with tools first.</h2>
-<p class="section-intro">AI drafts, and the compiler, difftest and <code>.spptest</code> gates check. Humans review business meaning. Our specialised model already handles about 30% of translation work and keeps improving. Tools come first, the model supplies judgement.</p>
+<p class="section-intro">AI drafts, and the compiler, difftest and <code>.spptest</code> gates check. Humans review business meaning. A specialised model trained on verified conversions is being trialled as a drafter; its output passes the same gates. Tools come first, the model supplies judgement.</p>
 <div class="table-wrap" role="region" aria-label="Specialised model results" tabindex="0"><table>
 <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Result</th></tr></thead>
 <tbody>
@@ -390,25 +392,31 @@ def conversion():
 def demos():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Live demos</p><h1>See S++ running.</h1>
-<p class="lead">Two public demos you can try and read: a legacy COBOL sample converted to S++, and an exchange that runs on one desktop machine.</p></div></section>
+<p class="lead">Three public demos you can try and read: two legacy COBOL samples converted to S++, and an exchange that runs on one desktop machine.</p></div></section>
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Demo 1 {demo_badge()}</p><h2>AWS CardDemo converted from COBOL to S++: try it.</h2>
-<div class="split"><div><p>The public AWS CardDemo credit-card sample (Apache-2.0), converted in full: batch programs, CICS online transactions and Db2 access. About 2,700 difftest cases against the COBOL original show 0 differences, and all of them replay as <code>.spptest</code> on S++.</p>
+<div class="split"><div><p>The public AWS CardDemo credit-card sample (Apache-2.0): 34 programs converted (12 core batch programs and 22 online flows, including CICS and Db2 access); the three IMS authorization programs are delivered as specifications only. 2,693 difftest cases against the COBOL original show 0 differences, and the exported native <code>.spptest</code> suites (3,481 tests) pass on S++.</p>
 <p>Read the converted source alongside the original behaviour, and see what a concise, reviewable business layer looks like for a real card-management application.</p>
 <div class="btn-row">{demo_buttons('/demo/carddemo/', CARDDEMO_SOURCE, 'Try CardDemo')}</div></div>
 <div class="card"><h3>What you can check</h3><ul><li>Customer, account, card and transaction flows</li><li>Batch and online behaviour in one system</li><li>Business rules written once, in SPP</li><li>The difftest and <code>.spptest</code> evidence</li></ul><p style="margin-top:12px"><a class="link-arrow" href="/conversion/#carddemo">Case study</a></p></div></div></div></section>
 
-<section class="band band-white" id="exchange"><div class="wrap"><p class="kicker">Demo 2 {demo_badge()}</p><h2>A super exchange on your personal desktop</h2>
-<div class="split"><div><p>A complete exchange, built on QService, runs on one desktop machine. It is based on the translation of the open-source OPEX exchange (Kotlin/JVM) into S++: 32 scenarios, 129 commands, and 17 historical traces reproduced.</p>
-<p>QService has been measured at millions of transactions per second on a CPU or an entry-level GPU (see the <a class="link-arrow" href="/product/qservice/">measured numbers</a>).</p>
+<section class="band band-white" id="genapp"><div class="wrap"><p class="kicker">Demo 2 {demo_badge()}</p><h2>IBM GENAPP insurance sample converted from COBOL to S++: try it.</h2>
+<div class="split"><div><p>The public IBM CICS General Insurance Application (GENAPP, EPL-2.0): customer and policy transactions over CICS, Db2 and VSAM. All 31 programs are converted. 714 independent cases and four 8-step lifecycles, 746 operations in all, were compared with the COBOL original and show 0 differences.</p>
+<p>Add a customer, then add, inquire, update and delete motor, endowment, house and commercial policies. The Source tab shows the original COBOL beside the S++, and a summary counts COBOL lines against S++ business lines, with APP and PHY binding counted separately.</p>
+<div class="btn-row">{demo_buttons('/demo/genapp/', GENAPP_SOURCE, 'Try GENAPP')}</div></div>
+<div class="card"><h3>What you can check</h3><ul><li>Customer and four kinds of insurance policy</li><li>Add, inquire, update and delete in one system</li><li>COBOL and S++ side by side, program by program</li><li>The comparison results, in the repository</li></ul></div></div></div></section>
+
+<section class="band" id="exchange"><div class="wrap"><p class="kicker">Demo 3 {demo_badge()}</p><h2>A super exchange on your personal desktop</h2>
+<div class="split"><div><p>A working exchange, built on QService, runs on one desktop machine. It is based on the ongoing translation of the open-source OPEX exchange (Kotlin/JVM) into S++: the trading core (32 scenarios, 129 commands, 17 historical traces reproduced) is translated and verified; much of OPEX&rsquo;s wider API is not translated yet.</p>
+<p>QService has been measured at millions of transactions per second at medium to large batch sizes on a CPU or an entry-level GPU (see the <a class="link-arrow" href="/product/qservice/">measured numbers</a>).</p>
 <div class="btn-row">{demo_buttons('/demo/exchange/', EXCHANGE_SOURCE, 'Try the exchange')}</div></div>
-<div class="card"><h3>Why it matters</h3><ul><li>Whole exchange on one machine</li><li>Business rules readable in S++</li><li>Conservation checked on every trade</li><li>Same SPP can scale out on QService</li></ul></div></div></div></section>
+<div class="card"><h3>Why it matters</h3><ul><li>Matching, wallets and settlement on one machine</li><li>Business rules readable in S++</li><li>Conservation checked on every trade</li><li>Same SPP can scale out on QService</li></ul></div></div></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">More examples</p><h2>Petstore and deposit transactions.</h2>
 <p class="section-intro">The original examples remain available: an end-to-end commerce journey and bank-deposit transactions, with browsable source.</p>
 <div class="btn-row"><a class="btn btn-dark" href="/examples/">Examples</a><a class="btn btn-outline" href="/sources/">Browse demo source</a></div></div></section>
 {cta_band()}'''
-    return document('Live demos | S++ (ServPP)', 'Try AWS CardDemo converted from COBOL to S++, and an exchange that runs on a single desktop machine, built on QService.', body, 'demos')
+    return document('Live demos | S++ (ServPP)', 'Try AWS CardDemo and IBM GENAPP converted from COBOL to S++, and an exchange that runs on a single desktop machine, built on QService.', body, 'demos')
 
 
 def investors():
