@@ -103,7 +103,7 @@ def metrics_table():
 <tr><th scope="row">V100S (2019 GPU)</th><td>large (~65k)</td><td class="num">2.72M</td><td class="num">23 ms</td></tr>
 <tr><th scope="row">RX 5700 XT (entry gaming GPU)</th><td>medium</td><td class="num">1.5M</td><td class="num">not reported</td></tr>
 </tbody></table></div>
-<p class="table-note">Measured on a shared server; results vary by about &plusmn;20%. The bottleneck is QService&rsquo;s input side (host preparation and synchronisation), not the GPU, which is far from saturated. Coordinators scale horizontally. GPUDirect RDMA with persistent kernels would add headroom and has <strong>not</strong> been measured yet.</p>'''
+<p class="table-note"><strong>Hardware:</strong> 2&times; AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz), 128 threads, 128 GB RAM, JDK 25, Linux 6.8; the CPU rows use 8 of its cores and the V100S rows add an NVIDIA V100S in the same server. The RX 5700 XT row was measured on a separate machine. Measured on a shared server; results vary by about &plusmn;20%. The bottleneck is QService&rsquo;s input side (host preparation and synchronisation), not the GPU, which is far from saturated. Coordinators scale horizontally. GPUDirect RDMA with persistent kernels would add headroom and has <strong>not</strong> been measured yet.</p>'''
 
 
 SNIPPET_QUERY = '''repository events
@@ -302,7 +302,7 @@ def qservice():
 
 <section class="band"><div class="wrap"><p class="kicker">See it</p><h2>Run it on one desktop.</h2><p class="section-intro">The OPEX exchange demo runs a full exchange on QService on a single desktop machine.</p><div class="btn-row"><a class="btn btn-dark" href="/demos/#exchange">Exchange demo</a><a class="btn btn-outline" href="/product/">Back to product</a></div></div></section>
 {cta_band()}'''
-    return document('QService | S++ (ServPP)', 'QService is a business-agnostic conservation executor with measured throughput of millions of transactions per second and no two-phase commit.', body, 'product')
+    return document('QService | S++ (ServPP)', 'QService is a business-agnostic conservation executor with measured throughput of millions of transactions per second at large batch sizes and no two-phase commit.', body, 'product')
 
 
 def testing():
@@ -408,7 +408,7 @@ def demos():
 
 <section class="band" id="exchange"><div class="wrap"><p class="kicker">Demo 3 {demo_badge()}</p><h2>A super exchange on your personal desktop</h2>
 <div class="split"><div><p>A complete exchange, built on QService, runs on one desktop machine. It is based on the translation of the open-source OPEX exchange (Kotlin/JVM) into S++: 32 scenarios, 129 commands, and 17 historical traces reproduced.</p>
-<p>QService has been measured at millions of transactions per second on a CPU or an entry-level GPU (see the <a class="link-arrow" href="/product/qservice/">measured numbers</a>).</p>
+<p>QService has been measured at millions of transactions per second at large batch sizes on a CPU or an entry-level GPU (see the <a class="link-arrow" href="/product/qservice/">measured numbers</a>).</p>
 <div class="btn-row">{demo_buttons('/demo/exchange/', EXCHANGE_SOURCE, 'Try the exchange')}</div></div>
 <div class="card"><h3>Why it matters</h3><ul><li>Whole exchange on one machine</li><li>Business rules readable in S++</li><li>Conservation checked on every trade</li><li>Same SPP can scale out on QService</li></ul></div></div></div></section>
 
