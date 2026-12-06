@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IBM GENAPP on S++ - live demo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>IBM CICS GENAPP insurance sample, rebuilt in S++</h1>
+    <p class="sub">Add customers and motor, endowment, house and commercial policies, then inquire, update and delete them. Business rules run as generated S++ services; the original COBOL is shown next to each operation, not executed.</p>
+    <ul class="summary" id="summary" aria-label="Conversion summary"></ul>
+  </div>
+  <div class="tools">
+    <button id="reset" type="button" title="Restore your private copy of the seed data">Reset my data</button>
+  </div>
+</header>
+<main>
+  <nav id="nav" aria-label="Record type"></nav>
+  <section id="work">
+    <div class="note">
+      Every visitor works on a private, in-memory copy of synthetic data (it expires after 30 minutes idle).
+      Two sample customers are preloaded (numbers <code>0001000001</code> and <code>0001000002</code>). Dates are <code>yyyy-mm-dd</code>.
+      A policy needs an existing customer number. Keys returned by an add are filled into the next form.
+    </div>
+    <h2 id="title"></h2>
+    <div class="actions" id="actions"></div>
+    <form id="form" autocomplete="off"></form>
+    <div id="out" hidden>
+      <div id="msg" class="msg"></div>
+      <div id="records"></div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button type="button" data-tab="source" class="active">COBOL vs S++ source</button>
+      <button type="button" data-tab="calls">S++ request / response</button>
+      <button type="button" data-tab="changes">Database rows changed</button>
+      <button type="button" data-tab="data">My data</button>
+      <button type="button" data-tab="summary">Conversion summary</button>
+    </div>
+    <div id="tab-source" class="tabpane"></div>
+    <div id="tab-calls" class="tabpane" hidden></div>
+    <div id="tab-changes" class="tabpane" hidden></div>
+    <div id="tab-data" class="tabpane" hidden></div>
+    <div id="tab-summary" class="tabpane" hidden></div>
+  </section>
+</main>
+<footer>
+  <span>Source, evidence and build instructions are open: <a href="https://github.com/lidonge/spp-examples/tree/main/demos/genapp" rel="noopener">github.com/lidonge/spp-examples / demos / genapp</a>.</span>
+  <span>Original COBOL: <a href="https://github.com/cicsdev/cics-genapp" rel="noopener">IBM CICS GENAPP</a> (EPL-2.0, Copyright IBM Corp. 2011, 2020) pinned at <code id="pin"></code>. The S++ translation is also supplied under EPL-2.0.</span>
+  <span>Fair use limits: 5 requests/s, 2000 operations per session.</span>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

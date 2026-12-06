@@ -1,0 +1,21 @@
+IBM CICS General Insurance Application (GENAPP)
+Copyright IBM Corp. 2011, 2020 and 2021, as marked in upstream sources.
+Original source: https://github.com/cicsdev/cics-genapp
+Pinned version: f6f3f4b2580d31b7d8dcc31ce3e3676f4cceaaaa
+
+The S++ translation (spp/), the front-end message resources and queue
+configuration (app/), the specification cards (specs/), the H2 DDL derived
+from the upstream Db2 JCL (oracle/schema.sql), the Java adapters and test
+harness (runner/) and the comparison results (evidence/) are derived from
+the IBM sources and are supplied under the Eclipse Public License 2.0
+(see LICENSE). Where this directory is distributed, keep the IBM notices and
+the LICENSE. The corresponding upstream source is available at the URL above
+at the pinned commit; the converted S++ source is in this directory.
+
+The original COBOL is not stored in this repository. The web demo build
+packages the 31 programs from the pinned upstream commit, together with the
+upstream LICENSE, so the Source tab can show them next to the S++. Those
+files remain under the EPL-2.0 and carry IBM's copyright notices.
+
+The web demo server and build scripts (web/) are original code under the MIT
+license of this repository.
