@@ -356,7 +356,7 @@ def conversion():
 <tbody>
 <tr><th scope="row">A bank core system</th><td>COBOL</td><td>4,919 programs and 2.77M effective lines; about 340 programs converted and merged so far, each compared case by case with the original.</td></tr>
 <tr><th scope="row">OPEX open-source exchange</th><td>Kotlin / JVM</td><td>32 scenarios and 129 commands; 17 historical traces reproduced.</td></tr>
-<tr><th scope="row">AWS CardDemo (public sample, Apache-2.0)</th><td>COBOL (batch, CICS online, Db2)</td><td>All convertible programs converted; about 2,700 difftest cases with 0 differences, all replayed as <code>.spptest</code> on S++.</td></tr>
+<tr><th scope="row">AWS CardDemo (public sample, Apache-2.0)</th><td>COBOL (batch, CICS online, Db2)</td><td>34 programs converted (three IMS programs as specifications only); 2,693 difftest cases with 0 differences; 3,481 exported <code>.spptest</code> tests pass on S++.</td></tr>
 <tr><th scope="row">IBM GENAPP insurance sample</th><td>COBOL (CICS, Db2)</td><td>All 31 programs converted; 746 compared operations (714 cases and four 8-step lifecycles) with 0 differences. <a href="/demos/#genapp">Live demo</a>.</td></tr>
 </tbody></table></div></div></section>
 
@@ -395,7 +395,7 @@ def demos():
 <p class="lead">Three public demos you can try and read: two legacy COBOL samples converted to S++, and an exchange that runs on one desktop machine.</p></div></section>
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Demo 1 {demo_badge()}</p><h2>AWS CardDemo converted from COBOL to S++: try it.</h2>
-<div class="split"><div><p>The public AWS CardDemo credit-card sample (Apache-2.0), converted in full: batch programs, CICS online transactions and Db2 access. About 2,700 difftest cases against the COBOL original show 0 differences, and all of them replay as <code>.spptest</code> on S++.</p>
+<div class="split"><div><p>The public AWS CardDemo credit-card sample (Apache-2.0): 34 programs converted (12 core batch programs and 22 online flows, including CICS and Db2 access); the three IMS authorization programs are delivered as specifications only. 2,693 difftest cases against the COBOL original show 0 differences, and the exported native <code>.spptest</code> suites (3,481 tests) pass on S++.</p>
 <p>Read the converted source alongside the original behaviour, and see what a concise, reviewable business layer looks like for a real card-management application.</p>
 <div class="btn-row">{demo_buttons('/demo/carddemo/', CARDDEMO_SOURCE, 'Try CardDemo')}</div></div>
 <div class="card"><h3>What you can check</h3><ul><li>Customer, account, card and transaction flows</li><li>Batch and online behaviour in one system</li><li>Business rules written once, in SPP</li><li>The difftest and <code>.spptest</code> evidence</li></ul><p style="margin-top:12px"><a class="link-arrow" href="/conversion/#carddemo">Case study</a></p></div></div></div></section>
