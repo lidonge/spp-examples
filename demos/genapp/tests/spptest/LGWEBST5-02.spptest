@@ -1,0 +1,4559 @@
+domain genapp;
+application genappApplication;
+
+test "generated-08/part-4" scenario measureMonitorDelta {
+    request {
+        monitorMetric = {
+            current = 66793;
+            previous = 1774;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 65019;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 28562;
+            previous = 65019;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 36457;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 21919;
+            previous = 36457;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 14538;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 8808;
+            previous = 8330;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 478;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 7504;
+            previous = 478;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 7026;
+}
+
+test "generated-09" scenario measureMonitorDelta {
+    request {
+        monitorMetric = {
+            current = 43230;
+            previous = 43172;
+            modulus = 1000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 58;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3823;
+            previous = 2334;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1489;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 5324;
+        };
+        monitorTotals = {
+            success = 0;
+            inquiries = 0;
+            additions = 0;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 5324;
+    expect reply.monitorTotals.inquiries == 5324;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 5324;
+            previous = 9009;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 3685;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 6085;
+        };
+        monitorTotals = {
+            success = 5324;
+            inquiries = 5324;
+            additions = 0;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 11409;
+    expect reply.monitorTotals.additions == 6085;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 6085;
+            previous = 674;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 5411;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 7583;
+        };
+        monitorTotals = {
+            success = 11409;
+            inquiries = 5324;
+            additions = 6085;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 18992;
+    expect reply.monitorTotals.inquiries == 12907;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 7583;
+            previous = 3753;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 3830;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 3895;
+        };
+        monitorTotals = {
+            success = 18992;
+            inquiries = 12907;
+            additions = 6085;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 22887;
+    expect reply.monitorTotals.additions == 9980;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3895;
+            previous = 8866;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 4971;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 3895;
+        };
+        monitorTotals = {
+            success = 22887;
+            inquiries = 12907;
+            additions = 9980;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 26782;
+    expect reply.monitorTotals.deletions == 3895;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3895;
+            previous = 4971;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1076;
+}
+
+test "generated-09/part-2" scenario accumulateMonitorCount {
+    request {
+        monitorCounter = {
+            operation = "Update";
+            value = 964;
+        };
+        monitorTotals = {
+            success = 26782;
+            inquiries = 12907;
+            additions = 9980;
+            updates = 0;
+            deletions = 3895;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 27746;
+    expect reply.monitorTotals.updates == 964;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 964;
+            previous = 8960;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 7996;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 4466;
+        };
+        monitorTotals = {
+            success = 27746;
+            inquiries = 12907;
+            additions = 9980;
+            updates = 964;
+            deletions = 3895;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 32212;
+    expect reply.monitorTotals.inquiries == 17373;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 4466;
+            previous = 5988;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1522;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 6401;
+        };
+        monitorTotals = {
+            success = 32212;
+            inquiries = 17373;
+            additions = 9980;
+            updates = 964;
+            deletions = 3895;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 38613;
+    expect reply.monitorTotals.additions == 16381;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 6401;
+            previous = 1522;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 4879;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 8174;
+        };
+        monitorTotals = {
+            success = 38613;
+            inquiries = 17373;
+            additions = 16381;
+            updates = 964;
+            deletions = 3895;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 46787;
+    expect reply.monitorTotals.deletions == 12069;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 8174;
+            previous = 1643;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 6531;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Update";
+            value = 4424;
+        };
+        monitorTotals = {
+            success = 46787;
+            inquiries = 17373;
+            additions = 16381;
+            updates = 964;
+            deletions = 12069;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 51211;
+    expect reply.monitorTotals.updates == 5388;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 4424;
+            previous = 6646;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2222;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 6504;
+        };
+        monitorTotals = {
+            success = 51211;
+            inquiries = 17373;
+            additions = 16381;
+            updates = 5388;
+            deletions = 12069;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 57715;
+    expect reply.monitorTotals.inquiries == 23877;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 6504;
+            previous = 9729;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 3225;
+}
+
+test "generated-09/part-3" scenario accumulateMonitorCount {
+    request {
+        monitorCounter = {
+            operation = "Add";
+            value = 8756;
+        };
+        monitorTotals = {
+            success = 57715;
+            inquiries = 23877;
+            additions = 16381;
+            updates = 5388;
+            deletions = 12069;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 66471;
+    expect reply.monitorTotals.additions == 25137;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 8756;
+            previous = 5865;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2891;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 9432;
+        };
+        monitorTotals = {
+            success = 66471;
+            inquiries = 23877;
+            additions = 25137;
+            updates = 5388;
+            deletions = 12069;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 75903;
+    expect reply.monitorTotals.deletions == 21501;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 9432;
+            previous = 2154;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 7278;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Update";
+            value = 3104;
+        };
+        monitorTotals = {
+            success = 75903;
+            inquiries = 23877;
+            additions = 25137;
+            updates = 5388;
+            deletions = 21501;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 79007;
+    expect reply.monitorTotals.updates == 8492;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3104;
+            previous = 26;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 3078;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 1552;
+        };
+        monitorTotals = {
+            success = 79007;
+            inquiries = 23877;
+            additions = 25137;
+            updates = 8492;
+            deletions = 21501;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 80559;
+    expect reply.monitorTotals.inquiries == 25429;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 1552;
+            previous = 3078;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1526;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 1631;
+        };
+        monitorTotals = {
+            success = 80559;
+            inquiries = 25429;
+            additions = 25137;
+            updates = 8492;
+            deletions = 21501;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 82190;
+    expect reply.monitorTotals.additions == 26768;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 1631;
+            previous = 1526;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 105;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 3857;
+        };
+        monitorTotals = {
+            success = 82190;
+            inquiries = 25429;
+            additions = 26768;
+            updates = 8492;
+            deletions = 21501;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 86047;
+    expect reply.monitorTotals.deletions == 25358;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3857;
+            previous = 8982;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 5125;
+}
+
+test "generated-09/part-4" scenario measureMonitorDelta {
+    request {
+        monitorMetric = {
+            current = 86047;
+            previous = 1865;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 84182;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 25429;
+            previous = 8859;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 16570;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 26768;
+            previous = 864;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 25904;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 8492;
+            previous = 4029;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 4463;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 25358;
+            previous = 4463;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 20895;
+}
+
+test "generated-10" scenario measureMonitorDelta {
+    request {
+        monitorMetric = {
+            current = 43230;
+            previous = 43172;
+            modulus = 1000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 58;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 7324;
+            previous = 381;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 6943;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 2055;
+        };
+        monitorTotals = {
+            success = 0;
+            inquiries = 0;
+            additions = 0;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 2055;
+    expect reply.monitorTotals.inquiries == 2055;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 2055;
+            previous = 2830;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 775;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 894;
+        };
+        monitorTotals = {
+            success = 2055;
+            inquiries = 2055;
+            additions = 0;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 2949;
+    expect reply.monitorTotals.additions == 894;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 894;
+            previous = 775;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 119;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 5496;
+        };
+        monitorTotals = {
+            success = 2949;
+            inquiries = 2055;
+            additions = 894;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 8445;
+    expect reply.monitorTotals.inquiries == 7551;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 5496;
+            previous = 8462;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2966;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 5813;
+        };
+        monitorTotals = {
+            success = 8445;
+            inquiries = 7551;
+            additions = 894;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 14258;
+    expect reply.monitorTotals.additions == 6707;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 5813;
+            previous = 3107;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2706;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 5277;
+        };
+        monitorTotals = {
+            success = 14258;
+            inquiries = 7551;
+            additions = 6707;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 19535;
+    expect reply.monitorTotals.deletions == 5277;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 5277;
+            previous = 2706;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2571;
+}
+
+test "generated-10/part-2" scenario accumulateMonitorCount {
+    request {
+        monitorCounter = {
+            operation = "Update";
+            value = 3510;
+        };
+        monitorTotals = {
+            success = 19535;
+            inquiries = 7551;
+            additions = 6707;
+            updates = 0;
+            deletions = 5277;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 23045;
+    expect reply.monitorTotals.updates == 3510;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3510;
+            previous = 8472;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 4962;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 8124;
+        };
+        monitorTotals = {
+            success = 23045;
+            inquiries = 7551;
+            additions = 6707;
+            updates = 3510;
+            deletions = 5277;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 31169;
+    expect reply.monitorTotals.inquiries == 15675;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 8124;
+            previous = 9222;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1098;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 4526;
+        };
+        monitorTotals = {
+            success = 31169;
+            inquiries = 15675;
+            additions = 6707;
+            updates = 3510;
+            deletions = 5277;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 35695;
+    expect reply.monitorTotals.additions == 11233;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 4526;
+            previous = 460;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 4066;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 3253;
+        };
+        monitorTotals = {
+            success = 35695;
+            inquiries = 15675;
+            additions = 11233;
+            updates = 3510;
+            deletions = 5277;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 38948;
+    expect reply.monitorTotals.deletions == 8530;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3253;
+            previous = 6521;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 3268;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Update";
+            value = 4316;
+        };
+        monitorTotals = {
+            success = 38948;
+            inquiries = 15675;
+            additions = 11233;
+            updates = 3510;
+            deletions = 8530;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 43264;
+    expect reply.monitorTotals.updates == 7826;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 4316;
+            previous = 3268;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1048;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 7998;
+        };
+        monitorTotals = {
+            success = 43264;
+            inquiries = 15675;
+            additions = 11233;
+            updates = 7826;
+            deletions = 8530;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 51262;
+    expect reply.monitorTotals.inquiries == 23673;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 7998;
+            previous = 2337;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 5661;
+}
+
+test "generated-10/part-3" scenario accumulateMonitorCount {
+    request {
+        monitorCounter = {
+            operation = "Add";
+            value = 6895;
+        };
+        monitorTotals = {
+            success = 51262;
+            inquiries = 23673;
+            additions = 11233;
+            updates = 7826;
+            deletions = 8530;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 58157;
+    expect reply.monitorTotals.additions == 18128;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 6895;
+            previous = 4999;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1896;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 1370;
+        };
+        monitorTotals = {
+            success = 58157;
+            inquiries = 23673;
+            additions = 18128;
+            updates = 7826;
+            deletions = 8530;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 59527;
+    expect reply.monitorTotals.deletions == 9900;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 1370;
+            previous = 5088;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 3718;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Update";
+            value = 4258;
+        };
+        monitorTotals = {
+            success = 59527;
+            inquiries = 23673;
+            additions = 18128;
+            updates = 7826;
+            deletions = 9900;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 63785;
+    expect reply.monitorTotals.updates == 12084;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 4258;
+            previous = 3718;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 540;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 9585;
+        };
+        monitorTotals = {
+            success = 63785;
+            inquiries = 23673;
+            additions = 18128;
+            updates = 12084;
+            deletions = 9900;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 73370;
+    expect reply.monitorTotals.inquiries == 33258;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 9585;
+            previous = 4099;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 5486;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 2675;
+        };
+        monitorTotals = {
+            success = 73370;
+            inquiries = 33258;
+            additions = 18128;
+            updates = 12084;
+            deletions = 9900;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 76045;
+    expect reply.monitorTotals.additions == 20803;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 2675;
+            previous = 5088;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2413;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 2601;
+        };
+        monitorTotals = {
+            success = 76045;
+            inquiries = 33258;
+            additions = 20803;
+            updates = 12084;
+            deletions = 9900;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 78646;
+    expect reply.monitorTotals.deletions == 12501;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 2601;
+            previous = 3519;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 918;
+}
+
+test "generated-10/part-4" scenario measureMonitorDelta {
+    request {
+        monitorMetric = {
+            current = 78646;
+            previous = 918;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 77728;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 33258;
+            previous = 77728;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 44470;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 20803;
+            previous = 5395;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 15408;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 12084;
+            previous = 1000;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 11084;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 12501;
+            previous = 7916;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 4585;
+}
+
+test "generated-11" scenario measureMonitorDelta {
+    request {
+        monitorMetric = {
+            current = 43230;
+            previous = 43172;
+            modulus = 1000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 58;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 5662;
+            previous = 0;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 5662;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 5662;
+        };
+        monitorTotals = {
+            success = 0;
+            inquiries = 0;
+            additions = 0;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 5662;
+    expect reply.monitorTotals.inquiries == 5662;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 5662;
+            previous = 1016;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 4646;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 5662;
+        };
+        monitorTotals = {
+            success = 5662;
+            inquiries = 5662;
+            additions = 0;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 11324;
+    expect reply.monitorTotals.additions == 5662;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 5662;
+            previous = 7178;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1516;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 7067;
+        };
+        monitorTotals = {
+            success = 11324;
+            inquiries = 5662;
+            additions = 5662;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 18391;
+    expect reply.monitorTotals.inquiries == 12729;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 7067;
+            previous = 1516;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 5551;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 247;
+        };
+        monitorTotals = {
+            success = 18391;
+            inquiries = 12729;
+            additions = 5662;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 18638;
+    expect reply.monitorTotals.additions == 5909;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 247;
+            previous = 2730;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2483;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 9549;
+        };
+        monitorTotals = {
+            success = 18638;
+            inquiries = 12729;
+            additions = 5909;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 28187;
+    expect reply.monitorTotals.deletions == 9549;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 9549;
+            previous = 2483;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 7066;
+}
+
+test "generated-11/part-2" scenario accumulateMonitorCount {
+    request {
+        monitorCounter = {
+            operation = "Update";
+            value = 7755;
+        };
+        monitorTotals = {
+            success = 28187;
+            inquiries = 12729;
+            additions = 5909;
+            updates = 0;
+            deletions = 9549;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 35942;
+    expect reply.monitorTotals.updates == 7755;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 7755;
+            previous = 9249;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1494;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 373;
+        };
+        monitorTotals = {
+            success = 35942;
+            inquiries = 12729;
+            additions = 5909;
+            updates = 7755;
+            deletions = 9549;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 36315;
+    expect reply.monitorTotals.inquiries == 13102;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 373;
+            previous = 1494;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1121;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 3146;
+        };
+        monitorTotals = {
+            success = 36315;
+            inquiries = 13102;
+            additions = 5909;
+            updates = 7755;
+            deletions = 9549;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 39461;
+    expect reply.monitorTotals.additions == 9055;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3146;
+            previous = 6924;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 3778;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 8907;
+        };
+        monitorTotals = {
+            success = 39461;
+            inquiries = 13102;
+            additions = 9055;
+            updates = 7755;
+            deletions = 9549;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 48368;
+    expect reply.monitorTotals.deletions == 18456;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 8907;
+            previous = 275;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 8632;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Update";
+            value = 872;
+        };
+        monitorTotals = {
+            success = 48368;
+            inquiries = 13102;
+            additions = 9055;
+            updates = 7755;
+            deletions = 18456;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 49240;
+    expect reply.monitorTotals.updates == 8627;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 872;
+            previous = 8632;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 7760;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 5706;
+        };
+        monitorTotals = {
+            success = 49240;
+            inquiries = 13102;
+            additions = 9055;
+            updates = 8627;
+            deletions = 18456;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 54946;
+    expect reply.monitorTotals.inquiries == 18808;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 5706;
+            previous = 7828;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2122;
+}
+
+test "generated-11/part-3" scenario accumulateMonitorCount {
+    request {
+        monitorCounter = {
+            operation = "Add";
+            value = 8450;
+        };
+        monitorTotals = {
+            success = 54946;
+            inquiries = 18808;
+            additions = 9055;
+            updates = 8627;
+            deletions = 18456;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 63396;
+    expect reply.monitorTotals.additions == 17505;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 8450;
+            previous = 8686;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 236;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 3511;
+        };
+        monitorTotals = {
+            success = 63396;
+            inquiries = 18808;
+            additions = 17505;
+            updates = 8627;
+            deletions = 18456;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 66907;
+    expect reply.monitorTotals.deletions == 21967;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3511;
+            previous = 2548;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 963;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Update";
+            value = 3970;
+        };
+        monitorTotals = {
+            success = 66907;
+            inquiries = 18808;
+            additions = 17505;
+            updates = 8627;
+            deletions = 21967;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 70877;
+    expect reply.monitorTotals.updates == 12597;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3970;
+            previous = 9748;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 5778;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 3558;
+        };
+        monitorTotals = {
+            success = 70877;
+            inquiries = 18808;
+            additions = 17505;
+            updates = 12597;
+            deletions = 21967;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 74435;
+    expect reply.monitorTotals.inquiries == 22366;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3558;
+            previous = 3787;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 229;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 8366;
+        };
+        monitorTotals = {
+            success = 74435;
+            inquiries = 22366;
+            additions = 17505;
+            updates = 12597;
+            deletions = 21967;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 82801;
+    expect reply.monitorTotals.additions == 25871;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 8366;
+            previous = 7551;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 815;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 5771;
+        };
+        monitorTotals = {
+            success = 82801;
+            inquiries = 22366;
+            additions = 25871;
+            updates = 12597;
+            deletions = 21967;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 88572;
+    expect reply.monitorTotals.deletions == 27738;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 5771;
+            previous = 1978;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 3793;
+}
+
+test "generated-11/part-4" scenario measureMonitorDelta {
+    request {
+        monitorMetric = {
+            current = 88572;
+            previous = 6353;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 82219;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 22366;
+            previous = 82219;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 59853;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 25871;
+            previous = 5820;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 20051;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 12597;
+            previous = 7281;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 5316;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 27738;
+            previous = 7459;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 20279;
+}
+
+test "generated-12" scenario measureMonitorDelta {
+    request {
+        monitorMetric = {
+            current = 43230;
+            previous = 43172;
+            modulus = 1000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 58;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 8948;
+            previous = 6536;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2412;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 3534;
+        };
+        monitorTotals = {
+            success = 0;
+            inquiries = 0;
+            additions = 0;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 3534;
+    expect reply.monitorTotals.inquiries == 3534;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3534;
+            previous = 6640;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 3106;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 9915;
+        };
+        monitorTotals = {
+            success = 3534;
+            inquiries = 3534;
+            additions = 0;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 13449;
+    expect reply.monitorTotals.additions == 9915;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 9915;
+            previous = 3106;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 6809;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 5151;
+        };
+        monitorTotals = {
+            success = 13449;
+            inquiries = 3534;
+            additions = 9915;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 18600;
+    expect reply.monitorTotals.inquiries == 8685;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 5151;
+            previous = 9556;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 4405;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 8187;
+        };
+        monitorTotals = {
+            success = 18600;
+            inquiries = 8685;
+            additions = 9915;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 26787;
+    expect reply.monitorTotals.additions == 18102;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 8187;
+            previous = 4696;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 3491;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 5807;
+        };
+        monitorTotals = {
+            success = 26787;
+            inquiries = 8685;
+            additions = 18102;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 32594;
+    expect reply.monitorTotals.deletions == 5807;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 5807;
+            previous = 5975;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 168;
+}
+
+test "generated-12/part-2" scenario accumulateMonitorCount {
+    request {
+        monitorCounter = {
+            operation = "Update";
+            value = 8002;
+        };
+        monitorTotals = {
+            success = 32594;
+            inquiries = 8685;
+            additions = 18102;
+            updates = 0;
+            deletions = 5807;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 40596;
+    expect reply.monitorTotals.updates == 8002;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 8002;
+            previous = 168;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 7834;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 8297;
+        };
+        monitorTotals = {
+            success = 40596;
+            inquiries = 8685;
+            additions = 18102;
+            updates = 8002;
+            deletions = 5807;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 48893;
+    expect reply.monitorTotals.inquiries == 16982;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 8297;
+            previous = 7834;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 463;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 7867;
+        };
+        monitorTotals = {
+            success = 48893;
+            inquiries = 16982;
+            additions = 18102;
+            updates = 8002;
+            deletions = 5807;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 56760;
+    expect reply.monitorTotals.additions == 25969;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 7867;
+            previous = 9211;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1344;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 2936;
+        };
+        monitorTotals = {
+            success = 56760;
+            inquiries = 16982;
+            additions = 25969;
+            updates = 8002;
+            deletions = 5807;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 59696;
+    expect reply.monitorTotals.deletions == 8743;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 2936;
+            previous = 1344;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1592;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Update";
+            value = 4802;
+        };
+        monitorTotals = {
+            success = 59696;
+            inquiries = 16982;
+            additions = 25969;
+            updates = 8002;
+            deletions = 8743;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 64498;
+    expect reply.monitorTotals.updates == 12804;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 4802;
+            previous = 1592;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 3210;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 6065;
+        };
+        monitorTotals = {
+            success = 64498;
+            inquiries = 16982;
+            additions = 25969;
+            updates = 12804;
+            deletions = 8743;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 70563;
+    expect reply.monitorTotals.inquiries == 23047;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 6065;
+            previous = 6483;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 418;
+}
+
+test "generated-12/part-3" scenario accumulateMonitorCount {
+    request {
+        monitorCounter = {
+            operation = "Add";
+            value = 9116;
+        };
+        monitorTotals = {
+            success = 70563;
+            inquiries = 23047;
+            additions = 25969;
+            updates = 12804;
+            deletions = 8743;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 79679;
+    expect reply.monitorTotals.additions == 35085;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 9116;
+            previous = 2741;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 6375;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 8080;
+        };
+        monitorTotals = {
+            success = 79679;
+            inquiries = 23047;
+            additions = 35085;
+            updates = 12804;
+            deletions = 8743;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 87759;
+    expect reply.monitorTotals.deletions == 16823;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 8080;
+            previous = 220;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 7860;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Update";
+            value = 2687;
+        };
+        monitorTotals = {
+            success = 87759;
+            inquiries = 23047;
+            additions = 35085;
+            updates = 12804;
+            deletions = 16823;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 90446;
+    expect reply.monitorTotals.updates == 15491;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 2687;
+            previous = 395;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2292;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 1260;
+        };
+        monitorTotals = {
+            success = 90446;
+            inquiries = 23047;
+            additions = 35085;
+            updates = 15491;
+            deletions = 16823;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 91706;
+    expect reply.monitorTotals.inquiries == 24307;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 1260;
+            previous = 2294;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1034;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 4250;
+        };
+        monitorTotals = {
+            success = 91706;
+            inquiries = 24307;
+            additions = 35085;
+            updates = 15491;
+            deletions = 16823;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 95956;
+    expect reply.monitorTotals.additions == 39335;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 4250;
+            previous = 1269;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2981;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 3155;
+        };
+        monitorTotals = {
+            success = 95956;
+            inquiries = 24307;
+            additions = 39335;
+            updates = 15491;
+            deletions = 16823;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 99111;
+    expect reply.monitorTotals.deletions == 19978;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3155;
+            previous = 2981;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 174;
+}
+
+test "generated-12/part-4" scenario measureMonitorDelta {
+    request {
+        monitorMetric = {
+            current = 99111;
+            previous = 5542;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 93569;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 24307;
+            previous = 93569;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 69262;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 39335;
+            previous = 3752;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 35583;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 15491;
+            previous = 35583;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 20092;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 19978;
+            previous = 6676;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 13302;
+}
+
+test "generated-13" scenario measureMonitorDelta {
+    request {
+        monitorMetric = {
+            current = 43230;
+            previous = 43172;
+            modulus = 1000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 58;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 6486;
+            previous = 0;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 6486;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 6486;
+        };
+        monitorTotals = {
+            success = 0;
+            inquiries = 0;
+            additions = 0;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 6486;
+    expect reply.monitorTotals.inquiries == 6486;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 6486;
+            previous = 4758;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1728;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 3606;
+        };
+        monitorTotals = {
+            success = 6486;
+            inquiries = 6486;
+            additions = 0;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 10092;
+    expect reply.monitorTotals.additions == 3606;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3606;
+            previous = 2219;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1387;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 5580;
+        };
+        monitorTotals = {
+            success = 10092;
+            inquiries = 6486;
+            additions = 3606;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 15672;
+    expect reply.monitorTotals.inquiries == 12066;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 5580;
+            previous = 1562;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 4018;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 1139;
+        };
+        monitorTotals = {
+            success = 15672;
+            inquiries = 12066;
+            additions = 3606;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 16811;
+    expect reply.monitorTotals.additions == 4745;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 1139;
+            previous = 4018;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2879;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 9640;
+        };
+        monitorTotals = {
+            success = 16811;
+            inquiries = 12066;
+            additions = 4745;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 26451;
+    expect reply.monitorTotals.deletions == 9640;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 9640;
+            previous = 2751;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 6889;
+}
+
+test "generated-13/part-2" scenario accumulateMonitorCount {
+    request {
+        monitorCounter = {
+            operation = "Update";
+            value = 9534;
+        };
+        monitorTotals = {
+            success = 26451;
+            inquiries = 12066;
+            additions = 4745;
+            updates = 0;
+            deletions = 9640;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 35985;
+    expect reply.monitorTotals.updates == 9534;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 9534;
+            previous = 6889;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2645;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 2716;
+        };
+        monitorTotals = {
+            success = 35985;
+            inquiries = 12066;
+            additions = 4745;
+            updates = 9534;
+            deletions = 9640;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 38701;
+    expect reply.monitorTotals.inquiries == 14782;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 2716;
+            previous = 2645;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 71;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 9961;
+        };
+        monitorTotals = {
+            success = 38701;
+            inquiries = 14782;
+            additions = 4745;
+            updates = 9534;
+            deletions = 9640;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 48662;
+    expect reply.monitorTotals.additions == 14706;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 9961;
+            previous = 3439;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 6522;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 6889;
+        };
+        monitorTotals = {
+            success = 48662;
+            inquiries = 14782;
+            additions = 14706;
+            updates = 9534;
+            deletions = 9640;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 55551;
+    expect reply.monitorTotals.deletions == 16529;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 6889;
+            previous = 1696;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 5193;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Update";
+            value = 3864;
+        };
+        monitorTotals = {
+            success = 55551;
+            inquiries = 14782;
+            additions = 14706;
+            updates = 9534;
+            deletions = 16529;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 59415;
+    expect reply.monitorTotals.updates == 13398;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3864;
+            previous = 3241;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 623;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 2686;
+        };
+        monitorTotals = {
+            success = 59415;
+            inquiries = 14782;
+            additions = 14706;
+            updates = 13398;
+            deletions = 16529;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 62101;
+    expect reply.monitorTotals.inquiries == 17468;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 2686;
+            previous = 9733;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 7047;
+}
+
+test "generated-13/part-3" scenario accumulateMonitorCount {
+    request {
+        monitorCounter = {
+            operation = "Add";
+            value = 2686;
+        };
+        monitorTotals = {
+            success = 62101;
+            inquiries = 17468;
+            additions = 14706;
+            updates = 13398;
+            deletions = 16529;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 64787;
+    expect reply.monitorTotals.additions == 17392;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 2686;
+            previous = 4194;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1508;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 4770;
+        };
+        monitorTotals = {
+            success = 64787;
+            inquiries = 17468;
+            additions = 17392;
+            updates = 13398;
+            deletions = 16529;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 69557;
+    expect reply.monitorTotals.deletions == 21299;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 4770;
+            previous = 8936;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 4166;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Update";
+            value = 8469;
+        };
+        monitorTotals = {
+            success = 69557;
+            inquiries = 17468;
+            additions = 17392;
+            updates = 13398;
+            deletions = 21299;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 78026;
+    expect reply.monitorTotals.updates == 21867;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 8469;
+            previous = 7153;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1316;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 889;
+        };
+        monitorTotals = {
+            success = 78026;
+            inquiries = 17468;
+            additions = 17392;
+            updates = 21867;
+            deletions = 21299;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 78915;
+    expect reply.monitorTotals.inquiries == 18357;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 889;
+            previous = 9266;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 8377;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 1913;
+        };
+        monitorTotals = {
+            success = 78915;
+            inquiries = 18357;
+            additions = 17392;
+            updates = 21867;
+            deletions = 21299;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 80828;
+    expect reply.monitorTotals.additions == 19305;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 1913;
+            previous = 1611;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 302;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 4889;
+        };
+        monitorTotals = {
+            success = 80828;
+            inquiries = 18357;
+            additions = 19305;
+            updates = 21867;
+            deletions = 21299;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 85717;
+    expect reply.monitorTotals.deletions == 26188;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 4889;
+            previous = 302;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 4587;
+}
+
+test "generated-13/part-4" scenario measureMonitorDelta {
+    request {
+        monitorMetric = {
+            current = 85717;
+            previous = 4393;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 81324;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 18357;
+            previous = 81324;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 62967;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 19305;
+            previous = 6617;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 12688;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 21867;
+            previous = 3214;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 18653;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 26188;
+            previous = 6880;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 19308;
+}
+
+test "generated-14" scenario measureMonitorDelta {
+    request {
+        monitorMetric = {
+            current = 43230;
+            previous = 43172;
+            modulus = 1000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 58;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 0;
+            previous = 0;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 0;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 748;
+        };
+        monitorTotals = {
+            success = 0;
+            inquiries = 0;
+            additions = 0;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 748;
+    expect reply.monitorTotals.inquiries == 748;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 748;
+            previous = 8418;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 7670;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 4512;
+        };
+        monitorTotals = {
+            success = 748;
+            inquiries = 748;
+            additions = 0;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 5260;
+    expect reply.monitorTotals.additions == 4512;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 4512;
+            previous = 7670;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 3158;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 978;
+        };
+        monitorTotals = {
+            success = 5260;
+            inquiries = 748;
+            additions = 4512;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 6238;
+    expect reply.monitorTotals.inquiries == 1726;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 978;
+            previous = 4879;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 3901;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 1939;
+        };
+        monitorTotals = {
+            success = 6238;
+            inquiries = 1726;
+            additions = 4512;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 8177;
+    expect reply.monitorTotals.additions == 6451;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 1939;
+            previous = 3901;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1962;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 9641;
+        };
+        monitorTotals = {
+            success = 8177;
+            inquiries = 1726;
+            additions = 6451;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 17818;
+    expect reply.monitorTotals.deletions == 9641;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 9641;
+            previous = 1119;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 8522;
+}
+
+test "generated-14/part-2" scenario accumulateMonitorCount {
+    request {
+        monitorCounter = {
+            operation = "Update";
+            value = 7420;
+        };
+        monitorTotals = {
+            success = 17818;
+            inquiries = 1726;
+            additions = 6451;
+            updates = 0;
+            deletions = 9641;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 25238;
+    expect reply.monitorTotals.updates == 7420;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 7420;
+            previous = 8273;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 853;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 3300;
+        };
+        monitorTotals = {
+            success = 25238;
+            inquiries = 1726;
+            additions = 6451;
+            updates = 7420;
+            deletions = 9641;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 28538;
+    expect reply.monitorTotals.inquiries == 5026;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3300;
+            previous = 853;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2447;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 3875;
+        };
+        monitorTotals = {
+            success = 28538;
+            inquiries = 5026;
+            additions = 6451;
+            updates = 7420;
+            deletions = 9641;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 32413;
+    expect reply.monitorTotals.additions == 10326;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3875;
+            previous = 4904;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1029;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 7208;
+        };
+        monitorTotals = {
+            success = 32413;
+            inquiries = 5026;
+            additions = 10326;
+            updates = 7420;
+            deletions = 9641;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 39621;
+    expect reply.monitorTotals.deletions == 16849;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 7208;
+            previous = 6776;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 432;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Update";
+            value = 7990;
+        };
+        monitorTotals = {
+            success = 39621;
+            inquiries = 5026;
+            additions = 10326;
+            updates = 7420;
+            deletions = 16849;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 47611;
+    expect reply.monitorTotals.updates == 15410;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 7990;
+            previous = 5627;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2363;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 7391;
+        };
+        monitorTotals = {
+            success = 47611;
+            inquiries = 5026;
+            additions = 10326;
+            updates = 15410;
+            deletions = 16849;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 55002;
+    expect reply.monitorTotals.inquiries == 12417;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 7391;
+            previous = 8656;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1265;
+}
+
+test "generated-14/part-3" scenario accumulateMonitorCount {
+    request {
+        monitorCounter = {
+            operation = "Add";
+            value = 1192;
+        };
+        monitorTotals = {
+            success = 55002;
+            inquiries = 12417;
+            additions = 10326;
+            updates = 15410;
+            deletions = 16849;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 56194;
+    expect reply.monitorTotals.additions == 11518;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 1192;
+            previous = 2362;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1170;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 3312;
+        };
+        monitorTotals = {
+            success = 56194;
+            inquiries = 12417;
+            additions = 11518;
+            updates = 15410;
+            deletions = 16849;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 59506;
+    expect reply.monitorTotals.deletions == 20161;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3312;
+            previous = 3309;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 3;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Update";
+            value = 2168;
+        };
+        monitorTotals = {
+            success = 59506;
+            inquiries = 12417;
+            additions = 11518;
+            updates = 15410;
+            deletions = 20161;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 61674;
+    expect reply.monitorTotals.updates == 17578;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 2168;
+            previous = 2434;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 266;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 574;
+        };
+        monitorTotals = {
+            success = 61674;
+            inquiries = 12417;
+            additions = 11518;
+            updates = 17578;
+            deletions = 20161;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 62248;
+    expect reply.monitorTotals.inquiries == 12991;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 574;
+            previous = 2527;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1953;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 9904;
+        };
+        monitorTotals = {
+            success = 62248;
+            inquiries = 12991;
+            additions = 11518;
+            updates = 17578;
+            deletions = 20161;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 72152;
+    expect reply.monitorTotals.additions == 21422;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 9904;
+            previous = 1131;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 8773;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 3664;
+        };
+        monitorTotals = {
+            success = 72152;
+            inquiries = 12991;
+            additions = 21422;
+            updates = 17578;
+            deletions = 20161;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 75816;
+    expect reply.monitorTotals.deletions == 23825;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3664;
+            previous = 8773;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 5109;
+}
+
+test "generated-14/part-4" scenario measureMonitorDelta {
+    request {
+        monitorMetric = {
+            current = 75816;
+            previous = 9698;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 66118;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 12991;
+            previous = 66118;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 53127;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 21422;
+            previous = 7750;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 13672;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 17578;
+            previous = 5784;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 11794;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 23825;
+            previous = 6471;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 17354;
+}
+
+test "generated-15" scenario measureMonitorDelta {
+    request {
+        monitorMetric = {
+            current = 43230;
+            previous = 43172;
+            modulus = 1000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 58;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 8175;
+            previous = 0;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 8175;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 8175;
+        };
+        monitorTotals = {
+            success = 0;
+            inquiries = 0;
+            additions = 0;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 8175;
+    expect reply.monitorTotals.inquiries == 8175;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 8175;
+            previous = 8175;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 0;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 9100;
+        };
+        monitorTotals = {
+            success = 8175;
+            inquiries = 8175;
+            additions = 0;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 17275;
+    expect reply.monitorTotals.additions == 9100;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 9100;
+            previous = 4358;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 4742;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 2258;
+        };
+        monitorTotals = {
+            success = 17275;
+            inquiries = 8175;
+            additions = 9100;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 19533;
+    expect reply.monitorTotals.inquiries == 10433;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 2258;
+            previous = 4350;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2092;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 2437;
+        };
+        monitorTotals = {
+            success = 19533;
+            inquiries = 10433;
+            additions = 9100;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 21970;
+    expect reply.monitorTotals.additions == 11537;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 2437;
+            previous = 5088;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2651;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 2418;
+        };
+        monitorTotals = {
+            success = 21970;
+            inquiries = 10433;
+            additions = 11537;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 24388;
+    expect reply.monitorTotals.deletions == 2418;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 2418;
+            previous = 304;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2114;
+}
+
+test "generated-15/part-2" scenario accumulateMonitorCount {
+    request {
+        monitorCounter = {
+            operation = "Update";
+            value = 9751;
+        };
+        monitorTotals = {
+            success = 24388;
+            inquiries = 10433;
+            additions = 11537;
+            updates = 0;
+            deletions = 2418;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 34139;
+    expect reply.monitorTotals.updates == 9751;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 9751;
+            previous = 2114;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 7637;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 7772;
+        };
+        monitorTotals = {
+            success = 34139;
+            inquiries = 10433;
+            additions = 11537;
+            updates = 9751;
+            deletions = 2418;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 41911;
+    expect reply.monitorTotals.inquiries == 18205;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 7772;
+            previous = 9655;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1883;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 8027;
+        };
+        monitorTotals = {
+            success = 41911;
+            inquiries = 18205;
+            additions = 11537;
+            updates = 9751;
+            deletions = 2418;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 49938;
+    expect reply.monitorTotals.additions == 19564;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 8027;
+            previous = 1883;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 6144;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 6341;
+        };
+        monitorTotals = {
+            success = 49938;
+            inquiries = 18205;
+            additions = 19564;
+            updates = 9751;
+            deletions = 2418;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 56279;
+    expect reply.monitorTotals.deletions == 8759;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 6341;
+            previous = 7477;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1136;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Update";
+            value = 5593;
+        };
+        monitorTotals = {
+            success = 56279;
+            inquiries = 18205;
+            additions = 19564;
+            updates = 9751;
+            deletions = 8759;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 61872;
+    expect reply.monitorTotals.updates == 15344;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 5593;
+            previous = 1136;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 4457;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 3022;
+        };
+        monitorTotals = {
+            success = 61872;
+            inquiries = 18205;
+            additions = 19564;
+            updates = 15344;
+            deletions = 8759;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 64894;
+    expect reply.monitorTotals.inquiries == 21227;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3022;
+            previous = 4457;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1435;
+}
+
+test "generated-15/part-3" scenario accumulateMonitorCount {
+    request {
+        monitorCounter = {
+            operation = "Add";
+            value = 7763;
+        };
+        monitorTotals = {
+            success = 64894;
+            inquiries = 21227;
+            additions = 19564;
+            updates = 15344;
+            deletions = 8759;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 72657;
+    expect reply.monitorTotals.additions == 27327;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 7763;
+            previous = 1435;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 6328;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 1134;
+        };
+        monitorTotals = {
+            success = 72657;
+            inquiries = 21227;
+            additions = 27327;
+            updates = 15344;
+            deletions = 8759;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 73791;
+    expect reply.monitorTotals.deletions == 9893;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 1134;
+            previous = 587;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 547;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Update";
+            value = 1134;
+        };
+        monitorTotals = {
+            success = 73791;
+            inquiries = 21227;
+            additions = 27327;
+            updates = 15344;
+            deletions = 9893;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 74925;
+    expect reply.monitorTotals.updates == 16478;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 1134;
+            previous = 2790;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1656;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 3125;
+        };
+        monitorTotals = {
+            success = 74925;
+            inquiries = 21227;
+            additions = 27327;
+            updates = 16478;
+            deletions = 9893;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 78050;
+    expect reply.monitorTotals.inquiries == 24352;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3125;
+            previous = 9676;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 6551;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 3067;
+        };
+        monitorTotals = {
+            success = 78050;
+            inquiries = 24352;
+            additions = 27327;
+            updates = 16478;
+            deletions = 9893;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 81117;
+    expect reply.monitorTotals.additions == 30394;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3067;
+            previous = 585;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2482;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 858;
+        };
+        monitorTotals = {
+            success = 81117;
+            inquiries = 24352;
+            additions = 30394;
+            updates = 16478;
+            deletions = 9893;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 81975;
+    expect reply.monitorTotals.deletions == 10751;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 858;
+            previous = 5639;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 4781;
+}
+
+test "generated-15/part-4" scenario measureMonitorDelta {
+    request {
+        monitorMetric = {
+            current = 81975;
+            previous = 8296;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 73679;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 24352;
+            previous = 371;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 23981;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 30394;
+            previous = 2702;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 27692;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 16478;
+            previous = 1588;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 14890;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 10751;
+            previous = 14890;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 4139;
+}
+
+test "generated-16" scenario measureMonitorDelta {
+    request {
+        monitorMetric = {
+            current = 43230;
+            previous = 43172;
+            modulus = 1000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 58;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3632;
+            previous = 0;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 3632;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 7217;
+        };
+        monitorTotals = {
+            success = 0;
+            inquiries = 0;
+            additions = 0;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 7217;
+    expect reply.monitorTotals.inquiries == 7217;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 7217;
+            previous = 4485;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2732;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 432;
+        };
+        monitorTotals = {
+            success = 7217;
+            inquiries = 7217;
+            additions = 0;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 7649;
+    expect reply.monitorTotals.additions == 432;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 432;
+            previous = 8581;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 8149;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 6300;
+        };
+        monitorTotals = {
+            success = 7649;
+            inquiries = 7217;
+            additions = 432;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 13949;
+    expect reply.monitorTotals.inquiries == 13517;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 6300;
+            previous = 7744;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1444;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 7482;
+        };
+        monitorTotals = {
+            success = 13949;
+            inquiries = 13517;
+            additions = 432;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 21431;
+    expect reply.monitorTotals.additions == 7914;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 7482;
+            previous = 1444;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 6038;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 413;
+        };
+        monitorTotals = {
+            success = 21431;
+            inquiries = 13517;
+            additions = 7914;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 21844;
+    expect reply.monitorTotals.deletions == 413;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 413;
+            previous = 8633;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 8220;
+}
+
+test "generated-16/part-2" scenario accumulateMonitorCount {
+    request {
+        monitorCounter = {
+            operation = "Update";
+            value = 9931;
+        };
+        monitorTotals = {
+            success = 21844;
+            inquiries = 13517;
+            additions = 7914;
+            updates = 0;
+            deletions = 413;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 31775;
+    expect reply.monitorTotals.updates == 9931;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 9931;
+            previous = 8220;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1711;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 8772;
+        };
+        monitorTotals = {
+            success = 31775;
+            inquiries = 13517;
+            additions = 7914;
+            updates = 9931;
+            deletions = 413;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 40547;
+    expect reply.monitorTotals.inquiries == 22289;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 8772;
+            previous = 1711;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 7061;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 451;
+        };
+        monitorTotals = {
+            success = 40547;
+            inquiries = 22289;
+            additions = 7914;
+            updates = 9931;
+            deletions = 413;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 40998;
+    expect reply.monitorTotals.additions == 8365;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 451;
+            previous = 7061;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 6610;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 6302;
+        };
+        monitorTotals = {
+            success = 40998;
+            inquiries = 22289;
+            additions = 8365;
+            updates = 9931;
+            deletions = 413;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 47300;
+    expect reply.monitorTotals.deletions == 6715;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 6302;
+            previous = 8239;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1937;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Update";
+            value = 6388;
+        };
+        monitorTotals = {
+            success = 47300;
+            inquiries = 22289;
+            additions = 8365;
+            updates = 9931;
+            deletions = 6715;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 53688;
+    expect reply.monitorTotals.updates == 16319;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 6388;
+            previous = 1937;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 4451;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 2003;
+        };
+        monitorTotals = {
+            success = 53688;
+            inquiries = 22289;
+            additions = 8365;
+            updates = 16319;
+            deletions = 6715;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 55691;
+    expect reply.monitorTotals.inquiries == 24292;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 2003;
+            previous = 4814;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2811;
+}
+
+test "generated-16/part-3" scenario accumulateMonitorCount {
+    request {
+        monitorCounter = {
+            operation = "Add";
+            value = 990;
+        };
+        monitorTotals = {
+            success = 55691;
+            inquiries = 24292;
+            additions = 8365;
+            updates = 16319;
+            deletions = 6715;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 56681;
+    expect reply.monitorTotals.additions == 9355;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 990;
+            previous = 2811;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1821;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 8775;
+        };
+        monitorTotals = {
+            success = 56681;
+            inquiries = 24292;
+            additions = 9355;
+            updates = 16319;
+            deletions = 6715;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 65456;
+    expect reply.monitorTotals.deletions == 15490;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 8775;
+            previous = 1821;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 6954;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Update";
+            value = 3027;
+        };
+        monitorTotals = {
+            success = 65456;
+            inquiries = 24292;
+            additions = 9355;
+            updates = 16319;
+            deletions = 15490;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 68483;
+    expect reply.monitorTotals.updates == 19346;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 3027;
+            previous = 6726;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 3699;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 4310;
+        };
+        monitorTotals = {
+            success = 68483;
+            inquiries = 24292;
+            additions = 9355;
+            updates = 19346;
+            deletions = 15490;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 72793;
+    expect reply.monitorTotals.inquiries == 28602;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 4310;
+            previous = 8913;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 4603;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 1808;
+        };
+        monitorTotals = {
+            success = 72793;
+            inquiries = 28602;
+            additions = 9355;
+            updates = 19346;
+            deletions = 15490;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 74601;
+    expect reply.monitorTotals.additions == 11163;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 1808;
+            previous = 3146;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1338;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 5688;
+        };
+        monitorTotals = {
+            success = 74601;
+            inquiries = 28602;
+            additions = 11163;
+            updates = 19346;
+            deletions = 15490;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 80289;
+    expect reply.monitorTotals.deletions == 21178;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 5688;
+            previous = 3984;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1704;
+}
+
+test "generated-16/part-4" scenario measureMonitorDelta {
+    request {
+        monitorMetric = {
+            current = 80289;
+            previous = 2161;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 78128;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 28602;
+            previous = 7685;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 20917;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 11163;
+            previous = 5528;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 5635;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 19346;
+            previous = 3019;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 16327;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 21178;
+            previous = 8344;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 12834;
+}
+
+test "generated-17" scenario measureMonitorDelta {
+    request {
+        monitorMetric = {
+            current = 43230;
+            previous = 43172;
+            modulus = 1000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 58;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 2020;
+            previous = 6257;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 4237;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 1866;
+        };
+        monitorTotals = {
+            success = 0;
+            inquiries = 0;
+            additions = 0;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 1866;
+    expect reply.monitorTotals.inquiries == 1866;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 1866;
+            previous = 5530;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 3664;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 4846;
+        };
+        monitorTotals = {
+            success = 1866;
+            inquiries = 1866;
+            additions = 0;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 6712;
+    expect reply.monitorTotals.additions == 4846;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 4846;
+            previous = 3664;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1182;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 5258;
+        };
+        monitorTotals = {
+            success = 6712;
+            inquiries = 1866;
+            additions = 4846;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 11970;
+    expect reply.monitorTotals.inquiries == 7124;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 5258;
+            previous = 7778;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2520;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 4143;
+        };
+        monitorTotals = {
+            success = 11970;
+            inquiries = 7124;
+            additions = 4846;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 16113;
+    expect reply.monitorTotals.additions == 8989;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 4143;
+            previous = 2520;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1623;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 1843;
+        };
+        monitorTotals = {
+            success = 16113;
+            inquiries = 7124;
+            additions = 8989;
+            updates = 0;
+            deletions = 0;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 17956;
+    expect reply.monitorTotals.deletions == 1843;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 1843;
+            previous = 1623;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 220;
+}
+
+test "generated-17/part-2" scenario accumulateMonitorCount {
+    request {
+        monitorCounter = {
+            operation = "Update";
+            value = 4062;
+        };
+        monitorTotals = {
+            success = 17956;
+            inquiries = 7124;
+            additions = 8989;
+            updates = 0;
+            deletions = 1843;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 22018;
+    expect reply.monitorTotals.updates == 4062;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 4062;
+            previous = 923;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 3139;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 157;
+        };
+        monitorTotals = {
+            success = 22018;
+            inquiries = 7124;
+            additions = 8989;
+            updates = 4062;
+            deletions = 1843;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 22175;
+    expect reply.monitorTotals.inquiries == 7281;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 157;
+            previous = 7305;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 7148;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Add";
+            value = 879;
+        };
+        monitorTotals = {
+            success = 22175;
+            inquiries = 7281;
+            additions = 8989;
+            updates = 4062;
+            deletions = 1843;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 23054;
+    expect reply.monitorTotals.additions == 9868;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 879;
+            previous = 9276;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 8397;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Delete";
+            value = 2954;
+        };
+        monitorTotals = {
+            success = 23054;
+            inquiries = 7281;
+            additions = 9868;
+            updates = 4062;
+            deletions = 1843;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 26008;
+    expect reply.monitorTotals.deletions == 4797;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 2954;
+            previous = 2476;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 478;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Update";
+            value = 2624;
+        };
+        monitorTotals = {
+            success = 26008;
+            inquiries = 7281;
+            additions = 9868;
+            updates = 4062;
+            deletions = 4797;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 28632;
+    expect reply.monitorTotals.updates == 6686;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 2624;
+            previous = 1146;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 1478;
+    request accumulateMonitorCount {
+        monitorCounter = {
+            operation = "Inquiry";
+            value = 4900;
+        };
+        monitorTotals = {
+            success = 28632;
+            inquiries = 7281;
+            additions = 9868;
+            updates = 6686;
+            deletions = 4797;
+        };
+    };
+    expect accepted;
+    expect reply.monitorTotals.success == 33532;
+    expect reply.monitorTotals.inquiries == 12181;
+    request measureMonitorDelta {
+        monitorMetric = {
+            current = 4900;
+            previous = 2166;
+            modulus = 1000000000;
+        };
+        monitorDelta = {};
+    };
+    expect accepted;
+    expect reply.monitorDelta.difference == 2734;
+}

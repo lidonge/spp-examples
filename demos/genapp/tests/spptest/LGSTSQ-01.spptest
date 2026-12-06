@@ -1,0 +1,482 @@
+domain genapp;
+application genappApplication;
+
+test "generated-00" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 23;
+            queueOverride = false;
+            linked = true;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == false;
+    expect reply.diagnosticDecision.acknowledge == false;
+}
+
+test "generated-01" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 30;
+            queueOverride = true;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == true;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "generated-02" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 23;
+            queueOverride = false;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == false;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "generated-03" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 30;
+            queueOverride = true;
+            linked = true;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == true;
+    expect reply.diagnosticDecision.acknowledge == false;
+}
+
+test "generated-04" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 23;
+            queueOverride = false;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == false;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "generated-05" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 30;
+            queueOverride = true;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == true;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "generated-06" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 23;
+            queueOverride = false;
+            linked = true;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == false;
+    expect reply.diagnosticDecision.acknowledge == false;
+}
+
+test "generated-07" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 30;
+            queueOverride = true;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == true;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "generated-08" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 23;
+            queueOverride = false;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == false;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "generated-09" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 30;
+            queueOverride = true;
+            linked = true;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == true;
+    expect reply.diagnosticDecision.acknowledge == false;
+}
+
+test "generated-10" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 23;
+            queueOverride = false;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == false;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "generated-11" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 30;
+            queueOverride = true;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == true;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "generated-12" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 23;
+            queueOverride = false;
+            linked = true;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == false;
+    expect reply.diagnosticDecision.acknowledge == false;
+}
+
+test "generated-13" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 30;
+            queueOverride = true;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == true;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "generated-14" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 23;
+            queueOverride = false;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == false;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "generated-15" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 30;
+            queueOverride = true;
+            linked = true;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == true;
+    expect reply.diagnosticDecision.acknowledge == false;
+}
+
+test "generated-16" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 23;
+            queueOverride = false;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == false;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "generated-17" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 30;
+            queueOverride = true;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == true;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "generated-18" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 23;
+            queueOverride = false;
+            linked = true;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == false;
+    expect reply.diagnosticDecision.acknowledge == false;
+}
+
+test "generated-19" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 30;
+            queueOverride = true;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == true;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "generated-20" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 23;
+            queueOverride = false;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == false;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "generated-21" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 30;
+            queueOverride = true;
+            linked = true;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == true;
+    expect reply.diagnosticDecision.acknowledge == false;
+}
+
+test "generated-22" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 23;
+            queueOverride = false;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == false;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "generated-23" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 30;
+            queueOverride = true;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 28;
+    expect reply.diagnosticDecision.queueOverride == true;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "empty-terminal" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 0;
+            queueOverride = false;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 5;
+    expect reply.diagnosticDecision.queueOverride == false;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "linked-zero-length" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 0;
+            queueOverride = false;
+            linked = true;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 5;
+    expect reply.diagnosticDecision.queueOverride == false;
+    expect reply.diagnosticDecision.acknowledge == false;
+}
+
+test "maximum-linked-length" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 90;
+            queueOverride = false;
+            linked = true;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 95;
+    expect reply.diagnosticDecision.queueOverride == false;
+    expect reply.diagnosticDecision.acknowledge == false;
+}
+
+test "maximum-terminal-data" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 74;
+            queueOverride = false;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 79;
+    expect reply.diagnosticDecision.queueOverride == false;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "override-empty-body" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 7;
+            queueOverride = true;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 5;
+    expect reply.diagnosticDecision.queueOverride == true;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "queue-nospace" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 12;
+            queueOverride = true;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 10;
+    expect reply.diagnosticDecision.queueOverride == true;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "default-nospace" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 6;
+            queueOverride = false;
+            linked = false;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 11;
+    expect reply.diagnosticDecision.queueOverride == false;
+    expect reply.diagnosticDecision.acknowledge == true;
+}
+
+test "short-system-id-and-linked-length" scenario writeDiagnostic {
+    request {
+        diagnosticFacts = {
+            payloadLength = 7;
+            queueOverride = false;
+            linked = true;
+        };
+        diagnosticDecision = {};
+    };
+    expect accepted;
+    expect reply.diagnosticDecision.recordLength == 12;
+    expect reply.diagnosticDecision.queueOverride == false;
+    expect reply.diagnosticDecision.acknowledge == false;
+}

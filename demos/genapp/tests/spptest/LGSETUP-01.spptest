@@ -1,0 +1,418 @@
+domain genapp;
+application genappApplication;
+
+test "generated-00" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 98059910;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 98059910;
+}
+
+test "generated-01" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 42666906;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 42666906;
+}
+
+test "generated-02" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 82842054;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 82842054;
+}
+
+test "generated-03" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 46371516;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 46371516;
+}
+
+test "generated-04" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 33021212;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 33021212;
+}
+
+test "generated-05" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 55465461;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 55465461;
+}
+
+test "generated-06" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 85862894;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 85862894;
+}
+
+test "generated-07" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 8076889;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 8076889;
+}
+
+test "generated-08" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 20708581;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 20708581;
+}
+
+test "generated-09" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 59278309;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 59278309;
+}
+
+test "generated-10" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 39899619;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 39899619;
+}
+
+test "generated-11" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 92962863;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 92962863;
+}
+
+test "generated-12" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 87084592;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 87084592;
+}
+
+test "generated-13" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 89018133;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 89018133;
+}
+
+test "generated-14" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 43646010;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 43646010;
+}
+
+test "generated-15" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 44845663;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 44845663;
+}
+
+test "generated-16" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 57417948;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 57417948;
+}
+
+test "generated-17" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 43330990;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 43330990;
+}
+
+test "generated-18" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 12312767;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 12312767;
+}
+
+test "generated-19" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 67300891;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 67300891;
+}
+
+test "generated-20" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 47909111;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 47909111;
+}
+
+test "generated-21" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 5130849;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 5130849;
+}
+
+test "generated-22" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 7846401;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 7846401;
+}
+
+test "generated-23" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 24752964;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 24752964;
+}
+
+test "no-argument-empty-state" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = false;
+            requestedLastCustomer = 0;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 11;
+}
+
+test "no-argument-existing-state" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = false;
+            requestedLastCustomer = 0;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 11;
+}
+
+test "counter-pool-unavailable" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 42;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 42;
+}
+
+test "counter-pool-unavailable-empty-state" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = false;
+            requestedLastCustomer = 0;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 11;
+}
+
+test "zero-input" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 0;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 0;
+}
+
+test "leading-zero-input" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 42;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 42;
+}
+
+test "eight-digit-receiver" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 9876543210;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 76543210;
+}
+
+test "upper-eight-digit-input" scenario setupGenapp {
+    request {
+        setupRequest = {
+            hasLastCustomer = true;
+            requestedLastCustomer = 99999999;
+        };
+        setupDecision = {};
+    };
+    expect accepted;
+    expect reply.setupDecision.firstCustomer == 1;
+    expect reply.setupDecision.lastCustomer == 99999999;
+}

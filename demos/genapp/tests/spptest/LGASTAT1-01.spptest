@@ -1,0 +1,640 @@
+domain genapp;
+application genappApplication;
+
+test "generated-00" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = true;
+            queueMissing = true;
+            areaLength = 0;
+            eventRequest = "02ACUS";
+            eventCode = "01";
+            areaRequest = "01UCUS";
+            areaCode = "77";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01ACUS";
+    expect reply.statisticsDecision.code == "99";
+}
+
+test "generated-01" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = true;
+            queueMissing = true;
+            areaLength = 0;
+            eventRequest = "02ICOM";
+            eventCode = "00";
+            areaRequest = "01UCUS";
+            areaCode = "77";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01ICOM";
+    expect reply.statisticsDecision.code == "00";
+}
+
+test "generated-02" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = false;
+            queueMissing = true;
+            areaLength = 3;
+            eventRequest = "      ";
+            eventCode = "  ";
+            areaRequest = "03ICOM";
+            areaCode = "01";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01ICOM";
+    expect reply.statisticsDecision.code == "99";
+}
+
+test "generated-03" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = false;
+            queueMissing = true;
+            areaLength = 4;
+            eventRequest = "      ";
+            eventCode = "  ";
+            areaRequest = "05ICOM";
+            areaCode = "00";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01ICOM";
+    expect reply.statisticsDecision.code == "00";
+}
+
+test "generated-04" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = true;
+            queueMissing = true;
+            areaLength = 0;
+            eventRequest = "01IMOT";
+            eventCode = "01";
+            areaRequest = "01UCUS";
+            areaCode = "77";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01IMOT";
+    expect reply.statisticsDecision.code == "99";
+}
+
+test "generated-05" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = true;
+            queueMissing = true;
+            areaLength = 0;
+            eventRequest = "OTHER ";
+            eventCode = "00";
+            areaRequest = "01UCUS";
+            areaCode = "77";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "OTHER ";
+    expect reply.statisticsDecision.code == "00";
+}
+
+test "generated-06" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = false;
+            queueMissing = true;
+            areaLength = 7;
+            eventRequest = "      ";
+            eventCode = "  ";
+            areaRequest = "02ACUS";
+            areaCode = "01";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01ACUS";
+    expect reply.statisticsDecision.code == "99";
+}
+
+test "generated-07" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = false;
+            queueMissing = true;
+            areaLength = 8;
+            eventRequest = "      ";
+            eventCode = "  ";
+            areaRequest = "02ICOM";
+            areaCode = "00";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01ICOM";
+    expect reply.statisticsDecision.code == "00";
+}
+
+test "generated-08" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = true;
+            queueMissing = true;
+            areaLength = 0;
+            eventRequest = "03ICOM";
+            eventCode = "01";
+            areaRequest = "01UCUS";
+            areaCode = "77";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01ICOM";
+    expect reply.statisticsDecision.code == "99";
+}
+
+test "generated-09" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = true;
+            queueMissing = true;
+            areaLength = 0;
+            eventRequest = "05ICOM";
+            eventCode = "00";
+            areaRequest = "01UCUS";
+            areaCode = "77";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01ICOM";
+    expect reply.statisticsDecision.code == "00";
+}
+
+test "generated-10" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = false;
+            queueMissing = true;
+            areaLength = 11;
+            eventRequest = "      ";
+            eventCode = "  ";
+            areaRequest = "01IMOT";
+            areaCode = "01";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01IMOT";
+    expect reply.statisticsDecision.code == "99";
+}
+
+test "generated-11" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = false;
+            queueMissing = true;
+            areaLength = 12;
+            eventRequest = "      ";
+            eventCode = "  ";
+            areaRequest = "OTHER ";
+            areaCode = "00";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "OTHER ";
+    expect reply.statisticsDecision.code == "00";
+}
+
+test "generated-12" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = true;
+            queueMissing = true;
+            areaLength = 0;
+            eventRequest = "02ACUS";
+            eventCode = "01";
+            areaRequest = "01UCUS";
+            areaCode = "77";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01ACUS";
+    expect reply.statisticsDecision.code == "99";
+}
+
+test "generated-13" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = true;
+            queueMissing = true;
+            areaLength = 0;
+            eventRequest = "02ICOM";
+            eventCode = "00";
+            areaRequest = "01UCUS";
+            areaCode = "77";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01ICOM";
+    expect reply.statisticsDecision.code == "00";
+}
+
+test "generated-14" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = false;
+            queueMissing = true;
+            areaLength = 15;
+            eventRequest = "      ";
+            eventCode = "  ";
+            areaRequest = "03ICOM";
+            areaCode = "01";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01ICOM";
+    expect reply.statisticsDecision.code == "99";
+}
+
+test "generated-15" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = false;
+            queueMissing = true;
+            areaLength = 16;
+            eventRequest = "      ";
+            eventCode = "  ";
+            areaRequest = "05ICOM";
+            areaCode = "00";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01ICOM";
+    expect reply.statisticsDecision.code == "00";
+}
+
+test "generated-16" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = true;
+            queueMissing = true;
+            areaLength = 0;
+            eventRequest = "01IMOT";
+            eventCode = "01";
+            areaRequest = "01UCUS";
+            areaCode = "77";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01IMOT";
+    expect reply.statisticsDecision.code == "99";
+}
+
+test "generated-17" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = true;
+            queueMissing = true;
+            areaLength = 0;
+            eventRequest = "OTHER ";
+            eventCode = "00";
+            areaRequest = "01UCUS";
+            areaCode = "77";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "OTHER ";
+    expect reply.statisticsDecision.code == "00";
+}
+
+test "generated-18" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = false;
+            queueMissing = true;
+            areaLength = 19;
+            eventRequest = "      ";
+            eventCode = "  ";
+            areaRequest = "02ACUS";
+            areaCode = "01";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01ACUS";
+    expect reply.statisticsDecision.code == "99";
+}
+
+test "generated-19" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = false;
+            queueMissing = true;
+            areaLength = 20;
+            eventRequest = "      ";
+            eventCode = "  ";
+            areaRequest = "02ICOM";
+            areaCode = "00";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01ICOM";
+    expect reply.statisticsDecision.code == "00";
+}
+
+test "generated-20" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = true;
+            queueMissing = true;
+            areaLength = 0;
+            eventRequest = "03ICOM";
+            eventCode = "01";
+            areaRequest = "01UCUS";
+            areaCode = "77";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01ICOM";
+    expect reply.statisticsDecision.code == "99";
+}
+
+test "generated-21" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = true;
+            queueMissing = true;
+            areaLength = 0;
+            eventRequest = "05ICOM";
+            eventCode = "00";
+            areaRequest = "01UCUS";
+            areaCode = "77";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01ICOM";
+    expect reply.statisticsDecision.code == "00";
+}
+
+test "generated-22" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = false;
+            queueMissing = true;
+            areaLength = 23;
+            eventRequest = "      ";
+            eventCode = "  ";
+            areaRequest = "01IMOT";
+            areaCode = "01";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01IMOT";
+    expect reply.statisticsDecision.code == "99";
+}
+
+test "generated-23" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = false;
+            queueMissing = true;
+            areaLength = 24;
+            eventRequest = "      ";
+            eventCode = "  ";
+            areaRequest = "OTHER ";
+            areaCode = "00";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "OTHER ";
+    expect reply.statisticsDecision.code == "00";
+}
+
+test "no-area-or-return-container" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = false;
+            queueMissing = true;
+            areaLength = 0;
+            eventRequest = "      ";
+            eventCode = "  ";
+            areaRequest = "01UCUS";
+            areaCode = "00";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == false;
+    expect reply.statisticsDecision.initializeQueue == false;
+}
+
+test "first-event-container-only" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = false;
+            queueMissing = true;
+            areaLength = 90;
+            eventRequest = "01ACUS";
+            eventCode = "  ";
+            areaRequest = "01UCUS";
+            areaCode = "00";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01UCUS";
+    expect reply.statisticsDecision.code == "00";
+}
+
+test "second-event-container-only" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = true;
+            queueMissing = true;
+            areaLength = 0;
+            eventRequest = "      ";
+            eventCode = "00";
+            areaRequest = "01UCUS";
+            areaCode = "00";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "      ";
+    expect reply.statisticsDecision.code == "00";
+}
+
+test "event-spaces-code" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = true;
+            queueMissing = true;
+            areaLength = 0;
+            eventRequest = "01ACUS";
+            eventCode = "  ";
+            areaRequest = "01UCUS";
+            areaCode = "00";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01ACUS";
+    expect reply.statisticsDecision.code == "99";
+}
+
+test "counter-pool-unavailable" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = false;
+            queueMissing = true;
+            areaLength = 90;
+            eventRequest = "      ";
+            eventCode = "  ";
+            areaRequest = "01UCUS";
+            areaCode = "00";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01UCUS";
+    expect reply.statisticsDecision.code == "00";
+}
+
+test "undefined-counter" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = false;
+            queueMissing = true;
+            areaLength = 90;
+            eventRequest = "      ";
+            eventCode = "  ";
+            areaRequest = "01UCUS";
+            areaCode = "00";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == true;
+    expect reply.statisticsDecision.request == "01UCUS";
+    expect reply.statisticsDecision.code == "00";
+}
+
+test "queue-already-started" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = false;
+            queueMissing = false;
+            areaLength = 90;
+            eventRequest = "      ";
+            eventCode = "  ";
+            areaRequest = "01UCUS";
+            areaCode = "00";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == false;
+    expect reply.statisticsDecision.request == "01UCUS";
+    expect reply.statisticsDecision.code == "00";
+}
+
+test "queue-other-read-error" scenario countTransaction {
+    request {
+        statisticsFacts = {
+            eventAvailable = false;
+            queueMissing = false;
+            areaLength = 90;
+            eventRequest = "      ";
+            eventCode = "  ";
+            areaRequest = "01UCUS";
+            areaCode = "00";
+        };
+        statisticsDecision = {};
+    };
+    expect accepted;
+    expect reply.statisticsDecision.count == true;
+    expect reply.statisticsDecision.initializeQueue == false;
+    expect reply.statisticsDecision.request == "01UCUS";
+    expect reply.statisticsDecision.code == "00";
+}

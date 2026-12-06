@@ -1,0 +1,415 @@
+{
+  "LGACUS01": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "implementation": "spp/LGACUS01.spp",
+    "spec": "specs/LGACUS01.json",
+    "difftest": "evidence/LGACUS01-difftest.json",
+    "cases": 32,
+    "scenarios": [
+      "addCustomer",
+      "customerInsertResult",
+      "customerVsamResult",
+      "securityInsertResult"
+    ]
+  },
+  "LGAPOL01": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "implementation": "spp/LGAPOL01.spp",
+    "spec": "specs/LGAPOL01.json",
+    "difftest": "evidence/LGAPOL01-difftest.json",
+    "cases": 29,
+    "scenarios": [
+      "addPolicy",
+      "policyInsertResult",
+      "policyVsamInsert"
+    ]
+  },
+  "LGASTAT1": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "implementation": "spp/LGASTAT1.spp",
+    "spec": "specs/LGASTAT1.json",
+    "difftest": "evidence/LGASTAT1-difftest.json",
+    "cases": 32,
+    "scenarios": [
+      "countTransaction"
+    ]
+  },
+  "LGDPOL01": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "implementation": "spp/LGDPOL01.spp",
+    "spec": "specs/LGDPOL01.json",
+    "difftest": "evidence/LGDPOL01-difftest.json",
+    "cases": 30,
+    "scenarios": [
+      "deletePolicy",
+      "policyDeleteResult",
+      "policyVsamDelete"
+    ]
+  },
+  "LGICUS01": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "implementation": "spp/LGICUS01.spp",
+    "spec": "specs/LGICUS01.json",
+    "difftest": "evidence/LGICUS01-difftest.json",
+    "cases": 77,
+    "scenarios": [
+      "customerInquiryResult",
+      "decodeCustomerKey",
+      "inquireCustomer"
+    ]
+  },
+  "LGICVS01": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "implementation": "spp/LGICVS01.spp",
+    "spec": "specs/LGICVS01.json",
+    "difftest": "evidence/LGICVS01-difftest.json",
+    "cases": 32,
+    "scenarios": [
+      "chooseCustomerRange",
+      "finishCustomerKey"
+    ]
+  },
+  "LGIPOL01": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "implementation": "spp/LGIPOL01.spp",
+    "spec": "specs/LGIPOL01.json",
+    "difftest": "evidence/LGIPOL01-difftest.json",
+    "cases": 28,
+    "scenarios": [
+      "inquirePolicy",
+      "policyInquiryResult"
+    ]
+  },
+  "LGIPVS01": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "implementation": "spp/LGIPVS01.spp",
+    "spec": "specs/LGIPVS01.json",
+    "difftest": "evidence/LGIPVS01-difftest.json",
+    "cases": 32,
+    "scenarios": [
+      "resolvePolicyKey"
+    ]
+  },
+  "LGSETUP": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "implementation": "spp/LGSETUP.spp",
+    "spec": "specs/LGSETUP.json",
+    "difftest": "evidence/LGSETUP-difftest.json",
+    "cases": 32,
+    "scenarios": [
+      "setupGenapp"
+    ]
+  },
+  "LGSTSQ": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "implementation": "spp/LGSTSQ.spp",
+    "spec": "specs/LGSTSQ.json",
+    "difftest": "evidence/LGSTSQ-difftest.json",
+    "cases": 32,
+    "scenarios": [
+      "writeDiagnostic"
+    ]
+  },
+  "LGTESTC1": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "implementation": "spp/LGTESTC1.spp",
+    "spec": "specs/LGTESTC1.json",
+    "difftest": "evidence/LGTESTC1-difftest.json",
+    "cases": 42,
+    "scenarios": [
+      "addCustomer",
+      "chooseCustomerAction",
+      "customerDbUpdateEntry",
+      "customerInquiryResult",
+      "customerInsertResult",
+      "customerUpdateResult",
+      "customerVsamRead",
+      "customerVsamResult",
+      "customerVsamRewrite",
+      "decodeCustomerKey",
+      "finishCustomerAction",
+      "inquireCustomer",
+      "securityInsertResult",
+      "updateCustomer"
+    ]
+  },
+  "LGTESTP1": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "implementation": "spp/LGTESTP1.spp",
+    "spec": "specs/LGTESTP1.json",
+    "difftest": "evidence/LGTESTP1-difftest.json",
+    "cases": 42,
+    "scenarios": [
+      "addPolicy",
+      "choosePolicyAction",
+      "deletePolicy",
+      "finishPolicyAction",
+      "inquirePolicy",
+      "policyDeleteResult",
+      "policyInquiryResult",
+      "policyInsertResult",
+      "policyUpdatePlan",
+      "policyVsamDelete",
+      "policyVsamInsert",
+      "policyVsamUpdate",
+      "updatePolicy"
+    ]
+  },
+  "LGTESTP2": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "implementation": "spp/LGTESTP2.spp",
+    "spec": "specs/LGTESTP2.json",
+    "difftest": "evidence/LGTESTP2-difftest.json",
+    "cases": 42,
+    "scenarios": [
+      "addPolicy",
+      "choosePolicyAction",
+      "deletePolicy",
+      "finishEndowmentPolicyAction",
+      "inquirePolicy",
+      "policyDeleteResult",
+      "policyInquiryResult",
+      "policyInsertResult",
+      "policyUpdatePlan",
+      "policyVsamDelete",
+      "policyVsamInsert",
+      "policyVsamUpdate",
+      "updatePolicy"
+    ]
+  },
+  "LGTESTP3": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "implementation": "spp/LGTESTP3.spp",
+    "spec": "specs/LGTESTP3.json",
+    "difftest": "evidence/LGTESTP3-difftest.json",
+    "cases": 42,
+    "scenarios": [
+      "addPolicy",
+      "choosePolicyAction",
+      "deletePolicy",
+      "finishHousePolicyAction",
+      "inquirePolicy",
+      "policyDeleteResult",
+      "policyInquiryResult",
+      "policyInsertResult",
+      "policyUpdatePlan",
+      "policyVsamDelete",
+      "policyVsamInsert",
+      "policyVsamUpdate",
+      "updatePolicy"
+    ]
+  },
+  "LGTESTP4": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "implementation": "spp/LGTESTP4.spp",
+    "spec": "specs/LGTESTP4.json",
+    "difftest": "evidence/LGTESTP4-difftest.json",
+    "cases": 42,
+    "scenarios": [
+      "addPolicy",
+      "chooseCommercialPolicyAction",
+      "commercialScanLimit",
+      "deletePolicy",
+      "finishCommercialPolicyAction",
+      "inquirePolicy",
+      "policyDeleteResult",
+      "policyInquiryResult",
+      "policyInsertResult",
+      "policyVsamDelete",
+      "policyVsamInsert",
+      "selectCommercialInquiry"
+    ]
+  },
+  "LGUCDB01": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "implementation": "spp/LGUCDB01.spp",
+    "spec": "specs/LGUCDB01.json",
+    "difftest": "evidence/LGUCDB01-difftest.json",
+    "cases": 30,
+    "scenarios": [
+      "customerDbUpdateEntry",
+      "customerUpdateResult",
+      "customerVsamRead",
+      "customerVsamRewrite",
+      "decodeCustomerKey"
+    ]
+  },
+  "LGUCUS01": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "implementation": "spp/LGUCUS01.spp",
+    "spec": "specs/LGUCUS01.json",
+    "difftest": "evidence/LGUCUS01-difftest.json",
+    "cases": 32,
+    "scenarios": [
+      "customerDbUpdateEntry",
+      "customerUpdateResult",
+      "customerVsamRead",
+      "customerVsamRewrite",
+      "decodeCustomerKey",
+      "updateCustomer"
+    ]
+  },
+  "LGUCVS01": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "implementation": "spp/LGUCVS01.spp",
+    "spec": "specs/LGUCVS01.json",
+    "difftest": "evidence/LGUCVS01-difftest.json",
+    "cases": 26,
+    "scenarios": [
+      "customerVsamRead",
+      "customerVsamRewrite"
+    ]
+  },
+  "LGUPOL01": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "implementation": "spp/LGUPOL01.spp",
+    "spec": "specs/LGUPOL01.json",
+    "difftest": "evidence/LGUPOL01-difftest.json",
+    "cases": 28,
+    "scenarios": [
+      "policyUpdatePlan",
+      "policyVsamUpdate",
+      "updatePolicy"
+    ]
+  },
+  "LGWEBST5": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "implementation": "spp/LGWEBST5.spp",
+    "spec": "specs/LGWEBST5.json",
+    "difftest": "evidence/LGWEBST5-difftest.json",
+    "cases": 32,
+    "scenarios": [
+      "accumulateMonitorCount",
+      "measureMonitorDelta"
+    ]
+  },
+  "commercial-lifecycle": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "difftest": "evidence/commercial-lifecycle.json",
+    "cases": 8,
+    "scenarios": [
+      "addCustomer",
+      "addPolicy",
+      "chooseCommercialPolicyAction",
+      "commercialScanLimit",
+      "customerInquiryResult",
+      "customerInsertResult",
+      "customerVsamResult",
+      "decodeCustomerKey",
+      "deletePolicy",
+      "finishCommercialPolicyAction",
+      "inquireCustomer",
+      "inquirePolicy",
+      "policyDeleteResult",
+      "policyInquiryResult",
+      "policyInsertResult",
+      "policyVsamDelete",
+      "policyVsamInsert",
+      "securityInsertResult",
+      "selectCommercialInquiry"
+    ]
+  },
+  "endowment-lifecycle": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "difftest": "evidence/endowment-lifecycle.json",
+    "cases": 8,
+    "scenarios": [
+      "addCustomer",
+      "addPolicy",
+      "choosePolicyAction",
+      "customerInquiryResult",
+      "customerInsertResult",
+      "customerVsamResult",
+      "decodeCustomerKey",
+      "deletePolicy",
+      "finishEndowmentPolicyAction",
+      "inquireCustomer",
+      "inquirePolicy",
+      "policyDeleteResult",
+      "policyInquiryResult",
+      "policyInsertResult",
+      "policyUpdatePlan",
+      "policyVsamDelete",
+      "policyVsamInsert",
+      "policyVsamUpdate",
+      "securityInsertResult",
+      "updatePolicy"
+    ]
+  },
+  "house-lifecycle": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "difftest": "evidence/house-lifecycle.json",
+    "cases": 8,
+    "scenarios": [
+      "addCustomer",
+      "addPolicy",
+      "choosePolicyAction",
+      "customerInquiryResult",
+      "customerInsertResult",
+      "customerVsamResult",
+      "decodeCustomerKey",
+      "deletePolicy",
+      "finishHousePolicyAction",
+      "inquireCustomer",
+      "inquirePolicy",
+      "policyDeleteResult",
+      "policyInquiryResult",
+      "policyInsertResult",
+      "policyUpdatePlan",
+      "policyVsamDelete",
+      "policyVsamInsert",
+      "policyVsamUpdate",
+      "securityInsertResult",
+      "updatePolicy"
+    ]
+  },
+  "motor-lifecycle": {
+    "domain": "genapp",
+    "application": "genappApplication",
+    "difftest": "evidence/motor-lifecycle.json",
+    "cases": 8,
+    "scenarios": [
+      "addCustomer",
+      "addPolicy",
+      "customerInquiryResult",
+      "customerInsertResult",
+      "customerVsamResult",
+      "decodeCustomerKey",
+      "deletePolicy",
+      "inquireCustomer",
+      "inquirePolicy",
+      "policyDeleteResult",
+      "policyInquiryResult",
+      "policyInsertResult",
+      "policyUpdatePlan",
+      "policyVsamDelete",
+      "policyVsamInsert",
+      "policyVsamUpdate",
+      "securityInsertResult",
+      "updatePolicy"
+    ]
+  }
+}

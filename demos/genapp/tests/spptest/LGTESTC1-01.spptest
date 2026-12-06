@@ -1,0 +1,2611 @@
+domain genapp;
+application genappApplication;
+
+test "generated-00" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "1";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Inquire";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request inquireCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Inquire";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "None";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-01" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "2";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Add";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request addCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request customerInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request customerVsamResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request securityInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Add";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "CustomerAdded";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == true;
+}
+
+test "generated-02" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "4";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Update";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request inquireCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Inquire";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "None";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request updateCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "CustomerUpdate";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request customerDbUpdateEntry {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerUpdateResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRead {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Update";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "CustomerUpdated";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-03" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "3";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Invalid";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Invalid";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "InvalidOption";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-04" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "1";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Inquire";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request inquireCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Inquire";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "None";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-05" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "2";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Add";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request addCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request customerInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request customerVsamResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request securityInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Add";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "CustomerAdded";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == true;
+}
+
+test "generated-06" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "4";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Update";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request inquireCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Inquire";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "None";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request updateCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "CustomerUpdate";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request customerDbUpdateEntry {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerUpdateResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRead {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Update";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "CustomerUpdated";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-07" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "3";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Invalid";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Invalid";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "InvalidOption";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-08" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "1";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Inquire";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request inquireCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Inquire";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "None";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-09" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "2";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Add";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request addCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request customerInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request customerVsamResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request securityInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Add";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "CustomerAdded";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == true;
+}
+
+test "generated-10" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "4";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Update";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request inquireCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Inquire";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "None";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request updateCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "CustomerUpdate";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request customerDbUpdateEntry {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerUpdateResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRead {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Update";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "CustomerUpdated";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-11" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "3";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Invalid";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Invalid";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "InvalidOption";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-12" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "1";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Inquire";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request inquireCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Inquire";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "None";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-13" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "2";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Add";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request addCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request customerInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request customerVsamResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request securityInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Add";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "CustomerAdded";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == true;
+}
+
+test "generated-14" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "4";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Update";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request inquireCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Inquire";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "None";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request updateCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "CustomerUpdate";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request customerDbUpdateEntry {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerUpdateResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRead {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Update";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "CustomerUpdated";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-15" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "3";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Invalid";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Invalid";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "InvalidOption";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-16" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "1";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Inquire";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request inquireCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Inquire";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "None";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-17" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "2";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Add";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request addCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request customerInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request customerVsamResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request securityInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Add";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "CustomerAdded";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == true;
+}
+
+test "generated-18" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "4";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Update";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request inquireCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Inquire";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "None";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request updateCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "CustomerUpdate";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request customerDbUpdateEntry {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerUpdateResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRead {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Update";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "CustomerUpdated";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-19" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "3";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Invalid";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Invalid";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "InvalidOption";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-20" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "1";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Inquire";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request inquireCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Inquire";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "None";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-21" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "2";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Add";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request addCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request customerInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request customerVsamResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request securityInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Add";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "CustomerAdded";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == true;
+}
+
+test "generated-22" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "4";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Update";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request inquireCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Inquire";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "None";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request updateCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "CustomerUpdate";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request customerDbUpdateEntry {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerUpdateResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRead {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Update";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "CustomerUpdated";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-23" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "3";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Invalid";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Invalid";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "InvalidOption";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-24" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "1";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Inquire";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request inquireCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Inquire";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "None";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-25" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "2";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Add";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request addCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request customerInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request customerVsamResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request securityInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Add";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "CustomerAdded";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == true;
+}
+
+test "generated-26" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "4";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Update";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request inquireCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Inquire";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "None";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request updateCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "CustomerUpdate";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request customerDbUpdateEntry {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerUpdateResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRead {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Update";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "CustomerUpdated";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-27" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "3";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Invalid";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Invalid";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "InvalidOption";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-28" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "1";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Inquire";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request inquireCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Inquire";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "None";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-29" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "2";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Add";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request addCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request customerInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request customerVsamResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request securityInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Add";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "CustomerAdded";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == true;
+}
+
+test "generated-30" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "4";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Update";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request inquireCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Inquire";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "None";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request updateCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "CustomerUpdate";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request customerDbUpdateEntry {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerUpdateResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRead {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Update";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "CustomerUpdated";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "generated-31" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "3";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Invalid";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Invalid";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "InvalidOption";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "inquiry-miss" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "1";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Inquire";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request inquireCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234568;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234568;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "NoRow";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "NoData";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Inquire";
+            inquiryFailed = true;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "CustomerMissing";
+    expect reply.customerMenuDecision.resetArea == true;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "update-first-inquiry-miss" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = "4";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Update";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request inquireCustomer {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "NoRow";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "NoData";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Inquire";
+            inquiryFailed = true;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "CustomerMissing";
+    expect reply.customerMenuDecision.resetArea == true;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
+
+test "invalid-option-empty" scenario chooseCustomerAction {
+    request {
+        customerMenuRequest = {
+            option = " ";
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.action == "Invalid";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+    request finishCustomerAction {
+        customerMenuReply = {
+            action = "Invalid";
+            inquiryFailed = false;
+            writeFailed = false;
+        };
+        customerMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.customerMenuDecision.message == "InvalidOption";
+    expect reply.customerMenuDecision.resetArea == false;
+    expect reply.customerMenuDecision.rollback == false;
+    expect reply.customerMenuDecision.recordCustomer == false;
+}
