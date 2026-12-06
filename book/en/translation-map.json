@@ -97,7 +97,8 @@
     {
       "source": "第三篇-用S++表达角色与服务/16-calculation-and-rules.md",
       "english": "part-03-the-spp-language/16-calculation-and-rules.md",
-      "source_sha256": "9c9698fc7a519703487f0706f812fb9086a419f5cf277a5da3a379645acf40e1"
+      "source_sha256": "9c9698fc7a519703487f0706f812fb9086a419f5cf277a5da3a379645acf40e1",
+      "revision_note": "English-only update 2026-12-06 (latest research); Chinese source unchanged."
     },
     {
       "source": "第三篇-用S++表达角色与服务/17-scenarios.md",
@@ -117,22 +118,26 @@
     {
       "source": "第四篇-一致性与执行保障/19-transactions.md",
       "english": "part-04-consistency-and-execution/19-transactions.md",
-      "source_sha256": "0122486ce72525299e19968a6748a94eb57965e417f3f1c3104f0519c963f5f4"
+      "source_sha256": "0122486ce72525299e19968a6748a94eb57965e417f3f1c3104f0519c963f5f4",
+      "revision_note": "English-only update 2026-12-06 (latest research); Chinese source unchanged."
     },
     {
       "source": "第四篇-一致性与执行保障/20-quantum-execution.md",
       "english": "part-04-consistency-and-execution/20-quantum-execution.md",
-      "source_sha256": "821173830915f49777777adc256c48a2cd5abebb90de45e6572f05242e375cb1"
+      "source_sha256": "821173830915f49777777adc256c48a2cd5abebb90de45e6572f05242e375cb1",
+      "revision_note": "English-only update 2026-12-06 (latest research); Chinese source unchanged."
     },
     {
       "source": "第四篇-一致性与执行保障/21-recovery.md",
       "english": "part-04-consistency-and-execution/21-recovery.md",
-      "source_sha256": "0d6b950f02be07f1c0e27c1e3dfdd2f6f4a11952ff7eb4a716aa13aa2faf8510"
+      "source_sha256": "0d6b950f02be07f1c0e27c1e3dfdd2f6f4a11952ff7eb4a716aa13aa2faf8510",
+      "revision_note": "English-only update 2026-12-06 (latest research); Chinese source unchanged."
     },
     {
       "source": "第四篇-一致性与执行保障/22-generation-and-runtime.md",
       "english": "part-04-consistency-and-execution/22-generation-and-runtime.md",
-      "source_sha256": "c887df9c1c1b74baac4506ef628bfe56b17e3fa8ef76b622da3c79401a3da54e"
+      "source_sha256": "c887df9c1c1b74baac4506ef628bfe56b17e3fa8ef76b622da3c79401a3da54e",
+      "revision_note": "English-only update 2026-12-06 (latest research); Chinese source unchanged."
     },
     {
       "source": "第五篇-业务与技术分离/README.md",
@@ -147,7 +152,8 @@
     {
       "source": "第五篇-业务与技术分离/24-performance-services.md",
       "english": "part-05-business-and-technology/24-performance-services.md",
-      "source_sha256": "2325f5e564575fe5303fdf3a6645c17dcaea7acbaec7e516a8e1b444f9a09219"
+      "source_sha256": "2325f5e564575fe5303fdf3a6645c17dcaea7acbaec7e516a8e1b444f9a09219",
+      "revision_note": "English-only update 2026-12-06 (latest research); Chinese source unchanged."
     },
     {
       "source": "第五篇-业务与技术分离/25-security-services.md",
@@ -207,12 +213,33 @@
     {
       "source": "第七篇-进阶案例与架构方法/34-migration.md",
       "english": "part-07-advanced-cases/34-migration.md",
-      "source_sha256": "83bf78a1e1e831961a5b2e8ce4c2eeacddc46b386666912d648d2908dcdf1947"
+      "source_sha256": "83bf78a1e1e831961a5b2e8ce4c2eeacddc46b386666912d648d2908dcdf1947",
+      "revision_note": "English-only update 2026-12-06 (latest research); Chinese source unchanged."
     },
     {
       "source": "第七篇-进阶案例与架构方法/35-design-review.md",
       "english": "part-07-advanced-cases/35-design-review.md",
       "source_sha256": "5994a5c4329b0db020e5fae1949aaa2422a3053faa99e05449f203d9ebc7b821"
+    },
+    {
+      "source": null,
+      "english": "part-07-advanced-cases/36-carddemo.md",
+      "revision_note": "English-only chapter added 2026-12-06; no Chinese counterpart yet."
+    },
+    {
+      "source": null,
+      "english": "part-07-advanced-cases/37-genapp.md",
+      "revision_note": "English-only chapter added 2026-12-06; no Chinese counterpart yet."
+    },
+    {
+      "source": null,
+      "english": "part-07-advanced-cases/38-opex.md",
+      "revision_note": "English-only chapter added 2026-12-06; no Chinese counterpart yet."
+    },
+    {
+      "source": null,
+      "english": "part-07-advanced-cases/39-claims-and-evidence.md",
+      "revision_note": "English-only chapter added 2026-12-06; no Chinese counterpart yet."
     },
     {
       "source": "附录/README.md",

@@ -10,9 +10,9 @@ The main text explains concepts through business examples and can be read in ord
 
 Monetary examples in this English edition use US dollars (USD), with English participant names. Amounts are illustrative and retain their numeric values; no exchange-rate conversion is implied. The banking case preserves its original currency-specific eligibility rules.
 
-The complete manuscript has seven parts, 35 chapters and six appendices. Each part has its own introduction and contents; each chapter links to its part, the whole book and adjacent chapters.
+The complete manuscript has seven parts, 39 chapters and six appendices. Each part has its own introduction and contents; each chapter links to its part, the whole book and adjacent chapters.
 
-The initial English translation follows the Chinese manuscript at revision `39287373`, including the discussions of modeling expressiveness, the bank case and COBOL/S++ code counts. S++ keywords, identifiers and executable examples retain their source forms; referenced engineering documents and editorial issue records retain their original language. The bank is described generically; real repository paths remain in source links. Chapters 3 and 14 were updated in both languages on October 16, 2026 for intrinsic role composition, joint and alternative take relationships and independent APP storage identity; translation-map.json records those section updates.
+The initial English translation follows the Chinese manuscript at revision `39287373`, including the discussions of modeling expressiveness, the bank case and COBOL/S++ code counts. S++ keywords, identifiers and executable examples retain their source forms; referenced engineering documents and editorial issue records retain their original language. The bank is described generically; real repository paths remain in source links. Chapters 3 and 14 were updated in both languages on October 16, 2026 for intrinsic role composition, joint and alternative take relationships and independent APP storage identity; translation-map.json records those section updates. On December 6, 2026 the English edition alone gained Chapters 36–39 (conversion case studies and claim checks) and short updates in Chapters 16 and 19–24 and 34; these have no Chinese counterpart yet.
 
 [Chinese Edition](../README.md)
 
@@ -71,6 +71,10 @@ The initial English translation follows the Chinese manuscript at revision `3928
 - [Chapter 33 — Bank Deposits, Repayment Allocation and Reversal](part-07-advanced-cases/33-banking.md)
 - [Chapter 34 — Migrating an Existing Object-Oriented System](part-07-advanced-cases/34-migration.md)
 - [Chapter 35 — Architecture Review and Capability Boundaries](part-07-advanced-cases/35-design-review.md)
+- [Chapter 36 — Case Study: AWS CardDemo (COBOL, CICS, VSAM, Db2)](part-07-advanced-cases/36-carddemo.md)
+- [Chapter 37 — Case Study: IBM GENAPP (COBOL, CICS, Db2 Insurance)](part-07-advanced-cases/37-genapp.md)
+- [Chapter 38 — Case Study: OPEX Digital-Asset Exchange (Kotlin, Partial Conversion)](part-07-advanced-cases/38-opex.md)
+- [Chapter 39 — Feature Scenarios: Claims Checked Against the Cases](part-07-advanced-cases/39-claims-and-evidence.md)
 
 ## [Appendices](appendices/README.md)
 
