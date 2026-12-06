@@ -2,7 +2,7 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-Review meaning, composition and guarantees. Declarations help discover errors, but designers still judge whether concepts are real, rules complete and implementation honors contracts.
+Review the modeling method, architectural scope and demonstrated implementation guarantees separately.
 
 ## Modeling Method and Architectural Approach Are Two Levels
 

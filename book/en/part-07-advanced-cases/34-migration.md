@@ -2,7 +2,7 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-Start with one complete activity. Understand promised results, then identify participants, roles and behavior for explicit comparison with the old system.
+Migrate one complete, verifiable activity at a time, starting from its promised result.
 
 ## Choose a Verifiable Business Line
 
