@@ -2,7 +2,7 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-We first prove fixed quantum-delta commutativity, including changes to the same property. We separately prove independent read/write conditions for general activities, then discuss implementation, bounds and failures.
+Fixed quantum deltas commute algebraically; general activities require separate independence conditions and settlement guarantees.
 
 ## B0 Quantum-Service Commutativity
 
@@ -131,7 +131,7 @@ A first: A succeeds, balance 20; B rejects; final 20.
 B first: B succeeds, balance 70; A rejects; final 70.
 ```
 
-The algebraic total is order-independent, but acceptance and final balance are not. A contract may permit settlement order to arbitrate competition, but cannot claim each request's result is independent of order.
+The algebraic total is order-independent, but acceptance and final balance are not. A contract may permit settlement order to arbitrate competition, but cannot claim each request's result is independent of order. These are separate commands. Within one atomic command, bounds apply to each constrained position's aggregate net delta (Chapter 20 and D4).
 
 ## B9 Failures and External Observations
 

@@ -2,7 +2,7 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-This appendix gives language conventions and experiment commands used by the draft. It aids reading; module source and runtime instructions remain authoritative. Run commands at repository root.
+Use these language conventions and commands with the authoritative module source and runtime instructions; run commands at repository root.
 
 ## Concept Reference
 

@@ -2,7 +2,7 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-“Service = participants × behavior” starts business analysis. We explain symbols with a transfer, then decomposition, composition and the precise meanings of equality. Equations use ordinary text readable in Markdown.
+This appendix formalizes the participant–behavior model, composition and the conditions under which equivalence holds.
 
 ## A1 Participants and Behavior Jointly Determine an Activity
 

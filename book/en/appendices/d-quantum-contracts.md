@@ -2,7 +2,7 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-Balances and inventory explain deltas, conservation, bounds, atomic settlement and inverses. Each conclusion separates mathematical grounds from execution conditions, avoiding conservation arithmetic as a substitute for commit guarantees.
+Conservation, command-level bounds, atomic settlement and inverse execution are distinct obligations.
 
 ## D1 Changes as Vectors
 
@@ -49,11 +49,11 @@ Each sums to zero. Goods Q needs a separate equation; one missing P and extra Q 
 The caller prepares fixed amount a and postsettlement bounds. Execution uses current x, not an earlier snapshot:
 
 ```text
-Candidate xᵢ' = xᵢ + δᵢ
+Candidate xᵢ' = xᵢ + Σₖ δₖᵢ
 Require Lᵢ ≤ xᵢ' ≤ Uᵢ
 ```
 
-null disables the corresponding side. Participant/contract facts determine limits before invocation; execution handles dynamic balances.
+The sum covers every leg of the same atomic command affecting position i. Check each constrained position once against its net candidate; independent commands retain separate admission decisions. null disables the corresponding side. Participant/contract facts determine limits before invocation; execution handles dynamic balances.
 
 Two debits of 80 may both see 100. After one leaves 20, the other's −60 candidate rejects. Checking and protected writing belong to one mechanism, not a check followed by unprotected write.
 
@@ -80,7 +80,7 @@ Net sum = 0
 
 Zero-sum deltas retain conservation after aggregation. Communication merging differs from netting: one request can retain original details. Per-step and net-value bounds need not agree.
 
-From (0,0), A→B100 then B→A100 nets zero. Final-only checks pass; non-overdraft checks reject the first step. The contract must select the semantic boundary instead of assuming conservation permits temporary overdraft.
+From (0,0), A→B100 and B→A100 in one atomic command net zero, so the net-value lower bounds pass. Submitted as separate commands, the first debit rejects under a zero lower bound. Communication batching must not silently change command boundaries, and passing bounds does not waive other constraints.
 
 With n changes, fixed request overhead h and per-change transmission p:
 
