@@ -15,7 +15,9 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.util.HashSet;
 import java.util.HexFormat;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -31,17 +33,23 @@ public final class OpexServer {
     static final Map<String, String> TYPES = Map.of("html", "text/html; charset=utf-8", "js", "text/javascript; charset=utf-8", "css", "text/css; charset=utf-8");
 
     private final OpexEngine engine;
-    private final Map<String, Exchange> sessions = new ConcurrentHashMap<>();
+    private final WebApp webApp;
+    private final Set<String> webFiles = new HashSet<>();
+    final Map<String, Exchange> sessions = new ConcurrentHashMap<>();
     private final Map<String, long[]> buckets = new ConcurrentHashMap<>();
     private final Map<String, long[]> created = new ConcurrentHashMap<>();
     private final SecureRandom random = new SecureRandom();
     private final String base;
-    private final Object lock = new Object();
+    final Object lock = new Object();
     private volatile long lastFullReset = System.currentTimeMillis();
 
     OpexServer(String base) throws Exception {
         this.base = base;
         this.engine = new OpexEngine();
+        this.webApp = new WebApp(this, engine, base);
+        try (InputStream in = OpexServer.class.getResourceAsStream("/webapp/MANIFEST.txt")) {
+            if (in != null) for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) if (!l.isBlank()) webFiles.add(l.trim());
+        }
     }
 
     public static void main(String[] args) throws Exception {
@@ -109,21 +117,84 @@ public final class OpexServer {
     private void handle(HttpExchange ex) throws IOException {
         try {
             String path = ex.getRequestURI().getPath();
-            if (path.equals(base)) { ex.getResponseHeaders().set("Location", base + "/"); ex.sendResponseHeaders(301, -1); ex.close(); return; }
+            if (path.equals(base) || path.equals(base + "/classic")) { ex.getResponseHeaders().set("Location", path + "/"); ex.sendResponseHeaders(301, -1); ex.close(); return; }
             if (path.startsWith(base + "/")) path = path.substring(base.length());
             if (path.startsWith("/")) path = path.substring(1);
-            if (path.startsWith("api/")) { api(ex, path.substring(4)); return; }
-            String file = STATIC.get(path);
             String method = ex.getRequestMethod();
-            if (file == null || !(method.equals("GET") || method.equals("HEAD"))) { send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8)); return; }
-            try (InputStream in = OpexServer.class.getResourceAsStream("/web/" + file)) {
-                ex.getResponseHeaders().set("Cache-Control", "no-cache");
-                send(ex, 200, TYPES.get(file.substring(file.lastIndexOf('.') + 1)), in.readAllBytes());
+            if (path.startsWith("classic/")) { // the original small static page and its own JSON API
+                String rest = path.substring("classic/".length());
+                if (rest.startsWith("api/")) { api(ex, rest.substring(4)); return; }
+                String file = STATIC.get(rest);
+                if (file == null || !(method.equals("GET") || method.equals("HEAD"))) { send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8)); return; }
+                try (InputStream in = OpexServer.class.getResourceAsStream("/web/" + file)) {
+                    ex.getResponseHeaders().set("Cache-Control", "no-cache");
+                    send(ex, 200, TYPES.get(file.substring(file.lastIndexOf('.') + 1)), in.readAllBytes());
+                }
+                return;
             }
+            if (WebApp.owns(path)) { // the official OPEX web client's backend calls
+                if (!allow(clientIp(ex))) { json(ex, 429, err("Rate limit exceeded; slow down.")); return; }
+                webApp.handle(ex, path);
+                return;
+            }
+            webStatic(ex, path, method);
         } catch (Exception e) {
             e.printStackTrace();
             send(ex, 500, "application/json", "{\"ok\":false,\"error\":\"internal error\"}".getBytes(StandardCharsets.UTF_8));
         }
+    }
+
+    static final Map<String, String> WEB_TYPES = Map.ofEntries(Map.entry("html", "text/html; charset=utf-8"), Map.entry("js", "text/javascript; charset=utf-8"),
+            Map.entry("css", "text/css; charset=utf-8"), Map.entry("json", "application/json; charset=utf-8"), Map.entry("svg", "image/svg+xml"),
+            Map.entry("png", "image/png"), Map.entry("jpg", "image/jpeg"), Map.entry("jpeg", "image/jpeg"), Map.entry("gif", "image/gif"),
+            Map.entry("ico", "image/x-icon"), Map.entry("woff", "font/woff"), Map.entry("woff2", "font/woff2"), Map.entry("ttf", "font/ttf"),
+            Map.entry("eot", "application/vnd.ms-fontobject"), Map.entry("txt", "text/plain; charset=utf-8"), Map.entry("map", "application/json"));
+
+    /** Serves the built OPEX web client from the jar (names listed in webapp/MANIFEST.txt; no file system access). */
+    private void webStatic(HttpExchange ex, String path, String method) throws IOException {
+        if (!(method.equals("GET") || method.equals("HEAD"))) { send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8)); return; }
+        if (path.equals("env.js")) { webSend(ex, "text/javascript; charset=utf-8", envJs().getBytes(StandardCharsets.UTF_8), "no-store"); return; }
+        if (webFiles.isEmpty()) { // client not bundled: fall back to the classic page
+            if (path.isEmpty() || path.equals("index.html")) {
+                try (InputStream in = OpexServer.class.getResourceAsStream("/web/index.html")) { send(ex, 200, TYPES.get("html"), in.readAllBytes()); return; }
+            }
+            send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        String name = path.isEmpty() ? "index.html" : path;
+        if (!webFiles.contains(name)) {
+            String last = name.substring(name.lastIndexOf('/') + 1);
+            if (last.contains(".")) { send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8)); return; }
+            name = "index.html"; // client-side route such as /panel
+        }
+        try (InputStream in = OpexServer.class.getResourceAsStream("/webapp/" + name)) {
+            if (in == null) { send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8)); return; }
+            String type = WEB_TYPES.getOrDefault(name.substring(name.lastIndexOf('.') + 1), "application/octet-stream");
+            webSend(ex, type, in.readAllBytes(), name.equals("index.html") ? "no-cache" : "public, max-age=3600");
+        }
+    }
+
+    /** Runtime configuration read by the web client (window.env). The client secret is a placeholder: the demo shim ignores it. */
+    private String envJs() {
+        return "window.env = {REACT_APP_ENV: \"production\", REACT_APP_TITLE: \"S++ exchange\", REACT_APP_DESCRIPTION_CONTENT: \"OPEX web client on an S++ exchange engine\","
+                + " REACT_APP_API_BASE_URL: \"" + base + "\", REACT_APP_LOGIN_CLIENT_ID: \"web-app\", REACT_APP_CLIENT_ID: \"web-app\","
+                + " REACT_APP_CLIENT_SECRET: \"demo\", REACT_APP_PRELOAD_LANG: \"en\", REACT_APP_LANGS_SUPPORT: \"en\", REACT_APP_DEFAULT_THEME: \"DARK\","
+                + " REACT_APP_SYSTEM_EMAIL_ADDRESS: \"\", REACT_APP_REFERENCE_FIAT_CURRENCY: \"USD\", REACT_APP_CALENDAR_TYPE: \"Gregorian\","
+                + " REACT_APP_MOBILE_URL: \"" + base + "\"};\n";
+    }
+
+    private void webSend(HttpExchange ex, String type, byte[] body, String cache) throws IOException {
+        var h = ex.getResponseHeaders();
+        h.set("Content-Type", type);
+        h.set("Cache-Control", cache);
+        h.set("X-Content-Type-Options", "nosniff");
+        h.set("Referrer-Policy", "no-referrer");
+        h.set("Content-Security-Policy", "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://fonts.googleapis.com https://fonts.gstatic.com; "
+                + "frame-ancestors 'self'; base-uri 'none'; object-src 'none'");
+        boolean head = ex.getRequestMethod().equals("HEAD");
+        ex.sendResponseHeaders(200, head ? -1 : body.length);
+        if (!head) try (var out = ex.getResponseBody()) { out.write(body); }
+        ex.close();
     }
 
     private ObjectNode err(String m) { return MAPPER.createObjectNode().put("ok", false).put("error", m); }
@@ -336,7 +407,7 @@ public final class OpexServer {
         }
     }
 
-    private void json(HttpExchange ex, int status, JsonNode body) throws IOException {
+    void json(HttpExchange ex, int status, JsonNode body) throws IOException {
         send(ex, status, "application/json; charset=utf-8", MAPPER.writeValueAsBytes(body));
     }
 

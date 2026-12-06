@@ -394,3 +394,128 @@ Scenario serial withdraw(FundsRequest, Asset, Gateway, Position) {
         debitWithdrawal(funds, position, gateway) bounds { position.balance: [0, null]; gateway.balance: [null, null]; };
     }
 }
+
+// ---- Credit custody: moving website credits in and out of the demo, and the one-time play-coin grant.
+// Adapted from the S6 custody deposit (idempotent by an external reference receipt) and the funds scenarios above.
+Enum CreditError {
+    REFERENCE_REQUIRED: "CR001", DUPLICATE_TRANSFER: "CR002", NOT_MOVABLE: "CR003", AMOUNT_INVALID: "CR004",
+    ACCOUNT_NOT_FOUND: "CR005", ACCOUNT_NOT_OWNED: "CR006", EXCEEDS_MOVED_IN: "CR007", GRANT_INVALID: "CR008"
+}
+const String PLAY_COIN = "JOY";
+const int PLAY_COIN_GRANT = 1000000;
+Entity TransferReceipt short receipt {
+    String(64) reference;
+    String(24) trader;
+    String(8) asset;
+    BigDecimal(30,10) amount;
+}
+// Net credits a trader has moved in and out, one row per movable asset.
+Entity CreditLedger short ledger {
+    String(40) ledgerKey;
+    String(24) trader;
+    String(8) asset;
+    BigDecimal(30,10) movedIn;
+    BigDecimal(30,10) movedOut;
+}
+Contract MoveRequest short move {
+    String(64) reference;
+    String(24) trader;
+    String(24) account;
+    String(8) asset;
+    BigDecimal(30,10) amount;
+    String(40) ledgerKey;
+}
+atomic query findMoveAsset(Asset, MoveRequest);
+atomic query findMovePosition(Position, MoveRequest);
+atomic query findMoveGateway(Gateway, MoveRequest);
+atomic query findReceipt(TransferReceipt, MoveRequest);
+atomic query findLedger(CreditLedger, MoveRequest);
+atomic update insertReceipt(TransferReceipt);
+atomic update updateLedger(CreditLedger);
+
+atomic check checkMoveBasics(MoveRequest, Asset, Position) {
+    require(move.reference != null && move.reference != BLANK, CreditError.REFERENCE_REQUIRED);
+    require(asset, FundsError.ASSET_UNKNOWN);
+    require(move.amount > 0 && roundDown(move.amount, asset.scale) == move.amount, CreditError.AMOUNT_INVALID);
+    require(position, CreditError.ACCOUNT_NOT_FOUND);
+    require(position.trader == move.trader && position.asset == move.asset, CreditError.ACCOUNT_NOT_OWNED);
+}
+atomic check checkMovable(MoveRequest) {
+    require(move.asset == "CREDIT", CreditError.NOT_MOVABLE);
+}
+atomic check checkNotReplayed(MoveRequest, TransferReceipt) {
+    require(receipt.amount == null, CreditError.DUPLICATE_TRANSFER);
+}
+// Business rule: a trader can move out at most what that trader has moved in, net. Trading gains stay in the demo.
+atomic check checkLedgerExists(MoveRequest, CreditLedger) {
+    require(ledger, CreditError.ACCOUNT_NOT_FOUND);
+}
+atomic check checkNetOut(MoveRequest, CreditLedger) {
+    require(ledger, CreditError.ACCOUNT_NOT_FOUND);
+    require(move.amount <= ledger.movedIn - ledger.movedOut, CreditError.EXCEEDS_MOVED_IN);
+}
+// The play coin is granted once per trader: one fixed amount under a per-trader reference.
+atomic check checkGrant(MoveRequest) {
+    require(move.asset == PLAY_COIN && move.amount == PLAY_COIN_GRANT, CreditError.GRANT_INVALID);
+}
+atomic calculate bookIn(MoveRequest, CreditLedger) { ledger.movedIn = ledger.movedIn + move.amount; }
+atomic calculate bookOut(MoveRequest, CreditLedger) { ledger.movedOut = ledger.movedOut + move.amount; }
+atomic calculate makeReceipt(MoveRequest, TransferReceipt) {
+    receipt.reference = move.reference;
+    receipt.trader = move.trader;
+    receipt.asset = move.asset;
+    receipt.amount = move.amount;
+}
+quantum update creditIn(MoveRequest, Gateway, Position) { Gateway.balance -> Position.balance : MoveRequest.amount; }
+quantum update creditOut(MoveRequest, Position, Gateway) { Position.balance -> Gateway.balance : MoveRequest.amount; }
+
+Scenario serial moveCreditIn(MoveRequest, Asset, Gateway, Position, TransferReceipt, CreditLedger) {
+    transaction {
+        findReceipt(receipt, move);
+        checkNotReplayed(move, receipt),breakTransaction;
+        findMoveAsset(asset, move);
+        findMovePosition(position, move);
+        checkMoveBasics(move, asset, position),breakTransaction;
+        checkMovable(move),breakTransaction;
+        findLedger(ledger, move);
+        checkLedgerExists(move, ledger),breakTransaction;
+        findMoveGateway(gateway, move);
+        creditIn(move, gateway, position) bounds { gateway.balance: [null, null]; };
+        bookIn(move, ledger);
+        updateLedger(ledger);
+        makeReceipt(move, receipt);
+        insertReceipt(receipt);
+    }
+}
+Scenario serial moveCreditOut(MoveRequest, Asset, Gateway, Position, TransferReceipt, CreditLedger) {
+    transaction {
+        findReceipt(receipt, move);
+        checkNotReplayed(move, receipt),breakTransaction;
+        findMoveAsset(asset, move);
+        findMovePosition(position, move);
+        checkMoveBasics(move, asset, position),breakTransaction;
+        checkMovable(move),breakTransaction;
+        findLedger(ledger, move);
+        checkNetOut(move, ledger),breakTransaction;
+        findMoveGateway(gateway, move);
+        creditOut(move, position, gateway) bounds { position.balance: [0, null]; gateway.balance: [null, null]; };
+        bookOut(move, ledger);
+        updateLedger(ledger);
+        makeReceipt(move, receipt);
+        insertReceipt(receipt);
+    }
+}
+Scenario serial grantPlayCoin(MoveRequest, Asset, Gateway, Position, TransferReceipt) {
+    transaction {
+        findReceipt(receipt, move);
+        checkNotReplayed(move, receipt),breakTransaction;
+        findMoveAsset(asset, move);
+        findMovePosition(position, move);
+        checkMoveBasics(move, asset, position),breakTransaction;
+        checkGrant(move),breakTransaction;
+        findMoveGateway(gateway, move);
+        creditIn(move, gateway, position) bounds { gateway.balance: [null, null]; };
+        makeReceipt(move, receipt);
+        insertReceipt(receipt);
+    }
+}

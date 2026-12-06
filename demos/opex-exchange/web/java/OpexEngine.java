@@ -45,8 +45,8 @@ final class OpexEngine {
         runtime = LocalGeneratedServiceRuntime.jsonSnapshots(dataSource, MAPPER, ignored -> null);
         GeneratedApplicationDeployment.install(runtime, "opexApp");
         // global reference data: assets and their gateway positions
-        for (String asset : List.of("BTC", "USDT")) {
-            insert("Asset", asset, Map.of("code", asset, "scale", 8));
+        for (String asset : List.of("BTC", "USDT", "CREDIT", "CONV", "JOY")) {
+            insert("Asset", asset, Map.of("code", asset, "scale", asset.length() >= 3 && List.of("BTC", "USDT").contains(asset) ? 8 : 2));
             insert("Gateway", asset, Map.of("asset", asset));
             runtime.getQuantumJournalStore().seedCurrentValue("tradingUnits", "Gateway.balance", asset, BigDecimal.ZERO);
         }
@@ -140,6 +140,17 @@ final class OpexEngine {
                     if (!(m.contains("NOT FOUND") || m.contains("NOT_FOUND"))) throw e;
                 }
             }
+        }
+    }
+
+    /** Housekeeping: keeps the newest closed orders of a market and drops older ones so the table cannot grow without bound. */
+    void trimClosed(String symbol, int keep) throws SQLException {
+        try (Connection c = dataSource.getConnection(); var ps = c.prepareStatement(
+                "DELETE FROM BOOK_ORDERS WHERE market = ? AND live = FALSE AND seq < (SELECT COALESCE(MAX(seq), 0) FROM BOOK_ORDERS WHERE market = ?) - ?")) {
+            ps.setString(1, symbol);
+            ps.setString(2, symbol);
+            ps.setInt(3, keep);
+            ps.executeUpdate();
         }
     }
 

@@ -64,3 +64,21 @@ scope {
         quantum resource(tradingUnits, Position.balance, Gateway.balance) debitWithdrawal;
     }
 }
+
+tables entities {
+    table TRANSFER_RECEIPTS(TransferReceipt) { primarykey(TransferReceipt.reference); }
+    table CREDIT_LEDGERS(CreditLedger) { primarykey(CreditLedger.ledgerKey); }
+}
+scope {
+    local {
+        repository asset where (code == move.asset) using orderPool optional findMoveAsset;
+        repository position where (account == move.account) using orderPool optional findMovePosition;
+        repository gateway where (asset == move.asset) using orderPool findMoveGateway;
+        repository receipt where (reference == move.reference) using orderPool optional findReceipt;
+        repository ledger where (ledgerKey == move.ledgerKey) using orderPool for update optional findLedger;
+        persist ledger update keys (ledgerKey) updateLedger;
+        persist receipt insert keys (reference) insertReceipt;
+        quantum resource(tradingUnits, Gateway.balance, Position.balance) creditIn;
+        quantum resource(tradingUnits, Position.balance, Gateway.balance) creditOut;
+    }
+}

@@ -10,13 +10,44 @@ A small spot exchange whose complete trading logic (admission checks, price-time
 | Recorded traces of OPEX and of the S++ port for the same scenarios | [`evidence/`](evidence/) |
 | OPEX attribution (MIT, (c) 2021 OPEX) | [`NOTICE`](NOTICE) |
 
+## The OPEX web client as front end
+
+The public demo at `/demo/exchange/` is the official [OPEX web client](https://github.com/opexdev/web-app) (MIT, React), built from a pinned commit by `web/build-webapp.sh`. The trading logic behind it is the S++ exchange in `spp/`. The earlier small static page is still served at `/demo/exchange/classic/` (it keeps its own per-visitor BTC/USDT sandbox).
+
+**What the demo trades.** One market, `CREDIT_JOY` (base CREDIT, quote JOY), shared by all users. Price tick 0.01 JOY, quantity tick 0.01 CREDIT, order value between 1 and 1,000,000,000,000 JOY, **fee rates 0** for every account (the S++ market model names fee accounts, so they exist but receive nothing). Each user has three accounts, opened at first sign-in:
+
+* `CREDIT`: credit points that the user moved in from the website (see below).
+* `JOY`: a play coin. 1,000,000 JOY are granted once, by the S++ scenario `grantPlayCoin` under the reference `grant|<user>`; repeating it is rejected by S++ (`CR002`). No refill.
+* `CONV`: conversion-only credits, opened with balance 0 and shown as "coming soon". It has no in/out endpoints and no market.
+
+**Moving credits.** `POST platform/v1/credit-in` and `credit-out` (JSON `{"transferId","user","amount"}`, header `X-Platform-Key`, enabled only when `PLATFORM_API_KEY` is set; do not expose this path publicly) call the S++ scenarios `moveCreditIn` / `moveCreditOut`. Both are idempotent by `transferId` (a stored receipt; a replay answers `duplicate:true`). The rule "a user can move out at most what they have moved in, net; credits gained by trading stay in the demo" is the S++ check `checkNetOut` over the `CreditLedger` entity, not Java (violation: `CR007`, HTTP 409). Amounts have at most 2 decimals.
+
+**Market maker.** `market-maker` is an ordinary user (`web/java/MarketMaker.java`) that places and cancels limit orders through the same S++ scenarios as everybody. It is funded by the S++ custody deposit flow (`MM_START_CREDIT` = 1,000,000 CREDIT, `MM_START_JOY` = 1,000,000,000 JOY) and never moved credits in, so under the net-out rule its CREDIT can never leave the demo, and users who buy CREDIT from it do not raise their own net credit-in. It always quotes both sides (`MM_LEVELS` 10 per side, `MM_STEP_PCT` 0.1, inner spread `MM_SPREAD_PCT` 0.2, `MM_SIZE_CREDIT` 20 per level). Inventory skew only shrinks the size on the scarce side (floor 10%). When an inventory drops below `MM_LOW_FRACTION` (0.10) of its start it is topped up through the S++ deposit and the refill is logged. The mid price starts at `MM_REF_PRICE` (1,000 JOY per CREDIT), then follows the smoothed price of user trades (`MM_SMOOTH` 0.3), with the mid price moving at most `MM_MAX_DRIFT_PCT_PER_MIN` (2) percent per minute. It refreshes after every fill and every `MM_INTERVAL_MS` (2000) ms, and leaves identical quotes in place. It has no profit strategy.
+
+**Identity.** The exchange only needs a subject. `Identity.java` is the interface; `IDENTITY=demo` (default, local testing only) issues HS256 JWTs with Nimbus JOSE for two preset users (`alice@demo.local`, `bob@demo.local`, password `demo`) and answers the web client's OIDC token calls. `IDENTITY=platform` validates RS256 tokens issued by the website platform. It needs `SSO_JWKS` (the platform's public JWK set), `SSO_ISSUER` and optionally `SSO_AUDIENCE` (default `spp-demo-exchange`). Expected claims: `iss`, `aud`, `sub` (stable user id), `exp`, and optionally `preferred_username`, `email`, `name`; the JWT header needs a `kid`. This mode is written but not yet exercised against a real platform. The web client's own login form posts to the OIDC token endpoint, which the platform mode does not offer; the platform's login has to hand the token to the client (the client already accepts a token on start-up).
+
+**Adapter only.** `web/java/WebApp.java` parses the Binance-compatible and OPEX calls the client makes, calls the generated scenarios (`placeLimitOrder`, `cancelOrder`, `deposit`, `moveCreditIn`, `moveCreditOut`, `grantPlayCoin`) and formats stored rows. Read-side projections (depth levels, candles, 24h ticker, order and trade lists) are computed in Java from S++ tables and the fills S++ returned; there is no S++ query for candles or tickers yet (the S9 fragments only cover request validation). Opening a user's accounts (reference rows) is done by Java at first sight.
+
+**Not available (empty or "not available in the demo"):** registration, KYC, profile editing, API keys, sessions list, OTP, deposit and withdraw addresses, payment gateways, market orders (the S++ profile is limit-only), the TradingView "advanced" chart page (proprietary library left out). State is in memory and resets on restart; closed orders are trimmed to the newest 5,000.
+
+**Run it.**
+
+```bash
+export JAVA_HOME=/path/to/jdk-25 BASIC_CLI_JAR=/path/to/spp-basic-cli.jar SDK_M2=/path/to/dependency-cache   # cache also needs nimbus-jose-jwt 9.37.3
+DEMO_BASE=/demo/exchange web/build-webapp.sh out/webapp          # needs node 20+, npm, internet
+WEBAPP_DIST=$PWD/out/webapp web/build-demo.sh out/exchange
+PORT=18102 DEMO_BASE=/demo/exchange PLATFORM_API_KEY=local-test-key out/exchange/start.sh
+```
+
+The base path is baked into the web client at build time, so `DEMO_BASE` must match at both steps. The Basic CLI jar must be a recent one (the model uses `pushdown`).
+
 ## How it works
 
 * Each order is one S++ scenario call. Admission rules (known market, tick sizes, minimum and maximum order size, funding, live-order limits) produce named diagnostics such as `OX005` or `FX003` instead of exceptions.
 * Matching is a `matchOrder` operation on the resting-order pool. The generated service pushes it down to the H2 order table over local JDBC.
 * Balances are quantum transfers (`->`): a buy freezes quote asset, each fill moves assets between traders, and fees move to the platform account. Conservation is enforced by the runtime, and a transfer that would overdraw an account is rejected as `QUANTUM_BOUND_REJECTED`.
 * Order sequence numbers come from a database sequence, which gives price-time priority.
-* The Java in `web/java/` is adapter code only: HTTP, sessions, rate limits, and calls into the generated services. It contains no matching or balance logic.
+* The Java in `web/java/` is adapter code only (the market maker is a trader client, not exchange logic): HTTP, sessions, rate limits, and calls into the generated services. It contains no matching or balance logic.
 
 ## Try it
 
