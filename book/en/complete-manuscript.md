@@ -52,13 +52,17 @@ Monetary examples use US dollars (USD), with English participant names. Amounts 
   - [Chapter 33 — Bank Deposits, Repayment Allocation and Reversal](#section-39)
   - [Chapter 34 — Migrating an Existing Object-Oriented System](#section-40)
   - [Chapter 35 — Architecture Review and Capability Boundaries](#section-41)
-- [Appendices](#section-42)
-  - [Appendix A — The Service Model and Formal Derivations](#section-43)
-  - [Appendix B — Conditions for Exchange, Reordering and Parallelism](#section-44)
-  - [Appendix C — Performance Models and Experimental Methods](#section-45)
-  - [Appendix D — Quantum Services and Conservation Mechanisms](#section-46)
-  - [Appendix E — Language and Engineering Reference](#section-47)
-  - [Appendix F — Sources and Verification Evidence](#section-48)
+  - [Chapter 36 — Case Study: AWS CardDemo (COBOL, CICS, VSAM, Db2)](#section-42)
+  - [Chapter 37 — Case Study: IBM GENAPP (COBOL, CICS, Db2 Insurance)](#section-43)
+  - [Chapter 38 — Case Study: OPEX Digital-Asset Exchange (Kotlin, Partial Conversion)](#section-44)
+  - [Chapter 39 — Feature Scenarios: Claims Checked Against the Cases](#section-45)
+- [Appendices](#section-46)
+  - [Appendix A — The Service Model and Formal Derivations](#section-47)
+  - [Appendix B — Conditions for Exchange, Reordering and Parallelism](#section-48)
+  - [Appendix C — Performance Models and Experimental Methods](#section-49)
+  - [Appendix D — Quantum Services and Conservation Mechanisms](#section-50)
+  - [Appendix E — Language and Engineering Reference](#section-51)
+  - [Appendix F — Sources and Verification Evidence](#section-52)
 
 
 ---
@@ -834,6 +838,36 @@ atomic calculate sumOrderLines(ShopOrder) {
 
 The loop is sequential. Parallel line processing requires explicit branch results, aggregation and execution support.
 
+## Arrays as Built-in Collections
+
+A participant field can itself be an array with declared order and identity, so structures such as an order book need no hidden containers. From the OPEX case (Chapter 38):
+
+```spp
+Entity MarketAccount short market {
+    String(16) symbol;
+    quantum BigDecimal(32,14) cash;
+    BookQueue[] bids ordered by price unique;
+    BookQueue[] asks ordered by price unique;
+    QueueItem[] fresh;
+}
+
+Role BookQueue {
+    BigDecimal(18,10) price;
+    QueueItem[] items ordered by acceptNo;
+    retire when items.length == 0;
+}
+```
+
+|Form|Meaning|
+|---|---|
+|`xs += x`, `xs -= x`|Append (an ordered array inserts by key; `unique` rejects a duplicate key); remove by element identity|
+|`xs.first`, `xs.last`, `xs.length`|End elements (null when empty) and length|
+|`xs[price <= limit]`|Filtered sub-array in the original order; elements are references|
+|`for (X x : xs)`, `for (X x : -xs)`|Forward and reverse traversal|
+|`retire when ...`|Elements that satisfy the condition at the end of the service are removed; their quantum fields must be zero|
+
+The language offers no sum or average functions; aggregation is an explicit loop. A new element's quantum fields start at zero and change only through transfers in the same service, and an array being traversed cannot be appended to or removed from. Iteration order is deterministic, so replicas that execute the same command reach the same result. APP may bind an array to a physical structure (Chapter 24) without changing these semantics.
+
 ## Candidate and Settled Facts
 
 A calculation may mark an in-memory candidate paid, but only protected updates make it an actual result. Technical failure cannot publish a candidate as settled.
@@ -984,6 +1018,20 @@ Outside LOCAL, a concentrated quantum group may settle first, followed by ordina
 
 Plans require explicit recovery capabilities. Unsupported combinations should be rejected rather than inventing compensation. Joint success across phases differs from single-resource atomic commit.
 
+## Conservation Execution Modes
+
+The same quantum services can be executed in three mutually exclusive ways, selected by the PHY profile:
+
+|Mode|Who applies the transfers|Idempotency and reversal|
+|---|---|---|
+|Central quantum store|One store shared by all domains of the application; cross-domain transfers are local by design|Framework idempotency store|
+|QService|A separate conservation executor receives each transaction's transfers as one command|Inside the service: request identity, audit evidence and reversal by negated deltas|
+|TCC on the object store|Try/confirm/cancel branches on ordinary storage|Object-store TCC boundary|
+
+Switching mode replaces the PHY profile only; SPP models and APP conservation declarations stay unchanged, and the same tests must agree on every mode. A distributed transaction coordinator, open source where possible, is likewise a PHY choice.
+
+QService executes each command in several spaces (replicas) and accepts the result by majority. Quantum durability comes from this in-memory replication, not from forcing every transaction to disk; a read answers only when a majority of spaces hold the same value. A single-node deployment without replicas needs a local durable store. The design direction is an in-memory store on memory-mapped files flushed periodically in the background, with no per-transaction fsync; the public exchange demo currently uses an interim memory-mapped request log replayed at start (Chapter 38).
+
 ## Nested Boundaries
 
 REQUIRED joins the current boundary; ending it does not commit separately. Payment uses it for a logical scope, not independently committing payment before order.
@@ -1120,6 +1168,12 @@ The transaction locks positions in a consistent order, by attribute and then pos
 
 Several domains can be composed in one application on one QService: the application binds every domain's quantum store to the same endpoint and namespace, and a consumer domain whose quantum roles are all played by other domains declares no store of its own. One transaction then reaches the service as one command covering every store it touches; stores bound to a different service are still reported as a distributed transfer that is not yet supported. Each domain contributes its own quantum definitions to the shared store; an attribute declared by several domains must be declared identically, or deployment fails with `QUANTUM_DEFINITION_CONFLICT` naming both domains. A play that moves no quantum needs no coordinator in any transaction mode, because the consumer only reads the provider's record. The service also enforces call bounds itself, inside the command, so no leg is applied when a bound is violated; the committed value of one quantum can also be read from the service without taking part in a transaction. The client reads the quantum facts of repository objects through that committed read, so a scenario sees its own settled commands, and a position is opened, idempotently, once the owner object has committed.
 
+## Transfers Stay in Quantum Services
+
+The arrow appears only in a `quantum update`. A calculate computes amounts and a check decides admission; neither moves value, and the compiler rejects a transfer inside a calculate with `QUANTUM_TRANSFER_IN_CALCULATE`. Scenarios only orchestrate.
+
+A quantum update may use locals, `if`, bounded `for`-each loops, `break` and `continue`; `while` is not allowed, so every service terminates. Control flow may depend on quantum values read at execution time, which lets an amount that depends on a current balance be evaluated where the balance is held instead of read first and transferred later. A service may create array elements with `new`, add them to a participant array and transfer into them in the same command. Non-quantum outputs such as a match report are ordinary participants. The OPEX order book in Chapter 38 uses these forms; one reconcile round is one quantum update containing many transfers.
+
 ## Query Wallet Limits First
 
 A normal wallet may range from zero to 10,000 US dollars, while overdraft permits −500. Such facts belong to particular wallets rather than a hard-coded universal nonnegative transfer rule.
@@ -1235,6 +1289,18 @@ Starting at 100, +50 then +20 gives 170. Reversing the first subtracts 50, leavi
 
 The system inverses original settlement components and maintains participant identity, duplicate protection and confirmation. APP handles technical confirmation and recovery. Failure of the inverse request does not prove the inverse did not settle.
 
+## Technical Compensation Is Declared in APP
+
+Restoring committed ordinary phases is technical work, so the scenario does not orchestrate it and the front end does not drive it. APP names the compensating service for each phase:
+
+```app
+compensate(releaseCredit) reserveCredit;
+compensate(restoreInventory) deductInventory;
+compensate(cancelSalesOrder) openSalesOrder;
+```
+
+The compiler checks that each target is a registered local update with recovery evidence (an after-image snapshot of its arguments), and that compensation targets do not chain further compensation. With `sagaImplementation = SEATA_SAGA` in PHY, the scenario's transaction group is compiled to an Apache Seata state machine, which runs the steps and, on failure, calls the declared compensations in reverse order; a missing coordinator or state store fails at startup instead of falling back silently. Pure quantum services take no object compensation: their reversal is the negated-delta request handled inside the quantum service.
+
 ## Business Reversal Is a New Activity
 
 A bank reverses a completed transaction for business reasons by querying the original, checking eligibility and forming a new result. Original principal and interest components must be restored, not recalculated under today's policy.
@@ -1309,9 +1375,24 @@ Interface technology never appears in SPP. A scenario is business behavior; its 
 
 `@parameter` selects the method (GET, POST, PUT, PATCH or DELETE; PUT without it), `@payload` maps path, query and body names to participant fields and back, and `@rejectionStatus` maps the rejection codes of a domain to statuses, with technical failures always 500. Names are checked at compile time. The generated OpenAPI carries the declared methods, query parameters and statuses, and a runtime dispatcher serves them. For the other direction, a PHY `remote` declaration with `adapter openApiClient` calls another REST service while the remote atomic stays unchanged in SPP and APP; business outcomes such as an absent party are mapped from status codes. Money travels as a plain decimal with its scale preserved (120.00 stays 120.00) in requests, responses and path or query values.
 
+## Hosted Pushdown into QService
+
+Some quantum services read and change a structure that lives with the balances, such as an order book. APP can declare them a push group so that they execute inside QService next to the data. From the OPEX case:
+
+```app
+push group OrderBook services recordBuy, recordSell, reconcile, cancelOrder;
+check pushdown strict;
+group value OrderBook Market on MarketAccount.symbol;
+schedule reconcile(config, market, report) after recordBuy, recordSell;
+```
+
+Services that share a non-quantum structure move together; the compiler warns when a group is incomplete and `check pushdown strict` makes that an error. The scenario sends parameters in one command and receives the report or ticket in the reply; configuration, logs and history stay in the application. `schedule` declares that a reconcile round follows each entry; S++ source itself contains no endless loop.
+
+The publish build reads the checked S++ bodies and generates the group's Java methods. The hosted loader verifies the signed archive, links the group and runs signed smoke vectors before registering it. No server code is written by hand for the group, and without QService the same services run through Basic's general translation with the same semantics, though without the same efficiency. Chapter 38 reports the parity checks and measurements.
+
 ## Numbers and Resources
 
-PHY selects representation and capacity; APP organizes technical mappings. SPP specifies rounding; inexact unsupported conversion must fail rather than silently alter meaning.
+PHY selects representation and capacity; APP organizes technical mappings. SPP specifies rounding; inexact unsupported conversion must fail rather than silently alter meaning. An application may also declare the in-memory decimal representation in APP, for example `decimal default (32,14) as long128;` (Chapter 24).
 
 develop and testing can use different deployments and plans for one scenario. Compare selected environment, generated catalog and startup arguments rather than using artifacts from one to prove another.
 
@@ -1441,6 +1522,20 @@ Independent goods can use batch or parallel queries. Quantum services can merge 
 Calculations and validations normally run in the scenario process, avoiding network calls for small work. Compressing large payloads saves bandwidth but adds encoding cost and should follow measurement.
 
 Measure full latency, read/output volume, cache hits and source calls. Faster lists that cause many later detail reads may need adjusted data sets. Appendix C gives experiments.
+
+## Optimisation Layers
+
+Performance work never edits business source. It happens in three places:
+
+|Layer|What it may do|Example|
+|---|---|---|
+|Compiler, general|Lowerings that S++ semantics already grant to every program|Decimals by declared precision: up to 18 digits as a scaled `long`, up to 38 as an exact 128-bit value, wider as BigDecimal; overflow is an error, never a wrap|
+|APP selection|Representation and structure choices for one application|`decimal default (32,14) as long128;`, `bind BookQueue.items : ring;`, a push group (Chapter 22)|
+|Platform library referenced from APP|A general structure supplied by the platform, loaded by a versioned identifier|`sink orderPool using "qservice.order-book/1" { ... }`, an order-book index for an ordered row pool|
+
+The compiler applies only what the language grants. A field that is too wide for a fast path is reported, not narrowed: precision is a business or APP decision. A structure the language does not imply, such as a columnar layout, is not introduced by the compiler; it must be selected in APP or supplied by a platform library. A platform library is general: the order-book sink serves any pool whose named queries read an ordered collection by partition, side, status and price, and the same checked queries run on the general index when the library is absent.
+
+Hand-written versions are useful as lower bounds for estimating what remains, not as published results. Chapter 38 reports generated-code measurements together with the hardware they ran on.
 
 
 ---
@@ -1704,7 +1799,7 @@ A rough Spring Boot + MyBatis + Lombok estimate is:
 
 Java, SQL/Mapper and necessary configuration are counted together, as with S++ source plus configuration. Dependencies, tests, pages and generated accessors are excluded. Existing frameworks and components are assumed to handle repetition; developers need not rewrite generated output line by line.
 
-The rough comparison is thus about 1,350 maintained S++ lines versus ten to twenty thousand conventional Java-project lines. Java ranges are responsibility-based estimates, not independently measured implementations. One hundred thousand is actual generated volume, a different quantity. [Appendix F7](#section-48) gives methods and assumptions.
+The rough comparison is thus about 1,350 maintained S++ lines versus ten to twenty thousand conventional Java-project lines. Java ranges are responsibility-based estimates, not independently measured implementations. One hundred thousand is actual generated volume, a different quantity. [Appendix F7](#section-52) gives methods and assumptions.
 
 ## Connecting to the First Five Parts
 
@@ -2116,7 +2211,7 @@ Record source version, APP strategy, PHY resources and coverage. Business correc
 
 # Part VII — Advanced Cases and Architectural Methods
 
-Bank deposits and reversals illustrate complex rules, followed by system migration, design review and the expression of complex requirements. We distinguish role-oriented modeling, commercial service architecture and current language implementation, using a hash table to show how simple concepts form complex algorithms. The cases yield reusable methods for participating identities, behavior, ownership and execution evidence.
+Bank deposits and reversals illustrate complex rules, followed by system migration, design review and the expression of complex requirements. We distinguish role-oriented modeling, commercial service architecture and current language implementation, using a hash table to show how simple concepts form complex algorithms. The cases yield reusable methods for participating identities, behavior, ownership and execution evidence. Chapters 36–38 report conversions of three public systems: AWS CardDemo, IBM GENAPP and, partially, the OPEX exchange. Chapter 39 checks the project's claims against scenarios from those cases.
 
 
 ---
@@ -2252,6 +2347,19 @@ Initially co-locate new services and existing adapters, limiting simultaneous ch
 
 Data migration needs its own design for changed role, detail and snapshot structures. Decoding old records does not prove correct identity/ownership. Define authoritative writers during transition to avoid conflicting double writes.
 
+## Legacy-Language Systems
+
+COBOL, RPG and C systems have no class model to start from, so the method above is applied per program, with the original system as the answer key:
+
+1. **Oracle.** Run the pinned original. The cb2j (cobol2java) toolkit converts COBOL/CICS programs to executable Java for this purpose; where it cannot yet handle a program, the original is compiled with GnuCOBOL, with OCESQL and PostgreSQL for embedded SQL. A C program can be run natively. Shims that stand in for missing runtime services, such as a date service or a subset of IMS calls, are labelled as such in the evidence.
+2. **Fragments.** AST tooling splits each program into paragraphs and sections and produces a rule card (SPEC) and an S++ skeleton. The interface (participants, roles, contracts) is designed first by the lead.
+3. **Drafting.** A specialised model drafts S++ per fragment. Whole programs are not drafted in one piece.
+4. **Gates.** The compiler, then a differential test (difftest) that runs the original and the generated S++ service on the same inputs and compares output records, file or table after-images, communication areas, exit status and abend class byte by byte.
+5. **Review.** The lead corrects drafts and classifies every remaining difference: intentional, converter defect, approved, or environment limit. Source defects are preserved unless a decision says otherwise.
+6. **Hand-over.** Accepted difftest cases are exported as `.spptest` suites, so the delivered S++ can be tested without the old system.
+
+Migration adapters (record codecs, file and screen boundaries) are counted as scaffolding, separately from both the legacy source and the S++ business code. Chapters 36 and 37 apply this route to two public COBOL samples; at the time of writing no RPG or C case is published.
+
 ## Advance with Evidence
 
 Retain versions, examples, durable outcomes and faults. Generation, local calculation, actual settlement and cross-process recovery represent different progress.
@@ -2359,6 +2467,355 @@ This book connects participants and behavior through roles/services into scenari
 
 <a id="section-42"></a>
 
+# Chapter 36 — Case Study: AWS CardDemo (COBOL, CICS, VSAM, Db2)
+
+AWS CardDemo is a public COBOL sample of credit-card processing (Apache-2.0). It applies the legacy-language route of Chapter 34 to batch jobs, CICS online flows and Db2 programs. The public material is in the repository's [CardDemo directory](../../demos/carddemo/README.md) and its [report](../../demos/carddemo/REPORT.md).
+
+## Source System and Scale
+
+The upstream is pinned at commit `59cc6c2f`. Its tracked files contain 44 COBOL sources (30,175 physical lines; 25 use `EXEC CICS`, 12 are core batch), 62 copybooks, 55 JCL members and 21 BMS maps. Data lives in VSAM key-sequenced files and, for an extension, in Db2 tables.
+
+The published conversion covers 34 programs: the 12 core batch jobs and 22 online flows, three of which use Db2. These 34 programs have 25,640 COBOL lines and use 52 copybooks with 9,315 lines. Three IMS authorization programs are delivered as rule specifications only, because no IMS runtime is available for the oracle. After the public summary, a 35th program, the date-validation utility CSUTLDTC, was converted in the working repository (94 cases, 0 differences).
+
+## Approach
+
+Each program received a rule card and an S++ skeleton generated from its AST. The specialised model drafted S++ from them; the lead corrected the draft, and the per-program record states which parts were kept (in COACTUPC, for example, the draft mixed in Java and was rewritten). Money is integer cents with legacy field widths made explicit; outcomes are enums; balance effects are quantum transfers. A small adapter per program supplies what the original receives from files and the 3270 terminal: keyed access, fixed-width records and screen text. Adapters are migration scaffolding and are not counted as S++.
+
+## Verification
+
+The oracle is the original program compiled with GnuCOBOL 3.1.2 (IBM dialect, Berkeley DB indexed files, frozen clock), with OCESQL and PostgreSQL 14 for the Db2 programs. The cb2j converter was tried first for each online program; where it could not yet process one, the GnuCOBOL path was used and the converter defect was recorded. For every case the harness compares output records, file after-images, COMMAREA bytes, exit status and abend class.
+
+|Evidence|Result|
+|---|---|
+|Differential cases, 34 programs|2,693 cases, 0 differences|
+|Native `.spptest` suites exported from the archived runs|115 files, 3,481 tests, all pass|
+|Case IDs with a complete native projection|2,652 of 2,693 (13 partial, 28 none)|
+
+Source defects are reproduced, not fixed. In the daily transaction report (CBTRN03C) the last amount is added twice at end of file; in the interest job (CBACT04C) the last account group's totals are not rolled forward. Each such behaviour is listed per program and covered by cases. The fixtures are synthetic and finite: this is differential evidence, not a proof, and z/OS record framing and real CICS/IMS behaviour are outside it.
+
+## What the S++ Looks Like
+
+The daily posting job (CBTRN02C, 731 COBOL lines, 102 S++ lines) decides the outcome in a calculate and moves four balances in one quantum update:
+
+```spp
+quantum update postMovements(PostingFacts, PostingPlan, PostingLegs) {
+    if (PostingPlan.balanceDelta < 0) {
+        PostingFacts.balance -> PostingLegs.clearing : -PostingPlan.balanceDelta;
+    } else {
+        PostingLegs.clearing -> PostingFacts.balance : PostingPlan.balanceDelta;
+    }
+    // the same pattern for cycleCredit, cycleDebit and categoryBalance
+}
+
+Scenario serial postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
+    decidePosting;
+    if (PostingPlan.outcome == PostingOutcome.Posted) {
+        transaction {
+            postMovements bounds { PostingFacts.balance: [null, null]; /* ... */ };
+        }
+    }
+}
+```
+
+The bill payment flow (COBIL00C, 572 COBOL lines, 77 S++ lines) keeps the whole decision chain in one calculate. The order of the branches is the order of the original checks:
+
+```spp
+atomic calculate planBillPayment(BillPaymentFacts, BillPaymentAccount, BillPaymentPlan) {
+    if (!BillPaymentFacts.accountIdPresent) {
+        BillPaymentPlan.outcome = BillOutcome.MissingAccountId;
+    } else if (BillPaymentFacts.confirmation == BillConfirmation.No) {
+        BillPaymentPlan.outcome = BillOutcome.Cancelled;
+    } else if (BillPaymentFacts.lookup == BillAccountLookup.NotFound) {
+        BillPaymentPlan.outcome = BillOutcome.MissingAccount;
+    } else if (BillPaymentAccount.balance <= 0) {
+        BillPaymentPlan.outcome = BillOutcome.NothingDue;
+    } else {
+        BillPaymentPlan.outcome = BillOutcome.AttemptPayment;
+        BillPaymentPlan.amount = BillPaymentAccount.balance % amountModulus;
+    }
+}
+```
+
+The excerpt omits three branches, the initial assignments, the transaction-number line and the modulus constants that reproduce the legacy field widths. The payment itself is a one-line quantum update, `BillPaymentAccount.balance -> BillPaymentLeg.clearing : BillPaymentPlan.amount;`.
+
+## Size and Structure
+
+|Side|Files|Physical lines|
+|---|---:|---:|
+|COBOL programs (34)|34|25,640|
+|Copybooks they use|52|9,315|
+|S++ business code|32|3,422: 2,219 logic (scenarios, calculations), 949 definitions (entities, roles, contracts, enums), 254 blank|
+|APP/PHY platform configuration, counted separately|11|268|
+
+Structure changed more than size. COBOL paragraphs that move records field by field, check file status and format screens became adapter or APP concerns; what remains in S++ is the decision order, the amounts and the transfers. Three indexed listing programs share one 25-line S++ file, configured in APP for one or two output passes.
+
+
+---
+
+<a id="section-43"></a>
+
+# Chapter 37 — Case Study: IBM GENAPP (COBOL, CICS, Db2 Insurance)
+
+GENAPP is IBM's public CICS sample of a general insurance application: customers and Motor, House, Endowment and Commercial policies, stored in Db2 with VSAM copies. It is licensed under EPL-2.0, so the converted S++ files carry IBM's notice and the same licence. This case uses cb2j as the oracle, where CardDemo (Chapter 36) mostly used GnuCOBOL.
+
+## Source System and Scale
+
+The upstream [cics-genapp](https://github.com/cicsdev/cics-genapp) is pinned at commit `f6f3f4b2`. It has 31 COBOL programs with 8,982 physical lines, 500 `EXEC CICS` and 56 `EXEC SQL` statements, 13 copybooks (417 lines), 29 JCL members and one BMS map. The Db2 JCL defines 8 tables and 9 indexes. All 31 programs are covered: customer add, inquiry and update; policy add, inquiry, update and delete for Motor, House and Endowment; add, inquiry and delete for Commercial; five headless front-end transactions; statistics, setup and diagnostic-queue programs.
+
+## Approach
+
+The route of Chapter 34 was applied per program: rule card, S++ skeleton, model draft, lead correction, difftest gate. In this pilot S++ holds the business decisions. A Java adapter, generated APP services and an H2 database perform the COMMAREA encoding, Db2 access and VSAM record operations. The adapter and test harness (1,763 lines) are migration scaffolding, counted on neither side below.
+
+## Verification
+
+The oracle is the pinned COBOL converted to Java by cb2j and run against its own H2 database. Converter defects found on the way, such as a ten-digit number overflowing a nine-digit binary receiving field, were patched and recorded, so the oracle follows COBOL semantics rather than the converter's. Each operation compares the complete 32,500-byte COMMAREA, the abend code, seven business tables and two VSAM mirror tables; front-end transactions also compare response fields and the control queue.
+
+|Evidence|Result|
+|---|---|
+|Independent cases across 20 entry programs|714, 0 differences|
+|Lifecycles (Motor, House, Endowment, Commercial), 8 steps each, using the keys generated in earlier steps|32 operations, 0 differences|
+|Total|746 operations, 0 differences|
+
+Compatibility behaviour is preserved and recorded. For example, when the House or Endowment add fails, the original writes its error text into the Motor field, so the House reply carries an empty message; and a Motor update with a stale revision keeps the Db2 row while the VSAM copy is still rewritten. CICS screens, production Db2 concurrency and external named counters are outside the pilot. Native `.spptest` suites have not yet been generated for this case.
+
+## What the S++ Looks Like
+
+The policy insert program LGAPDB01 has 595 COBOL lines, including the SQL for four policy types. Its S++ file has 27 lines; the decision is:
+
+```spp
+atomic calculate decideLGAPDB01(StoreFacts, StoreDecision) {
+    StoreDecision.returnCode = ReturnCode.Ok;
+    StoreDecision.applyChanges = false;
+    if (StoreFacts.requestKind != RequestKind.Motor && StoreFacts.requestKind != RequestKind.House &&
+        StoreFacts.requestKind != RequestKind.Endowment && StoreFacts.requestKind != RequestKind.Commercial) {
+        StoreDecision.returnCode = ReturnCode.Unsupported;
+    } else if ((StoreFacts.requestKind == RequestKind.Motor && StoreFacts.areaLength < MotorLength) ||
+               /* the same length check for House, Endowment and Commercial */) {
+        StoreDecision.returnCode = ReturnCode.ShortArea;
+    } else if (StoreFacts.sql == StoreResult.ForeignKey) {
+        StoreDecision.returnCode = ReturnCode.MissingCustomer;
+    } else if (StoreFacts.sql != StoreResult.Success) {
+        StoreDecision.returnCode = ReturnCode.SqlError;
+    } else {
+        StoreDecision.applyChanges = true;
+    }
+}
+```
+
+The scenario that exposes it is read-only: `readonly Scenario serial policyInsertResult(StoreFacts, StoreDecision) { decideLGAPDB01; }`. Storage outcomes enter as the enum `StoreResult`, so the rule reads as insurance logic rather than SQLCODE handling.
+
+## Size and Structure
+
+|Side|Physical lines|
+|---|---:|
+|COBOL, 31 programs (whole files, including branches and terminal control outside the pilot)|8,982|
+|S++ business code, one file per program|850|
+|Shared S++|73|
+|APP declarations, front-end locale resources, counter and statistics configuration, counted separately|7, 58, 77|
+
+Because storage is still performed by the migration adapter, this ratio compares decision logic with whole programs; it is less like-for-like than CardDemo, where much of the persistence is declared in APP.
+
+
+---
+
+<a id="section-44"></a>
+
+# Chapter 38 — Case Study: OPEX Digital-Asset Exchange (Kotlin, Partial Conversion)
+
+OPEX is an open-source spot exchange written in Kotlin (MIT, (c) 2021 OPEX). Unlike the two COBOL cases, its conversion is **partial and in progress**. This chapter reports the verified part, the order-book model the conversion produced, and measurements of the generated matching service. The public demo is in the repository's [exchange directory](../../demos/opex-exchange/README.md).
+
+## Source System and Scope
+
+The upstream [OPEX core](https://github.com/opexdev/core) is pinned at commit `c246a3cf`. Its business modules (API, wallet, accountant, market, profile, chain gateway, price management, matching engine and matching gateway) contain about 59.4k non-test Kotlin lines. Technical modules (authentication gateway, user management, OTP, device management, event log) are replaced by open-source components and are not translated.
+
+Coverage is counted per endpoint. There are 412 business REST endpoints and 24 business Kafka handlers and scheduled jobs; 68 technical endpoints and 18 technical handlers/jobs are excluded.
+
+|Status|Share of 436 business endpoints, handlers and jobs|
+|---|---:|
+|Translated and verified against the pinned original|19.5%|
+|Translated (verified or not)|28.9%|
+
+The verified part is the money path: order placement and cancellation, matching, fees, holds and settlement, deposit, the withdrawal lifecycle and limits, internal transfers, vouchers, currency and gateway configuration, the chain deposit gateway, market data, order and trade history, and profile review. Not yet translated: administrative CRUD, most history and summary reads, OTC and swap, bank accounts, address book, statistics, several Kafka consumers and the price-synchronisation jobs. Because the S++ covers only part of the Kotlin scope, no line ratio is given here; it will be computed on the same scope once translation is complete.
+
+## Verification
+
+The work was cut into slices. Each slice was replayed checkpoint by checkpoint against the pinned OPEX, with differences classified.
+
+|Area (slices)|Comparison|Result|
+|---|---|---|
+|Trading (1–5)|32 scenarios, 129 commands; 17 stored OPEX traces|28 scenarios exact; 3 differ only in a rejected-order record; 1 reproduces a pinned defect (a zero-priced market buy settles one-sided). All 17 traces reproduced|
+|Deposit, withdrawal, wallet configuration, transfers, vouchers (6–7)|126 checkpoints|All exact|
+|Accountant (8)|31 checkpoints|27 exact, 4 classified|
+|Public and user API (9)|121 checkpoints|All exact; four further live reads reproduce three source defects|
+|Price management and wallet valuation (10)|8 comparisons|All exact|
+|Profile review and risk boundary (11)|9 comparisons|All exact|
+|Blockchain deposit gateway (12)|12 checkpoints|All exact|
+|Recovery and full-stack acceptance (13)|Process-halt tests; compact Compose replay of 5 engine steps|Passed; the full Compose comparison against the pinned stack is open|
+
+Slice acceptance is by feature and checkpoint, not by line coverage; the endpoint table above is the coverage measure.
+
+## Two Books and Reconciliation
+
+Matching was remodelled rather than transcribed. Every order first completes a two-leg conserved transaction with a virtual market account: a buyer hands money to the market and the market lends the goods; a seller hands goods to the market and the market owes the money. The market therefore keeps two books, bids and asks, as arrays (Chapter 16):
+
+```spp
+quantum update recordBuy(OrderRequest, TraderContract, Position, Settlement, MarketAccount) {
+    // find or create the price level, then append the new QueueItem to it and to market.fresh
+    pay.balance -> market.cash : request.quantity * request.price;   // money to the market
+    item.qty -> item.claim : request.quantity;                       // market lends the goods
+}
+```
+
+Matching is reconciliation of the two books. While the best bid is at or above the best ask, one round offsets them; each round is one uninterruptible transaction, and a new order is always a later transaction. The earlier order sets the price. Each fill inside the round is a set of transfers:
+
+```spp
+ask.qty -> bid.qty : q;
+bid.claim -> bid.receive.balance : q - buyerFee;
+bid.claim -> market.baseFee.balance : buyerFee;
+ask.claim -> ask.receive.balance : askNotional - feeFromClaim;
+ask.claim -> market.quoteFee.balance : feeFromClaim;
+if (p < bl.price) { market.cash -> bid.improvement : q * (bl.price - p); }
+```
+
+For every offset pair the net change of `market.cash` is zero, and a cancellation moves the two entry legs back. Time-in-force rules are part of the same service: a fill-or-kill order that cannot be filled completely is reversed before any fill, and immediate-or-cancel remainders are reversed at the end of the round. The trading core with these services, its checks and its scenarios is one 429-line S++ file.
+
+The model is implemented in Basic and hosted in QService. Its parity is checked between the hosted group and Basic's local execution of the same S++: 32 cases and 129 checkpoints in four configurations (ring or default collections, binary or Protobuf encoding), and per-command conservation over a 23,266-command workload. The latest revision's replay against the pinned OPEX, with its classified differences, is still being closed.
+
+## Generated Matching Service and Measurements
+
+The order-book services form an APP push group (Chapter 22). The APP also selects representations, with no change to the S++:
+
+```app
+decimal default (32,14) as long128;
+decimal (18,10) as long;
+bind BookQueue.items : ring;
+bind MarketAccount.bids : ring;
+bind MarketAccount.asks : ring;
+```
+
+Inputs to every measurement below are the business S++ (read-only, not edited for speed), the APP configuration and the compiler, which generates the pushed-down QService services. There is no hand-written QService server code and no OPEX-specific optimisation; the typed push engine is a general runtime used by every S++ program.
+
+**Hardware:** 2× AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz max), 128 threads, 128 GB RAM, JDK 25 (Temurin), Linux 6.8. This is an older, low-clock server CPU.
+
+**Workload:** one market, 23,266 commands from 150 seeds (19,427 limit orders, 3,839 cancellations), in memory.
+
+|Path|Measured|
+|---|---|
+|Generated services in one space, single thread, no network or encoding (window: generated services, APP schedule, retirement, result reads, in-memory commit and undo)|2.247 µs per command on average, p50 1.71 µs, p99 7.28 µs; 445,107 commands/s (median of 6 runs, range 439,548–469,921); 1,094 bytes allocated per command|
+|Hosted direct path, one caller (window adds binary request decoding, binding and synchronous reply encoding; omits HTTP, sequencing and voting)|198,794 orders entered/s, 144,149 fills/s (median of 6 runs)|
+|Hosted direct path, 32 concurrent callers, same market|78,103 orders entered/s, 56,629 fills/s; two of six runs had millisecond p99|
+
+Measured 2026-12-06 on the merged main branches, pinned to 8 hardware threads, median of six independent runs. The server was shared; its load average was 20–42 during the runs, so the numbers carry noise. A hand-written single-thread prototype of the same order book is still about 3.9 times faster than the generated path.
+
+Concurrency on one market does not scale yet: entry, reconciliation and reply encoding run in one serial transaction, so additional callers wait. Separating entry from a continuous reconcile loop is open work. Matching without a queue, in which parallel spaces admit orders against escrowed shares and vote only near a limit, is a design direction that has not been implemented or benchmarked.
+
+## Demo
+
+The public demo uses the official OPEX web client (MIT) as front end and the S++ exchange behind it, on one market between two demo assets. Since 2026-12-06 the public demo runs on the QService-hosted path (memory-mapped request log): it runs the trading core unchanged in an embedded QService host and adds a small S++ demo layer for credit custody: idempotent moves in and out by transfer id, a one-time grant and a net-out limit. After `kill -9` and restart, balances, open orders and order ids are identical. Fills shown in the page history are still kept in adapter memory and are lost on restart.
+
+
+---
+
+<a id="section-45"></a>
+
+# Chapter 39 — Feature Scenarios: Claims Checked Against the Cases
+
+The S++ project makes several claims about readability, conservation, performance and verifiable conversion. This chapter takes each claim to a concrete scenario in the cases of Chapters 36–38, shows the S++ pattern, and states what the evidence covers and what it does not.
+
+## Scenario 1 — Several Legs, One Quantum Update
+
+**Claim:** all conservation moves of a transaction are submitted as one atomic command; every leg conserves, with no two-phase commit and no cross-service locks.
+
+The CardDemo posting job moves balance, cycle credit, cycle debit and category balance in one `quantum update` (Chapter 36). An OPEX fill moves goods, buyer proceeds, buyer fee, seller proceeds, seller fee and possibly a price improvement in one reconcile round (Chapter 38). Neither contains rollback code. Bounds are checked once per command against the starting value plus the net delta of all legs; if any bound fails, no leg is applied (Chapter 20). Atomicity is a property of the command, not of code the developer writes.
+
+**Covers:** the 76 posting cases of CBTRN02C and the OPEX trading replays. **Does not cover:** distributed transfers across separate QService deployments, which are reported as not yet supported.
+
+## Scenario 2 — A Bound Instead of a Procedural Check
+
+**Claim:** balance-dependent limits are enforced at transfer time, so a read-then-transfer race cannot overdraw; a retry with the same request key returns the first result instead of moving value twice.
+
+The exchange demo limits what a user may move out to what that user has moved in, net (rule CR007). The limit is a quantum position, not a computed check:
+
+```spp
+Entity CreditLedger short ledger {
+    String(64) trader;
+    quantum BigDecimal(32,14) allowance;
+    TransferReceipt[] receipts ordered by transferId unique;
+}
+```
+
+A move in transfers from the gateway's `mirror` into `allowance`; a move out transfers back (`ledger.allowance -> gateway.mirror : move.amount;`). The scenario runs a check `checkNetOut` for a named rejection, and the call declares `bounds { ledger.allowance: [0, null]; ... }`. If two moves out pass the check on the same stale value, the bound rejects the one that would make the allowance negative, with `QUANTUM_BOUND_REJECTED`. A receipt keyed by transfer id makes a replay answer "duplicate" (CR002) and a reused id with different content a conflict (CR009).
+
+**Covers:** the rule set exercised through the generated scenarios and the hosted endpoint, on the QService-hosted public demo. **Does not cover:** a load test of concurrent moves out.
+
+## Scenario 3 — A Matching Engine as a Generated Pushdown Service
+
+**Claim:** rules such as matching and fees can execute inside QService next to the data; the published numbers come from generated code; deployment does not change semantics.
+
+The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by Basic locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated single-thread execution measured 445,107 commands/s (2.247 µs per command); the hosted direct path with one caller measured 198,794 orders entered/s and 144,149 fills/s, on 2× AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz max), 128 threads, 128 GB RAM, JDK 25, Linux 6.8, with no hand-written server code (Chapter 38 gives windows and percentiles).
+
+**Does not cover:** concurrent scaling on one market, which falls with more callers in the current implementation, and the queue-free matching design, which is not implemented.
+
+## Scenario 4 — COBOL Paragraphs Collapse into One Calculate
+
+**Claim:** business rules live in one place, concise enough for reviewers to read line by line; redundancy is a defect.
+
+The CardDemo bill payment flow (572 COBOL lines) becomes 77 S++ lines; its decision chain is one calculate whose branch order is the original check order (Chapter 36). Field-by-field record moves, file-status handling and screen formatting leave the business code. Across the 34 published CardDemo programs, 25,640 COBOL lines and 9,315 copybook lines correspond to 2,219 lines of S++ logic and 949 lines of definitions; three listing programs share one 25-line file. In GENAPP, 8,982 COBOL lines correspond to 850 lines of per-program S++, with storage still in a migration adapter.
+
+**Does not cover:** effort or productivity. Physical lines measure what a reviewer must read, not how long the conversion took; APP/PHY configuration (268 lines in CardDemo) is counted separately.
+
+## Scenario 5 — Reversal as Transfers Back
+
+**Claim:** money is never created or lost; totals are checked at runtime and in every test.
+
+An OPEX cancellation moves the two entry legs back: the remaining goods claim returns to the order, the held money returns from the market to the buyer, and any accumulated price improvement is released. A fill-or-kill order that cannot be filled completely is reversed the same way inside the reconcile round, before any fill. Reversal is therefore ordinary transfers under the same conservation and bounds, not a separate restore path. Technical inverses of settled commands negate the original deltas and keep later changes (Chapter 21).
+
+**Covers:** per-command conservation checks over the 23,266-command workload (both assets, holds and claims recomputed from snapshots), and the cancellation cases of the trading replay.
+
+## Scenario 6 — Crash and Restart
+
+**Claim:** QService keeps durable flows and recovers them; quantum durability comes from replication, not per-transaction fsync.
+
+OPEX slices 4 and 13 stop the writer JVM abruptly after committed trades. On reopening, the live book, order holds, wallet balances and retry markers are compared with the committed flow; a two-market test restores a common checkpoint and continues with cancellations. Slice 5 deletes the derived trade rows and rebuilds them from the reopened flow, comparing every field. In the hosted exchange demo, `kill -9` and restart leave balances, open orders and order ids identical.
+
+**Does not cover:** multi-space replica failure in these cases; the demo runs one space with an interim memory-mapped request log (Chapter 19).
+
+## Scenario 7 — The Old System as the Answer Key
+
+**Claim:** legacy code is converted verifiably, every difference is classified, and the delivery includes an S++ test suite that no longer needs the old system.
+
+CardDemo: 2,693 differential cases, 0 differences, then 3,481 native `.spptest` tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. OPEX shows the classification at work: rejected-row differences and reproduced source defects are listed, not hidden.
+
+**Does not cover:** proof of equivalence. Fixtures are synthetic and finite, and IMS and real CICS behaviour are outside them.
+
+## Scenario 8 — AI Drafts, Gates Decide, the Lead Reviews
+
+**Claim:** AI-generated code stays short enough for line-by-line review; compiler, difftest and `.spptest` gate it; people review business meaning.
+
+Each CardDemo program record states which parts of the model's draft were kept and what the lead corrected. Some drafts were usable in structure (guard order, branch outcomes); some were rejected, for example drafts that mixed in Java or sample data. No draft reached acceptance without passing the compiler and the difftest gate.
+
+**Does not cover:** a measured share of work done by the model; no such figure is published here.
+
+## Summary
+
+|Scenario|Claim substantiated|Case evidence|
+|---|---|---|
+|1 Several legs, one quantum update|One atomic command per transaction; all legs conserve|CardDemo CBTRN02C (76 cases); OPEX trading replay|
+|2 Bound instead of check|No read-then-transfer race; no double debit on retry|OPEX demo layer CR007, CR002, CR009 (public demo)|
+|3 Generated pushdown matching|Rule push-down into QService; fully generated numbers; same semantics on each deployment|OPEX parity 32 cases / 129 checkpoints × 4 configurations; measurements in Chapter 38|
+|4 Paragraphs into one calculate|Rules in one reviewable place|CardDemo 2,219 + 949 S++ lines for 34 programs; GENAPP 850 lines for 31 programs|
+|5 Reversal as transfers back|Money is never created or lost|Per-command conservation over 23,266 commands|
+|6 Crash and restart|Durable flows and recovery|OPEX slices 4, 5, 13; demo `kill -9` restart|
+|7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo 2,693 / 0 and 3,481 tests; GENAPP 746 / 0|
+|8 AI drafts, gates decide|Reviewable AI output|CardDemo per-program draft records|
+
+Claims not listed here, such as QService raw conservation throughput on CPUs and GPUs, are outside these cases and need their own benchmark reports.
+
+
+---
+
+<a id="section-46"></a>
+
 # Appendices
 
 Appendices A–D develop definitions, assumptions, derivations and counterexamples for deeper reading. E provides language/runtime references; F sources and evidence. All equations use plain text.
@@ -2366,7 +2823,7 @@ Appendices A–D develop definitions, assumptions, derivations and counterexampl
 
 ---
 
-<a id="section-43"></a>
+<a id="section-47"></a>
 
 # Appendix A — The Service Model and Formal Derivations
 
@@ -2553,7 +3010,7 @@ Sources: S++ concepts (maintainer reference: `../../../spp/docs/cn/concept.md`),
 
 ---
 
-<a id="section-44"></a>
+<a id="section-48"></a>
 
 # Appendix B — Conditions for Exchange, Reordering and Parallelism
 
@@ -2775,7 +3232,7 @@ Sources: [participant execution](../references/spp-participant-execution.md), [t
 
 ---
 
-<a id="section-45"></a>
+<a id="section-49"></a>
 
 # Appendix C — Performance Models and Experimental Methods
 
@@ -3000,7 +3457,7 @@ Sources: S++ concepts (maintainer reference: `../../../spp/docs/cn/concept.md`) 
 
 ---
 
-<a id="section-46"></a>
+<a id="section-50"></a>
 
 # Appendix D — Quantum Services and Conservation Mechanisms
 
@@ -3173,7 +3630,7 @@ Sources: [quantum bounds](../references/quantum-call-bounds.md), [transaction/st
 
 ---
 
-<a id="section-47"></a>
+<a id="section-51"></a>
 
 # Appendix E — Language and Engineering Reference
 
@@ -3302,7 +3759,7 @@ See [runtime instructions](../../demos/petstore/docs/running-demo.md), [launcher
 
 ---
 
-<a id="section-48"></a>
+<a id="section-52"></a>
 
 # Appendix F — Sources and Verification Evidence
 

@@ -45,9 +45,24 @@ Interface technology never appears in SPP. A scenario is business behavior; its 
 
 `@parameter` selects the method (GET, POST, PUT, PATCH or DELETE; PUT without it), `@payload` maps path, query and body names to participant fields and back, and `@rejectionStatus` maps the rejection codes of a domain to statuses, with technical failures always 500. Names are checked at compile time. The generated OpenAPI carries the declared methods, query parameters and statuses, and a runtime dispatcher serves them. For the other direction, a PHY `remote` declaration with `adapter openApiClient` calls another REST service while the remote atomic stays unchanged in SPP and APP; business outcomes such as an absent party are mapped from status codes. Money travels as a plain decimal with its scale preserved (120.00 stays 120.00) in requests, responses and path or query values.
 
+## Hosted Pushdown into QService
+
+Some quantum services read and change a structure that lives with the balances, such as an order book. APP can declare them a push group so that they execute inside QService next to the data. From the OPEX case:
+
+```app
+push group OrderBook services recordBuy, recordSell, reconcile, cancelOrder;
+check pushdown strict;
+group value OrderBook Market on MarketAccount.symbol;
+schedule reconcile(config, market, report) after recordBuy, recordSell;
+```
+
+Services that share a non-quantum structure move together; the compiler warns when a group is incomplete and `check pushdown strict` makes that an error. The scenario sends parameters in one command and receives the report or ticket in the reply; configuration, logs and history stay in the application. `schedule` declares that a reconcile round follows each entry; S++ source itself contains no endless loop.
+
+The publish build reads the checked S++ bodies and generates the group's Java methods. The hosted loader verifies the signed archive, links the group and runs signed smoke vectors before registering it. No server code is written by hand for the group, and without QService the same services run through Basic's general translation with the same semantics, though without the same efficiency. Chapter 38 reports the parity checks and measurements.
+
 ## Numbers and Resources
 
-PHY selects representation and capacity; APP organizes technical mappings. SPP specifies rounding; inexact unsupported conversion must fail rather than silently alter meaning.
+PHY selects representation and capacity; APP organizes technical mappings. SPP specifies rounding; inexact unsupported conversion must fail rather than silently alter meaning. An application may also declare the in-memory decimal representation in APP, for example `decimal default (32,14) as long128;` (Chapter 24).
 
 develop and testing can use different deployments and plans for one scenario. Compare selected environment, generated catalog and startup arguments rather than using artifacts from one to prove another.
 

@@ -78,6 +78,18 @@ Starting at 100, +50 then +20 gives 170. Reversing the first subtracts 50, leavi
 
 The system inverses original settlement components and maintains participant identity, duplicate protection and confirmation. APP handles technical confirmation and recovery. Failure of the inverse request does not prove the inverse did not settle.
 
+## Technical Compensation Is Declared in APP
+
+Restoring committed ordinary phases is technical work, so the scenario does not orchestrate it and the front end does not drive it. APP names the compensating service for each phase:
+
+```app
+compensate(releaseCredit) reserveCredit;
+compensate(restoreInventory) deductInventory;
+compensate(cancelSalesOrder) openSalesOrder;
+```
+
+The compiler checks that each target is a registered local update with recovery evidence (an after-image snapshot of its arguments), and that compensation targets do not chain further compensation. With `sagaImplementation = SEATA_SAGA` in PHY, the scenario's transaction group is compiled to an Apache Seata state machine, which runs the steps and, on failure, calls the declared compensations in reverse order; a missing coordinator or state store fails at startup instead of falling back silently. Pure quantum services take no object compensation: their reversal is the negated-delta request handled inside the quantum service.
+
 ## Business Reversal Is a New Activity
 
 A bank reverses a completed transaction for business reasons by querying the original, checking eligibility and forming a new result. Original principal and interest components must be restored, not recalculated under today's policy.

@@ -44,6 +44,20 @@ Calculations and validations normally run in the scenario process, avoiding netw
 
 Measure full latency, read/output volume, cache hits and source calls. Faster lists that cause many later detail reads may need adjusted data sets. Appendix C gives experiments.
 
+## Optimisation Layers
+
+Performance work never edits business source. It happens in three places:
+
+|Layer|What it may do|Example|
+|---|---|---|
+|Compiler, general|Lowerings that S++ semantics already grant to every program|Decimals by declared precision: up to 18 digits as a scaled `long`, up to 38 as an exact 128-bit value, wider as BigDecimal; overflow is an error, never a wrap|
+|APP selection|Representation and structure choices for one application|`decimal default (32,14) as long128;`, `bind BookQueue.items : ring;`, a push group (Chapter 22)|
+|Platform library referenced from APP|A general structure supplied by the platform, loaded by a versioned identifier|`sink orderPool using "qservice.order-book/1" { ... }`, an order-book index for an ordered row pool|
+
+The compiler applies only what the language grants. A field that is too wide for a fast path is reported, not narrowed: precision is a business or APP decision. A structure the language does not imply, such as a columnar layout, is not introduced by the compiler; it must be selected in APP or supplied by a platform library. A platform library is general: the order-book sink serves any pool whose named queries read an ordered collection by partition, side, status and price, and the same checked queries run on the general index when the library is absent.
+
+Hand-written versions are useful as lower bounds for estimating what remains, not as published results. Chapter 38 reports generated-code measurements together with the hardware they ran on.
+
 ---
 
 [Part Contents](README.md) · [Full Book Contents](../README.md) · [Previous Chapter](23-separation-benefits.md) · [Next Chapter](25-security-services.md)

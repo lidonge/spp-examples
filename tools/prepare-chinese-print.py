@@ -7,7 +7,7 @@ root=Path(__file__).resolve().parent.parent
 book=root/'book'
 entries=json.loads((book/'en/translation-map.json').read_text())['sections']
 parts=[]
-for p in [book/'README.md']+[book/item['source'] for item in entries]:
+for p in [book/'README.md']+[book/item['source'] for item in entries if item.get('source')]:
  text=p.read_text()
  # Printed source references point to the published repository, rather than a local preview server.
  def link(match):

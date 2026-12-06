@@ -93,4 +93,4 @@ This book connects participants and behavior through roles/services into scenari
 
 ---
 
-[Part Contents](README.md) · [Full Book Contents](../README.md) · [Previous Chapter](34-migration.md) · [Next Chapter](../appendices/a-service-model.md)
+[Part Contents](README.md) · [Full Book Contents](../README.md) · [Previous Chapter](34-migration.md) · [Next Chapter](36-carddemo.md)
