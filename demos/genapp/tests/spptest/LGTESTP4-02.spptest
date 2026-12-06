@@ -1,0 +1,501 @@
+domain genapp;
+application genappApplication;
+
+test "customer-scan-empty" scenario chooseCommercialPolicyAction {
+    request {
+        policyMenuRequest = {
+            option = "1";
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.action == "Inquire";
+    expect reply.policyMenuDecision.resetArea == false;
+    expect reply.policyMenuDecision.rollback == false;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+    request selectCommercialInquiry {
+        commercialCriteria = {
+            customerKey = true;
+            policyKey = false;
+            postcode = true;
+        };
+        commercialDecision = {};
+    };
+    expect accepted;
+    expect reply.commercialDecision.inquiry == "CustomerKey";
+    request inquirePolicy {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Commercial";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request commercialScanLimit {
+        commercialScan = {
+            customerScan = true;
+        };
+    };
+    expect accepted;
+    expect reply.commercialScan.maximumRows == 21;
+    request policyInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Commercial";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishCommercialPolicyAction {
+        policyMenuReply = {
+            action = "Inquire";
+            failed = false;
+            missingCustomer = false;
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.message == "None";
+    expect reply.policyMenuDecision.resetArea == false;
+    expect reply.policyMenuDecision.rollback == false;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+}
+
+test "customer-scan-25-rows" scenario chooseCommercialPolicyAction {
+    request {
+        policyMenuRequest = {
+            option = "1";
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.action == "Inquire";
+    expect reply.policyMenuDecision.resetArea == false;
+    expect reply.policyMenuDecision.rollback == false;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+    request selectCommercialInquiry {
+        commercialCriteria = {
+            customerKey = true;
+            policyKey = false;
+            postcode = true;
+        };
+        commercialDecision = {};
+    };
+    expect accepted;
+    expect reply.commercialDecision.inquiry == "CustomerKey";
+    request inquirePolicy {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Commercial";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request commercialScanLimit {
+        commercialScan = {
+            customerScan = true;
+        };
+    };
+    expect accepted;
+    expect reply.commercialScan.maximumRows == 21;
+    request policyInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Commercial";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishCommercialPolicyAction {
+        policyMenuReply = {
+            action = "Inquire";
+            failed = false;
+            missingCustomer = false;
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.message == "None";
+    expect reply.policyMenuDecision.resetArea == false;
+    expect reply.policyMenuDecision.rollback == false;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+}
+
+test "postcode-scan-empty" scenario chooseCommercialPolicyAction {
+    request {
+        policyMenuRequest = {
+            option = "1";
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.action == "Inquire";
+    expect reply.policyMenuDecision.resetArea == false;
+    expect reply.policyMenuDecision.rollback == false;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+    request selectCommercialInquiry {
+        commercialCriteria = {
+            customerKey = false;
+            policyKey = false;
+            postcode = true;
+        };
+        commercialDecision = {};
+    };
+    expect accepted;
+    expect reply.commercialDecision.inquiry == "Postcode";
+    request inquirePolicy {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Commercial";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request commercialScanLimit {
+        commercialScan = {
+            customerScan = false;
+        };
+    };
+    expect accepted;
+    expect reply.commercialScan.maximumRows == 0;
+    request policyInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Commercial";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishCommercialPolicyAction {
+        policyMenuReply = {
+            action = "Inquire";
+            failed = false;
+            missingCustomer = false;
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.message == "None";
+    expect reply.policyMenuDecision.resetArea == false;
+    expect reply.policyMenuDecision.rollback == false;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+}
+
+test "postcode-scan-25-rows" scenario chooseCommercialPolicyAction {
+    request {
+        policyMenuRequest = {
+            option = "1";
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.action == "Inquire";
+    expect reply.policyMenuDecision.resetArea == false;
+    expect reply.policyMenuDecision.rollback == false;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+    request selectCommercialInquiry {
+        commercialCriteria = {
+            customerKey = false;
+            policyKey = false;
+            postcode = true;
+        };
+        commercialDecision = {};
+    };
+    expect accepted;
+    expect reply.commercialDecision.inquiry == "Postcode";
+    request inquirePolicy {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Commercial";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request commercialScanLimit {
+        commercialScan = {
+            customerScan = false;
+        };
+    };
+    expect accepted;
+    expect reply.commercialScan.maximumRows == 0;
+    request policyInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Commercial";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishCommercialPolicyAction {
+        policyMenuReply = {
+            action = "Inquire";
+            failed = false;
+            missingCustomer = false;
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.message == "None";
+    expect reply.policyMenuDecision.resetArea == false;
+    expect reply.policyMenuDecision.rollback == false;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+}
+
+test "add-missing-customer" scenario chooseCommercialPolicyAction {
+    request {
+        policyMenuRequest = {
+            option = "2";
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.action == "Add";
+    expect reply.policyMenuDecision.resetArea == false;
+    expect reply.policyMenuDecision.rollback == false;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+    request addPolicy {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Commercial";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request policyInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Commercial";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request policyInsertResult {
+        storeFacts = {
+            sql = "ForeignKey";
+            file = "Success";
+            requestKind = "Commercial";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "MissingCustomer";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCommercialPolicyAction {
+        policyMenuReply = {
+            action = "Add";
+            failed = true;
+            missingCustomer = true;
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.message == "PolicyCustomerMissing";
+    expect reply.policyMenuDecision.resetArea == true;
+    expect reply.policyMenuDecision.rollback == true;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+}
+
+test "add-invalid-date" scenario chooseCommercialPolicyAction {
+    request {
+        policyMenuRequest = {
+            option = "2";
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.action == "Add";
+    expect reply.policyMenuDecision.resetArea == false;
+    expect reply.policyMenuDecision.rollback == false;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+    request addPolicy {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Commercial";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request policyInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Commercial";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request policyInsertResult {
+        storeFacts = {
+            sql = "Error";
+            file = "Success";
+            requestKind = "Commercial";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "SqlError";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCommercialPolicyAction {
+        policyMenuReply = {
+            action = "Add";
+            failed = true;
+            missingCustomer = false;
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.message == "PolicyAddFailed";
+    expect reply.policyMenuDecision.resetArea == true;
+    expect reply.policyMenuDecision.rollback == true;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+}
+
+test "delete-missing-vsam-backout" scenario chooseCommercialPolicyAction {
+    request {
+        policyMenuRequest = {
+            option = "3";
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.action == "Delete";
+    expect reply.policyMenuDecision.resetArea == false;
+    expect reply.policyMenuDecision.rollback == false;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+    request deletePolicy {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "Commercial";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == true;
+    request policyDeleteResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request policyVsamDelete {
+        storeFacts = {
+            sql = "Success";
+            file = "NoRow";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "FileReadError";
+    expect reply.storeDecision.applyChanges == false;
+    request finishCommercialPolicyAction {
+        policyMenuReply = {
+            action = "Delete";
+            failed = true;
+            missingCustomer = false;
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.message == "PolicyDeleteFailed";
+    expect reply.policyMenuDecision.resetArea == true;
+    expect reply.policyMenuDecision.rollback == true;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+}

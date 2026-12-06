@@ -1,0 +1,1147 @@
+domain genapp;
+application genappApplication;
+
+test "generated-35" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 20593;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234602;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234602;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "generated-36" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 19898;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234604;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234604;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "NoRow";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "NoData";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-37" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 6564;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234604;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234604;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "generated-38" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 21973;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234605;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234605;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "generated-39" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 5292;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234607;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234607;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "NoRow";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "NoData";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-40" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 27270;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234607;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234607;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "generated-41" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 20085;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234608;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234608;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "generated-42" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 10815;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234610;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234610;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "NoRow";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "NoData";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-43" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 15089;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234610;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234610;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "generated-44" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 8827;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234611;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234611;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "generated-45" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 25316;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234613;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234613;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "NoRow";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "NoData";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-46" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 14506;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234613;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234613;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "generated-47" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 1524;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234614;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234614;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "generated-48" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 24257;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234616;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234616;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "NoRow";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "NoData";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-49" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 11594;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234616;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234616;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "generated-50" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 18857;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234617;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234617;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "generated-51" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 29519;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234619;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234619;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "NoRow";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "NoData";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-52" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 13836;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234619;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234619;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "generated-53" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 1794;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234620;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234620;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "generated-54" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 27552;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234622;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234622;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "NoRow";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "NoData";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-55" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 22289;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234622;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234622;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "generated-56" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 26614;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234623;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234623;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "generated-57" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 12455;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234625;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234625;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "NoRow";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "NoData";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-58" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 2011;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234625;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234625;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "generated-59" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 31748;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234626;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234626;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "generated-60" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 4323;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234628;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234628;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "NoRow";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "NoData";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-61" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 30306;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234628;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234628;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "generated-62" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 31858;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234629;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234629;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "generated-63" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 5446;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234631;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234631;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "NoRow";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "NoData";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "length-0" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 0;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Abend";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+}
+
+test "length-1" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 1;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Return";
+    expect reply.entryDecision.returnCode == "ShortArea";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+}
+
+test "length-18" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 18;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Return";
+    expect reply.entryDecision.returnCode == "ShortArea";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+}
+
+test "length-89" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 89;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Return";
+    expect reply.entryDecision.returnCode == "ShortArea";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+}
+
+test "length-90" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 90;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "length-91" scenario inquireCustomer {
+    request {
+        entryFacts = {
+            areaLength = 91;
+            requestKind = "Other";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == true;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request decodeCustomerKey {
+        customerInquiryKey = {
+            displayCustomerNumber = 1234567;
+        };
+    };
+    expect accepted;
+    expect reply.customerInquiryKey.dbCustomerNumber == 1234567;
+    request customerInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}

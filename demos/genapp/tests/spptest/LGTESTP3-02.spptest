@@ -1,0 +1,484 @@
+domain genapp;
+application genappApplication;
+
+test "missing-policy-option-4" scenario choosePolicyAction {
+    request {
+        policyMenuRequest = {
+            option = "4";
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.action == "Update";
+    expect reply.policyMenuDecision.resetArea == false;
+    expect reply.policyMenuDecision.rollback == false;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+    request inquirePolicy {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "House";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request policyInquiryResult {
+        storeFacts = {
+            sql = "NoRow";
+            file = "Success";
+            requestKind = "House";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "NoData";
+    expect reply.storeDecision.applyChanges == false;
+    request finishHousePolicyAction {
+        policyMenuReply = {
+            action = "Inquire";
+            failed = true;
+            missingCustomer = false;
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.message == "PolicyMissing";
+    expect reply.policyMenuDecision.resetArea == true;
+    expect reply.policyMenuDecision.rollback == false;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+}
+
+test "add-missing-customer-blank-reply" scenario choosePolicyAction {
+    request {
+        policyMenuRequest = {
+            option = "2";
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.action == "Add";
+    expect reply.policyMenuDecision.resetArea == false;
+    expect reply.policyMenuDecision.rollback == false;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+    request addPolicy {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "House";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request policyInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "House";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request policyInsertResult {
+        storeFacts = {
+            sql = "ForeignKey";
+            file = "Success";
+            requestKind = "House";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "MissingCustomer";
+    expect reply.storeDecision.applyChanges == false;
+    request finishHousePolicyAction {
+        policyMenuReply = {
+            action = "Add";
+            failed = true;
+            missingCustomer = true;
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.message == "None";
+    expect reply.policyMenuDecision.resetArea == true;
+    expect reply.policyMenuDecision.rollback == true;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+}
+
+test "add-invalid-date-blank-reply" scenario choosePolicyAction {
+    request {
+        policyMenuRequest = {
+            option = "2";
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.action == "Add";
+    expect reply.policyMenuDecision.resetArea == false;
+    expect reply.policyMenuDecision.rollback == false;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+    request addPolicy {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "House";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request policyInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "House";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request policyInsertResult {
+        storeFacts = {
+            sql = "Error";
+            file = "Success";
+            requestKind = "House";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "SqlError";
+    expect reply.storeDecision.applyChanges == false;
+    request finishHousePolicyAction {
+        policyMenuReply = {
+            action = "Add";
+            failed = true;
+            missingCustomer = false;
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.message == "None";
+    expect reply.policyMenuDecision.resetArea == true;
+    expect reply.policyMenuDecision.rollback == true;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+}
+
+test "add-house-child-backout" scenario choosePolicyAction {
+    request {
+        policyMenuRequest = {
+            option = "2";
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.action == "Add";
+    expect reply.policyMenuDecision.resetArea == false;
+    expect reply.policyMenuDecision.rollback == false;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+    request addPolicy {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "House";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request policyInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "House";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request policyInsertResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "House";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+}
+
+test "delete-missing-vsam-backout" scenario choosePolicyAction {
+    request {
+        policyMenuRequest = {
+            option = "3";
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.action == "Delete";
+    expect reply.policyMenuDecision.resetArea == false;
+    expect reply.policyMenuDecision.rollback == false;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+    request deletePolicy {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "House";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == true;
+    request policyDeleteResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request policyVsamDelete {
+        storeFacts = {
+            sql = "Success";
+            file = "NoRow";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "FileReadError";
+    expect reply.storeDecision.applyChanges == false;
+    request finishHousePolicyAction {
+        policyMenuReply = {
+            action = "Delete";
+            failed = true;
+            missingCustomer = false;
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.message == "PolicyDeleteFailed";
+    expect reply.policyMenuDecision.resetArea == true;
+    expect reply.policyMenuDecision.rollback == true;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+}
+
+test "delete-missing-policy" scenario choosePolicyAction {
+    request {
+        policyMenuRequest = {
+            option = "3";
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.action == "Delete";
+    expect reply.policyMenuDecision.resetArea == false;
+    expect reply.policyMenuDecision.rollback == false;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+    request deletePolicy {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "House";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == true;
+    request policyDeleteResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request policyVsamDelete {
+        storeFacts = {
+            sql = "Success";
+            file = "NoRow";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "FileReadError";
+    expect reply.storeDecision.applyChanges == false;
+    request finishHousePolicyAction {
+        policyMenuReply = {
+            action = "Delete";
+            failed = true;
+            missingCustomer = false;
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.message == "PolicyDeleteFailed";
+    expect reply.policyMenuDecision.resetArea == true;
+    expect reply.policyMenuDecision.rollback == true;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+}
+
+test "update-missing-vsam-backout" scenario choosePolicyAction {
+    request {
+        policyMenuRequest = {
+            option = "4";
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.action == "Update";
+    expect reply.policyMenuDecision.resetArea == false;
+    expect reply.policyMenuDecision.rollback == false;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+    request inquirePolicy {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "House";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request policyInquiryResult {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "House";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.applyChanges == true;
+    request finishHousePolicyAction {
+        policyMenuReply = {
+            action = "Inquire";
+            failed = false;
+            missingCustomer = false;
+        };
+        policyMenuDecision = {};
+    };
+    expect accepted;
+    expect reply.policyMenuDecision.message == "None";
+    expect reply.policyMenuDecision.resetArea == false;
+    expect reply.policyMenuDecision.rollback == false;
+    expect reply.policyMenuDecision.clearDeletedFacts == false;
+    expect reply.policyMenuDecision.repeatReply == false;
+    expect reply.policyMenuDecision.clearOption == false;
+    request updatePolicy {
+        entryFacts = {
+            areaLength = 32500;
+            requestKind = "House";
+        };
+        entryDecision = {};
+    };
+    expect accepted;
+    expect reply.entryDecision.decision == "Continue";
+    expect reply.entryDecision.returnCode == "Ok";
+    expect reply.entryDecision.clearPolicyCount == false;
+    expect reply.entryDecision.uppercaseRequest == false;
+    request policyUpdatePlan {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "House";
+            areaLength = 32500;
+            matchingRevision = true;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "Ok";
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == true;
+    request policyVsamUpdate {
+        storeFacts = {
+            sql = "NoRow";
+            file = "NoRow";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "FileReadError";
+    expect reply.storeDecision.decision == "Abend";
+    expect reply.storeDecision.applyChanges == false;
+}

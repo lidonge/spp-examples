@@ -1,0 +1,994 @@
+domain genapp;
+application genappApplication;
+
+test "generated-00" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200748;
+            high = 1201048;
+            fraction = 8032;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200748;
+    expect reply.customerRangeDecision.high == 1201048;
+    expect reply.customerRangeDecision.start == 1200988;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200988;
+            observed = 1200998;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200998;
+}
+
+test "generated-01" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200215;
+            high = 1200515;
+            fraction = 5683;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200215;
+    expect reply.customerRangeDecision.high == 1200515;
+    expect reply.customerRangeDecision.start == 1200385;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200385;
+            observed = 1200465;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200465;
+}
+
+test "generated-02" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200254;
+            high = 1200554;
+            fraction = 6391;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200254;
+    expect reply.customerRangeDecision.high == 1200554;
+    expect reply.customerRangeDecision.start == 1200445;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200445;
+            observed = 1200504;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200504;
+}
+
+test "generated-03" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200255;
+            high = 1200555;
+            fraction = 9979;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200255;
+    expect reply.customerRangeDecision.high == 1200555;
+    expect reply.customerRangeDecision.start == 1200554;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200554;
+            observed = 1200655;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200655;
+}
+
+test "generated-04" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200510;
+            high = 1200810;
+            fraction = 5527;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200510;
+    expect reply.customerRangeDecision.high == 1200810;
+    expect reply.customerRangeDecision.start == 1200675;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200675;
+            observed = 1200760;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200760;
+}
+
+test "generated-05" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200099;
+            high = 1200399;
+            fraction = 5348;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200099;
+    expect reply.customerRangeDecision.high == 1200399;
+    expect reply.customerRangeDecision.start == 1200259;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200259;
+            observed = 1200349;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200349;
+}
+
+test "generated-06" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200491;
+            high = 1200791;
+            fraction = 735;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200491;
+    expect reply.customerRangeDecision.high == 1200791;
+    expect reply.customerRangeDecision.start == 1200513;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200513;
+            observed = 1200641;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200641;
+}
+
+test "generated-07" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200448;
+            high = 1200748;
+            fraction = 7402;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200448;
+    expect reply.customerRangeDecision.high == 1200748;
+    expect reply.customerRangeDecision.start == 1200670;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200670;
+            observed = 1200698;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200698;
+}
+
+test "generated-08" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200700;
+            high = 1201000;
+            fraction = 1663;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200700;
+    expect reply.customerRangeDecision.high == 1201000;
+    expect reply.customerRangeDecision.start == 1200749;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200749;
+            observed = 1200850;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200850;
+}
+
+test "generated-09" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200193;
+            high = 1200493;
+            fraction = 3154;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200193;
+    expect reply.customerRangeDecision.high == 1200493;
+    expect reply.customerRangeDecision.start == 1200287;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200287;
+            observed = 1200343;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200343;
+}
+
+test "generated-10" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200776;
+            high = 1201076;
+            fraction = 3873;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200776;
+    expect reply.customerRangeDecision.high == 1201076;
+    expect reply.customerRangeDecision.start == 1200892;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200892;
+            observed = 1200926;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200926;
+}
+
+test "generated-11" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200930;
+            high = 1201230;
+            fraction = 2791;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200930;
+    expect reply.customerRangeDecision.high == 1201230;
+    expect reply.customerRangeDecision.start == 1201013;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1201013;
+            observed = 1201080;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1201080;
+}
+
+test "generated-12" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200631;
+            high = 1200931;
+            fraction = 2968;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200631;
+    expect reply.customerRangeDecision.high == 1200931;
+    expect reply.customerRangeDecision.start == 1200720;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200720;
+            observed = 1200781;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200781;
+}
+
+test "generated-13" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200103;
+            high = 1200403;
+            fraction = 2935;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200103;
+    expect reply.customerRangeDecision.high == 1200403;
+    expect reply.customerRangeDecision.start == 1200191;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200191;
+            observed = 1200253;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200253;
+}
+
+test "generated-14" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200071;
+            high = 1200371;
+            fraction = 6030;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200071;
+    expect reply.customerRangeDecision.high == 1200371;
+    expect reply.customerRangeDecision.start == 1200251;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200251;
+            observed = 1200321;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200321;
+}
+
+test "generated-15" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200558;
+            high = 1200858;
+            fraction = 9024;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200558;
+    expect reply.customerRangeDecision.high == 1200858;
+    expect reply.customerRangeDecision.start == 1200828;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200828;
+            observed = 1200958;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200958;
+}
+
+test "generated-16" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200297;
+            high = 1200597;
+            fraction = 5272;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200297;
+    expect reply.customerRangeDecision.high == 1200597;
+    expect reply.customerRangeDecision.start == 1200455;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200455;
+            observed = 1200547;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200547;
+}
+
+test "generated-17" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200840;
+            high = 1201140;
+            fraction = 984;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200840;
+    expect reply.customerRangeDecision.high == 1201140;
+    expect reply.customerRangeDecision.start == 1200869;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200869;
+            observed = 1200990;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200990;
+}
+
+test "generated-18" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200888;
+            high = 1201188;
+            fraction = 7756;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200888;
+    expect reply.customerRangeDecision.high == 1201188;
+    expect reply.customerRangeDecision.start == 1201120;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1201120;
+            observed = 1201138;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1201138;
+}
+
+test "generated-19" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200668;
+            high = 1200968;
+            fraction = 9092;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200668;
+    expect reply.customerRangeDecision.high == 1200968;
+    expect reply.customerRangeDecision.start == 1200940;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200940;
+            observed = 1201068;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1201068;
+}
+
+test "generated-20" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200063;
+            high = 1200363;
+            fraction = 1198;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200063;
+    expect reply.customerRangeDecision.high == 1200363;
+    expect reply.customerRangeDecision.start == 1200098;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200098;
+            observed = 1200213;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200213;
+}
+
+test "generated-21" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200079;
+            high = 1200379;
+            fraction = 1726;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200079;
+    expect reply.customerRangeDecision.high == 1200379;
+    expect reply.customerRangeDecision.start == 1200130;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200130;
+            observed = 1200229;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200229;
+}
+
+test "generated-22" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200344;
+            high = 1200644;
+            fraction = 8348;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200344;
+    expect reply.customerRangeDecision.high == 1200644;
+    expect reply.customerRangeDecision.start == 1200594;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200594;
+            observed = 1200594;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200594;
+}
+
+test "generated-23" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200533;
+            high = 1200833;
+            fraction = 1864;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200533;
+    expect reply.customerRangeDecision.high == 1200833;
+    expect reply.customerRangeDecision.start == 1200588;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200588;
+            observed = 1200683;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200683;
+}
+
+test "default-missing-queue" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = true;
+            lowFound = false;
+            highFound = false;
+            low = 0;
+            high = 0;
+            fraction = 5000;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == true;
+    expect reply.customerRangeDecision.addLow == true;
+    expect reply.customerRangeDecision.addHigh == true;
+    expect reply.customerRangeDecision.low == 1000001;
+    expect reply.customerRangeDecision.high == 1000001;
+    expect reply.customerRangeDecision.start == 1000001;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1000001;
+            observed = 0;
+            found = false;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1000001;
+}
+
+test "missing-low-appends-default" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = false;
+            highFound = true;
+            low = 0;
+            high = 1000101;
+            fraction = 5000;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == true;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1000001;
+    expect reply.customerRangeDecision.high == 1000101;
+    expect reply.customerRangeDecision.start == 1000051;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1000051;
+            observed = 1000099;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1000099;
+}
+
+test "missing-high-appends-default" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = false;
+            low = 1000000;
+            high = 0;
+            fraction = 5000;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == true;
+    expect reply.customerRangeDecision.low == 1000000;
+    expect reply.customerRangeDecision.high == 1000001;
+    expect reply.customerRangeDecision.start == 1000000;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1000000;
+            observed = 1000001;
+            found = true;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1000001;
+}
+
+test "range-descending" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 1200100;
+            high = 1200000;
+            fraction = 12;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 1200100;
+    expect reply.customerRangeDecision.high == 1200000;
+    expect reply.customerRangeDecision.start == 1200099;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1200099;
+            observed = 0;
+            found = false;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1200099;
+}
+
+test "eight-digit-truncation" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 9901234567;
+            high = 9901234567;
+            fraction = 5000;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 9901234567;
+    expect reply.customerRangeDecision.high == 9901234567;
+    expect reply.customerRangeDecision.start == 1234567;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1234567;
+            observed = 0;
+            found = false;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1234567;
+}
+
+test "item-one-ignored" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = false;
+            highFound = false;
+            low = 0;
+            high = 0;
+            fraction = 5000;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == true;
+    expect reply.customerRangeDecision.addHigh == true;
+    expect reply.customerRangeDecision.low == 1000001;
+    expect reply.customerRangeDecision.high == 1000001;
+    expect reply.customerRangeDecision.start == 1000001;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 1000001;
+            observed = 0;
+            found = false;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 1000001;
+}
+
+test "last-matching-record-wins" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 14;
+            high = 18;
+            fraction = 5000;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 14;
+    expect reply.customerRangeDecision.high == 18;
+    expect reply.customerRangeDecision.start == 16;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 16;
+            observed = 0;
+            found = false;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 16;
+}
+
+test "no-exact-or-greater-key" scenario chooseCustomerRange {
+    request {
+        customerRangeFacts = {
+            queueMissing = false;
+            lowFound = true;
+            highFound = true;
+            low = 100;
+            high = 100;
+            fraction = 5000;
+        };
+        customerRangeDecision = {};
+    };
+    expect accepted;
+    expect reply.customerRangeDecision.addHeader == false;
+    expect reply.customerRangeDecision.addLow == false;
+    expect reply.customerRangeDecision.addHigh == false;
+    expect reply.customerRangeDecision.low == 100;
+    expect reply.customerRangeDecision.high == 100;
+    expect reply.customerRangeDecision.start == 100;
+    request finishCustomerKey {
+        customerKeyFacts = {
+            requested = 100;
+            observed = 0;
+            found = false;
+        };
+        customerKeyDecision = {};
+    };
+    expect accepted;
+    expect reply.customerKeyDecision.selected == 100;
+}

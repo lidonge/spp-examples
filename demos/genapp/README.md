@@ -8,6 +8,7 @@
 | Business-rule specification cards (one per program) | [`specs/`](specs/) |
 | Front-end message resources and queue/counter configuration (APP side) | [`app/`](app/) |
 | Differential results (714 cases and four 8-step lifecycles, 746 operations, 0 differences) | [`evidence/`](evidence/) |
+| Native S++ functional tests (34 `.spptest` files, 842 tests, all pass) | [`tests/`](tests/) |
 | Java adapters and harness that bind the services to the fixed COMMAREA, H2 and simulated VSAM | [`runner/`](runner/) |
 | H2 schema derived from the upstream Db2 JCL | [`oracle/schema.sql`](oracle/schema.sql) |
 | Live demo app (static page and small Java server over the generated services) | [`web/`](web/) |
@@ -20,6 +21,7 @@ The original COBOL is not copied into this repository. The demo build packages i
 
 * **714 independent cases plus four 8-step lifecycles (motor, endowment, house, commercial), 746 operations, 0 differences.** Each case runs the original COBOL (converted to Java by a COBOL-to-Java tool with a simulated CICS and Db2 environment) and the generated S++ service on the same synthetic input, and compares the complete COMMAREA, the abend code and the contents of the business tables and VSAM mirror tables. The result files are in `evidence/`.
 * Source behaviour is preserved on purpose, for example stale-revision handling in the motor update and empty front-end messages after some failed adds. They are documented in the evidence.
+* **842 native `.spptest` tests pass** (0 failures, 0 skips, 34 files). They are exported from the archived differential runs, gated by the archived fingerprints, and executed by the stock Basic `spp test --functional` command. See [`evidence/spptest.md`](evidence/spptest.md).
 * The comparison covers the synthetic fixtures. It is evidence, not a proof of equivalence. CICS screens, EBCDIC bytes, production Db2 locking and performance are out of scope.
 * The COBOL-to-Java oracle toolchain and the case generator are not part of this repository.
 

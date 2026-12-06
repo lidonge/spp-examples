@@ -1,0 +1,745 @@
+domain genapp;
+application genappApplication;
+
+test "generated-00" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-01" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-02" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-03" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-04" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-05" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-06" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-07" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-08" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-09" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-10" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-11" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-12" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-13" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-14" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-15" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-16" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-17" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-18" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-19" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-20" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-21" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-22" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "generated-23" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "missing-vsam-backout" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "NoRow";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "FileReadError";
+    expect reply.storeDecision.decision == "Abend";
+    expect reply.storeDecision.applyChanges == false;
+}
+
+test "failed-vsam-rewrite-backout" scenario customerVsamRead {
+    request {
+        storeFacts = {
+            sql = "Success";
+            file = "Success";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.decision == "Continue";
+    expect reply.storeDecision.applyChanges == false;
+    request customerVsamRewrite {
+        storeFacts = {
+            sql = "Success";
+            file = "Error";
+            requestKind = "Other";
+            areaLength = 32500;
+            matchingRevision = false;
+        };
+        storeDecision = {};
+    };
+    expect accepted;
+    expect reply.storeDecision.returnCode == "FileRewriteError";
+    expect reply.storeDecision.decision == "Abend";
+    expect reply.storeDecision.applyChanges == false;
+}

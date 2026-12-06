@@ -1,0 +1,578 @@
+domain genapp;
+application genappApplication;
+
+test "generated-00" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "C";
+            actualType = "C";
+            customer = 1766093;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "C";
+    expect reply.policyLookupDecision.customer == 1766093;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-01" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "E";
+            actualType = "E";
+            customer = 1333336;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "E";
+    expect reply.policyLookupDecision.customer == 1333336;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-02" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "H";
+            actualType = "H";
+            customer = 1647203;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "H";
+    expect reply.policyLookupDecision.customer == 1647203;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-03" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "M";
+            actualType = "M";
+            customer = 1362278;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "M";
+    expect reply.policyLookupDecision.customer == 1362278;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-04" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "C";
+            actualType = "C";
+            customer = 1927060;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "C";
+    expect reply.policyLookupDecision.customer == 1927060;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-05" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "E";
+            actualType = "E";
+            customer = 1677046;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "E";
+    expect reply.policyLookupDecision.customer == 1677046;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-06" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "H";
+            actualType = "H";
+            customer = 1747249;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "H";
+    expect reply.policyLookupDecision.customer == 1747249;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-07" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "M";
+            actualType = "M";
+            customer = 1086052;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "M";
+    expect reply.policyLookupDecision.customer == 1086052;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-08" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "C";
+            actualType = "C";
+            customer = 1859055;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "C";
+    expect reply.policyLookupDecision.customer == 1859055;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-09" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "E";
+            actualType = "E";
+            customer = 1797154;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "E";
+    expect reply.policyLookupDecision.customer == 1797154;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-10" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "H";
+            actualType = "H";
+            customer = 1156206;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "H";
+    expect reply.policyLookupDecision.customer == 1156206;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-11" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "M";
+            actualType = "M";
+            customer = 1789730;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "M";
+    expect reply.policyLookupDecision.customer == 1789730;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-12" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "C";
+            actualType = "C";
+            customer = 1253653;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "C";
+    expect reply.policyLookupDecision.customer == 1253653;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-13" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "E";
+            actualType = "E";
+            customer = 1295012;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "E";
+    expect reply.policyLookupDecision.customer == 1295012;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-14" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "H";
+            actualType = "H";
+            customer = 1988577;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "H";
+    expect reply.policyLookupDecision.customer == 1988577;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-15" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "M";
+            actualType = "M";
+            customer = 1704031;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "M";
+    expect reply.policyLookupDecision.customer == 1704031;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-16" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "C";
+            actualType = "C";
+            customer = 1708460;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "C";
+    expect reply.policyLookupDecision.customer == 1708460;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-17" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "E";
+            actualType = "E";
+            customer = 1819669;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "E";
+    expect reply.policyLookupDecision.customer == 1819669;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-18" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "H";
+            actualType = "H";
+            customer = 1288895;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "H";
+    expect reply.policyLookupDecision.customer == 1288895;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-19" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "M";
+            actualType = "M";
+            customer = 1119011;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "M";
+    expect reply.policyLookupDecision.customer == 1119011;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-20" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "C";
+            actualType = "C";
+            customer = 1642737;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "C";
+    expect reply.policyLookupDecision.customer == 1642737;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-21" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "E";
+            actualType = "E";
+            customer = 1004324;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "E";
+    expect reply.policyLookupDecision.customer == 1004324;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-22" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "H";
+            actualType = "H";
+            customer = 1629625;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "H";
+    expect reply.policyLookupDecision.customer == 1629625;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "generated-23" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "M";
+            actualType = "M";
+            customer = 1942513;
+            policy = 27;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "M";
+    expect reply.policyLookupDecision.customer == 1942513;
+    expect reply.policyLookupDecision.policy == 27;
+}
+
+test "terminal-one-digit-customer" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "M";
+            actualType = "M";
+            customer = 2;
+            policy = 9;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "M";
+    expect reply.policyLookupDecision.customer == 2;
+    expect reply.policyLookupDecision.policy == 9;
+}
+
+test "terminal-key-sort" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "H";
+            actualType = "H";
+            customer = 7;
+            policy = 9;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "H";
+    expect reply.policyLookupDecision.customer == 7;
+    expect reply.policyLookupDecision.policy == 9;
+}
+
+test "linked-prefix-first-policy" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "E";
+            actualType = "E";
+            customer = 5;
+            policy = 2;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "E";
+    expect reply.policyLookupDecision.customer == 5;
+    expect reply.policyLookupDecision.policy == 2;
+}
+
+test "type-mismatch-after-end-of-type" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "C";
+            actualType = "M";
+            customer = 4;
+            policy = 9;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyBad";
+    expect reply.policyLookupDecision.type == "X";
+    expect reply.policyLookupDecision.customer == 13;
+    expect reply.policyLookupDecision.policy == 13;
+}
+
+test "empty-file" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "M";
+            actualType = "";
+            customer = 0;
+            policy = 0;
+            found = false;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyBad";
+    expect reply.policyLookupDecision.type == "X";
+    expect reply.policyLookupDecision.customer == 13;
+    expect reply.policyLookupDecision.policy == 13;
+}
+
+test "all-keys-below-threshold" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "M";
+            actualType = "";
+            customer = 0;
+            policy = 0;
+            found = false;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyBad";
+    expect reply.policyLookupDecision.type == "X";
+    expect reply.policyLookupDecision.customer == 13;
+    expect reply.policyLookupDecision.policy == 13;
+}
+
+test "unknown-type" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "Z";
+            actualType = "";
+            customer = 0;
+            policy = 0;
+            found = false;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyBad";
+    expect reply.policyLookupDecision.type == "X";
+    expect reply.policyLookupDecision.customer == 13;
+    expect reply.policyLookupDecision.policy == 13;
+}
+
+test "customer-ten-digit-key" scenario resolvePolicyKey {
+    request {
+        policyLookupFacts = {
+            requiredType = "H";
+            actualType = "H";
+            customer = 1234567890;
+            policy = 3;
+            found = true;
+        };
+        policyLookupDecision = {};
+    };
+    expect accepted;
+    expect reply.policyLookupDecision.result == "PolicyKey";
+    expect reply.policyLookupDecision.type == "H";
+    expect reply.policyLookupDecision.customer == 1234567890;
+    expect reply.policyLookupDecision.policy == 3;
+}
