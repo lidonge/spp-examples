@@ -12,7 +12,7 @@ A small spot exchange whose complete trading logic (admission checks, price-time
 
 ## The OPEX web client as front end
 
-The public demo at `/demo/exchange/` is the official [OPEX web client](https://github.com/opexdev/web-app) (MIT, React), built from a pinned commit by `web/build-webapp.sh`. The trading logic behind it is the S++ exchange in `spp/`. The earlier small static page is still served at `/demo/exchange/classic/` (it keeps its own per-visitor BTC/USDT sandbox).
+The public demo at `/demo/exchange/` is the official [OPEX web client](https://github.com/opexdev/web-app) (MIT, React), built from a pinned commit by `web/build-webapp.sh`. The trading logic behind it is the S++ exchange in `spp/`. The earlier per-visitor BTC/USDT sandbox page is gone: `/demo/exchange/classic/` now redirects to the exchange page (only the bounded `classic/api/load` endpoint remains).
 
 **What the demo trades.** One market, `CREDIT_JOY` (base CREDIT, quote JOY), shared by all users. Price tick 0.01 JOY, quantity tick 0.01 CREDIT, order value between 1 and 1,000,000,000,000 JOY, **fee rates 0** for every account (the S++ market model names fee accounts, so they exist but receive nothing). Each user has three accounts, opened at first sign-in:
 

@@ -109,6 +109,9 @@ public final class OpexServer {
             if (path.startsWith("classic/")) { // the original small static page and its own JSON API
                 String rest = path.substring("classic/".length());
                 if (rest.startsWith("api/")) { api(ex, rest.substring(4)); return; }
+                if (rest.isEmpty() || rest.equals("index.html")) { // the per-visitor BTC/USDT sandbox is gone: send visitors to the exchange page
+                    ex.getResponseHeaders().set("Location", base + "/"); ex.sendResponseHeaders(302, -1); ex.close(); return;
+                }
                 String file = STATIC.get(rest);
                 if (file == null || !(method.equals("GET") || method.equals("HEAD"))) { send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8)); return; }
                 try (InputStream in = OpexServer.class.getResourceAsStream("/web/" + file)) {
@@ -230,11 +233,9 @@ public final class OpexServer {
         if (!allow(ip)) { json(ex, 429, err("Rate limit exceeded; slow down.")); return; }
         String method = ex.getRequestMethod();
         if (name.equals("info") && method.equals("GET")) {
-            ObjectNode r = MAPPER.createObjectNode().put("ok", true).put("pair", "BTC/USDT").put("priceTick", "0.01").put("quantityTick", "0.001");
+            ObjectNode r = MAPPER.createObjectNode().put("ok", true).put("pair", "CREDIT/JOY").put("priceTick", "0.01").put("quantityTick", "0.01");
             r.put("loadTest", !"off".equals(System.getenv("LOAD_TEST")));
-            r.put("javaVersion", System.getProperty("java.version")).put("cores", Runtime.getRuntime().availableProcessors())
-                    .put("os", System.getProperty("os.name") + " " + System.getProperty("os.arch"));
-            r.put("limits", "5 requests/s per address; sessions expire after 30 min idle; data resets every 6 h");
+            r.put("limits", "5 requests/s per address (burst 30); sign-in sessions expire after 30 min idle; accounts, balances and open orders persist across restarts; fills and closed-order history shown in the UI are kept in memory and are lost on restart");
             json(ex, 200, r);
             return;
         }
