@@ -664,6 +664,15 @@ def release_2612():
 {string_operator_table()}
 <p class="table-note">Write <code>s&lt;i&gt; == t</code> with spaces: the lexer reads <code>&gt;=</code> and <code>==</code> greedily, so <code>s&lt;i&gt;==t</code> is a syntax error. Full rules: <a class="link-arrow" href="/reference/string-operators/">String operators reference</a>.</p></div></section>
 
+<section class="band"><div class="wrap"><p class="kicker">Runtime</p><h2>Transactions and clients.</h2>
+<ul>
+<li><strong>Parallel updates in Community.</strong> With APP <code>ordinaryUpdates: PARALLEL</code>, the official scheduler runs updates on disjoint participants concurrently, quantum updates first. A check or calculation between updates is a barrier, and the compiler warns with <code>SPP_PARALLEL_UPDATES_INTERLEAVED</code> when one splits an update run. Explicit <code>serial {{ }}</code> and <code>parallel {{ }}</code> groups are honoured exactly. Another scheduler can replace it through a public interface.</li>
+<li><strong>Retry semantics.</strong> Business rejections keep their 4xx status and code. <code>503 SPP_INFRA_UNAVAILABLE</code> (nothing took effect) and <code>503 SPP_OUTCOME_UNKNOWN</code> (the attempt may still complete) both mean: retry with the same request key.</li>
+<li><strong>No silent quantum fallback.</strong> A quantum store that only an Enterprise module implements never settles in the same-process journal; without the module, quantum operations fail with a clear message.</li>
+<li><strong>TCC settlement (Enterprise).</strong> Cross-domain transfers as Try/Confirm/Cancel on the open-source DTM server: APP names the reserved columns and the compiler generates the three phases.</li>
+</ul>
+<p class="table-note">Details: <a class="link-arrow" href="/sdk/user-guide/">SDK user guide</a> &middot; <a class="link-arrow" href="/sdk/technical-services/">Technical services</a></p></div></section>
+
 <section class="band"><div class="wrap"><p class="kicker">Versioning</p><h2>How releases are named.</h2>
 <ul>
 <li>Version numbers are YY.MM.patch and shared by the compiler, both runtimes, the Enterprise modules and the website. Artifacts and tags use numbers only, for example 26.12.0.</li>
@@ -673,7 +682,7 @@ def release_2612():
 <li>The language specification is versioned separately as S++ Language 1.x; the release notes state which version a release implements. 26.12 implements <strong>S++ Language 1.0</strong>, the first versioned language release.</li>
 </ul></div></section>
 {cta_band('Questions about 26.12?', 'Write to us about the editions, upgrades or support.')}'''
-    return document('S++ 26.12 "Altair" release notes (upcoming) | S++ (ServPP)', 'Upcoming release notes for S++ 26.12 "Altair", the first LTS release: S++ Community and S++ Enterprise editions, and the new text operators.', body, 'resources')
+    return document('S++ 26.12 "Altair" release notes (upcoming) | S++ (ServPP)', 'Upcoming release notes for S++ 26.12 "Altair", the first LTS release: S++ Community and S++ Enterprise editions, the new text operators, parallel updates in Community and retry semantics.', body, 'resources')
 
 
 def string_operator_table():
