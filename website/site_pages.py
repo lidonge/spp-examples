@@ -617,7 +617,9 @@ def editions_table():
         ('Distributed transaction engines: DTM saga, TCC quantum settlement, Seata adapter', '&ndash;', 'Yes'),
         ('QService, its remote client (<code>quantumService</code> store), hosted push groups, prefab deployment', '&ndash;', 'Yes'),
         ('High-performance central quantum store', '&ndash;', 'Yes'),
-        ('Official enhanced components: request idempotency, duplicate-submission guard, change tracking, partial updates, invocation logging, automatic update scheduling, MyBatis writes, communication and identity (appframe-channels)', 'Public SPIs (for example <code>UpdateSchedulingProvider</code>); runs correctly without the components', 'Yes'),
+        ('Official enhanced components: request idempotency, duplicate-submission guard, change tracking, partial updates, invocation logging, MyBatis writes, communication and identity (appframe-channels)', 'Public SPIs; runs correctly without the components', 'Yes'),
+        # Pending user decision: the official parallel update scheduler may move to Community; edit only this row.
+        ('Automatic parallel update scheduling (official scheduler)', 'Public SPI <code>UpdateSchedulingProvider</code>; serial fallback without it', 'Yes'),
         ('Licence', 'Apache-2.0, no licence checks', 'Commercial'),
     ]
     body = ''.join(f'<tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>' for a, b, c in rows)

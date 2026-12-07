@@ -662,13 +662,10 @@ S++ Community provides the language, the full business generator, public extensi
 interfaces, basic persistence and optimistic conflict protection. Official
 request idempotency, scenario duplicate submission protection, change tracking,
 partial-update selection, invocation logging and automatic update scheduling are
-S++ Enterprise components. S++ Community includes their public SPIs (for example `UpdateSchedulingProvider`) and runs correctly without them.
-S++ Community runs an application in one process (`LOCAL`). Multi-process deployment
-(`domainRoute`), the distributed transaction engines (DTM, TCC, Seata), the remote QService
-client and QService publishing (`calc deploy`, `prefab deploy`) and the high-performance
-central quantum store are S++ Enterprise modules. Their APP/PHY syntax compiles in
-Community and stops at start-up with a message naming the missing module; business SPP
-is unchanged. The Community compiler is the full compiler with every optimisation.
+S++ Enterprise components. S++ Community includes their public SPIs (for example `UpdateSchedulingProvider`) and runs correctly without them. S++ Community runs an application in one
+process (`LOCAL`); multi-process deployment (`domainRoute`), distributed
+transaction engines (DTM), the remote QService client and QService publishing
+are S++ Enterprise modules (see [editions](https://servpp.com/editions/)).
 
 The [built-in technical services manual](../../sdk-tools/docs/builtin-technical-services.md)
 explains their prerequisites, independent APP switches and transaction boundaries.

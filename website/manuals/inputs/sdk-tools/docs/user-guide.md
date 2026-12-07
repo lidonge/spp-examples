@@ -21,17 +21,10 @@ checkout, not a claim that these artifacts are already published.
 
 The Apache-2.0 grant covers the allowlisted basic source distribution, not this
 entire private development workspace. The licence itself imposes no deployment
-restriction; the deployments the open runtime implements are stated below. Generated business code does not become Apache-2.0 merely because
+restriction; the deployments S++ Community implements are listed on [editions](https://servpp.com/editions/). Generated business code does not become Apache-2.0 merely because
 the compiler produced it; application authors must still respect the licenses of
 runtime dependencies. S++ Enterprise components have their own distribution terms. Third-party
 libraries retain their upstream licenses.
-
-S++ Community runs an application in one process (`LOCAL`). Multi-process deployment
-(`domainRoute`), the distributed transaction engines (DTM, TCC, Seata), the remote QService
-client and QService publishing (`calc deploy`, `prefab deploy`) and the high-performance
-central quantum store are S++ Enterprise modules. Their APP/PHY syntax compiles in
-Community and stops at start-up with a message naming the missing module; business SPP
-is unchanged. The Community compiler is the full compiler with every optimisation.
 
 ## Install and build
 
@@ -725,9 +718,9 @@ including from inside a nested bare block.
 ## QService settlement
 
 A PHY `quantumStore` with `adapter quantumService` (remote QService, `UNIFIED_SERVICE`)
-compiles in S++ Community but runs only with S++ Enterprise, which documents its transport
-security (mutual TLS, bearer token). S++ Community settles quanta in the same process with
-the `jdbcQuantum` store.
+compiles in S++ Community but runs only with S++ Enterprise (module spp-distributed), which documents
+its transport security (mutual TLS, bearer token). S++ Community settles quanta in the
+same process with the `jdbcQuantum` store.
 
 ## APP cross-domain role bindings
 
@@ -798,7 +791,7 @@ the role's read data. Switch the APP declaration to change providers between
 deployments.
 
 The consumer and providers must resolve every transfer endpoint to one quantum
-store: either one unified LOCAL JDBC store, or (S++ Enterprise) the same QService (`quantum {
+store: either one unified LOCAL JDBC store, or (with S++ Enterprise) the same QService (`quantum {
 system: UNIFIED_SERVICE; resource: r; }` in every deploying environment, one
 `endpoint`, `namespace` and `serviceProtocol` in the PHY `quantumStore` of every
 domain that declares one). A consumer domain whose quantum roles are all played by
@@ -829,7 +822,7 @@ of the same shape.
 
 ### Migrate existing SPP sources
 
-Build the Basic SDK compiler, then run the migrator over one source project.
+Build the S++ Community compiler, then run the migrator over one source project.
 
 ```sh
 mvn -pl sdk-tools/compiler -am -DskipTests package

@@ -1,25 +1,25 @@
 {
-  "revision": "f67d0a7263911e7adcc73355f85616afb7f083e5",
+  "revision": "5eb57a37e3c215c0cbd1db71d9a29b402c51d511",
   "branch": "main",
   "license": "Apache-2.0",
   "files": [
     {
       "path": "docs/tutorial/spp-tutorial.md",
-      "sha256": "9d39670bc92045f02ea96afb11be438362dbffc60f7c0350b6af6b9784d0fa09",
-      "upstreamSha256": "2cafa899f2adb8144f8406a7fe9c3ad36d114e38afd895c0ef05e597b7e4bee3",
-      "localPatch": "Edition statements follow the 26.12 split into S++ Community and S++ Enterprise (the upstream split change is not merged yet); links to SDK files this site does not publish became plain text, and the string-operator link points to the website reference."
+      "sha256": "1cdfb12e279c664cfebaa8407dfff25b6f8ca886560430c94c3672f502f1321a",
+      "upstreamSha256": "c8f7e2a4602cfe9f1fe583ac66f02b5c2a7f538d15942eae65ff3a834acaa1cd",
+      "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference."
     },
     {
       "path": "sdk-tools/docs/user-guide.md",
-      "sha256": "df785054aa9cb3f070b40cc989a40ae03eca8d33cc5929759ebf50f920451f0b",
-      "upstreamSha256": "bfe09b28d6be0e3ecefaa73e5a3b67dd68d795a610f39a6745d3bfe12d9c671c",
-      "localPatch": "Edition statements follow the 26.12 split into S++ Community and S++ Enterprise (the upstream split change is not merged yet); the QService settlement section is replaced by an edition pointer; links to SDK files this site does not publish and to an unapproved third-party repository became plain text; one sentence about how legs are combined in a QService command is reworded neutrally."
+      "sha256": "63afaa5d2f7898a155bd693c5121f659cbb7449772a70565005ce7d57afe61fb",
+      "upstreamSha256": "f7e0c9b8aba2868ea39ae293a1e89d914aa23271848bb4059c4c5a47fa0e9d49",
+      "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference. One sentence about how legs are combined in a QService command is reworded neutrally."
     },
     {
       "path": "sdk-tools/docs/builtin-technical-services.md",
       "sha256": "e43c52df7b062a86de656b4d77fa12047944bc40ff68522a786ce2c341e052f6",
       "upstreamSha256": "b06a9e29c0e30ce1bbf560f2dff947b25855b8944143eb696a260f25624b5572",
-      "localPatch": "Edition statements follow the 26.12 split into S++ Community and S++ Enterprise (the upstream split change is not merged yet)."
+      "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. This manual has no upstream deployment-scope statement yet, so the edition paragraph and the DTM heading (upstream still says \"open, in Basic\") are patched here."
     },
     {
       "path": "sdk-tools/docs/tutorial-validation.md",
