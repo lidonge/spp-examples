@@ -2287,25 +2287,6 @@ This demonstrates the implementation boundary discussed in Part IV, Chapter 21. 
 
 The disposition record preserves the contract and system failure information as they stood at the time. Later queries must still show the original cause, phase and recovery status, without current balances or associations overwriting them. If saving that record also fails, the original transaction failure and actual recovery state must remain available.
 
-## Business Expression in Relation to Source Size
-
-A source count on October 14, 2026 identified nine COBOL programs explicitly located by file or line references in the case documentation. They directly reference 135 COPYBOOKs; following nested references yields 161 distinct COPYBOOKs.
-
-|Content|Files|Physical Lines, Including Blanks and Comments|Lines Excluding Blanks and Comments|
-|---|---:|---:|---:|
-|COBOL programs directly located for analysis|9|14,156|11,410|
-|Corresponding COPYBOOKs, including nested references|161|23,488|11,179|
-|Original-source total|170|37,644|22,589|
-|Current SPP business source and enums|35|1,043|979|
-|Current APP and PHY configuration|4|86|86|
-|Current S++ source total|39|1,129|1,065|
-
-Expanding the scope to all related programs mentioned in the documentation gives 22 COBOL programs and 192 distinct COPYBOOKs: 45,587 physical lines, or 28,358 excluding blanks and comments. This broader scope includes dispatch, data access, accounting configuration and branches that have not been migrated.
-
-These figures describe the maintenance scale of the business expression and original implementation, but their coverage differs. The original count includes entire source files; the case migrates selected business paths. Current S++ figures exclude tests, web pages, generated Java and shared frameworks. They therefore do not establish that more than thirty thousand lines of COBOL have been fully and equivalently replaced by roughly one thousand lines of S++, nor do they establish a productivity multiplier.
-
-S++ concentrates selected rules in business models, calculations, checks and scenarios, leaving repetitive access and execution facilities to tools. Business expression becomes more focused, while tools and frameworks still implement the system. Appendix F9 provides detailed counts, source inventories and reproduction instructions.
-
 ## From Web Operations to Verification Evidence
 
 The [Chinese-language deposit workbench](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/web-workbench.md) supports account opening, cash deposits, reversal previews, formal reversals and accounting queries. The page submits participants and displays results; it does not calculate fees or repayment allocation. Communication loss is shown as an unconfirmed outcome, without automatically resubmitting an update or presenting input balances and candidate postings as settled facts.
@@ -2351,7 +2332,7 @@ Data migration needs its own design for changed role, detail and snapshot struct
 
 COBOL, RPG and C systems have no class model to start from, so the method above is applied per program, with the original system as the answer key:
 
-1. **Oracle.** Run the pinned original. The cb2j (cobol2java) toolkit converts COBOL/CICS programs to executable Java for this purpose; where it cannot yet handle a program, the original is compiled with GnuCOBOL, with OCESQL and PostgreSQL for embedded SQL. A C program can be run natively. Shims that stand in for missing runtime services, such as a date service or a subset of IMS calls, are labelled as such in the evidence.
+1. **Oracle.** Run the pinned original. Our conversion toolkit converts COBOL/CICS programs to executable Java for this purpose; where it cannot yet handle a program, the original is compiled with GnuCOBOL, with OCESQL and PostgreSQL for embedded SQL. A C program can be run natively. Shims that stand in for missing runtime services, such as a date service or a subset of IMS calls, are labelled as such in the evidence.
 2. **Fragments.** AST tooling splits each program into paragraphs and sections and produces a rule card (SPEC) and an S++ skeleton. The interface (participants, roles, contracts) is designed first by the lead.
 3. **Drafting.** A specialised model drafts S++ per fragment. Whole programs are not drafted in one piece.
 4. **Gates.** The compiler, then a differential test (difftest) that runs the original and the generated S++ service on the same inputs and compares output records, file or table after-images, communication areas, exit status and abend class byte by byte.
@@ -2483,7 +2464,7 @@ Each program received a rule card and an S++ skeleton generated from its AST. Th
 
 ## Verification
 
-The oracle is the original program compiled with GnuCOBOL 3.1.2 (IBM dialect, Berkeley DB indexed files, frozen clock), with OCESQL and PostgreSQL 14 for the Db2 programs. The cb2j converter was tried first for each online program; where it could not yet process one, the GnuCOBOL path was used and the converter defect was recorded. For every case the harness compares output records, file after-images, COMMAREA bytes, exit status and abend class.
+The oracle is the original program compiled with GnuCOBOL 3.1.2 (IBM dialect, Berkeley DB indexed files, frozen clock), with OCESQL and PostgreSQL 14 for the Db2 programs. Our conversion toolkit was tried first for each online program; where it could not yet process one, the GnuCOBOL path was used and the converter defect was recorded. For every case the harness compares output records, file after-images, COMMAREA bytes, exit status and abend class.
 
 |Evidence|Result|
 |---|---|
@@ -2556,7 +2537,7 @@ Structure changed more than size. COBOL paragraphs that move records field by fi
 
 # Chapter 37 — Case Study: IBM GENAPP (COBOL, CICS, Db2 Insurance)
 
-GENAPP is IBM's public CICS sample of a general insurance application: customers and Motor, House, Endowment and Commercial policies, stored in Db2 with VSAM copies. It is licensed under EPL-2.0, so the converted S++ files carry IBM's notice and the same licence. This case uses cb2j as the oracle, where CardDemo (Chapter 36) mostly used GnuCOBOL.
+GENAPP is IBM's public CICS sample of a general insurance application: customers and Motor, House, Endowment and Commercial policies, stored in Db2 with VSAM copies. It is licensed under EPL-2.0, so the converted S++ files carry IBM's notice and the same licence. This case uses our conversion toolkit as the oracle, where CardDemo (Chapter 36) mostly used GnuCOBOL.
 
 ## Source System and Scale
 
@@ -2568,7 +2549,7 @@ The route of Chapter 34 was applied per program: rule card, S++ skeleton, model 
 
 ## Verification
 
-The oracle is the pinned COBOL converted to Java by cb2j and run against its own H2 database. Converter defects found on the way, such as a ten-digit number overflowing a nine-digit binary receiving field, were patched and recorded, so the oracle follows COBOL semantics rather than the converter's. Each operation compares the complete 32,500-byte COMMAREA, the abend code, seven business tables and two VSAM mirror tables; front-end transactions also compare response fields and the control queue.
+The oracle is the pinned COBOL converted to Java by our toolkit and run against its own H2 database. Converter defects found on the way, such as a ten-digit number overflowing a nine-digit binary receiving field, were patched and recorded, so the oracle follows COBOL semantics rather than the converter's. Each operation compares the complete 32,500-byte COMMAREA, the abend code, seven business tables and two VSAM mirror tables; front-end transactions also compare response fields and the control queue.
 
 |Evidence|Result|
 |---|---|
@@ -3905,58 +3886,3 @@ A conventional monolith with local transactions, merged models, less domain adap
 
 Mature accounting, idempotency and coordination middleware reduces handwritten code; building such general facilities can exceed these ranges. Formatting also matters. Ten to twenty thousand describes maintenance scale, not an exact productivity multiplier or development time.
 
-## F9 COBOL and S++ Code Size in the Bank Case
-
-The count was made on October 14, 2026, using case source and reference documents at repository revision `92ed491b`. Original COBOL and COPYBOOK files were read from the local bank-source directory, without modification or copying their contents into this book. That directory must be obtained separately. The figures are given in the tables of this appendix.
-
-### Source Scope and Deduplication
-
-The “directly located for analysis” scope selects nine COBOL programs identified by program filename or specific line references in the source documentation. Located analysis means there is a source-tracing basis; it does not mean every branch of each program has been migrated.
-
-|Program|Source Responsibility|Physical Lines|Lines Excluding Blanks and Comments|
-|---|---|---:|---:|
-|the legacy cash-deposit transaction|Front-office acceptance of a general deposit|2,325|1,820|
-|the legacy deposit program|Deposit core, repayment allocation and reversal|4,197|3,508|
-|the legacy query module|Account eligibility and acceptance checks|2,654|1,867|
-|the legacy fee program|Fee entry point|384|310|
-|the legacy fee module|Fee rules|415|331|
-|the legacy date module|Calendar and day counting|2,856|2,563|
-|the legacy product module A|Deposit and agreement accrual products|483|315|
-|the legacy product module B|Overdraft accrual products|237|154|
-|the legacy accounting-rule program|Accounting-rule integration and configuration-source analysis|605|542|
-|Total|Nine programs|14,156|11,410|
-
-Active `COPY` statements in those programs directly reference 135 COPYBOOKs. Nested references add another 26, yielding 161 distinct files. A shared COPYBOOK is counted once by actual file, even when several programs or repeated statements reference it. Invocation and expansion counts do not multiply it.
-
-The broader “all related” scope selects 22 programs explicitly mentioned in the source documents and actually present in the original directory. It includes dispatch, query and configuration programs. It does not recursively expand every `CALL` dependency and is not the size of the entire banking system.
-
-|Source Scope|COBOL Programs|Distinct COPYBOOKs|Program Physical Lines|COPYBOOK Physical Lines|Total Physical Lines|Total Lines Excluding Blanks and Comments|
-|---|---:|---:|---:|---:|---:|---:|
-|Directly located for analysis|9|161|14,156|23,488|37,644|22,589|
-|All related programs mentioned in documentation|22|192|20,626|24,961|45,587|28,358|
-
-### Current S++ Source
-
-Only production SPP, enums, APP and PHY are counted. Historical material, Java tests, test inputs, web pages, build scripts, generated Java, and shared compilers and runtime frameworks are excluded.
-
-|Source Category|Files|Physical Lines, Including Blanks and Comments|Lines Excluding Blanks and Comments|
-|---|---:|---:|---:|
-|SPP|34|1,037|973|
-|Business enums|1|6|6|
-|APP|2|48|48|
-|PHY|2|38|38|
-|Total|39|1,129|1,065|
-
-SPP and enums total 979 nonblank, noncomment lines describing the business models, services, scenarios and finite value sets maintained in this case; APP and PHY add 86. Several S++ statements currently share a physical line. Line ratios therefore do not directly measure algorithmic complexity, work or productivity.
-
-### Counting and Reproduction
-
-Physical lines follow each file's original line breaks. COBOL nonblank, noncomment counts use fixed-format processing: exclude lines whose seventh column is `*` or `/`, take content from columns 8–72, remove inline comments following `*>`, and count remaining nonempty lines. Sequence columns and right-hand identification areas are not code. Data definitions, `COPY` directives, procedures and control declarations still count; these are not business-statement counts.
-
-COPYBOOKs follow the same rule. SPP, enums, APP and PHY remove `//` and `/* … */` comments while preserving comment symbols in strings, then count remaining nonempty physical lines. COPYBOOKs are not expanded and repeatedly counted inside every program.
-
-### Limits of the Comparison
-
-Source and implementation sizes help explain how concentrated the expression is; they do not prove equivalent conversion of every source line. Entire source programs include other transaction modes, shared configuration and unmigrated branches. The S++ case covers business paths explicitly implemented and verified.
-
-Role and service models concentrate their rules, participating relationships and execution boundaries. Tools supply repetitive implementation, and APP/PHY connect storage and runtime facilities. The case still depends on shared frameworks, uses demonstration configuration for accounts and external facts, and retains authorization-resumption and ordinary Saga recovery limits described in F4. Dividing all source lines by case lines does not establish an unconditional compression factor or full replacement.
