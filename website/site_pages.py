@@ -281,10 +281,10 @@ def product():
 def qservice():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Product / QService</p><h1>Ledger-grade performance and reliability, together.</h1>
-<p class="lead">QService is a business-agnostic conservation executor: atomic multi-leg conservation, key-ordered pools, hash-deployed prefabs, durable flows and recovery. QService is part of S++ Enterprise, the commercial edition. It has been measured at over <a href="#measured">two million</a> conserving transactions per second at large batch sizes; smaller batches give lower throughput and lower latency.</p></div></section>
+<p class="lead">QService is a business-agnostic conservation executor: atomic multi-leg conservation, key-ordered pools, hash-deployed prefabs, an asynchronous flow written by the coordinator (shipped to a standby coordinator) and recovery. QService is part of S++ Enterprise, the commercial edition. It has been measured at over <a href="#measured">two million</a> conserving transactions per second at large batch sizes; smaller batches give lower throughput and lower latency.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Reliability</p><h2>Conservation as a system guarantee.</h2>
-<p class="section-intro">Traditional ledgers choose between strong consistency (two-phase commit, long locks) and throughput (eventual consistency plus reconciliation). Quantum conservation removes that choice.</p>
+<p class="section-intro">Traditional ledgers choose between strong consistency (two-phase commit, long locks) and throughput (eventual consistency plus after-the-fact repair). Quantum conservation removes that choice.</p>
 <div class="grid grid-2">
 <div class="card"><h3>Money is never created or lost</h3><p>All legs of each commit conserve. Totals are checked at runtime and in every test.</p></div>
 <div class="card"><h3>No double debit</h3><p>Retries return the first result by request key. Balance-dependent amounts are evaluated server-side at transfer time, which removes read-then-transfer races.</p></div>
