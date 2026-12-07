@@ -20,7 +20,7 @@ The registry that gives each logical entanglement a stable identity used to rewr
 
 ## Replica rebuild
 
-A space rebuilt from a majority donor now also votes the batches it skipped, so several spaces rebuilt at once no longer leave a batch without a deciding majority. When no majority arrives in time the coordinator now answers `UNKNOWN`, as the protocol states, instead of failing with a timeout.
+(As of 2026-12-07 a space joins by a block-by-block rolling snapshot from a normal space instead; see chapter 19 of the book.) When no majority arrives in time the coordinator now answers `UNKNOWN`, as the protocol states, instead of failing with a timeout.
 
 ## What has not changed
 

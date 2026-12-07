@@ -40,7 +40,7 @@ for name, prefix, stages in (('opex-generated-raw-passes.csv', 'raw', ['BIND', '
                              ('opex-coordinator-passes.csv', 'fin', STAGES)):
     with open(out_dir / name, 'w', newline='') as f:
         w = csv.writer(f)
-        w.writerow(head + ['stage_' + s.lower() + '_us' for s in stages])
+        w.writerow(head + ['stage_' + s.lower().replace('order_and_dispatch', 'dispatch') + '_us' for s in stages])
         w.writerows(passes(prefix, stages))
 
 rows = []

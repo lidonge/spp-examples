@@ -290,6 +290,8 @@ def qservice():
 <div class="card"><h3>No double debit</h3><p>Retries return the first result by request key. Balance-dependent amounts are evaluated server-side at transfer time, which removes read-then-transfer races.</p></div>
 <div class="card"><h3>Deployment does not change semantics</h3><p>A local transaction (S++ Community), a distributed transaction and QService parallel spaces (S++ Enterprise) give identical results.</p></div>
 <div class="card"><h3>Parallel-friendly</h3><p>Different accounts commit simultaneously in parallel spaces. Conflicts on one account are handled locally.</p></div>
+<div class="card"><h3>Two arbitration modes</h3><p>Vote mode: the majority of spaces wins and a divergent space is corrected per transaction. Primary-space mode (in design, not yet shipping): one space decides, chosen from a preconfigured successor order, for conflict-heavy trades. Its cost is a liveness service (etcd by default), not throughput.</p></div>
+<div class="card"><h3>Joining without stopping</h3><p>A new space joins block by block from a running space while the rest keep serving; the coordinator log is shipped to a hot standby.</p></div>
 </div></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Performance</p><h2>Many remote hops collapse into one commit.</h2>
@@ -477,7 +479,7 @@ def perf_table(caption, head, rows, label):
 def performance():
     paths = perf_table(
         'Median of six independent JVM runs; the range over the six runs is in brackets. Hosted paths run in one process, without a network. '
-        'The coordinator row adds signed publish, request encoding, envelope, ordering and dispatch, decoding, execution, reply and the vote of one replica, still without a network.',
+        'The coordinator row adds signed publish, request encoding, envelope, dispatch, decoding, execution, reply and the vote of one replica, still without a network.',
         ['Path', 'Throughput', 'Average &micro;s / command', 'p50 / p99 &micro;s', 'Bytes allocated / command'],
         [
             ('Generated services, one space, one thread (raw)', '445,107 commands/s<br>(439,548&ndash;469,921)', '2.247<br>(2.128&ndash;2.275)', '1.71 / 7.28', '1,094'),
@@ -488,7 +490,7 @@ def performance():
         'Coordinator layer, 1 caller: average microseconds per command in each stage, median of six runs. Stage medians are taken separately and need not add up to the 17.66 total. '
         'A hand-written program doing the same coordinator work takes 5.6&ndash;5.9 &micro;s per command in total.',
         ['Stage', 'Average &micro;s / command'],
-        [('Request encoding', '1.79'), ('Envelope write and read', '2.54'), ('Ordering and dispatch', '1.48'), ('Decoding', '0.97'), ('Binding', '0.57'),
+        [('Request encoding', '1.79'), ('Envelope write and read', '2.54'), ('Dispatch', '1.48'), ('Decoding', '0.97'), ('Binding', '0.57'),
          ('Business execution (generated matching)', '3.23'), ('Result construction', '1.49'), ('Finish', '0.44'), ('Retire to vote', '1.81'), ('Vote and return', '1.52'), ('Caller reads fills', '0.44')],
         'Coordinator-layer stages')
     diff = perf_table(
