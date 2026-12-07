@@ -34,7 +34,7 @@ A move in transfers from the gateway's `mirror` into `allowance`; a move out tra
 
 **Claim:** rules such as matching and fees can execute inside QService next to the data; the published numbers come from generated code; deployment does not change semantics.
 
-The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by Basic locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated single-thread execution measured 445,107 commands/s (2.247 µs per command); the hosted direct path with one caller measured 198,794 orders entered/s and 144,149 fills/s, on 2× AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz max), 128 threads, 128 GB RAM, JDK 25, Linux 6.8, with no hand-written server code (Chapter 38 gives windows and percentiles).
+The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated single-thread execution measured 445,107 commands/s (2.247 µs per command); the hosted direct path with one caller measured 198,794 orders entered/s and 144,149 fills/s, on 2× AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz max), 128 threads, 128 GB RAM, JDK 25, Linux 6.8, with no hand-written server code (Chapter 38 gives windows and percentiles).
 
 **Does not cover:** concurrent scaling on one market, which falls with more callers in the current implementation, and the queue-free matching design, which is not implemented. The tables, p50/p99 figures, raw files and test counts behind this chapter are published at <https://servpp.com/performance/>.
 
@@ -66,7 +66,7 @@ OPEX slices 4 and 13 stop the writer JVM abruptly after committed trades. On reo
 
 **Claim:** legacy code is converted verifiably, every difference is classified, and the delivery includes an S++ test suite that no longer needs the old system.
 
-CardDemo: 2,693 differential cases, 0 differences, then 3,481 native `.spptest` tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. OPEX shows the classification at work: rejected-row differences and reproduced source defects are listed, not hidden.
+CardDemo: 2,693 differential cases, 0 differences, then 3,481 native `.spptest` tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. OPEX shows the classification at work: of 1,930 checkpoints, 45 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
 
 **Does not cover:** proof of equivalence. Fixtures are synthetic and finite, and IMS and real CICS behaviour are outside them.
 

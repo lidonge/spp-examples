@@ -1,9 +1,9 @@
 # S++ tutorial
 
 This tutorial takes you from a business scenario to generated, executable Java,
-then introduces persistence and custom technical services. It uses the **open
-basic SDK**: no account, paid module, scenario quota or deployment-topology
-license restriction is required. Instructions match the `1.0-SNAPSHOT` source
+then introduces persistence and custom technical services. It uses **S++
+Community**, the open-source edition (formerly the basic SDK): no account, paid
+module, scenario quota or licence check is required, and everything runs in one process. Instructions match the `1.0-SNAPSHOT` source
 layout; use matching compiler and runtime artifacts throughout.
 
 Public S++ documentation, examples and release notes use English as their
@@ -219,16 +219,15 @@ The important query binding in this example is:
 ```app
 scope {
     local {
-        repository(argument(0, Entry.code), Entry) using records findEntry;
+        repository entry where (code == entry.code) using records findEntry;
     }
 }
 ```
 
-The first participant argument supplies `Entry.code`; APP maps that property to
-the table primary key. The query populates that participant from `records`.
-It does not infer a SQL predicate from the function's spelling. A grouped or
-non-primary-key query needs its own explicit APP binding and criteria; copying
-this single-record binding does not turn it into a list query.
+The `entry` parameter supplies the value of `entry.code`. APP compares it with
+the table's `code` column and populates the same participant from `records`.
+A list query names a collection result and can use a leading index prefix,
+an ascending range, or scalar membership. See the APP repository guide (`docs/app-query-and-persist.md` in the SDK source).
 
 The example verifies both an explicit-null full update and a real version
 conflict: two updates based on the same read version cannot silently overwrite
@@ -275,6 +274,84 @@ afterward.
 For a declared list query such as
 `atomic query listCopies(key Book book, Copy[] matches);`, the values bind to
 `book`'s APP primary key. The query still fills `matches`.
+
+### Project facts with `take`
+
+Use a typed local to project a source into a new participant. `mapsame`
+matches compatible facts by name. A take expression assigns a declared
+target fact from source facts, named constants, and pure operators.
+
+```spp
+const String DEBIT_MARK = "D";
+const String POSTED = "POSTED";
+Entity Entry short entry { String id; String direction; BigDecimal amount; }
+Role Line { String id; BigDecimal debitAmount; String status; }
+Contract Page short page { Line[] lines; }
+take Entry as Line {
+    mapsame;
+    debitAmount = direction == DEBIT_MARK ? amount : 0.00;
+}
+
+atomic calculate addLine(Entry, Page) {
+    Line line = entry;
+    line.status = POSTED;
+    page.lines = append(page.lines, line);
+}
+```
+
+The new `Line` starts with its type defaults, then receives the declared
+mappings. The compiler warns with `SPP_TAKE_DEFAULT` for a local projection
+whose unmapped facts lack a follow-up assignment in the same block. Take
+expressions can read source facts and cannot call services or functions.
+An expression mapping takes precedence over `mapsame` for the same target
+fact and applies only in the declared direction.
+
+A calculation can assign through a directional take into an existing scalar
+participant. For example, declare `take Account as AccountImage { mapsame; }`
+and `take AccountImage as Account { mapsame; }`, then use `image = account;`
+to capture and `account = image;` to restore. Both preserve the target
+instance, its unmapped facts and its repository identity and read revision.
+Stamp operation-specific facts after the assignment. APP configures the
+image's own key and when its row is written. A business version can be part
+of that key and is mapped like any other fact.
+
+For a subset update, declare a role with just the facts the calculation can
+change. Pass the existing performer to the calculation that accepts the role.
+After the call, the runtime writes the mapped role facts back to that
+performer while retaining its repository baseline. When a role plays another
+role, the direct take can include facts owned by the first role.
+
+A bodyless `by` service fills a role from other participants in the calling
+service. Declare a take for the performer and one for each source type. Only
+the performer appears in the call. Each source type must identify exactly one
+scalar participant in the caller's entrance.
+
+```spp
+Role AccountMaintenance {
+    String operatorNumber;
+    int businessDate;
+    String channel;
+}
+
+take Account as AccountMaintenance { mapsame; }
+take PostingRequest as AccountMaintenance { operatorNumber = tellerNumber; }
+take BusinessCalendar as AccountMaintenance { mapsame; }
+
+atomic calculate stampAccount(AccountMaintenance)
+    by PostingRequest, BusinessCalendar, self(channel);
+
+Scenario serial preparePosting(PostingRequest, BusinessCalendar, Account) {
+    stampAccount(account);
+}
+```
+
+Each role fact must have one source. `self(channel)` explicitly retains the
+performer's channel. If both a provider and `self` supply the same fact, or if
+a fact has no provider, compilation fails. A bodyless `atomic update` can use
+the same syntax with an APP persistence binding. When the binding writes the
+performer's row, pass the loaded performer to apply the role facts and advance
+that row's repository revision. Keep adjustments that depend on the current
+value, such as accumulating a charge, in a calculation.
 
 A failing plain check or `identify` ends its enclosing bare block. Only an
 explicit `serial { }`/`parallel { }` block, a `transaction { }` block or a
@@ -380,6 +457,36 @@ If a calculation may lose fractional digits at a target with a scale and
 no rounding mode, the compiler warns and uses `DOWN`. Choose the mode in
 SPP so the same business rule applies across PHY representations.
 
+### Work with text
+
+SPP has no string functions. Text is handled with a few operators:
+
+```spp
+Enum RejectionCode { INVALID_PERCENTAGE }
+Role Pct { String text; BigDecimal(40,0,DOWN) base; BigDecimal(40,0,DOWN) amount; }
+atomic check validPercentage(Pct) {
+    require(Pct.text.isDigital, RejectionCode.INVALID_PERCENTAGE);
+    require(#Pct.text >= 0 && #Pct.text <= 100 && roundDown(#Pct.text, 2) == #Pct.text,
+            RejectionCode.INVALID_PERCENTAGE);
+}
+atomic calculate applyPercentage(Pct) { Pct.amount = ceil(Pct.base * #Pct.text / 100); }
+```
+
+- `s.isDigital` is true for plain ASCII decimals such as `-12.50`. `#s` is the
+  value of the text and takes part in arithmetic. Text that is not a number
+  rejects the scenario with `SPP_TEXT_NOT_NUMBER`, so guard it first.
+- `s.length` counts code points. `s<i>` is one character, `s<i:j>` the part
+  from i to j (exclusive), `s<:j>` a prefix and `s<i:>` a suffix. An index
+  outside the text rejects with `SPP_TEXT_RANGE`; test
+  `s.length >= 3 && s<:3> == PREFIX` for a prefix.
+- `a ~= b` compares with ASCII case ignored. `a in b` tests a part of a String
+  or a member of an array. `<` and `>` order text by code point.
+- `a + b` joins text; a number converts as in Java. Format amounts for people
+  in APP instead.
+
+See the [string operators reference](https://servpp.com/reference/string-operators/) for the
+exact rules.
+
 ### Move a variable number of lines in one transaction
 
 A slip with several lines moves each line's units between two holders. Give the
@@ -405,11 +512,13 @@ quantum update moveSlip(Slip, Giving[], Receiving[]) {
 }
 ```
 
-The scenario keys the positions once per kind, finds them with a plural find
-keyed by the player (`repository(argument(0, Slot.owner), argument(0, Slot.kind),
-givings) using records findGivings;`; keying the role collection by the role is
-refused, because the rows belong to the player) and calls `moveSlip(slip, givings, receivings)` in a transaction. The two
-collections may be roles of one player, or one collection of the player
+The scenario reads each owner's positions into a collection and calls
+`moveSlip(slip, givings, receivings)` in a transaction. A query
+`findGivings(Slot, Giving[])` can use
+`repository givings where (owner == slot.owner) using records findGivings;`.
+APP compares the stored player field `Slot.owner` and projects the rows into
+the `Giving` role. The two collections may be roles of one player, or one
+collection of the player
 (`for (Slot source : slots) { for (Slot target : slots) { ... } }`). Both are
 resolved as positions of the player's conserved attribute, so the transfers move
 one attribute between distinct positions. APP declares the attribute once,
@@ -439,7 +548,7 @@ both roll back the slip, where the nested loops would silently do nothing or
 transfer twice. The key must cover the whole position identity here (owner and
 kind), otherwise the compiler reports `PICK_KEY_INCOMPLETE`. A field that the query hydrating the collection already fixes (for example `owner`, when the scenario finds the giver's positions by a scalar key participant) may be left out of the key: `pick givings by kind = line.kind`. Everything else in
 this section is unchanged: the whole collection is locked in key order, elements
-no line picks included, and bounds apply after each leg.
+no line picks included, and bounds are checked once on the net result.
 
 The same expression reads one element in a calculate or check, replacing a loop
 that searches a collection:
@@ -476,9 +585,13 @@ missing entry is the compile error `SPP_QUANTUM_BOUND_REQUIRED`, and a credit-on
 position needs none. The limit belongs to the transaction, not the account, so the
 scenario reads it from the customer contract.
 
-Bounds on the call, `bounds { givings.pieces: [0, null]; }`, are checked after
-each leg, so a later leg cannot repay a position an earlier leg overdrew. Any
-failure rolls back every leg of the slip. An endpoint must be a participant
+Bounds on the call, `bounds { givings.pieces: [0, null]; }`, are checked once per
+command, on the net resulting value of each position (together with the
+attribute's own bounds), in every mode. Legs apply as deltas, so a later leg
+can repay a position an earlier leg took below its minimum; only a final value
+outside its interval fails, as `QUANTUM_BOUND_REJECTED` naming the quantum
+(`LOWER_BOUND`/`UPPER_BOUND` from QService), and then every leg of the slip is
+rolled back. An endpoint must be a participant
 parameter or an element of a loop over a participant collection parameter. A
 local copy, an element of a local collection or of a collection that is a fact
 of another participant is refused with `SPP_QUANTUM_LOOP_ENDPOINT`. Run
@@ -536,7 +649,7 @@ phy {
 [`CallCounter.java`](../../sdk-tools/samples/custom-services/src/main/java/example/technical/CallCounter.java)
 implements the public `TechnicalService` interface. It observes service phases;
 it does not implement request replay or transaction coordination. Custom
-implementations are available in the open basic SDK. The SDK does not silently
+implementations are available in S++ Community. The SDK does not silently
 install this counter for other projects.
 
 `after` means the method has returned. An inner service may still be inside its
@@ -545,14 +658,89 @@ Do not treat every `after` callback as a database commit notification.
 
 ## 8. Choose additional facilities
 
-The open basic SDK provides the language, business generator, public extension
+S++ Community provides the language, the full business generator, public extension
 interfaces, basic persistence and optimistic conflict protection. Official
 request idempotency, scenario duplicate submission protection, change tracking,
-partial-update selection, invocation logging, automatic update scheduling and
-Seata integration are separate paid-edition implementations.
+partial-update selection, invocation logging and automatic update scheduling are
+S++ Enterprise components. S++ Community includes their public SPIs (for example `UpdateSchedulingProvider`) and runs correctly without them. S++ Community runs an application in one
+process (`LOCAL`); multi-process deployment (`domainRoute`), distributed
+transaction engines (DTM), the remote QService client and QService publishing
+are S++ Enterprise modules (see [editions](https://servpp.com/editions/)).
 
 The [built-in technical services manual](../../sdk-tools/docs/builtin-technical-services.md)
 explains their prerequisites, independent APP switches and transaction boundaries.
 The [SDK user guide](../../sdk-tools/docs/user-guide.md) covers CLI automation,
 editor configuration, Java integration and troubleshooting. Reading those manuals
-does not require installing the paid implementations.
+does not require installing the S++ Enterprise components.
+
+## 9. Localize a reply in APP
+
+Select business identifiers and produce facts in SPP. APP turns those facts
+into display text once the scenario completes. In the scenario's interface
+declaration, bind each named placeholder to a participant field.
+
+```spp
+i18n {
+    defaultLocale "en-US";
+    supportedLocales "en-US", "zh-CN";
+    presentation "zh-CN" {
+        number: "0.00";
+        date: "yyyyMMdd";
+    }
+}
+
+template LOAN_ISSUED = "Loan {account} disbursed: {amount}";
+
+@parameter(path="loans", method="POST")
+@payload(response="text=receipt.text")
+{
+    issueLoan;
+    format receipt.text = LOAN_ISSUED(account: receipt.accountNumber, amount: receipt.amount);
+}
+```
+
+In PHY, point to the directory of UTF-8 resource files.
+
+```spp
+phy {
+    i18n { resources: "i18n"; }
+}
+```
+
+`zh-CN.properties` contains the non-default translations.
+
+```properties
+LOAN_ISSUED=贷款 {account} 已发放 {amount} 元
+TransactionName.ADD_TERMINAL=新增终端
+```
+
+The SPP declaration `Enum TransactionName { ADD_TERMINAL: "Add terminal" }`
+supplies the default label. Use `format receipt.text = receipt.transactionName;`
+to render the label into a text field. APP also localizes enum fields mapped by
+`@payload(response=...)` in an i18n-enabled domain. A String const can be used
+as a zero-argument format, for example `format receipt.text = FORM_TITLE();`.
+Its declared value supplies the default text.
+
+Each non-default supported locale needs all of the display keys and the same
+named placeholders. A default-locale entry emits a duplicate warning. Generate
+missing entries with `spp-basic i18n extract --locale zh-CN --source src/main/spp`.
+The command appends keys with the default text as a comment and keeps existing
+translations. Fill in the generated values before building.
+
+Without a presentation pattern, numbers keep their scale with no grouping and
+dates use ISO year-month-day. Set `presentation` under APP `i18n` or under PHY's
+`i18n` resource block to select patterns per locale. HTTP uses the request's
+`Accept-Language` header. In a `.spptest`, use an explicit locale before the
+request and assert the rendered output.
+
+```spp
+test "Loan receipt in Chinese" scenario issueLoan {
+    locale "zh-CN";
+    request { receipt = { accountNumber = "A-42"; amount = 1250.00 } }
+    expect accepted;
+    expect reply.text == "贷款 A-42 已发放 1250.00 元";
+}
+```
+
+Run `spp-basic explain SPP_INLINE_STRING_LITERAL` and
+`spp-basic explain SPP_DISPLAY_CONCAT` for the calculation lint rules.

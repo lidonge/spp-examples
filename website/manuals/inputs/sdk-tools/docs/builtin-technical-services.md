@@ -1,4 +1,4 @@
-# Built-in technical services and paid-edition extensions
+# Built-in technical services and S++ Enterprise components
 
 This manual describes the official implementations in the current
 `1.0-SNAPSHOT` source tree. It covers configuration and integration contracts;
@@ -6,10 +6,17 @@ it does not distribute their implementation source or change their licenses.
 Use it alongside the [SDK user guide](user-guide.md).
 
 S++ keeps business behavior in SPP. APP selects technical policies and PHY binds
-concrete implementations. The open basic SDK exposes extension interfaces and
-retains basic optimistic concurrency. The official implementations below are
-separate paid-edition components; customers may supply their own implementations
+concrete implementations. S++ Community (the open-source edition, formerly the basic SDK) exposes
+extension interfaces and retains basic optimistic concurrency. The official implementations below are
+S++ Enterprise components; customers may supply their own implementations
 through the public interfaces.
+
+S++ Community runs an application in one process (`LOCAL`). Multi-process deployment
+(`domainRoute`), the distributed transaction engines (DTM, TCC, Seata), the remote QService
+client and QService publishing (`calc deploy`, `prefab deploy`) and the high-performance
+central quantum store are S++ Enterprise modules. Their APP/PHY syntax compiles in
+Community and stops at start-up with a message naming the missing module; business SPP
+is unchanged. The Community compiler is the full compiler with every optimisation.
 
 ## Capability map
 
@@ -21,13 +28,13 @@ through the public interfaces.
 | Property change tracking | `generator-enhanced` + `appframe-enhanced` | `propertyTracking`; regenerate models | Public model-extension contracts |
 | Partial-update field selection | `appframe-enhanced` | `partialUpdate`; update `before` interceptor | Full-field updates; custom selection possible |
 | Native MyBatis writes | `appframe-mybatis` | PHY `nativeUpdateExecutor` | Basic JDBC native writer |
-| Automatic update scheduling | `appframe-enhanced` | APP `ordinaryUpdates: PARALLEL` | Serial fallback; explicit SPP parallel remains available |
+| Automatic update scheduling | Public `appframe` (Community, default) | APP `ordinaryUpdates: PARALLEL` | Included: official scheduler runs updates in parallel; replaceable via `UpdateSchedulingProvider` |
 | Seata transaction integration | `appframe-seata` | Deployment/resource configuration | Public transaction interfaces and local runtime |
-| Basic optimistic conflict protection | Public `appframe` | `optimisticConcurrency`, enabled by default | Included; independent of paid optimizations |
+| Basic optimistic conflict protection | Public `appframe` | `optimisticConcurrency`, enabled by default | Included; independent of the Enterprise optimizations |
 
 “Built-in” means supplied by the selected official distribution. A policy flag
 does not download, license or instantiate an implementation that is absent from
-the classpath. A paid subscription alone does not configure a database or Seata
+the classpath. An S++ Enterprise licence alone does not configure a database or Seata
 server. Check the actual generated dependency list and runtime assembly.
 
 ## Installation and extension points
@@ -36,7 +43,7 @@ Commercial Maven coordinates use group `com.servpp` and the matching SDK version
 `appframe-enhanced`, `generator-enhanced`, `appframe-mybatis` and
 `appframe-seata`. Obtain them through the authorized commercial distribution or
 build them in the private commercial workspace. They are not modules of the
-public basic source export.
+public S++ Community source export. S++ Community includes the public SPIs (for example `UpdateSchedulingProvider`) and runs correctly without them.
 
 The member CLI assembles its enhanced generator and records the selected runtime
 extensions in the generated POM and `spp-generation.json`. For a custom Maven
@@ -224,6 +231,13 @@ Web ingress uses a browser identifier to scope duplicate handling and
 authenticated customer identity. Authentication and business authorization
 remain the host application's responsibilities.
 
+Web ingress status codes separate business answers from infrastructure. A business rejection keeps its 4xx status
+and its SPP code. `503 SPP_INFRA_UNAVAILABLE` means a store, peer domain or coordinator could not be reached
+and nothing took effect. `503 SPP_OUTCOME_UNKNOWN` means the attempt may have taken effect or may still be completing,
+for example while a saga compensation is in flight. Both carry `Retry-After`. Retry with the same
+`X-SPP-Request-Serial` and the same idempotency key, so that the retry meets the earlier attempt instead of acting
+twice. Other request failures stay `400`.
+
 Record-level value interceptors (`intercept Entity { insert: service -> field; }`, serial numbers and context
 identifiers) are described in the [user guide](user-guide.md#technical-values-serial-numbers-context-identifiers-and-interceptors).
 
@@ -355,9 +369,37 @@ application basicLedger {
 ```
 
 `ledgerResource` must already identify a compatible PHY backend. `SERIAL` is the
-default. Without an `UpdateSchedulingProvider`, the basic runtime falls back to
-serial automatic scheduling. Explicit SPP parallel constructs retain their own
-semantics; the optional optimizer is not their license gate.
+APP default. When APP requests `PARALLEL`, S++ Community runs automatic updates
+in parallel by default with the official scheduler (`OfficialUpdateScheduling`
+in the open `appframe`); no extra component is needed. To replace it, register
+exactly one `UpdateSchedulingProvider` under
+`META-INF/services/com.servpp.service.transaction.UpdateSchedulingProvider`; two
+registered providers fail with `UPDATE_SCHEDULING_PROVIDER_AMBIGUOUS`. Explicit
+SPP parallel constructs retain their own semantics.
+
+Automatic grouping applies only to contiguous runs of unannotated ordinary
+updates. A check or calculation between two updates is a barrier: the updates
+before it finish, it runs, and only then does the next run start, so updates on
+either side are never parallelised across it. Keep checks and calculations
+before or after the update run; interleaving them disables parallelism at that
+point, and the compiler warns with `SPP_PARALLEL_UPDATES_INTERLEAVED`. Queries,
+conditionals and nested or `REQUIRES_NEW` boundaries are barriers too.
+
+Explicit groups are honoured exactly. An explicit `serial { }` group inside a
+transaction is never parallelised and is a boundary: automatic grouping never
+reorders or merges updates across it. An explicit `parallel { }` group runs its
+members concurrently whether or not APP requests `ordinaryUpdates: PARALLEL`
+(it is not accepted inside a `transaction { }` block). For example, with
+`ordinaryUpdates: PARALLEL`:
+
+```spp
+transaction {
+    updateFirst; updateSecond;        // automatic run: in parallel
+    serial { updateThird; }           // explicit group: serial, a boundary
+    valid;                            // check: a barrier
+    updateFourth;                     // runs alone after the check
+}
+```
 
 The official scheduler operates on prepared built-in ordinary updates. Quantum
 work completes first within the applicable prepared segment. Updates touching
@@ -402,8 +444,8 @@ rejection takes precedence over a failure in a subsequent ordinary write.
 The outer transaction commits the quantum values, journal, and ordinary
 writes together. A later failure rolls them all back.
 
-The official Seata adapter integrates Apache Seata 2.5.0. Seata itself retains
-Apache-2.0; the paid component is the S++ integration and associated distribution
+The official Seata adapter, part of S++ Enterprise, integrates Apache Seata 2.5.0. Seata itself retains
+Apache-2.0; the S++ Enterprise component is the S++ integration and associated distribution
 and support, not exclusive ownership of Seata.
 
 A prepared SAGA segment can group local A and local B sharing the same actual
@@ -420,6 +462,50 @@ managed-call support fails explicitly (`DOMAIN_MANAGED_CALL_PROTOCOL_REQUIRED`).
 Setting an enum without establishing the actual managed context does not bypass
 normal remote request protection. The transaction controller handles its branch
 retries; SPP does not add a duplicate business ledger for those retries.
+
+### DTM saga coordinator (S++ Enterprise)
+
+The DTM engine is part of S++ Enterprise; in S++ Community a backend with
+`coordinator dtm` compiles and stops at start-up with a message naming the missing
+module. A PHY backend selects the saga engine like any other technical service:
+
+```
+backend database {
+    adapter localJdbc;
+    coordinator dtm;
+    config dtmServer = "http://dtm:36789";
+    config dtmCallbackHost = "app-host";        // how DTM reaches this node's branch ingress
+    config dtmRetryIntervalSeconds = 10;        // DTM retry policy: interval, doubled by DTM on each retry
+    config dtmTimeoutToFailSeconds = 35;
+    config dtmStoreDatasourceUrl = "jdbc:...";  // durable barrier and compensation evidence (default: in memory)
+}
+```
+
+`SagaTransactionGroupCoordinator` is implemented as a thin adapter over DTM's saga HTTP API
+(`DtmSagaTransactionGroupCoordinator`; no dtmcli dependency). Each source stage is one DTM branch. DTM owns the
+durable branch log, retry with backoff, resumption after a crash and idempotency keys; the adapter runs the stage and its
+technical compensation when DTM calls the branch ingress, behind a durable barrier keyed by (gid, branch, op) that gives
+DTM's semantics: replay of a finished call is a no-op, a compensation for an action that never ran is empty and suspends a
+late action, a refused stage is never compensated. A quantum stage compensates through the committed boundary reversal; a
+record stage through its declared `compensate(...)`; an external update through its `remoteCompensate(...)`. The
+compensation evidence is persisted, so after a crash any node resumes the compensation. A stage outcome that is not known
+(`UNKNOWN`) stops the saga without compensating anything and needs manual recovery. A forward action cannot be resumed
+without its request: after a crash DTM rolls the saga back. Selecting a saga engine makes the environment a distributed
+SAGA environment (LOCAL is one local transaction). The in-process coordinator remains the default.
+
+Layers. Layer 1 is the technical compensation above; business SPP carries no compensation plumbing. Layer 2 is business
+compensation written in SPP (`transaction { } fail { }`); APP only flags `irreversible` on a remote atomic (scope `remote
+{ irreversible x; }`): the engine never compensates it, a transaction that can fail after it must have a `fail` block
+(compile error otherwise), and `remoteCompensate` is not allowed on it. Every other external update is eligible for layer 1
+when it declares `remoteCompensate`, and a remote update may be a stage only when the selected engine has remote-branch
+support. Advice: run local domain transactions first and external calls last; a lint warning
+(`SPP_EXTERNAL_BEFORE_LOCAL`) says so. Extension hook: `ScopeMetadataProvider.isIrreversibleExternal()` may also be
+supplied by an adapter or by the external system's own declaration (protocol not defined yet).
+
+Handled business compensation: when the `fail` block handled the failure after the technical layer restored the boundary
+(nothing committed, or the committed stages reversed), the scenario call completes and the contract reports `Status =
+FAILED`, `Handled = true`, with the failure facts (`RecoveryStatus` `ROLLED_BACK` or `REVERSED`). This holds in LOCAL and in
+QService composed mode alike.
 
 A usable AT/XA deployment also needs a compatible coordinator, datasource/resource
 adapter, transaction context propagation, persistence schema and recovery
@@ -452,3 +538,65 @@ instruction to clear the receipt and resubmit the business operation.
 The [validation note](tutorial-validation.md) distinguishes the examples executed
 for this manual from capabilities checked against implementation and existing
 tests. No production distributed deployment is certified by this documentation.
+
+## Structured S++ execution traces
+
+Appframe writes structured execution traces to the `spp.invocations` logger
+when a domain opts in through PHY.
+
+```phy
+phy {
+    config executionTrace = "full";
+}
+```
+
+The default `off` collects no execution events. It logs a one-line business
+rejection and a full S++ stack for an exception. Use `failures` for full
+rejection stacks, or `full` for stacks and execution events. Full stacks use
+the generated JSR-45 maps and include the failing condition and participant
+values when available. Set `-Dspp.trace.javaFrames=true` to include Java
+frames in runtime logs.
+
+A native `.spptest` request
+always captures a trace and writes a `*.spptrace.json` file under
+`target/spp-traces`. Failed assertions include the most recent request's
+trace. Open a trace file in S++ Tools for VS Code and follow a step's source
+link. Paths resolve from the module's S++ source root, normally `src/main/spp`.
+
+Events carry S++ service names, source locations, participant values at
+entry and exit, branch and check outcomes, repository keys and row counts,
+and quantum transfer amounts and balance changes. A transfer event
+describes execution inside the transaction. The scenario outcome indicates
+whether the request completed. Existing transaction records remain the
+source of commit evidence. Parallel steps appear in submission order.
+
+Cross-domain calls through the generated domain HTTP transport propagate a
+single trace ID. For a full trace across separate apps, enable `full` in both
+the caller and provider PHY files. The authenticated provider returns its
+steps as invocation diagnostics and they appear under the originating trace.
+These records can contain business facts. Route and retain them accordingly.
+
+Petstore lets the shop and product domains choose their levels independently.
+The shop reads `spp.petstore.entry-trace`, and the product domain reads
+`spp.petstore.trace`. Both default to `off`.
+
+### Compare two traces
+
+Run `spp trace diff EXPECTED ACTUAL` with two exported trace files. It
+reports the first difference in logical step order, including the
+participant field or other value that differed. Trace IDs, source-line
+movement and decimal scale are ignored. The command exits with 0 on a
+match, 1 on a divergence and 2 for an invalid invocation or trace file.
+
+A passing native test saves the expected trace for each request in
+`target/spp-traces/expected`. When that test case fails later, the assertion
+report compares its actual requests with that passing run. Keep the
+directory between runs to retain the baselines, or use Maven property
+`spp.test.trace.directory` to choose another location. Add
+`--java-frames` to `spp test` when the generated Java stack is needed.
+
+Java integration tests can pass the same request to `TraceDiff.compareDeployments`
+with a callback for each deployment. Each callback should construct fresh
+participants against equivalent data, and return a trace via
+`ExecutionTrace.capture()` or an exported trace. Petstore runs a catalogue
+request against H2 with local calls and over authenticated domain HTTP.

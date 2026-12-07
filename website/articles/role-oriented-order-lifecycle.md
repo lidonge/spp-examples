@@ -1,5 +1,7 @@
 # Modeling an Order Lifecycle with Roles and Services
 
+> **Edition note (2026-12-06):** the open-source edition of S++ is now called **S++ Community**; the commercial edition is **S++ Enterprise** (see [editions](/editions/)). The modelling described here is the same in both editions; deploying the Petstore domains as separate processes is an S++ Enterprise feature. The rest of this article is unchanged.
+
 An online order touches a person, a product, inventory, a merchant and an agreement. Treating all of them as database records misses an important distinction: an entity can participate in different activities through different roles. **S++ (ServPP)** uses role-oriented programming to describe those responsibilities explicitly.
 
 The [Petstore demonstration](/examples/#petstore) provides a concrete example. Its customer and product domains define entities. Its shop and inventory operations use roles such as buyer, goods and order line. A role is not merely a different variable name for the same object; it can add facts specific to the activity.

@@ -51,9 +51,9 @@ def header(section=None):
 def footer():
     return f'''<footer class="site-footer"><div class="footer-grid">
 <div><a href="/" class="footer-logo" aria-label="S++ home">S++</a><p>S++ makes core business systems readable and reviewable by humans again.</p><p>Sales: <a href="mailto:{SALES_EMAIL}">{SALES_EMAIL}</a><br>Support: <a href="mailto:{SUPPORT_EMAIL}">{SUPPORT_EMAIL}</a></p></div>
-<div><h2>Product</h2><ul><li><a href="/product/">Language: SPP, APP, PHY</a></li><li><a href="/product/qservice/">QService</a></li><li><a href="/product/testing/">Testing and debugging</a></li><li><a href="/conversion/">Legacy conversion</a></li><li><a href="/performance/">Performance and test data</a></li></ul></div>
+<div><h2>Product</h2><ul><li><a href="/product/">Language: SPP, APP, PHY</a></li><li><a href="/product/qservice/">QService</a></li><li><a href="/product/testing/">Testing and debugging</a></li><li><a href="/conversion/">Legacy conversion</a></li><li><a href="/performance/">Performance and test data</a></li><li><a href="/editions/">Community and Enterprise</a></li><li><a href="/releases/26.12/">Release notes: S++ 26.12</a></li></ul></div>
 <div><h2>Explore</h2><ul><li><a href="/demos/">Live demos</a></li><li><a href="/resources/">Documentation</a></li><li><a href="/book/">The book</a></li><li><a href="/articles/">Articles</a></li><li><a href="/pricing/">Pricing</a></li></ul></div>
-<div><h2>Company</h2><ul><li><a href="/investors/">Investors</a></li><li><a href="{GITHUB_BASIC}">Open-source SDK</a></li><li><a href="{GITHUB_EXAMPLES}">Examples repository</a></li><li><a href="https://platform.servpp.top/login">ServPP Platform</a></li></ul></div>
+<div><h2>Company</h2><ul><li><a href="/investors/">Investors</a></li><li><a href="{GITHUB_BASIC}">S++ Community (open source)</a></li><li><a href="{GITHUB_EXAMPLES}">Examples repository</a></li><li><a href="https://platform.servpp.top/login">ServPP Platform</a></li></ul></div>
 </div><div class="footer-bottom"><span>&copy; <span id="year">2026</span> ServPP, operated by AetherHome LLC</span><span>Demo and website code: MIT. The book: all rights reserved.</span></div></footer>'''
 
 
@@ -179,7 +179,7 @@ def home():
 <div>{code(SNIPPET_ROLE, 'SPP: role play instead of field copying', 'In a bank loan disbursement, about 190 lines of field-by-field assignment became two mapping lines.')}</div>
 </div></section>
 
-<div class="strip"><div class="wrap"><ul><li>Open-source SDK (Apache-2.0)</li><li>Write and run your own S++ for free</li><li>Legacy converted and compared case by case with the original</li></ul></div></div>
+<div class="strip"><div class="wrap"><ul><li>S++ Community: open source (Apache-2.0), full compiler</li><li>Write and run your own S++ for free</li><li>Legacy converted and compared case by case with the original</li></ul></div></div>
 
 <section class="band"><div class="wrap"><p class="kicker">The problem</p><h2>Decades of core logic nobody can review.</h2>
 <div class="split"><div><p class="section-intro">Banking and trading systems written in COBOL, C, RPG and Java scatter business logic across programs, stored procedures, middleware configuration and scripts. A single record <code>MOVE</code> becomes dozens of field-by-field lines. Every change ripples, review is manual, migration is risky, and the experts are retiring.</p></div>
@@ -193,12 +193,12 @@ def home():
 </div></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Measured</p><h2>Ledger throughput, measured on QService.</h2>
-<p class="section-intro">QService is a business-agnostic conservation executor. These are measured results, not projections.</p>
+<p class="section-intro">QService is a business-agnostic conservation executor, part of S++ Enterprise. These are measured results, not projections.</p>
 {metrics_table()}
 <p class="table-note"><a class="link-arrow" href="/product/qservice/">How QService works</a></p></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">How it fits together</p><h2>Where business is written is not where it runs.</h2>
-<p class="section-intro">The same SPP deploys as a local process, a distributed system or QService parallel spaces without change. The same tests run on every deployment and must agree.</p>
+<p class="section-intro">The same SPP deploys as a local process (S++ Community), or as a distributed system or QService parallel spaces (S++ Enterprise), without change. The same tests run on every deployment and must agree. <a class="link-arrow" href="/editions/">Which edition does what</a></p>
 <div class="grid grid-3">
 <div class="layer"><span class="tag">SPP</span><h3>Business</h3><p>Scenarios, atomic services, rules, quantum conservation, prefabs. No storage, formats, deployment or display text.</p></div>
 <div class="layer"><span class="tag">APP</span><h3>Application</h3><p>Tables and keys, query and write declarations, interface adapters, i18n and formats, execution placement. No business decisions.</p></div>
@@ -220,8 +220,8 @@ def home():
 </div></div></section>
 
 <section class="band"><div class="wrap"><div class="split">
-<div id="pricing"><p class="kicker">Pricing</p><h2>Free to write and run your own S++.</h2><p>Writing your own S++ is free: write, compile, generate, test and run in production with no metering. The open-source base edition is complete. Revenue comes mainly from conversion, then deployment entitlements and official services.</p><p>Platform registration is open; paid plans cannot be purchased yet. Open-source tools and documentation remain available without registration.</p><div class="btn-row"><a class="btn btn-dark" href="/pricing/">See pricing and plans</a></div></div>
-<div id="investors"><p class="kicker">Investors</p><h2>Open to investment and strategic partnership.</h2><p>We are looking for partners who share the goal of making core systems reviewable, and who can help us scale conversion delivery and the high-performance QService edition.</p><div class="btn-row"><a class="btn btn-outline" href="/investors/">Investor information</a></div></div>
+<div id="pricing"><p class="kicker">Pricing</p><h2>Free to write and run your own S++.</h2><p>Writing your own S++ is free: write, compile, generate, test and run in production with no metering. S++ Community, the open-source edition, is complete for single-process applications and uses the same fully optimised compiler as S++ Enterprise; Enterprise adds distributed deployment, QService and the high-performance central quantum store. Revenue comes mainly from conversion, then deployment entitlements and official services.</p><p>Platform registration is open; paid plans cannot be purchased yet. Open-source tools and documentation remain available without registration.</p><div class="btn-row"><a class="btn btn-dark" href="/pricing/">See pricing and plans</a></div></div>
+<div id="investors"><p class="kicker">Investors</p><h2>Open to investment and strategic partnership.</h2><p>We are looking for partners who share the goal of making core systems reviewable, and who can help us scale conversion delivery and S++ Enterprise (QService and distributed deployment).</p><div class="btn-row"><a class="btn btn-outline" href="/investors/">Investor information</a></div></div>
 </div></div></section>
 {cta_band()}
 '''
@@ -234,7 +234,7 @@ def product():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Product</p><h1>One concise business language. Technology underneath.</h1>
 <p class="lead">S++ is made of three layers, a ledger-grade execution service called QService, and a test and debugging toolchain built around business language.</p>
-<ul class="toc-list" style="margin-top:24px"><li><a href="#language">Language</a></li><li><a href="#redundancy">No redundancy</a></li><li><a href="#queries">Queries and writes</a></li><li><a href="#roles">Role play</a></li><li><a href="#quantum">Quantum conservation</a></li><li><a href="#i18n">i18n</a></li><li><a href="/product/qservice/">QService</a></li><li><a href="/product/testing/">Testing and debugging</a></li></ul></div></section>
+<ul class="toc-list" style="margin-top:24px"><li><a href="#language">Language</a></li><li><a href="#redundancy">No redundancy</a></li><li><a href="#queries">Queries and writes</a></li><li><a href="#roles">Role play</a></li><li><a href="#quantum">Quantum conservation</a></li><li><a href="#i18n">i18n</a></li><li><a href="#editions">Editions</a></li><li><a href="/product/qservice/">QService</a></li><li><a href="/product/testing/">Testing and debugging</a></li></ul></div></section>
 
 <section class="band" id="language"><div class="wrap"><p class="kicker">Language</p><h2>SPP, APP and PHY.</h2>
 <p class="section-intro">Each layer has one job. Business decisions are made in exactly one place.</p>
@@ -265,13 +265,14 @@ def product():
 <p class="section-intro">The business layer emits semantic identifiers. Texts, templates and formats live in APP. The compiler reports a missing template, placeholder or key as an error.</p></div></section>
 
 <section class="band" id="deployment"><div class="wrap"><p class="kicker">Deployment and execution</p><h2>The same SPP runs wherever you need it.</h2>
-<p class="section-intro">Deploy as LOCAL, distributed, or QService parallel spaces, with the SPP unchanged. The same tests run on every deployment and must agree, and traces are comparable across deployments. Rules can be pushed down to QService, to the database (compiled to SQL), to stream processing, to gateways, or to GPU batch.</p>
+<p class="section-intro">Deploy as LOCAL (S++ Community), or distributed or as QService parallel spaces (S++ Enterprise), with the SPP unchanged. The same tests run on every deployment and must agree, and traces are comparable across deployments. Rules can be pushed down to QService, to the database (compiled to SQL), to stream processing, to gateways, or to GPU batch.</p>
 <p class="section-intro">The technical layer uses mature open source for storage, coordination and saga compensation. The SDK writes only thin adapters.</p>
 <div class="btn-row"><a class="btn btn-dark" href="/product/qservice/">QService</a><a class="btn btn-outline" href="/product/testing/">Testing and debugging</a><a class="btn btn-outline" href="/book/">Read the book</a></div></div></section>
 
-<section class="band band-white"><div class="wrap"><p class="kicker">Open source SDK</p><h2>Build locally, without an account.</h2>
-<p class="section-intro">The compiler, runtime, CLI and editor tooling in the basic SDK are open source under Apache-2.0. Writing and running your own S++ is free.</p>
-<div class="btn-row"><a class="btn btn-dark" href="{GITHUB_BASIC}">Get the basic SDK</a><a class="btn btn-outline" href="/resources/">Documentation</a></div></div></section>
+<section class="band band-white" id="editions"><div class="wrap"><p class="kicker">Editions</p><h2>S++ Community and S++ Enterprise.</h2>
+<p class="section-intro">S++ Community is open source under Apache-2.0: the full compiler, the single-process runtime, the CLI and editor tooling, and the public extension interfaces. Writing and running your own S++ is free, without an account. S++ Enterprise adds what a multi-process or very high-volume deployment needs.</p>
+{editions_table()}
+<div class="btn-row"><a class="btn btn-dark" href="{GITHUB_BASIC}">Get S++ Community</a><a class="btn btn-outline" href="/editions/">Compare the editions</a><a class="btn btn-outline" href="/resources/">Documentation</a></div></div></section>
 {cta_band()}'''
     return document('Product | S++ (ServPP)', 'The S++ language (SPP, APP, PHY), QService and the testing and debugging toolchain: concise, reviewable business logic with ledger-grade execution.', body, 'product')
 
@@ -279,14 +280,14 @@ def product():
 def qservice():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Product / QService</p><h1>Ledger-grade performance and reliability, together.</h1>
-<p class="lead">QService is a business-agnostic conservation executor: atomic multi-leg conservation, key-ordered pools, hash-deployed prefabs, durable flows and recovery.</p></div></section>
+<p class="lead">QService is a business-agnostic conservation executor: atomic multi-leg conservation, key-ordered pools, hash-deployed prefabs, durable flows and recovery. QService is part of S++ Enterprise, the commercial edition.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Reliability</p><h2>Conservation as a system guarantee.</h2>
 <p class="section-intro">Traditional ledgers choose between strong consistency (two-phase commit, long locks) and throughput (eventual consistency plus reconciliation). Quantum conservation removes that choice.</p>
 <div class="grid grid-2">
 <div class="card"><h3>Money is never created or lost</h3><p>All legs of each commit conserve. Totals are checked at runtime and in every test.</p></div>
 <div class="card"><h3>No double debit</h3><p>Retries return the first result by request key. Balance-dependent amounts are evaluated server-side at transfer time, which removes read-then-transfer races.</p></div>
-<div class="card"><h3>Deployment does not change semantics</h3><p>A local transaction, a distributed transaction and QService parallel spaces give identical results.</p></div>
+<div class="card"><h3>Deployment does not change semantics</h3><p>A local transaction (S++ Community), a distributed transaction and QService parallel spaces (S++ Enterprise) give identical results.</p></div>
 <div class="card"><h3>Parallel-friendly</h3><p>Different accounts commit simultaneously in parallel spaces. Conflicts on one account are handled locally.</p></div>
 </div></div></section>
 
@@ -332,7 +333,7 @@ def testing():
 <div class="card"><h3>Structured traces</h3><p>Traces use S++ names: service, branch, failed require, balances before and after, and query keys.</p></div>
 <div class="card"><h3>S++ stack traces and breakpoints</h3><p>Stack traces name S++ code. Breakpoints are set on <code>.spp</code> files through JSR-45.</p></div>
 <div class="card"><h3>Trace diff</h3><p>Traces are comparable across deployments and against the legacy system. Trace diff finds the first difference.</p></div>
-<div class="card"><h3>Same tests everywhere</h3><p>The same tests run on every deployment (local, distributed, QService) and must agree.</p></div>
+<div class="card"><h3>Same tests everywhere</h3><p>The same tests run on every deployment (local in S++ Community; distributed and QService in S++ Enterprise) and must agree.</p></div>
 </div></div></section>
 {cta_band()}'''
     return document('Testing and debugging | S++ (ServPP)', 'S++ .spptest business-language tests, difftest against legacy systems, generated tests, mutation analysis, structured traces and JSR-45 debugging.', body, 'product')
@@ -370,7 +371,7 @@ def conversion():
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Product</p><h2>SDK, Platform and your own AI agent.</h2>
 <div class="grid grid-3">
-<div class="card"><h3>SDK</h3><p>Open-source compiler, runtime and test tools, plus a local executor delivered as an MCP server that parses, difftests, checks and signs results.</p></div>
+<div class="card"><h3>SDK</h3><p>S++ Community: the open-source compiler, runtime and test tools, plus a local executor delivered as an MCP server that parses, difftests, checks and signs results.</p></div>
 <div class="card"><h3>Platform</h3><p>Step-by-step instructions, acceptance by signed results, metering and project binding.</p></div>
 <div class="card"><h3>Your AI agent</h3><p>Claude Code, Codex, Cursor or another agent supplies the compute. Optional extras: a specialised S++ drafting model and a private appliance.</p></div>
 </div></div></section>
@@ -430,7 +431,7 @@ def investors():
 <section class="band"><div class="wrap prose"><p class="kicker">Opportunity</p><h2>Why S++.</h2>
 <p>Core banking and trading systems are decades old, hard to review and hard to migrate. AI makes code cheaper to write but not easier to trust. S++ offers a concise language humans can review, ledger-grade performance through quantum conservation, and conversion that is verified against the old system.</p>
 <h2>Use of funds, by direction</h2>
-<ul><li><strong>Conversion delivery capacity:</strong> more legacy languages and runtimes.</li><li><strong>The specialised model and training data.</strong></li><li><strong>QService high-performance edition.</strong></li><li><strong>Go-to-market overseas.</strong></li></ul>
+<ul><li><strong>Conversion delivery capacity:</strong> more legacy languages and runtimes.</li><li><strong>The specialised model and training data.</strong></li><li><strong>S++ Enterprise: QService, distributed deployment and the high-performance central quantum store.</strong></li><li><strong>Go-to-market overseas.</strong></li></ul>
 <h2>Get in touch</h2>
 <p>Write to <a class="link-arrow" href="mailto:{INVESTORS_EMAIL}">{INVESTORS_EMAIL}</a>. Tell us who you are and what you would like to explore.</p>
 <div class="btn-row"><a class="btn btn-dark" href="mailto:{INVESTORS_EMAIL}?subject=S%2B%2B%20investment%20and%20partnership">Contact us</a><a class="btn btn-outline" href="/conversion/">Read the evidence</a></div></div></section>'''
@@ -445,10 +446,10 @@ def resources():
 <section class="band"><div class="wrap"><div class="grid grid-3">
 <article class="card"><h3>The book</h3><p>The English edition on business modeling, language mechanisms and engineering practice. Publicly readable, all rights reserved.</p><p><a class="link-arrow" href="/book/">Read the book</a> &middot; <a class="link-arrow" href="/book/complete-manuscript/">Complete text</a></p></article>
 <article class="card"><h3>Tutorial and SDK manuals</h3><p>A first scenario, persistence and custom services, technical services and the SDK user guide.</p><p><a class="link-arrow" href="/tutorial/">Tutorial</a> &middot; <a class="link-arrow" href="/sdk/user-guide/">SDK user guide</a> &middot; <a class="link-arrow" href="/sdk/technical-services/">Technical services</a></p></article>
-<article class="card"><h3>Language guide</h3><p>How SPP, APP and PHY separate business from realization, with working excerpts.</p><p><a class="link-arrow" href="/guide/">Guide</a></p></article>
-<article class="card"><h3>Articles</h3><p>Practical introductions and release notes for the SDK and QService.</p><p><a class="link-arrow" href="/articles/">All articles</a></p></article>
+<article class="card"><h3>Language guide and reference</h3><p>How SPP, APP and PHY separate business from realization, with working excerpts, and the reference for the text operators.</p><p><a class="link-arrow" href="/guide/">Guide</a> &middot; <a class="link-arrow" href="/reference/string-operators/">String operators</a></p></article>
+<article class="card"><h3>Articles and release notes</h3><p>Practical introductions and release notes for S++ Community and S++ Enterprise.</p><p><a class="link-arrow" href="/articles/">All articles</a> &middot; <a class="link-arrow" href="/releases/26.12/">S++ 26.12 &ldquo;Altair&rdquo;</a></p></article>
 <article class="card"><h3>Examples and source</h3><p>Petstore and bank-deposit examples, with online source browsing and ZIP downloads.</p><p><a class="link-arrow" href="/examples/">Examples</a> &middot; <a class="link-arrow" href="/sources/">Source browser</a></p></article>
-<article class="card"><h3>Code</h3><p>The open-source SDK and the public examples repository.</p><p><a class="link-arrow" href="{GITHUB_BASIC}">spp-basic</a> &middot; <a class="link-arrow" href="{GITHUB_EXAMPLES}">spp-examples</a></p></article>
+<article class="card"><h3>Code</h3><p>S++ Community (the open-source edition) and the public examples repository. <a href="/editions/">Editions</a>.</p><p><a class="link-arrow" href="{GITHUB_BASIC}">spp-basic</a> &middot; <a class="link-arrow" href="{GITHUB_EXAMPLES}">spp-examples</a></p></article>
 </div></div></section>
 {cta_band('Questions?', 'Write to us and we will point you to the right material.')}'''
     return document('Documentation | S++ (ServPP)', 'Documentation for S++ (ServPP): the book, tutorial, SDK manuals, articles, examples and source.', body, 'resources')
@@ -489,7 +490,7 @@ def performance():
         [
             ('AWS CardDemo (public sample)', 'COBOL: batch, CICS online, Db2', '2,693 cases, 34 programs', '0', '3,481 pass, 0 fail, 0 skipped'),
             ('IBM CICS GENAPP (public sample)', 'COBOL: CICS, Db2', '746 operations: 714 cases plus four 8-step lifecycles; 31 programs converted', '0', '842 pass, 0 fail, 0 skipped'),
-            ('OPEX exchange (open source)', 'Kotlin / JVM, PostgreSQL', '1,855 checkpoints in 43 suites', '0 unexplained; 45 classified departures (1,810 exact)', 'not exported'),
+            ('OPEX exchange (open source)', 'Kotlin / JVM, PostgreSQL', '1,930 checkpoints in 45 suites', '0 unexplained; 45 classified departures (1,885 exact)', 'not exported'),
         ], 'Differential test results')
     oss = perf_table(
         'One slice of each project, replayed against the unmodified upstream code at the pinned commit. Out-of-scope parts are listed in <code>oss-slices.csv</code>. Totals over the six slices: 106,266 cases, 1,534,305 compared fields, 0 differing cases.',
@@ -541,7 +542,7 @@ def performance():
 <li><strong>Matching, one thread:</strong> a hand-written prototype of the same order book took 0.571 &micro;s per command. The generated path takes 2.247 &micro;s, so the prototype is about 3.9 times faster. The prototype figure is a single recorded measurement from our research notes and is not in the data files.</li>
 <li><strong>Coordinator layer:</strong> the hand-written floor takes 5.6&ndash;5.9 &micro;s per command (171,000&ndash;180,000 commands/s, 2,221 bytes per command, <a href="/data/performance/opex-hand-written-coordinator-floor.csv">four passes</a>). The generated and generic framework path takes 17.66 &micro;s, about 3 times the floor. Business execution itself is 3.2 &micro;s of that; the rest is general multi-replica ordering, voting and recovery machinery that the floor leaves out.</li>
 </ul>
-<p class="table-note">Measured on the main branches of spp-basic and QService on 2026-12-06 and 2026-12-07, pinned to 8 hardware threads (4 for the coordinator-layer runs), median of six runs; the coordinator-layer numbers were taken after a round of optimisation of the framework path on 2026-12-07.</p>
+<p class="table-note">QService and the coordinator layer are S++ Enterprise components; the generated business code is the same in both editions. Measured on the main branches of spp-basic and QService on 2026-12-06 and 2026-12-07, pinned to 8 hardware threads (4 for the coordinator-layer runs), median of six runs; the coordinator-layer numbers were taken after a round of optimisation of the framework path on 2026-12-07.</p>
 </div></section>
 
 <section class="band" id="limits"><div class="wrap"><p class="kicker">Known limits</p><h2>What these numbers do not show.</h2>
@@ -555,7 +556,7 @@ def performance():
 
 <section class="band band-white" id="pending"><div class="wrap"><p class="kicker">In progress</p><h2>Measurements still running.</h2>
 <div class="grid grid-2">
-<div class="card"><h3>Central quantum store <span class="badge">In progress</span></h3><p>Throughput and latency of scenarios on the shared quantum store of a centralized deployment. <strong>Measurement in progress.</strong> No figures are published yet.</p></div>
+<div class="card"><h3>Central quantum store <span class="badge">In progress</span></h3><p>Throughput and latency of scenarios on the shared quantum store of a centralized deployment (the high-performance store is an S++ Enterprise component). <strong>Measurement in progress.</strong> No figures are published yet.</p></div>
 <div class="card"><h3>Compiled scenarios <span class="badge">In progress</span></h3><p>Throughput of whole scenarios compiled to typed code, including calculations, checks and the single commit. <strong>Measurement in progress.</strong> No figures are published yet.</p></div>
 </div>
 <p class="table-note">Sections will be added here, with their raw files, when the runs are complete. For earlier batch-size measurements of QService on a CPU and an entry-level GPU, see <a href="/product/qservice/">QService</a>.</p>
@@ -564,13 +565,13 @@ def performance():
 <section class="band" id="correctness"><div class="wrap"><p class="kicker">Correctness data</p><h2>The original system is the answer key.</h2>
 {diff}
 <h3 style="margin-top:36px">OPEX exchange: checkpoints and coverage</h3>
-<p>The 1,855 checkpoints come from 43 suites replayed against the pinned original (<a class="link-arrow" href="https://github.com/opexdev/core">opexdev/core</a>, MIT) over a PostgreSQL 16 oracle: 1,810 are exact, 45 are classified departures, and none differs unexplained. The per-suite counts are in <a href="/data/verification/opex-checkpoints.csv"><code>opex-checkpoints.csv</code></a>. The 45 classified departures are: wallet consumers 2 (the oracle harness has no transaction proxy), wallet deposit multi-status 6 (the original fails with a database error for two or more statuses), core trading 3 (a rejected-row record differs for fill-or-kill, market GTC and unsupported constraints), fee configuration 1 (missing-row insert in the original), accountant activity 3 (the original cache ignores the reporting currency), blockchain gateway 10, pair settings 4, live order reads 4, market order-by-id 1 (null-pointer crash in the original without a status), profile pages 4 (crashes in the original answered as validation errors), market pair list 2 (the original keeps 18 fraction digits; the accepted S++ type keeps 12), wallet snapshot statistics 5 (two snapshot rows on the same day crash the original with HTTP 500).</p>
+<p>The 1,930 checkpoints come from 45 suites replayed against the pinned original (<a class="link-arrow" href="https://github.com/opexdev/core">opexdev/core</a>, MIT) over a PostgreSQL 16 oracle: 1,885 are exact, 45 are classified departures, and none differs unexplained. The per-suite counts are in <a href="/data/verification/opex-checkpoints.csv"><code>opex-checkpoints.csv</code></a>. The 45 classified departures are: wallet consumers 2 (the oracle harness has no transaction proxy), wallet deposit multi-status 6 (the original fails with a database error for two or more statuses), core trading 3 (a rejected-row record differs for fill-or-kill, market GTC and unsupported constraints), fee configuration 1 (missing-row insert in the original), accountant activity 3 (the original cache ignores the reporting currency), blockchain gateway 10, pair settings 4, live order reads 4, market order-by-id 1 (null-pointer crash in the original without a status), profile pages 4 (crashes in the original answered as validation errors), market pair list 2 (the original keeps 18 fraction digits; the accepted S++ type keeps 12), wallet snapshot statistics 5 (two snapshot rows on the same day crash the original with HTTP 500).</p>
 <div class="grid grid-3" style="margin-top:20px">
-<div class="card"><div class="stat">70.3%</div><p class="stat-label">of the business REST endpoints are verified directly against the original: 282 of 401, as of 2026-12-07</p></div>
+<div class="card"><div class="stat">72.6%</div><p class="stat-label">of the business REST endpoints are verified directly against the original: 291 of 401, as of 2026-12-07</p></div>
 <div class="card"><div class="stat">476</div><p class="stat-label">REST endpoints in the original; 75 judged technical and replaced by open-source components, leaving a denominator of 401</p></div>
-<div class="card"><div class="stat">1,855</div><p class="stat-label">replay checkpoints in 43 suites: 1,810 exact, 45 classified, 0 differ</p></div>
+<div class="card"><div class="stat">1,930</div><p class="stat-label">replay checkpoints in 45 suites: 1,885 exact, 45 classified, 0 differ</p></div>
 </div>
-<p class="table-note">An endpoint counts as verified only when its business logic was replayed against the original at that endpoint. The mapping from endpoint to checkpoint set is a judgement, not a machine proof, and the translation is not complete. Admin CRUD, support, content, storage, localisation and part of the proxy reads are not translated. This is the only OPEX coverage figure we publish.</p>
+<p class="table-note">An endpoint counts as verified only when its business logic was replayed against the original at that endpoint. The mapping from endpoint to checkpoint set is a judgement, not a machine proof, and the translation is not complete. Support tickets, page content, user and web configuration, user-level configuration, several admin searches and part of the proxy reads are not translated. This is the only OPEX coverage figure we publish.</p>
 <h3 style="margin-top:36px">Open-source slices</h3>
 {oss}
 </div></section>
@@ -594,12 +595,158 @@ def performance():
 </div></section>
 
 <section class="band" id="downloads"><div class="wrap"><p class="kicker">Downloads</p><h2>Raw data and summaries.</h2>
-<p class="section-intro">MIT-licensed, except where <code>NOTICE-third-party.md</code> says otherwise. We do not publish the order trace used as the workload (only its SHA-256, in the summary file), customer material, or the source of the proprietary QService edition.</p>
+<p class="section-intro">MIT-licensed, except where <code>NOTICE-third-party.md</code> says otherwise. We do not publish the order trace used as the workload (only its SHA-256, in the summary file), customer material, or the source of the S++ Enterprise modules (QService and distributed deployment).</p>
 <ul class="toc-list" style="display:block">{downloads}</ul>
 <p class="table-note">CardDemo, GENAPP and OPEX per-case evidence files are in the examples repository: <a href="{CARDDEMO_SOURCE}">CardDemo</a>, <a href="{GENAPP_SOURCE}">GENAPP</a>, <a href="{EXCHANGE_SOURCE}">OPEX exchange demo</a>.</p>
 </div></section>
 {cta_band('Want to see a measurement run?', 'Evaluators can ask us to run or witness any of these tests on their own workload.')}"""
     return document('Performance and test data | S++ (ServPP)', 'Measured performance of S++ generated services, differential test counts against the original COBOL, Java, Kotlin and other systems, methodology, and downloadable raw data.', body, 'performance')
+
+
+
+# ---------------------------------------------------------------- editions, releases, reference
+
+def editions_table():
+    rows = [
+        ('Compiler and generator (SPP, APP, PHY)', 'Yes: the full compiler, fully optimised', 'Yes: the same compiler'),
+        ('Single-process (<code>LOCAL</code>) runtime: one or more domains in one JVM', 'Yes', 'Yes'),
+        ('Standard quantum store in the same process (<code>jdbcQuantum</code>), in-process saga compensation', 'Yes', 'Yes'),
+        ('CLI, editor tooling, <code>.spptest</code> tests, difftest, traces', 'Yes', 'Yes'),
+        ('Public extension interfaces (SPIs) for deployment, transaction engines and stores', 'Yes', 'Yes'),
+        ('Multi-process deployment of one application (<code>domainRoute</code>), deployment generation', '&ndash;', 'Yes'),
+        ('Distributed transaction engines: DTM saga, TCC quantum settlement, Seata adapter', '&ndash;', 'Yes'),
+        ('QService, its remote client (<code>quantumService</code> store), hosted push groups, prefab deployment', '&ndash;', 'Yes'),
+        ('High-performance central quantum store', '&ndash;', 'Yes'),
+        ('Official enhanced components: request idempotency, duplicate-submission guard, change tracking, partial updates, invocation logging, MyBatis writes, communication and identity (appframe-channels)', 'Public SPIs; runs correctly without the components', 'Yes'),
+        ('Automatic parallel update scheduling (official scheduler)', 'Yes (default, replaceable via the <code>UpdateSchedulingProvider</code> SPI)', 'Yes'),
+        ('Licence', 'Apache-2.0, no licence checks', 'Commercial'),
+    ]
+    body = ''.join(f'<tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>' for a, b, c in rows)
+    return ('<div class="table-wrap" role="region" aria-label="S++ Community and S++ Enterprise" tabindex="0"><table>'
+            '<thead><tr><th scope="col">Capability</th><th scope="col">S++ Community</th><th scope="col">S++ Enterprise</th></tr></thead>'
+            f'<tbody>{body}</tbody></table></div>'
+            '<p class="table-note">Business SPP and the APP/PHY language are the same in both editions. An APP/PHY feature that needs an Enterprise module compiles in Community and stops at start-up with a clear message naming the missing module. Limits exist only in the closed modules: Community generated code is never deliberately slowed, and Enterprise evaluation builds carry evaluation limits that Community does not have.</p>')
+
+
+def editions():
+    body = f'''
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Editions</p><h1>S++ Community and S++ Enterprise.</h1>
+<p class="lead">S++ Community is the open-source edition: the full compiler, the single-process runtime, the tools and the public extension interfaces. S++ Enterprise is the commercial edition: everything in Community plus distributed deployment, QService and the high-performance central quantum store.</p></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Comparison</p><h2>What each edition contains.</h2>
+{editions_table()}</div></section>
+
+<section class="band band-white"><div class="wrap"><div class="grid grid-2">
+<div class="card"><h3>S++ Community</h3><p>Write, compile, generate, test and run your own S++ in production with no metering and no account. One process can host several application domains and settle quanta in the same process. The generator is the one Enterprise uses, with every optimisation turned on. Formerly called the basic SDK; the source is at <a class="link-arrow" href="{GITHUB_BASIC}">github.com/lidonge/spp-basic</a> (to be renamed spp-community, with the old address redirecting).</p></div>
+<div class="card"><h3>S++ Enterprise</h3><p>For applications that run as several processes, need distributed transaction coordination, or settle very high volumes: multi-process routing, the DTM, TCC and Seata transaction engines, QService and its client, deployment generation and the high-performance central quantum store. The business SPP does not change when you move from Community to Enterprise. <a class="link-arrow" href="mailto:{SALES_EMAIL}">{SALES_EMAIL}</a></p></div>
+</div></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Versions</p><h2>One release train, calendar versions.</h2>
+<p class="section-intro">Both editions share one version number in the form YY.MM.patch, for example 26.12.0. Patch releases contain fixes only. The December release of each year is a long-term support (LTS) release. Each feature release also has a codename, a bright star in alphabetical order; the first is <strong>S++ 26.12 &ldquo;Altair&rdquo;</strong>. The language specification is versioned separately as S++ Language 1.x, and each release states the language version it implements: 26.12 implements S++ Language 1.0, the first versioned language release. Enterprise support for an LTS release lasts 24 months.</p>
+<div class="btn-row"><a class="btn btn-dark" href="/releases/26.12/">Release notes: S++ 26.12</a><a class="btn btn-outline" href="/pricing/">Pricing</a></div></div></section>
+{cta_band('Need distributed deployment or QService?', 'Tell us about your workload and topology, and we will explain what S++ Enterprise adds.')}'''
+    return document('Editions: S++ Community and S++ Enterprise | S++ (ServPP)', 'S++ Community is the open-source edition with the full compiler and the single-process runtime; S++ Enterprise adds distributed deployment, QService and the high-performance central quantum store.', body, 'product')
+
+
+def release_2612():
+    body = f'''
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Release notes &middot; <span class="badge">Upcoming</span></p><h1>S++ 26.12 &ldquo;Altair&rdquo;</h1>
+<p class="lead">The first named release of S++, the first long-term support (LTS) release, and the first to implement a versioned language: S++ Language 1.0. It is not released yet; this page describes what it is planned to contain and will be updated when it ships. Items not ready in time move to a 26.12.x patch or to 27.01.</p></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Editions</p><h2>Two editions, one release.</h2>
+<p class="section-intro">26.12 is the first release with the two edition names: <strong>S++ Community</strong> (open source, formerly called the basic SDK) and <strong>S++ Enterprise</strong> (commercial). Distributed deployment, QService and the high-performance central quantum store move to Enterprise. The compiler stays whole and fully optimised in Community.</p>
+{editions_table()}
+<p class="table-note"><a class="link-arrow" href="/editions/">More about the editions</a></p></div></section>
+
+<section class="band band-white"><div class="wrap"><p class="kicker">Language</p><h2>Text operators.</h2>
+<p class="section-intro">SPP has no string functions. 26.12 adds a small set of operators for text, available in both editions in calculations, checks and scenario conditions.</p>
+{string_operator_table()}
+<p class="table-note">Write <code>s&lt;i&gt; == t</code> with spaces: the lexer reads <code>&gt;=</code> and <code>==</code> greedily, so <code>s&lt;i&gt;==t</code> is a syntax error. Full rules: <a class="link-arrow" href="/reference/string-operators/">String operators reference</a>.</p></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Runtime</p><h2>Transactions and clients.</h2>
+<ul>
+<li><strong>Parallel updates in Community.</strong> With APP <code>ordinaryUpdates: PARALLEL</code>, the official scheduler runs updates on disjoint participants concurrently, quantum updates first. A check or calculation between updates is a barrier, and the compiler warns with <code>SPP_PARALLEL_UPDATES_INTERLEAVED</code> when one splits an update run. Explicit <code>serial {{ }}</code> and <code>parallel {{ }}</code> groups are honoured exactly. Another scheduler can replace it through a public interface.</li>
+<li><strong>Retry semantics.</strong> Business rejections keep their 4xx status and code. <code>503 SPP_INFRA_UNAVAILABLE</code> (nothing took effect) and <code>503 SPP_OUTCOME_UNKNOWN</code> (the attempt may still complete) both mean: retry with the same request key.</li>
+<li><strong>No silent quantum fallback.</strong> A quantum store that only an Enterprise module implements never settles in the same-process journal; without the module, quantum operations fail with a clear message.</li>
+<li><strong>TCC settlement (Enterprise).</strong> Cross-domain transfers as Try/Confirm/Cancel on the open-source DTM server: APP names the reserved columns and the compiler generates the three phases.</li>
+</ul>
+<p class="table-note">Details: <a class="link-arrow" href="/sdk/user-guide/">SDK user guide</a> &middot; <a class="link-arrow" href="/sdk/technical-services/">Technical services</a></p></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Versioning</p><h2>How releases are named.</h2>
+<ul>
+<li>Version numbers are YY.MM.patch and shared by the compiler, both runtimes, the Enterprise modules and the website. Artifacts and tags use numbers only, for example 26.12.0.</li>
+<li>Patch releases contain fixes only and keep the codename.</li>
+<li>The .12 release each year is LTS. Enterprise LTS support: 24 months. Other releases are supported until the next release.</li>
+<li>Codenames are bright stars in alphabetical order: Altair, then Bellatrix, Capella and so on.</li>
+<li>The language specification is versioned separately as S++ Language 1.x; the release notes state which version a release implements. 26.12 implements <strong>S++ Language 1.0</strong>, the first versioned language release.</li>
+</ul></div></section>
+{cta_band('Questions about 26.12?', 'Write to us about the editions, upgrades or support.')}'''
+    return document('S++ 26.12 "Altair" release notes (upcoming) | S++ (ServPP)', 'Upcoming release notes for S++ 26.12 "Altair", the first LTS release: S++ Community and S++ Enterprise editions, the new text operators, parallel updates in Community and retry semantics.', body, 'resources')
+
+
+def string_operator_table():
+    rows = [
+        ('<code>a + b</code>', 'Concatenation. One side is text; the other may be text, a number or a character. Numbers convert as in Java (a decimal keeps its scale and may print as <code>1E+3</code>).', 'null joins as empty text'),
+        ('<code>a ~= b</code>', 'Equality with ASCII letters A&ndash;Z compared case-insensitively; everything else as <code>==</code>.', 'as <code>==</code>'),
+        ('<code>&lt; &lt;= &gt; &gt;=</code>', 'Order text by code point after padding with spaces (unchanged). Collation belongs in APP.', 'null rejects with <code>SPP_TEXT_NULL</code>'),
+        ('<code>s.length</code>', 'Number of Unicode code points.', 'null is 0'),
+        ('<code>s.isDigital</code>', 'True for a plain ASCII decimal <code>-?d+(.d+)?</code>: no spaces, no <code>+</code>, no exponent, no grouping.', 'null and empty text are false'),
+        ('<code>#s</code>', 'The exact decimal value of the text, usable directly in arithmetic: <code>#s + 10</code>, <code>#a * #b</code>. <code>#</code> binds tighter than arithmetic operators.', 'not a number rejects with <code>SPP_TEXT_NOT_NUMBER</code>'),
+        ('<code>s&lt;i&gt;</code>, <code>s&lt;i:j&gt;</code>, <code>s&lt;i:&gt;</code>, <code>s&lt;:j&gt;</code>', 'One character, or the part from i up to (not including) j, a suffix or a prefix. Zero-based, in code points; the result is text.', 'out of range rejects with <code>SPP_TEXT_RANGE</code>'),
+        ('<code>a in b</code>', 'If b is text: a is part of b. If b is an array of numbers, text, characters or enum values: a is a member (numbers compare by value).', 'null text is empty; a null array has no members'),
+    ]
+    body = ''.join(f'<tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>' for a, b, c in rows)
+    return ('<div class="table-wrap" role="region" aria-label="S++ text operators" tabindex="0"><table>'
+            '<thead><tr><th scope="col">Operator</th><th scope="col">Meaning</th><th scope="col">null and errors</th></tr></thead>'
+            f'<tbody>{body}</tbody></table></div>')
+
+
+SNIPPET_TEXT = '''Enum RejectionCode { INVALID_PERCENTAGE }
+Role Pct { String text; BigDecimal(40,0,DOWN) base; BigDecimal(40,0,DOWN) amount; }
+
+atomic check validPercentage(Pct) {
+    require(Pct.text.isDigital, RejectionCode.INVALID_PERCENTAGE);
+    require(#Pct.text >= 0 && #Pct.text <= 100 && roundDown(#Pct.text, 2) == #Pct.text,
+            RejectionCode.INVALID_PERCENTAGE);
+}
+
+atomic calculate applyPercentage(Pct) { Pct.amount = ceil(Pct.base * #Pct.text / 100); }'''
+
+
+def string_operators():
+    body = f'''
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Language reference</p><h1>String operators.</h1>
+<p class="lead">SPP has no string functions. Text is handled with a few operators, defined here. They are part of S++ Language 1.0, implemented from release 26.12, and are available in S++ Community and S++ Enterprise alike.</p></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Operators</p><h2>The operators and their rules.</h2>
+{string_operator_table()}
+<div class="split" style="margin-top:28px"><div><h3>General rules</h3><ul>
+<li>Lengths and indexes count Unicode code points. Nothing depends on the locale; only ASCII letters are case-folded.</li>
+<li>The operators are allowed in calculations, checks and scenario conditions. In a quantum transfer amount, in a quantum service and in APP expressions they are compile errors.</li>
+<li>An undefined result is a rejection, never a leaked Java exception: <code>SPP_TEXT_NOT_NUMBER</code>, <code>SPP_TEXT_RANGE</code> or <code>SPP_TEXT_NULL</code>. The transaction rolls back as for any rejection.</li>
+<li>Assigning <code>#s</code> to an integer type rejects with <code>SPP_TEXT_NOT_NUMBER</code> if the text has a fraction. Integer division still needs <code>floor()</code>.</li>
+<li>There are no negative indexes and no truncation: test <code>s.length &gt;= 3 &amp;&amp; s&lt;:3&gt; == PREFIX</code> for a prefix.</li>
+</ul></div>
+<div>{code(SNIPPET_TEXT, 'SPP: validating and using a percentage held as text')}</div></div></div></section>
+
+<section class="band band-white"><div class="wrap"><p class="kicker">Syntax</p><h2>Substrings and comparisons.</h2>
+<ul>
+<li>A substring follows a primary expression: a name, a literal, a call or a parenthesised expression, for example <code>(a + b)&lt;1&gt;</code>.</li>
+<li>An index may use additive arithmetic (<code>+ - * / %</code>, signs, <code>#</code>, names and literals). Anything else needs parentheses: <code>s&lt;(c ? 1 : 2)&gt;</code>.</li>
+<li><code>a &lt; b &amp;&amp; c &gt; -1</code> and <code>x ? a &lt; b : c &gt; -d</code> remain comparisons. Where both readings parse, such as <code>s&lt;i&gt; + t</code>, the substring reading is chosen, because the other would compare booleans by size, which S++ rejects.</li>
+<li><strong>Pitfall:</strong> write <code>s&lt;i&gt; == t</code> with spaces. The lexer reads <code>&gt;=</code> and <code>==</code> greedily, so <code>s&lt;i&gt;==t</code> is a syntax error.</li>
+<li><code>in</code> is a contextual keyword and can still be used as a name. Square brackets remain for arrays only.</li>
+</ul></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Diagnostics</p><h2>Warnings and what is left out.</h2>
+<ul>
+<li><code>SPP_TEXT_NUMBER_UNGUARDED</code> warns when <code>#s</code> is used without an <code>s.isDigital</code> guard.</li>
+<li><code>SPP_TEXT_DECIMAL_CONCAT</code> warns when a decimal is joined into text; format amounts for people in APP instead.</li>
+<li>The named functions <code>isAsciiDigits</code> and <code>parseUnsignedInteger</code> remain as older forms.</li>
+<li>Not provided: split, trim, upper and lower case, blank tests, regular expressions, formatting and full Unicode case folding. Display formatting belongs in APP.</li>
+</ul>
+<div class="btn-row"><a class="btn btn-dark" href="/releases/26.12/">Release notes: S++ 26.12</a><a class="btn btn-outline" href="/tutorial/">Tutorial</a><a class="btn btn-outline" href="/guide/">Language guide</a></div></div></section>'''
+    return document('String operators | S++ language reference', 'Reference for the S++ text operators: concatenation, case-insensitive equality, text to decimal, substrings, membership, length and digit tests.', body, 'resources')
 
 
 
@@ -613,6 +760,9 @@ PAGES = {
     '/investors/': investors,
     '/resources/': resources,
     '/performance/': performance,
+    '/editions/': editions,
+    '/releases/26.12/': release_2612,
+    '/reference/string-operators/': string_operators,
 }
 
 

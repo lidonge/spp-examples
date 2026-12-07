@@ -1,5 +1,7 @@
 # What's New in S++: Interface Adapters, Composed QService Domains and Order-Independent Builds
 
+> **Edition note (2026-12-06):** the open-source SDK called “basic” here is now **S++ Community**; the commercial edition is **S++ Enterprise** (see [editions](/editions/)). Since the 26.12 edition split, the QService client, several domains on one QService (`UNIFIED_SERVICE`) and multi-process deployment are S++ Enterprise features. Interface adapters, `openApiClient`, multi-take roles, order-independent compilation and the runtime caching described below remain in S++ Community. The rest of this article is unchanged.
+
 This note follows [the previous summary](/articles/whats-new-qservice-bounds-committed-reads/) and covers the changes that reached the public basic SDK on 29 and 30 November 2026. It describes the SDK at the time of writing; the [tutorial](/tutorial/) and [SDK user guide](/sdk/user-guide/) remain the reference for exact behaviour.
 
 ## Several takes of one role are joint when supplied together

@@ -8,7 +8,7 @@ const base=process.env.SPP_BOOK_PREVIEW || 'http://127.0.0.1:18977';
  const browser=await chromium.launch({headless:true,executablePath:process.env.SPP_CHROME_BIN || '/usr/bin/google-chrome',args:['--no-sandbox']});
  try {
   const page=await browser.newPage();
-  for(const [route,file] of [['/book/complete-manuscript/','Role-Oriented-Service-Architecture-en.pdf'],['/pdf-zh/','面向角色的服务架构-中文版.pdf']]){
+  for(const [route,file] of [['/book/complete-manuscript/','Role-Oriented-Service-Architecture-en.pdf']]){
    await page.goto(base+route,{waitUntil:'networkidle'});
    await page.evaluate(()=>{
     for(const a of document.querySelectorAll('a[href]')){

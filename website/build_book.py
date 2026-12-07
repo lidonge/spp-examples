@@ -179,7 +179,14 @@ def build_sources(repo, docs_repo, output):
             raw.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, raw)
             lines = ''.join(f'<span class="source-line" id="L{i}"><a class="line-number" href="#L{i}" aria-label="Line {i}">{i}</a><code>{html.escape(line)}</code></span>' for i, line in enumerate(path.read_text().splitlines(), 1))
-            body = f'<h1 class="source-title">{html.escape(path.name)}</h1><p class="source-path">{html.escape(str(relative))}</p><p><a href="{raw_url}" download>Download original file</a> · <a href="/sources/{demo}/">{label} source contents</a></p><pre class="source-code">{lines}</pre>'
+            edition_note = ''
+            if path.suffix == '.phy' and re.search(r'\b(domainRoute|domainRpcToken)\b', path.read_text()):
+                # Multi-process routing is an S++ Enterprise feature since the 26.12 edition split.
+                edition_note = ('<p class="source-path"><strong>Edition note:</strong> the <code>testing</code> environment in this file '
+                                'deploys the domains as separate processes (<code>domainRoute</code>, <code>domainRpcToken</code>), '
+                                'an <a href="/editions/">S++ Enterprise</a> feature. The <code>develop</code> environment runs all '
+                                'domains in one process with S++ Community.</p>')
+            body = f'<h1 class="source-title">{html.escape(path.name)}</h1><p class="source-path">{html.escape(str(relative))}</p>{edition_note}<p><a href="{raw_url}" download>Download original file</a> · <a href="/sources/{demo}/">{label} source contents</a></p><pre class="source-code">{lines}</pre>'
             nav = ''.join(sidebar).replace(f'href="{urls[path]}"', f'href="{urls[path]}" aria-current="page"')
             source_page(output, urls[path], f'{path.name} · {relative.parent} · {label}', body, nav)
         summaries.append(f'<h2><a href="/sources/{demo}/">{label}</a></h2><p>{len(files)} files · <a href="/sources/{demo}/">Browse online</a> · <a href="/sources/downloads/{demo}.zip" download>Download ZIP</a></p>')
@@ -216,8 +223,6 @@ def build(source, output):
     sidebar.append('<a class="book-index" href="/book/complete-manuscript/">Read the complete book</a>')
     for path in files:
         text = path.read_text()
-        if path == source / 'README.md':
-            text = re.sub(r'\n\[Chinese Edition\]\([^\n]+\)\n', '\n', text)
         md = markdown.Markdown(extensions=['tables', 'fenced_code', 'toc', PublicLinksExtension()], extension_configs={'toc': {'permalink': '¶'}})
         md.source = path
         md.pages = pages

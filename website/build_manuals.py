@@ -47,7 +47,7 @@ def build_manuals(base, output, header, links_extension):
             ('/tutorial/', 'S++ tutorial'),
             ('/sdk/user-guide/', 'SDK user guide'),
             ('/sdk/technical-services/', 'Technical services'),
-            ('/sdk/communication-services/', 'Paid communication and identity services'),
+            ('/sdk/communication-services/', 'Communication and identity services (S++ Enterprise)'),
             ('/sdk/validation/', 'Upstream validation and limits'),
             ('/tutorial/samples/first-scenario/', 'First scenario inputs'),
             ('/tutorial/samples/custom-services/', 'Persistence and custom services'),
@@ -77,7 +77,7 @@ def build_manuals(base, output, header, links_extension):
         url = pages[path.resolve()]
         navigation = sidebar.replace(f'href="{url}"', f'href="{url}" aria-current="page"')
         footer = ('<a href="/guide/">Developer guide</a><a href="/sdk/technical-services/">Technical service contracts</a>'
-                  '<span>Documentation: MIT. appframe-channels implementation: commercial terms.</span>'
+                  '<span>Documentation: MIT. appframe-channels implementation: S++ Enterprise component, commercial terms.</span>'
                   if is_commercial else
                   '<a href="/guide/">Language guide</a><a href="/tutorial/files/LICENSE/">SDK documentation and samples: Apache-2.0</a><a href="/tutorial/files/NOTICE/">Notices</a>')
         document = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)} | S++ SDK</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/book.css"><script src="/site.js" defer></script></head><body class="book-page">{header('guide')}<div class="book-layout"><aside class="book-sidebar"><details class="book-toc" open><summary>Tutorial and SDK manuals</summary><nav aria-label="SDK documentation">{navigation}</nav></details></aside><main id="main-content"><div class="book-meta"><span>SDK DOCUMENTATION · 1.0-SNAPSHOT</span><a href="/tutorial/">Start the tutorial</a></div><article class="book-article">{body}</article><footer class="book-footer">{footer}</footer></main></div></body></html>'''
@@ -92,4 +92,4 @@ def build_manuals(base, output, header, links_extension):
         for path in paths:
             if path.is_relative_to(root / 'sdk-tools/samples') or path.name in {'LICENSE', 'NOTICE'}:
                 archive.write(path, path.relative_to(root))
-    print(f'Built {len(paths)} pinned SDK documentation and sample pages plus the paid communication services manual')
+    print(f'Built {len(paths)} pinned SDK documentation and sample pages plus the S++ Enterprise communication services manual')

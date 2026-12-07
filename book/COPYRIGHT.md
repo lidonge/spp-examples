@@ -2,7 +2,7 @@
 
 Copyright © 2026 S++ project contributors. All rights reserved.
 
-The book *Role-Oriented Service Architecture*, its English and Chinese manuscripts, exported publications, illustrations, appendices and companion reference documents are publicly available for reading. Public availability does not grant an open-source or Creative Commons license to the book.
+The book *Role-Oriented Service Architecture*, its manuscript, exported publications, illustrations, appendices and companion reference documents are publicly available for reading. Public availability does not grant an open-source or Creative Commons license to the book.
 
 Except as permitted by applicable law or separately authorized in writing, no permission is granted to reproduce, redistribute, adapt, translate, relicense or commercially publish the book. This notice does not limit rights that applicable law or the hosting platform's terms provide.
 

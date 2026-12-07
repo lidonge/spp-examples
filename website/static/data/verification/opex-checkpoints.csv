@@ -21,7 +21,7 @@ custody s7 wallet configuration,34,34,0,0
 custody s7 voucher,21,21,0,0
 accountant s8 fee configuration,11,10,1,0
 accountant s8 activity,20,17,3,0
-accountant s16 config + user data + api withdraw-limits,51,51,0,0
+accountant s16 config + user data + api withdraw-limits + api fee configs,55,55,0,0
 bc-gateway s14 admin + api chains,92,82,10,0
 matching-gateway s15 pair-setting,29,25,4,0
 chain gateway s12,12,12,0,0
@@ -42,4 +42,6 @@ wallet-rest s26 api OTC price,50,50,0,0
 matching-gateway + accountant s27 api pair,18,16,2,0
 ppa profileapi (api address book + bank account),52,52,0,0
 wallet s27 snapshot statistics and jobs,71,66,5,0
-TOTAL (sum of the rows above),1855,1810,45,0
+api s28 OPEX-native order controller,38,38,0,0
+api s29 swap reserve/finalize (user and admin),33,33,0,0
+TOTAL (sum of the rows above),1930,1885,45,0

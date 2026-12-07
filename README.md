@@ -4,7 +4,10 @@ S++ describes business systems through participants, roles, atomic services, sce
 
 **[Read the English book](https://servpp.com/book/)** · **[Browse demo source](https://servpp.com/sources/)** · **[Project website](https://servpp.com/)** · **[Report an issue](https://github.com/lidonge/spp-examples/issues)**
 
-Petstore and bank demos use the public basic compiler/runtime by default.
+Petstore and bank demos use the S++ Community compiler/runtime (the open-source
+edition, formerly called basic) by default. The Petstore `testing` environment
+deploys domains as separate processes, which needs S++ Enterprise; the `develop`
+environment runs in one process with S++ Community.
 Missing optional official enhancements produce compilation warnings rather than
 blocking generation. Ordinary full-field persistence and optimistic revision
 checks remain enabled; replay, duplicate suppression and other absent enhanced
@@ -16,8 +19,7 @@ No commercial implementation source is copied here. See [toolchain setup](docs/t
 
 | Material | What it contains |
 | --- | --- |
-| [English book](book/en/README.md) | Seven parts, 35 chapters and six appendices; modeling, language mechanisms and engineering practice |
-| [Chinese book](book/README.md) | The original-language manuscript and its source references |
+| [English book](book/en/README.md) | Seven parts, 39 chapters and six appendices; modeling, language mechanisms and engineering practice |
 | [Petstore](demos/petstore/README.md) | Customer and product domains, cart, ordering, payment, fulfillment, returns and reservations |
 | [Bank deposits](demos/bank-deposit/README.md) | Zero-balance opening, conserved cash deposits, repayment allocation, postings and reversals |
 | [Website tools](website/README.md) | Static book rendering, source browsing, downloads and link checks |

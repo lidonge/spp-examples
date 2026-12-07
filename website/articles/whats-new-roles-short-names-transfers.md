@@ -1,5 +1,7 @@
 # What's New in S++: Roles, Short Names and Collection Transfers
 
+> **Edition note (2026-12-06):** the open-source SDK called “basic” here is now **S++ Community**; the commercial edition is **S++ Enterprise** (see [editions](/editions/)). Settlement through QService, mentioned below, is an S++ Enterprise feature; the language and local runtime changes remain in S++ Community. The rest of this article is unchanged.
+
 The public basic SDK moved quickly in the last weeks of November 2026. This note summarises the language and runtime changes that affect how S++ source reads, and points to the places where the book, the tutorial and the demonstrations already use them. It describes the basic SDK at the time of writing; the [tutorial](/tutorial/) and [SDK user guide](/sdk/user-guide/) remain the reference for exact behaviour.
 
 ## One participant per role, named by short names
