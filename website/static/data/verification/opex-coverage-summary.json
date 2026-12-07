@@ -1,17 +1,17 @@
 {
   "as_of": "2026-12-07",
-  "source": "OPEX translation inventory, commit b42615f (suite table and endpoint inventory)",
+  "source": "OPEX translation inventory, commit 7e79f02 (suite table and endpoint inventory)",
   "pinned_original": "opexdev/core commit c246a3cf6d1662a2e6048fc7a247add3a91c767e (MIT)",
   "rest_endpoints_total": 476,
   "business_denominator": 401,
-  "verified_direct": 273,
-  "verified_direct_percent": 68.1,
+  "verified_direct": 282,
+  "verified_direct_percent": 70.3,
   "denominator_note": "Business denominator excludes 75 REST endpoints judged technical and replaced by open-source components (authentication, OTP, device management, rate limit, event log). The mapping of endpoint to checkpoint set is a judgement, not a machine proof. This is the only coverage figure we publish.",
   "checkpoints": {
-    "suites": 41,
-    "total": 1748,
-    "exact": 1710,
-    "classified_departure": 38,
+    "suites": 43,
+    "total": 1855,
+    "exact": 1810,
+    "classified_departure": 45,
     "differ": 0
   }
 }
