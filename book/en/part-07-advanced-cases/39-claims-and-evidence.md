@@ -56,7 +56,7 @@ An OPEX cancellation moves the two entry legs back: the remaining goods claim re
 
 ## Scenario 6 — Crash and Restart
 
-**Claim:** QService keeps durable flows and recovers them; quantum durability comes from replication, not per-transaction fsync.
+**Claim:** QService keeps an asynchronous flow written by the coordinator (shipped to a standby coordinator) and recovers from it; quantum durability comes from replication, not per-transaction fsync.
 
 OPEX slices 4 and 13 stop the writer JVM abruptly after committed trades. On reopening, the live book, order holds, wallet balances and retry markers are compared with the committed flow; a two-market test restores a common checkpoint and continues with cancellations. Slice 5 deletes the derived trade rows and rebuilds them from the reopened flow, comparing every field. In the hosted exchange demo, `kill -9` and restart leave balances, open orders and order ids identical.
 
@@ -87,7 +87,7 @@ Each CardDemo program record states which parts of the model's draft were kept a
 |3 Generated pushdown matching|Rule push-down into QService; fully generated numbers; same semantics on each deployment|OPEX parity 32 cases / 129 checkpoints × 4 configurations; measurements in Chapter 38|
 |4 Paragraphs into one calculate|Rules in one reviewable place|CardDemo 2,219 + 949 S++ lines for 34 programs; GENAPP 850 lines for 31 programs|
 |5 Reversal as transfers back|Money is never created or lost|Per-command conservation over 23,266 commands|
-|6 Crash and restart|Durable flows and recovery|OPEX slices 4, 5, 13; demo `kill -9` restart|
+|6 Crash and restart|Asynchronous coordinator flow and recovery|OPEX slices 4, 5, 13; demo `kill -9` restart|
 |7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo 2,693 / 0 and 3,481 tests; GENAPP 746 / 0|
 |8 AI drafts, gates decide|Reviewable AI output|CardDemo per-program draft records|
 

@@ -23,7 +23,7 @@ Rules for every change:
 | Chapter | Claims to keep current | Source of truth |
 |---|---|---|
 | 10 Parallelism and costs; Appendix C | Worked timing examples (illustrative, not measurements) | Author text; no update needed unless the model changes |
-| 19 Transactions | Conservation modes (central store, QService, TCC); which modes are Community or Enterprise; QService durability by replication | spp-basic main (store selection, deployment scope in README); S++ Enterprise TCC module; editions page |
+| 19 Transactions | Conservation modes (central store, QService, TCC); which modes are Community or Enterprise; QService durability by replication; arbitration modes (vote shipping; primary-space mode = design, implementation pending); block-by-block join; coordinator hot-standby log | spp-basic main (store selection, deployment scope in README); S++ Enterprise TCC module; editions page |
 | 20 Quantum execution | Composing several domains on one QService (Enterprise) | S++ Enterprise QService client; editions page |
 | 21 Recovery | Reversal and compensation; "not yet implemented" automatic recovery of committed ordinary stages in the split-storage case | spp-basic saga/compensate implementation; recheck when SAGA recovery lands |
 | 22 Generation and runtime | Hosted pushdown into QService; signed archive loading | QService hosted-push implementation and its tests |

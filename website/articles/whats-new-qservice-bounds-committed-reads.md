@@ -1,6 +1,6 @@
 # What's New in QService: Server-Side Bounds, Committed Reads and Replica Rebuild
 
-> **Edition note (2026-12-06):** the open-source edition of S++ is now called **S++ Community**; the commercial edition is **S++ Enterprise** (see [editions](/editions/)). QService, described in this article, is part of S++ Enterprise. **Correction (2026-12-07):** QService no longer uses a sequencer; orders are written directly into the two books, so order entry needs no ordering. The section on per-market sequencing has been removed. The rest of this article is unchanged.
+> **Edition note (2026-12-06):** the open-source edition of S++ is now called **S++ Community**; the commercial edition is **S++ Enterprise** (see [editions](/editions/)). QService, described in this article, is part of S++ Enterprise. **Correction (2026-12-07):** QService no longer uses a sequencer; orders are written directly into the two books, so order entry needs no ordering. The section on per-market sequencing has been removed. Spaces also keep no journal (the asynchronous flow belongs to the coordinator only), and a minority space now corrects per transaction by rolling back its own execution and re-applying the authoritative result, not by a whole-space copy; the replica rebuild described below is superseded in that respect. The rest of this article is unchanged.
 
 This note follows [the previous summary](/articles/whats-new-pick-explicit-bounds-scopes/) and covers the QService reference runtime as of 30 November 2026. QService is the service that holds conserved quantum values for one or many S++ domains. The items below concern the service itself; the language rules for bounds are unchanged and are described in [chapter 20](/book/part-04-consistency-and-execution/20-quantum-execution/) of the book.
 
@@ -20,7 +20,7 @@ The registry that gives each logical entanglement a stable identity used to rewr
 
 ## Replica rebuild
 
-A space rebuilt from a majority donor now also votes the batches it skipped, so several spaces rebuilt at once no longer leave a batch without a deciding majority. When no majority arrives in time the coordinator now answers `UNKNOWN`, as the protocol states, instead of failing with a timeout.
+(As of 2026-12-07 a space joins by a block-by-block rolling snapshot from a normal space instead; see chapter 19 of the book.) When no majority arrives in time the coordinator now answers `UNKNOWN`, as the protocol states, instead of failing with a timeout.
 
 ## What has not changed
 

@@ -977,7 +977,60 @@ Role BookQueue {
 </tbody>
 </table>
 <p>Switching mode replaces the PHY profile only (TCC also names its reserved columns in the APP tables); SPP models and APP conservation declarations stay unchanged, and the same tests must agree on every mode. A distributed transaction coordinator, open source where possible, is likewise a PHY choice. S++ Community, the open-source edition, runs an application in one process with the standard central quantum store in the application database; QService, the high-performance central quantum store, multi-process deployment and the distributed transaction engines are S++ Enterprise modules.</p>
-<p>QService executes each command in several spaces (replicas) and accepts the result by majority. Quantum durability comes from this in-memory replication, not from forcing every transaction to disk; a read answers only when a majority of spaces hold the same value. A single-node deployment without replicas needs a local durable store. The design direction is an in-memory store on memory-mapped files flushed periodically in the background, with no per-transaction fsync; the public exchange demo currently uses an interim memory-mapped request log replayed at start (Chapter 38).</p>
+<p>QService executes each command in several spaces (replicas) and accepts the result by majority. Quantum durability comes from this in-memory replication, not from forcing every transaction to disk; a read answers only when a majority of spaces hold the same value. A single-node deployment without replicas needs a local durable store. Spaces keep no journal of their own, and a space in the minority corrects itself per transaction: it rolls back its own execution and re-applies the authoritative result, rather than copying a whole space. The public exchange demo currently uses an interim memory-mapped request log replayed at start (Chapter 38).</p>
+<h3 id="arbitration-modes">Arbitration modes<a class="headerlink" href="#arbitration-modes" title="Permanent link">¶</a></h3>
+<p>The coordinator sends every command to all spaces of a set and collects their results. Only the arbitration step differs between the two modes, which are selected per service or group in the PHY profile (vote mode is the default).</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Which result wins</th>
+<th>Divergence between spaces</th>
+<th>Needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vote mode</td>
+<td>The majority</td>
+<td>A fault; the minority space is corrected per transaction (roll back its own execution, apply the authoritative result)</td>
+<td>Nothing beyond the spaces</td>
+</tr>
+<tr>
+<td>Primary-space mode (design; implementation pending)</td>
+<td>The result of the primary space; there is no vote</td>
+<td>Expected, not a fault; the other spaces are synced to the primary's result per transaction</td>
+<td>A liveness backend (below)</td>
+</tr>
+</tbody>
+</table>
+<p>In primary-space mode the primary is chosen from a successor order configured in advance (for example S1, then S2, then S3) that is identical in every coordinator, so coordinators never disagree about who is primary. Primacy only moves forward: when the primary dies, the next space in the order takes over with a higher generation, and a recovered former primary rejoins at the end of the order. The coordinator logs the primary's result before it answers the caller, so a new primary is synced from that log and nothing is matched twice. The mode suits conflict-heavy work, such as matching a market or settling a hot account, because one space decides the outcome and the uncertainty of concurrent execution is removed.</p>
+<p>The cost of primary-space mode is resources, not throughput. Whether a space is dead is decided by a pluggable liveness service outside the transaction path (keepalives are asynchronous and the generation check is a single comparison):</p>
+<table>
+<thead>
+<tr>
+<th>Liveness backend</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>etcd lease (default)</td>
+<td>Production; a three-node etcd cluster. A space that loses its lease fences itself.</td>
+</tr>
+<tr>
+<td>ZooKeeper (Curator) or Kubernetes Lease</td>
+<td>Optional, for sites that already run one</td>
+</tr>
+<tr>
+<td>In-process timeout</td>
+<td>Single-host tests and S++ Community</td>
+</tr>
+</tbody>
+</table>
+<h3 id="joining-a-space-and-the-coordinator-log">Joining a space and the coordinator log<a class="headerlink" href="#joining-a-space-and-the-coordinator-log" title="Permanent link">¶</a></h3>
+<p>A new or recovered space joins by a block-by-block rolling snapshot. The coordinator assigns a source space, which freezes one block at a time, forwards the operations it holds for that block, sends the block and unfreezes it; all other blocks keep working. The joining space overwrites the block, applies the forwarded operations and answers for that block from then on, so it comes online partly before it is complete. Until all its blocks are synced it returns results only for synced blocks, and the coordinator corrects any early result per transaction. If the source dies, the join resumes from another normal space.</p>
+<p>The coordinator keeps the only flow: a log of every command, written before the command is sent and completed when the results return, and shipped to a hot-standby coordinator. With no standby, the coordinator writes the log itself. There is no coordinator election and no lease between coordinators; a deployment gives the application one address by ordinary hot-standby means. Spaces hold no log and no file of their own.</p>
 <h2 id="nested-boundaries">Nested Boundaries<a class="headerlink" href="#nested-boundaries" title="Permanent link">¶</a></h2>
 <p>REQUIRED joins the current boundary; ending it does not commit separately. Payment uses it for a logical scope, not independently committing payment before order.</p>
 <p>REQUIRES_NEW is independent and does not automatically enter the outer recovery chain. Independent account opening may remain completed after outer failure and needs its own handling. Appendix E describes example-backend propagation support.</p>
@@ -1522,35 +1575,35 @@ intercept scenarios {
 <thead>
 <tr>
 <th>Content</th>
-<th align="right">Files</th>
-<th align="right">Code Lines</th>
+<th style="text-align: right;">Files</th>
+<th style="text-align: right;">Code Lines</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>SPP business models, services and scenarios</td>
-<td align="right">63</td>
-<td align="right">999</td>
+<td style="text-align: right;">63</td>
+<td style="text-align: right;">999</td>
 </tr>
 <tr>
 <td>Business enums</td>
-<td align="right">2</td>
-<td align="right">18</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">18</td>
 </tr>
 <tr>
 <td>APP and PHY configuration</td>
-<td align="right">8</td>
-<td align="right">331</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">331</td>
 </tr>
 <tr>
 <td>Maintained S++ source total</td>
-<td align="right">73</td>
-<td align="right">1,348</td>
+<td style="text-align: right;">73</td>
+<td style="text-align: right;">1,348</td>
 </tr>
 <tr>
 <td>Tool-generated Java</td>
-<td align="right">962</td>
-<td align="right">100,151</td>
+<td style="text-align: right;">962</td>
+<td style="text-align: right;">100,151</td>
 </tr>
 </tbody>
 </table>
@@ -1560,17 +1613,17 @@ intercept scenarios {
 <thead>
 <tr>
 <th>Java Scope</th>
-<th align="right">Maintained Code and Configuration</th>
+<th style="text-align: right;">Maintained Code and Configuration</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Conventional monolith for 34 scenarios using local transactions</td>
-<td align="right">About 6,000–10,000 lines</td>
+<td style="text-align: right;">About 6,000–10,000 lines</td>
 </tr>
 <tr>
 <td>Including this example's domain calls, conserved transactions, durable idempotency and recovery responsibilities</td>
-<td align="right">About 10,000–20,000 lines</td>
+<td style="text-align: right;">About 10,000–20,000 lines</td>
 </tr>
 </tbody>
 </table>
@@ -1741,30 +1794,30 @@ transaction {
 <thead>
 <tr>
 <th>Fact</th>
-<th align="right">After Opening</th>
-<th align="right">After Funding and Receipt</th>
+<th style="text-align: right;">After Opening</th>
+<th style="text-align: right;">After Funding and Receipt</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Buyer wallet</td>
-<td align="right">0</td>
-<td align="right">500</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">500</td>
 </tr>
 <tr>
 <td>Settlement source</td>
-<td align="right">0</td>
-<td align="right">−500</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">−500</td>
 </tr>
 <tr>
 <td>Available / reserved / sold</td>
-<td align="right">0 / 0 / 0</td>
-<td align="right">10 / 0 / 0</td>
+<td style="text-align: right;">0 / 0 / 0</td>
+<td style="text-align: right;">10 / 0 / 0</td>
 </tr>
 <tr>
 <td>Supply source</td>
-<td align="right">0</td>
-<td align="right">−10</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">−10</td>
 </tr>
 </tbody>
 </table>
@@ -1811,8 +1864,8 @@ transaction {
 <thead>
 <tr>
 <th>Stage</th>
-<th align="right">Wallet</th>
-<th align="right">Merchant Delta</th>
+<th style="text-align: right;">Wallet</th>
+<th style="text-align: right;">Merchant Delta</th>
 <th>Available / Reserved / Sold</th>
 <th>Ordinary Facts</th>
 </tr>
@@ -1820,22 +1873,22 @@ transaction {
 <tbody>
 <tr>
 <td>Ordered</td>
-<td align="right">500</td>
-<td align="right">0</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">0</td>
 <td>8 / 2 / 0</td>
 <td>Lines, total 108, unpaid</td>
 </tr>
 <tr>
 <td>Paid</td>
-<td align="right">392</td>
-<td align="right">+108</td>
+<td style="text-align: right;">392</td>
+<td style="text-align: right;">+108</td>
 <td>8 / 2 / 0</td>
 <td>Paid state, receipt</td>
 </tr>
 <tr>
 <td>Shipped</td>
-<td align="right">392</td>
-<td align="right">+108</td>
+<td style="text-align: right;">392</td>
+<td style="text-align: right;">+108</td>
 <td>8 / 0 / 2</td>
 <td>Shipping state, tracking, receipt</td>
 </tr>
@@ -2262,30 +2315,30 @@ Scenario serial postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
 <thead>
 <tr>
 <th>Side</th>
-<th align="right">Files</th>
-<th align="right">Physical lines</th>
+<th style="text-align: right;">Files</th>
+<th style="text-align: right;">Physical lines</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>COBOL programs (34)</td>
-<td align="right">34</td>
-<td align="right">25,640</td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">25,640</td>
 </tr>
 <tr>
 <td>Copybooks they use</td>
-<td align="right">52</td>
-<td align="right">9,315</td>
+<td style="text-align: right;">52</td>
+<td style="text-align: right;">9,315</td>
 </tr>
 <tr>
 <td>S++ business code</td>
-<td align="right">32</td>
-<td align="right">3,422: 2,219 logic (scenarios, calculations), 949 definitions (entities, roles, contracts, enums), 254 blank</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;">3,422: 2,219 logic (scenarios, calculations), 949 definitions (entities, roles, contracts, enums), 254 blank</td>
 </tr>
 <tr>
 <td>APP/PHY platform configuration, counted separately</td>
-<td align="right">11</td>
-<td align="right">268</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">268</td>
 </tr>
 </tbody>
 </table>
@@ -2349,25 +2402,25 @@ Scenario serial postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
 <thead>
 <tr>
 <th>Side</th>
-<th align="right">Physical lines</th>
+<th style="text-align: right;">Physical lines</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>COBOL, 31 programs (whole files, including branches and terminal control outside the pilot)</td>
-<td align="right">8,982</td>
+<td style="text-align: right;">8,982</td>
 </tr>
 <tr>
 <td>S++ business code, one file per program</td>
-<td align="right">850</td>
+<td style="text-align: right;">850</td>
 </tr>
 <tr>
 <td>Shared S++</td>
-<td align="right">73</td>
+<td style="text-align: right;">73</td>
 </tr>
 <tr>
 <td>APP declarations, front-end locale resources, counter and statistics configuration, counted separately</td>
-<td align="right">7, 58, 77</td>
+<td style="text-align: right;">7, 58, 77</td>
 </tr>
 </tbody>
 </table>
@@ -2515,7 +2568,7 @@ bind MarketAccount.asks : ring;
 <p>An OPEX cancellation moves the two entry legs back: the remaining goods claim returns to the order, the held money returns from the market to the buyer, and any accumulated price improvement is released. A fill-or-kill order that cannot be filled completely is reversed the same way inside the reconcile round, before any fill. Reversal is therefore ordinary transfers under the same conservation and bounds, not a separate restore path. Technical inverses of settled commands negate the original deltas and keep later changes (Chapter 21).</p>
 <p><strong>Covers:</strong> per-command conservation checks over the 23,266-command workload (both assets, holds and claims recomputed from snapshots), and the cancellation cases of the trading replay.</p>
 <h2 id="scenario-6-crash-and-restart">Scenario 6 — Crash and Restart<a class="headerlink" href="#scenario-6-crash-and-restart" title="Permanent link">¶</a></h2>
-<p><strong>Claim:</strong> QService keeps durable flows and recovers them; quantum durability comes from replication, not per-transaction fsync.</p>
+<p><strong>Claim:</strong> QService keeps an asynchronous flow written by the coordinator (shipped to a standby coordinator) and recovers from it; quantum durability comes from replication, not per-transaction fsync.</p>
 <p>OPEX slices 4 and 13 stop the writer JVM abruptly after committed trades. On reopening, the live book, order holds, wallet balances and retry markers are compared with the committed flow; a two-market test restores a common checkpoint and continues with cancellations. Slice 5 deletes the derived trade rows and rebuilds them from the reopened flow, comparing every field. In the hosted exchange demo, <code>kill -9</code> and restart leave balances, open orders and order ids identical.</p>
 <p><strong>Does not cover:</strong> multi-space replica failure in these cases; the demo runs one space with an interim memory-mapped request log (Chapter 19).</p>
 <h2 id="scenario-7-the-old-system-as-the-answer-key">Scenario 7 — The Old System as the Answer Key<a class="headerlink" href="#scenario-7-the-old-system-as-the-answer-key" title="Permanent link">¶</a></h2>
@@ -2563,7 +2616,7 @@ bind MarketAccount.asks : ring;
 </tr>
 <tr>
 <td>6 Crash and restart</td>
-<td>Durable flows and recovery</td>
+<td>Asynchronous coordinator flow and recovery</td>
 <td>OPEX slices 4, 5, 13; demo <code>kill -9</code> restart</td>
 </tr>
 <tr>
@@ -2808,7 +2861,7 @@ B then A: line = 120, subtotal = 0
 <th>Time</th>
 <th>A</th>
 <th>B</th>
-<th align="right">Balance</th>
+<th style="text-align: right;">Balance</th>
 </tr>
 </thead>
 <tbody>
@@ -2816,25 +2869,25 @@ B then A: line = 120, subtotal = 0
 <td>1</td>
 <td>Read 100</td>
 <td></td>
-<td align="right">100</td>
+<td style="text-align: right;">100</td>
 </tr>
 <tr>
 <td>2</td>
 <td></td>
 <td>Read 100</td>
-<td align="right">100</td>
+<td style="text-align: right;">100</td>
 </tr>
 <tr>
 <td>3</td>
 <td>Write 110</td>
 <td></td>
-<td align="right">110</td>
+<td style="text-align: right;">110</td>
 </tr>
 <tr>
 <td>4</td>
 <td></td>
 <td>Write 120</td>
-<td align="right">120</td>
+<td style="text-align: right;">120</td>
 </tr>
 </tbody>
 </table>
@@ -3539,47 +3592,47 @@ export SPP_TESTING_LEDGER_JDBC_URL='jdbc:h2:file:/tmp/spp-book-testing-ledger'
 <thead>
 <tr>
 <th>Category</th>
-<th align="right">Files</th>
-<th align="right">Physical Lines Including Blanks/Comments</th>
-<th align="right">Code Lines</th>
+<th style="text-align: right;">Files</th>
+<th style="text-align: right;">Physical Lines Including Blanks/Comments</th>
+<th style="text-align: right;">Code Lines</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>SPP</td>
-<td align="right">63</td>
-<td align="right">1,104</td>
-<td align="right">999</td>
+<td style="text-align: right;">63</td>
+<td style="text-align: right;">1,104</td>
+<td style="text-align: right;">999</td>
 </tr>
 <tr>
 <td>Enums</td>
-<td align="right">2</td>
-<td align="right">25</td>
-<td align="right">18</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">18</td>
 </tr>
 <tr>
 <td>APP</td>
-<td align="right">4</td>
-<td align="right">126</td>
-<td align="right">117</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">126</td>
+<td style="text-align: right;">117</td>
 </tr>
 <tr>
 <td>PHY</td>
-<td align="right">4</td>
-<td align="right">222</td>
-<td align="right">214</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">222</td>
+<td style="text-align: right;">214</td>
 </tr>
 <tr>
 <td>Inputs total</td>
-<td align="right">73</td>
-<td align="right">1,477</td>
-<td align="right">1,348</td>
+<td style="text-align: right;">73</td>
+<td style="text-align: right;">1,477</td>
+<td style="text-align: right;">1,348</td>
 </tr>
 <tr>
 <td>Generated Java</td>
-<td align="right">962</td>
-<td align="right">131,107</td>
-<td align="right">100,151</td>
+<td style="text-align: right;">962</td>
+<td style="text-align: right;">131,107</td>
+<td style="text-align: right;">100,151</td>
 </tr>
 </tbody>
 </table>
@@ -3618,44 +3671,44 @@ for suffix in (&quot;.spp&quot;, &quot;.enum&quot;, &quot;.app&quot;, &quot;.phy
 <thead>
 <tr>
 <th>Maintained Content</th>
-<th align="right">Estimated Lines</th>
+<th style="text-align: right;">Estimated Lines</th>
 <th>Basis</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Models, DTOs and enums</td>
-<td align="right">1,000–2,000</td>
+<td style="text-align: right;">1,000–2,000</td>
 <td>Four domains, reused models and Lombok</td>
 </tr>
 <tr>
 <td>Entries, conversion and mapping</td>
-<td align="right">1,000–2,000</td>
+<td style="text-align: right;">1,000–2,000</td>
 <td>34 scenario boundaries</td>
 </tr>
 <tr>
 <td>Orchestration, calculation and eligibility</td>
-<td align="right">3,000–5,000</td>
+<td style="text-align: right;">3,000–5,000</td>
 <td>Approximately 90–150 per scenario including shared rules</td>
 </tr>
 <tr>
 <td>Persistence, SQL, mappings and schema</td>
-<td align="right">2,000–4,000</td>
+<td style="text-align: right;">2,000–4,000</td>
 <td>Facts, snapshots, version conditions and associations</td>
 </tr>
 <tr>
 <td>Conservation, idempotency and recovery integration</td>
-<td align="right">2,000–5,000</td>
+<td style="text-align: right;">2,000–5,000</td>
 <td>Bilateral deltas, bounds, original confirmation and phase recovery</td>
 </tr>
 <tr>
 <td>Domain calls, environments and technical errors</td>
-<td align="right">1,000–2,000</td>
+<td style="text-align: right;">1,000–2,000</td>
 <td>Local/remote adaptation, resources and environment selection</td>
 </tr>
 <tr>
 <td>Total</td>
-<td align="right">10,000–20,000</td>
+<td style="text-align: right;">10,000–20,000</td>
 <td>Java, SQL/Mapper and necessary configuration</td>
 </tr>
 </tbody>

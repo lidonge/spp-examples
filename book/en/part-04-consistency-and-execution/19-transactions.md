@@ -45,7 +45,32 @@ The same quantum services can be executed in three mutually exclusive ways, sele
 
 Switching mode replaces the PHY profile only (TCC also names its reserved columns in the APP tables); SPP models and APP conservation declarations stay unchanged, and the same tests must agree on every mode. A distributed transaction coordinator, open source where possible, is likewise a PHY choice. S++ Community, the open-source edition, runs an application in one process with the standard central quantum store in the application database; QService, the high-performance central quantum store, multi-process deployment and the distributed transaction engines are S++ Enterprise modules.
 
-QService executes each command in several spaces (replicas) and accepts the result by majority. Quantum durability comes from this in-memory replication, not from forcing every transaction to disk; a read answers only when a majority of spaces hold the same value. A single-node deployment without replicas needs a local durable store. The design direction is an in-memory store on memory-mapped files flushed periodically in the background, with no per-transaction fsync; the public exchange demo currently uses an interim memory-mapped request log replayed at start (Chapter 38).
+QService executes each command in several spaces (replicas) and accepts the result by majority. Quantum durability comes from this in-memory replication, not from forcing every transaction to disk; a read answers only when a majority of spaces hold the same value. A single-node deployment without replicas needs a local durable store. Spaces keep no journal of their own, and a space in the minority corrects itself per transaction: it rolls back its own execution and re-applies the authoritative result, rather than copying a whole space. The public exchange demo currently uses an interim memory-mapped request log replayed at start (Chapter 38).
+
+### Arbitration modes
+
+The coordinator sends every command to all spaces of a set and collects their results. Only the arbitration step differs between the two modes, which are selected per service or group in the PHY profile (vote mode is the default).
+
+|Mode|Which result wins|Divergence between spaces|Needs|
+|---|---|---|---|
+|Vote mode|The majority|A fault; the minority space is corrected per transaction (roll back its own execution, apply the authoritative result)|Nothing beyond the spaces|
+|Primary-space mode (design; implementation pending)|The result of the primary space; there is no vote|Expected, not a fault; the other spaces are synced to the primary's result per transaction|A liveness backend (below)|
+
+In primary-space mode the primary is chosen from a successor order configured in advance (for example S1, then S2, then S3) that is identical in every coordinator, so coordinators never disagree about who is primary. Primacy only moves forward: when the primary dies, the next space in the order takes over with a higher generation, and a recovered former primary rejoins at the end of the order. The coordinator logs the primary's result before it answers the caller, so a new primary is synced from that log and nothing is matched twice. The mode suits conflict-heavy work, such as matching a market or settling a hot account, because one space decides the outcome and the uncertainty of concurrent execution is removed.
+
+The cost of primary-space mode is resources, not throughput. Whether a space is dead is decided by a pluggable liveness service outside the transaction path (keepalives are asynchronous and the generation check is a single comparison):
+
+|Liveness backend|Use|
+|---|---|
+|etcd lease (default)|Production; a three-node etcd cluster. A space that loses its lease fences itself.|
+|ZooKeeper (Curator) or Kubernetes Lease|Optional, for sites that already run one|
+|In-process timeout|Single-host tests and S++ Community|
+
+### Joining a space and the coordinator log
+
+A new or recovered space joins by a block-by-block rolling snapshot. The coordinator assigns a source space, which freezes one block at a time, forwards the operations it holds for that block, sends the block and unfreezes it; all other blocks keep working. The joining space overwrites the block, applies the forwarded operations and answers for that block from then on, so it comes online partly before it is complete. Until all its blocks are synced it returns results only for synced blocks, and the coordinator corrects any early result per transaction. If the source dies, the join resumes from another normal space.
+
+The coordinator keeps the only flow: a log of every command, written before the command is sent and completed when the results return, and shipped to a hot-standby coordinator. With no standby, the coordinator writes the log itself. There is no coordinator election and no lease between coordinators; a deployment gives the application one address by ordinary hot-standby means. Spaces hold no log and no file of their own.
 
 ## Nested Boundaries
 

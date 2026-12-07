@@ -78,7 +78,7 @@
         "min": 1.926,
         "max": 12.397
       },
-      "ORDER_AND_DISPATCH": {
+      "DISPATCH": {
         "median": 1.48,
         "min": 1.462,
         "max": 1.545
