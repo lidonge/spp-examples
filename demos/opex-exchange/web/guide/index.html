@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en" class="nojs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OPEX exchange on S++ - walkthrough and live demo</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>OPEX exchange, rebuilt in S++: transaction by transaction</h1>
+    <p class="sub">A spot exchange whose trading logic and credit custody are written in S++ and run as generated services on a QService host. Read what each business transaction does, see the real S++ behind it, then try it in the trading client.</p>
+    <div class="hero">
+      <a class="btn" href="app/">Open the trading client</a>
+      <span class="small">You sign in with your website account; the client opens in the same tab.</span>
+    </div>
+  </div>
+</header>
+<main>
+  <nav id="nav" aria-label="Business transactions"></nav>
+  <section id="work">
+
+<article class="step" id="overview" data-title="Overview">
+  <h2>Overview</h2>
+  <p>OPEX is an open-source spot exchange written in Kotlin (MIT). We are translating its business logic to S++ and checking the translation against the original (pinned commit <code>c246a3cf</code>). The demo puts the official OPEX web client in front of the S++ exchange. There is one shared market, <b>CREDIT / JOY</b>, and every signed-in user trades in it next to a house market maker.</p>
+  <h3>What is S++ and what is adapter</h3>
+  <p>Order admission, balance holds, matching, fills, fees, cancellation and the credit custody rules are S++. The Java in front of it only speaks the web client's HTTP protocol and formats rows. In the original, these duties are spread over several services (accountant, matching engine, wallet and others) that exchange events. Here they are one S++ model.</p>
+  <h3>The idea that shapes every step below</h3>
+  <p>Money and goods only move by quantum transfers (<code>a -> b : amount</code>). Conservation is enforced by the runtime, a transfer that would overdraw an account is rejected, and an undo is simply the transfers going back. There is no rollback code.</p>
+  <div class="fact"><b>Scope, honestly.</b> The OPEX translation is not complete. The only coverage figure we publish, with its date and definition, is on the <a href="https://servpp.com/performance/">Performance &amp; Test Data page</a>. This demo's profile accepts limit orders only. The client sends GTC orders; IOC and FOK are engine behaviours shown in step 5 and checked in the replay scenarios. Deposits and withdrawals of real assets are not translated: the demo adds a simulated credit custody layer (steps 1 and 6).</div>
+  <h3>Verification in one paragraph</h3>
+  <p>The same trading S++ was replayed against the pinned OPEX on 32 trading scenarios (129 commands): 28 match exactly, three differ only in a rejected-order record, and one reproduces a defect of the pinned OPEX (a zero-priced market buy settles one-sided). All 17 stored OPEX traces are reproduced; they are in the repository under <a href="https://github.com/lidonge/spp-examples/tree/main/demos/opex-exchange/evidence" rel="noopener">demos/opex-exchange/evidence</a>. These figures were measured on the QService-hosted variant of the trading core, which this demo runs. See book chapters 38 and 39 for the full tables.</p>
+  <div class="cta"><a class="btn" href="app/">Open the trading client</a></div>
+</article>
+
+<article class="step" id="deposit" data-title="1. Move in (credit allowance)">
+  <h2>1. Move in: credit comes in, an allowance is recorded</h2>
+  <h3>What the original did</h3>
+  <p>OPEX has a wallet service with a real deposit lifecycle (chain gateway, deposit records, withdrawal limits). That is not what a public demo can offer, so this step is <b>our addition</b>, not a translation of OPEX: a small S++ custody layer lets website credits enter the exchange as the asset <code>CREDIT</code>.</p>
+  <h3>The S++</h3>
+<pre>quantum update creditIn(MoveRequest, Gateway, Position, CreditLedger, MoveOutcome) {
+    ...                                          // receipt keyed by move.transferId (see step 6)
+    gateway.balance -> pay.balance : move.amount;      // credit to the trader
+    gateway.mirror  -> ledger.allowance : move.amount; // and the right to take it out again
+}</pre>
+  <p>Two transfers in one update: the trader's balance rises and so does the trader's <code>allowance</code>, the net amount that may later leave. The website calls this with a transfer id, so a retried request cannot credit twice.</p>
+  <h3>What to try</h3>
+  <p>Moves in and out are made by the website platform, which calls the exchange's transfer endpoint; the trading client has no deposit button. Whatever credits your account holds, you can start trading right away: the one-time JOY grant is enough to buy CREDIT in the market.</p>
+  <h3>What you should see</h3>
+  <p>When credits are moved in, the CREDIT balance in the client's wallet increases by exactly that amount (verified on the staging copy through the transfer endpoint, 2026-12-06). A new user also gets a one-time grant of JOY (1,000,000), applied by an S++ scenario with a per-user reference, so asking again changes nothing.</p>
+  <div class="cta"><a class="btn" href="app/">Open the trading client</a></div>
+</article>
+
+<article class="step" id="place" data-title="2. Place a limit order">
+  <h2>2. Place a limit order: hold the money, claim the goods</h2>
+  <h3>What the original did</h3>
+  <p>In OPEX an order request travels through the API to the accountant, which checks and reserves funds and emits financial actions, and on to the matching engine. The accountant's handlers are separate for requested, new, updated, rejected and cancelled orders.</p>
+  <h3>The S++</h3>
+  <p>Admission is a list of checks that fail with named diagnostics instead of exceptions. Recording the order is one update with two legs:</p>
+<pre>Scenario serial submitBuy(...) {
+    transaction {
+        checkOrderMarket(request, config), breakTransaction;
+        checkBuyFunding(request, pay), breakTransaction;
+        checkOrderTicks(request, config), breakTransaction;
+        checkTimeInForce(request), breakTransaction;
+        recordBuy(request, rates, pay, settlement, market) bounds { pay.balance: [0, null]; };
+    }
+}
+
+// inside recordBuy
+pay.balance -> market.cash : request.quantity * request.price;   // money to the market (the hold)
+item.qty -> item.claim : request.quantity;                       // the market lends the goods (the claim)</pre>
+  <p>A sell mirrors it: goods go to the market and the market owes the money. The bound <code>pay.balance: [0, null]</code> means the balance may not go negative: a second order that would overdraw it is rejected.</p>
+  <h3>What to try</h3>
+  <p>In the client, look at the order book, then place a buy for a small quantity at a price clearly below the best ask so that it rests.</p>
+  <h3>What you should see</h3>
+  <p>The order appears in Live Orders. Your JOY balance drops by quantity x price and the same amount shows as locked (checked on a staging copy on 2026-12-06: a buy of 3 at 900 locked 2,700 JOY). An order larger than your free balance is refused with the message "Insufficient funds for the full order commitment".</p>
+  <div class="cta"><a class="btn" href="app/">Open the trading client</a></div>
+</article>
+
+<article class="step" id="match" data-title="3. Matching and fill">
+  <h2>3. Matching and fill: many legs, one update</h2>
+  <h3>What the original did</h3>
+  <p>OPEX's matching engine matches by price and time and publishes trade events; the accountant then settles each trade into the wallets in separate steps.</p>
+  <h3>The S++</h3>
+  <p>The conversion remodelled matching as reconciliation of two books (bids and asks). While the best bid is at or above the best ask, one round offsets them, and the earlier order sets the price. Each fill is a set of transfers inside the same transaction:</p>
+<pre>ask.qty -> bid.qty : q;
+bid.claim -> bid.receive.balance : q - buyerFee;
+bid.claim -> market.baseFee.balance : buyerFee;
+ask.claim -> ask.receive.balance : askNotional - feeFromClaim;
+ask.claim -> market.quoteFee.balance : feeFromClaim;
+if (p &lt; bl.price) { market.cash -> bid.improvement : q * (bl.price - p); }</pre>
+  <p>Goods, buyer proceeds, buyer fee, seller proceeds, seller fee and any price improvement move together or not at all. For every offset pair the net change of <code>market.cash</code> is zero.</p>
+  <h3>What to try</h3>
+  <p>Place a buy with a price at or above the best ask, for a quantity smaller than the best ask's size.</p>
+  <h3>What you should see</h3>
+  <p>The order fills at the <b>resting order's price</b>, not at your limit: you get the CREDIT, and JOY is debited at the maker's price, with the difference between your limit and that price returned to you (staging check: a buy of 8 limited at 1,100 filled at 1,001 and cost 8,008 JOY). The fill appears in Recent Trades. Quantities larger than the best level sweep further levels. <span class="small">Fee rates are set to zero in this demo, so the client shows a zero commission; the fee legs above run with non-zero rates in the replay scenario <code>s08-fees</code>.</span></p>
+  <div class="fact"><b>Speed.</b> This matching core, generated from the S++ with no hand-written server code: 445,107 commands/s on one thread (2.247 &micro;s per command on average, p50 1.71, p99 7.28), and 198,794 orders entered/s with 144,149 fills/s on the hosted direct path with one caller (median of six runs, 23,266 commands, in memory, no network). Hardware: 2&times; AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz), 128 threads, 128 GB RAM, JDK 25, Linux 6.8; fully generated code. One market does not scale with more callers yet. The demo you click on is not itself a throughput claim; details and raw data are on the <a href="https://servpp.com/performance/">Performance &amp; Test Data page</a>.</div>
+  <div class="cta"><a class="btn" href="app/">Open the trading client</a></div>
+</article>
+
+<article class="step" id="cancel" data-title="4. Cancel">
+  <h2>4. Cancel: the legs go back</h2>
+  <h3>What the original did</h3>
+  <p>A cancel request goes to the matching engine, which removes the order, and the accountant's cancel handler releases what was reserved.</p>
+  <h3>The S++</h3>
+<pre>if (item.side == OrderSide.BUY) {
+    BigDecimal remaining = -item.qty;
+    item.claim -> item.qty : remaining;                              // goods claim returns
+    market.cash -> item.pay.balance : remaining * level.price;       // held money returns
+    if (item.improvement > 0) { item.improvement -> item.pay.balance : item.improvement; }
+}</pre>
+  <p>Reversal is ordinary transfers under the same conservation and bounds, not a separate restore path. Only the order's owner can cancel it.</p>
+  <h3>What to try</h3>
+  <p>Cancel the resting order from step 2 in Live Orders.</p>
+  <h3>What you should see</h3>
+  <p>The order disappears and the locked JOY is free again, to the unit (staging check: cancelling the buy of 3 at 900 moved 2,700 JOY from locked back to free). If a partly filled order is cancelled, only the unfilled part is released.</p>
+  <div class="cta"><a class="btn" href="app/">Open the trading client</a></div>
+</article>
+
+<article class="step" id="tif" data-title="5. Fill-or-kill and IOC">
+  <h2>5. Fill-or-kill and immediate-or-cancel</h2>
+  <h3>What the original did</h3>
+  <p>OPEX marks orders that the order type's rules cancel (for example a limit FOK order with no fill, or an IOC order that partially fills) with its own terminal status, <code>EXPIRED</code>.</p>
+  <h3>The S++</h3>
+  <p>Time-in-force is part of the same reconcile service. A fill-or-kill order is decided before any fill: if the resting liquidity at its limit is smaller than its quantity, it is reversed like a cancel and never partly filled. IOC remainders are reversed at the end of the round.</p>
+<pre>if (avail &lt; need) {                                   // FOK: not enough liquidity at the limit
+    report.killed += killed;
+    incoming.claim -> incoming.qty : need;              // the same reversal legs as a cancel
+    market.cash -> incoming.pay.balance : need * incoming.price;
+}</pre>
+  <h3>What to try</h3>
+  <p class="small">The client's order form sends GTC orders only, so IOC and FOK cannot be selected there. What you can try is the nearest GTC case: a buy larger than the best level, which fills what crosses and rests the remainder.</p>
+  <h3>What you should see</h3>
+  <p>The crossing part fills, the rest appears in Live Orders with its hold. The IOC and FOK results come from the engine through its API field <code>timeInForce</code>, and from the replay scenarios (<code>s04-ioc-remainder-cancel</code>, <code>s2-fok-rejection</code> in the repository). On a staging copy on 2026-12-06 a FOK buy larger than the available size returned CANCELED with nothing executed and balances unchanged; a FOK buy of exactly the available size filled completely.</p>
+  <div class="cta"><a class="btn" href="app/">Open the trading client</a></div>
+</article>
+
+<article class="step" id="moveout" data-title="6. Move out, duplicates, conflicts">
+  <h2>6. Move out: the net-out bound, duplicate and conflict</h2>
+  <h3>What the original did</h3>
+  <p>OPEX has a withdrawal lifecycle with limits. Again, the demo's rule is our own addition on top of the translated exchange.</p>
+  <h3>The S++</h3>
+  <p>What a user may move out is limited to what the user moved in, net (rule CR007). The limit is a quantum position, not only a computed check:</p>
+<pre>Entity CreditLedger short ledger {
+    String(64) trader;
+    quantum BigDecimal(32,14) allowance;
+    TransferReceipt[] receipts ordered by transferId unique;
+}
+
+pay.balance -> gateway.balance : move.amount;
+ledger.allowance -> gateway.mirror : move.amount;
+// the call declares:  bounds { pay.balance: [0, null]; ledger.allowance: [0, null]; ... }</pre>
+  <p>A check gives a named rejection (<code>CR007</code>); the bound stops the race where two moves out pass the check on the same stale value, since the one that would make the allowance negative is rejected (<code>QUANTUM_BOUND_REJECTED</code>). Every transfer carries a transfer id and leaves a receipt: repeating the same request answers "duplicate" (<code>CR002</code>) and moves nothing; reusing an id with a different user, asset or amount is a conflict (<code>CR009</code>).</p>
+  <h3>What to try</h3>
+  <p>Moves out are requested through the website platform. The rules below are what it meets: an amount not above the net moved in goes through, more than the remainder is refused, and a retried transfer is not applied twice.</p>
+  <h3>What you should see</h3>
+  <p>Staging check on 2026-12-06 with a 100 CREDIT move in: moving in the same id again answered duplicate with the balance unchanged; the same id with a different amount was refused as CR009; a move out of 150 was refused as CR007 ("Cannot move out more than has been moved in, net"); a move out of 60 succeeded, leaving 40. Only the net amount moved in can leave, whatever else happens in the market.</p>
+  <div class="cta"><a class="btn" href="app/">Open the trading client</a></div>
+</article>
+
+<article class="step" id="crash" data-title="7. Crash and restart">
+  <h2>7. Crash and restart: kill -9 and recover</h2>
+  <h3>What the original did</h3>
+  <p>OPEX's recovery was checked by halting the writer process abruptly after committed trades and comparing the reopened book, holds, wallet balances and retry markers with the committed flow (verification slices 4 and 13).</p>
+  <h3>How the demo does it</h3>
+  <p>The exchange runs the S++ trading core unchanged in an embedded QService host. Requests are kept in a memory-mapped request log and the host recovers from it on restart. Nothing in the S++ is written for recovery.</p>
+  <h3>What you should see</h3>
+  <p>After <code>kill -9</code> of the exchange process and a restart, balances, open orders and order ids are identical (checked on a staging copy on 2026-12-06: balances, one resting order each for two traders, and their order ids were compared before and after). <b>Limit:</b> the trade history shown in the client's Recent Trades is kept in the adapter's memory and is lost on restart. The balances and orders are not.</p>
+  <h3>What to try</h3>
+  <p>You cannot kill the public server, and we do not do it on request. The repository's README describes how to run the demo locally and repeat the crash test.</p>
+  <div class="cta"><a class="btn" href="app/">Open the trading client</a></div>
+</article>
+
+  </section>
+</main>
+<footer>
+  <span>Source, replay scenarios and evidence are open: <a href="https://github.com/lidonge/spp-examples/tree/main/demos/opex-exchange" rel="noopener">github.com/lidonge/spp-examples / demos / opex-exchange</a>.</span>
+  <span>Original: <a href="https://github.com/opexdev/core" rel="noopener">OPEX core</a> (MIT, &copy; 2021 OPEX) and the OPEX web client, built with the small patches listed in the repository (web/webapp-patches).</span>
+  <span>The previous BTC/USDT sandbox page at <a href="classic/">/classic/</a> now leads here. Fair use limits apply to the demo's API.</span>
+  <span>Sign-in is the website account; the market maker is a house account, and its credits can never leave.</span>
+</footer>
+<script src="guide.js"></script>
+</body>
+</html>

@@ -25,3 +25,14 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+----------------------------------------------------------------------------
+OPEX web client (opexdev/web-app, pinned at 80f728ed33ff4787b717ae3ffc5c502186805791)
+and its API client library (opexdev/js-api-client, pinned at 2e66ac501fa5b33006c84d2d61cde88784f28fd3)
+
+The demo's front end is the official OPEX web client, built unmodified except for
+the small patch under web/webapp-patches/. Its source is downloaded at build time
+by web/build-webapp.sh and is not stored in this repository. It is licensed under
+the MIT licence, Copyright (c) 2021 OPEX, with the same permission notice as above.
+The TradingView charting library that upstream vendors in public/charting_library is
+proprietary and is deliberately left out of the demo build.

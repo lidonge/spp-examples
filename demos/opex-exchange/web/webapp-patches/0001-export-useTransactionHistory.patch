@@ -1,0 +1,9 @@
+--- a/src/queries/hooks/useGetTransactionsHistory.js
++++ b/src/queries/hooks/useGetTransactionsHistory.js
+@@ -16,3 +16,6 @@
+     const {data} = await getTransactionsHistory(query)
+     return data;
+ }
++
++// Demo build patch: two screens import this name, which upstream never exported at the pinned commit.
++export const useTransactionHistory = (userId, query) => useGetTransactionsHistory(query);

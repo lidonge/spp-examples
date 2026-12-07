@@ -1,0 +1,20 @@
+--- a/src/main/Browser/Pages/UserPanel/Sections/Content/components/TechnicalChart/TechnicalChart.js
++++ b/src/main/Browser/Pages/UserPanel/Sections/Content/components/TechnicalChart/TechnicalChart.js
+@@ -1,11 +1,12 @@
+- import React from "react";
+-import AdvanceTradingView from "../../../../../../../../components/AdvanceTradingView/AdvanceTradingView";
++import React from "react";
+ 
++// Demo build patch: the advanced (TradingView) chart needs a proprietary library that is not part of the demo.
++// The lightweight candle chart on the market page stays.
+ const TechnicalChart = () => {
+-
+-
+     return (
+-        <AdvanceTradingView/>
++        <div className="width-100 height-100 flex jc-center ai-center">
++            <p>The advanced chart is not available in the demo. Use the candle chart on the Market page.</p>
++        </div>
+     );
+ };
+ 

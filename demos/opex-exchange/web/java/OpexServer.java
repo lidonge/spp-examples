@@ -15,7 +15,9 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.util.HashSet;
 import java.util.HexFormat;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -31,17 +33,23 @@ public final class OpexServer {
     static final Map<String, String> TYPES = Map.of("html", "text/html; charset=utf-8", "js", "text/javascript; charset=utf-8", "css", "text/css; charset=utf-8");
 
     private final OpexEngine engine;
-    private final Map<String, Exchange> sessions = new ConcurrentHashMap<>();
+    private final WebApp webApp;
+    private final Set<String> webFiles = new HashSet<>();
+    private volatile long lastLoad;
     private final Map<String, long[]> buckets = new ConcurrentHashMap<>();
     private final Map<String, long[]> created = new ConcurrentHashMap<>();
     private final SecureRandom random = new SecureRandom();
     private final String base;
-    private final Object lock = new Object();
+    final Object lock = new Object();
     private volatile long lastFullReset = System.currentTimeMillis();
 
     OpexServer(String base) throws Exception {
         this.base = base;
         this.engine = new OpexEngine();
+        this.webApp = new WebApp(this, engine, base);
+        try (InputStream in = OpexServer.class.getResourceAsStream("/webapp/MANIFEST.txt")) {
+            if (in != null) for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) if (!l.isBlank()) webFiles.add(l.trim());
+        }
     }
 
     public static void main(String[] args) throws Exception {
@@ -59,21 +67,6 @@ public final class OpexServer {
 
     private void sweep() {
         long now = System.currentTimeMillis();
-        try {
-            synchronized (lock) {
-                boolean full = now - lastFullReset > TimeUnit.HOURS.toMillis(6);
-                for (var en : sessions.entrySet()) {
-                    if (full || now - en.getValue().lastUsed > IDLE_MS) {
-                        sessions.remove(en.getKey());
-                        engine.purge(en.getKey());
-                    }
-                }
-                if (full) lastFullReset = now;
-                engine.trimJournals();
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
         buckets.values().removeIf(b -> now - b[1] > 120_000);
         created.values().removeIf(b -> now - b[0] > 120_000);
     }
@@ -109,21 +102,127 @@ public final class OpexServer {
     private void handle(HttpExchange ex) throws IOException {
         try {
             String path = ex.getRequestURI().getPath();
-            if (path.equals(base)) { ex.getResponseHeaders().set("Location", base + "/"); ex.sendResponseHeaders(301, -1); ex.close(); return; }
+            if (path.equals(base) || path.equals(base + "/classic")) { ex.getResponseHeaders().set("Location", path + "/"); ex.sendResponseHeaders(301, -1); ex.close(); return; }
             if (path.startsWith(base + "/")) path = path.substring(base.length());
             if (path.startsWith("/")) path = path.substring(1);
-            if (path.startsWith("api/")) { api(ex, path.substring(4)); return; }
-            String file = STATIC.get(path);
             String method = ex.getRequestMethod();
-            if (file == null || !(method.equals("GET") || method.equals("HEAD"))) { send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8)); return; }
-            try (InputStream in = OpexServer.class.getResourceAsStream("/web/" + file)) {
-                ex.getResponseHeaders().set("Cache-Control", "no-cache");
-                send(ex, 200, TYPES.get(file.substring(file.lastIndexOf('.') + 1)), in.readAllBytes());
+            if (path.startsWith("classic/")) { // the original small static page and its own JSON API
+                String rest = path.substring("classic/".length());
+                if (rest.startsWith("api/")) { api(ex, rest.substring(4)); return; }
+                if (rest.isEmpty() || rest.equals("index.html")) { // the per-visitor BTC/USDT sandbox is gone: send visitors to the exchange page
+                    ex.getResponseHeaders().set("Location", base + "/"); ex.sendResponseHeaders(302, -1); ex.close(); return;
+                }
+                String file = STATIC.get(rest);
+                if (file == null || !(method.equals("GET") || method.equals("HEAD"))) { send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8)); return; }
+                try (InputStream in = OpexServer.class.getResourceAsStream("/web/" + file)) {
+                    ex.getResponseHeaders().set("Cache-Control", "no-cache");
+                    send(ex, 200, TYPES.get(file.substring(file.lastIndexOf('.') + 1)), in.readAllBytes());
+                }
+                return;
             }
+            if (path.isEmpty() || path.equals("guide.css") || path.equals("guide.js")) { // the walkthrough landing page (the trading client opens from its button)
+                if (!(method.equals("GET") || method.equals("HEAD"))) { send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8)); return; }
+                String file = path.isEmpty() ? "index.html" : path;
+                try (InputStream in = OpexServer.class.getResourceAsStream("/guide/" + file)) {
+                    if (in == null) { send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8)); return; }
+                    ex.getResponseHeaders().set("Cache-Control", "no-cache");
+                    send(ex, 200, TYPES.get(file.substring(file.lastIndexOf('.') + 1)), in.readAllBytes());
+                }
+                return;
+            }
+            if (path.equals("app") || path.equals("app/")) { // stable entry for the trading client: its route is /panel (signed-out visitors go to the platform sign-in)
+                ex.getResponseHeaders().set("Location", base + "/panel"); ex.sendResponseHeaders(302, -1); ex.close(); return;
+            }
+            if (WebApp.owns(path)) { // the official OPEX web client's backend calls
+                if (!allow(clientIp(ex))) { json(ex, 429, err("Rate limit exceeded; slow down.")); return; }
+                webApp.handle(ex, path);
+                return;
+            }
+            if (webApp.platformMode() && path.equals("sso")) { ssoPage(ex, method); return; }
+            webStatic(ex, path, method);
         } catch (Exception e) {
             e.printStackTrace();
             send(ex, 500, "application/json", "{\"ok\":false,\"error\":\"internal error\"}".getBytes(StandardCharsets.UTF_8));
         }
+    }
+
+    static final Map<String, String> WEB_TYPES = Map.ofEntries(Map.entry("html", "text/html; charset=utf-8"), Map.entry("js", "text/javascript; charset=utf-8"),
+            Map.entry("css", "text/css; charset=utf-8"), Map.entry("json", "application/json; charset=utf-8"), Map.entry("svg", "image/svg+xml"),
+            Map.entry("png", "image/png"), Map.entry("jpg", "image/jpeg"), Map.entry("jpeg", "image/jpeg"), Map.entry("gif", "image/gif"),
+            Map.entry("ico", "image/x-icon"), Map.entry("woff", "font/woff"), Map.entry("woff2", "font/woff2"), Map.entry("ttf", "font/ttf"),
+            Map.entry("eot", "application/vnd.ms-fontobject"), Map.entry("txt", "text/plain; charset=utf-8"), Map.entry("map", "application/json"));
+
+    /** Serves the built OPEX web client from the jar (names listed in webapp/MANIFEST.txt; no file system access). */
+    private void webStatic(HttpExchange ex, String path, String method) throws IOException {
+        if (!(method.equals("GET") || method.equals("HEAD"))) { send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8)); return; }
+        if (path.equals("env.js")) { webSend(ex, "text/javascript; charset=utf-8", envJs().getBytes(StandardCharsets.UTF_8), "no-store"); return; }
+        if (webFiles.isEmpty()) { // client not bundled: fall back to the classic page
+            if (path.isEmpty() || path.equals("index.html")) {
+                try (InputStream in = OpexServer.class.getResourceAsStream("/web/index.html")) { send(ex, 200, TYPES.get("html"), in.readAllBytes()); return; }
+            }
+            send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        String name = path.isEmpty() ? "index.html" : path;
+        if (!webFiles.contains(name)) {
+            String last = name.substring(name.lastIndexOf('/') + 1);
+            if (last.contains(".")) { send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8)); return; }
+            name = "index.html"; // client-side route such as /panel
+        }
+        try (InputStream in = OpexServer.class.getResourceAsStream("/webapp/" + name)) {
+            if (in == null) { send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8)); return; }
+            String type = WEB_TYPES.getOrDefault(name.substring(name.lastIndexOf('.') + 1), "application/octet-stream");
+            webSend(ex, type, in.readAllBytes(), name.equals("index.html") ? "no-cache" : "public, max-age=3600");
+        }
+    }
+
+    /** Runtime configuration read by the web client (window.env). The client secret is a placeholder: the demo shim ignores it. */
+    /**
+     * Platform mode: the platform redirects here with {@code #token=<one-time RS256 JWT>} in the fragment. The page swaps it at the
+     * token endpoint (grant platform_token) for the exchange's own session, stores the refresh token where the web client looks for it
+     * and opens the client, which then signs itself in with its normal refresh grant. The fragment never reaches a server log.
+     */
+    private void ssoPage(HttpExchange ex, String method) throws IOException {
+        if (!(method.equals("GET") || method.equals("HEAD"))) { send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8)); return; }
+        String html = "<!doctype html><meta charset=utf-8><title>Signing in</title><p id=m>Signing in with your website account...</p><script>(async()=>{"
+                + "const m=document.getElementById('m'),t=new URLSearchParams(location.hash.slice(1)).get('token');history.replaceState(null,'',location.pathname);"
+                + "if(!t){m.textContent='No sign-in token. Start from the site sign-in.';return}"
+                + "try{const r=await fetch('" + base + "/auth/realms/opex/protocol/openid-connect/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},"
+                + "body:new URLSearchParams({grant_type:'platform_token',platform_token:t,client_id:'web-app',client_secret:'demo'})});"
+                + "const j=await r.json();if(!r.ok||!j.refresh_token)throw 0;localStorage.setItem('refreshToken',j.refresh_token);location.replace('" + base + "/panel')}"
+                + "catch(e){m.textContent='Sign-in failed or expired. Please sign in again from the platform.'}})()</script>";
+        webSend(ex, "text/html; charset=utf-8", html.getBytes(StandardCharsets.UTF_8), "no-store");
+    }
+
+    /** Platform mode: the client's own login/registration routes go to the platform sign-in (SSO_LOGIN_URL) instead of a local form. */
+    private String ssoRedirectJs() {
+        String url = System.getenv("SSO_LOGIN_URL");
+        if (!webApp.platformMode() || url == null || url.isBlank()) return "";
+        return "(function(){var u=" + MAPPER.valueToTree(url) + ",re=/\\/(login|register)\\/?$/;function go(){if(re.test(location.pathname))location.replace(u)}"
+                + "['pushState','replaceState'].forEach(function(k){var f=history[k];history[k]=function(){var r=f.apply(this,arguments);go();return r}});"
+                + "addEventListener('popstate',go);go()})();\n";
+    }
+
+    private String envJs() {
+        return ssoRedirectJs() + "window.env = {REACT_APP_ENV: \"production\", REACT_APP_TITLE: \"S++ exchange\", REACT_APP_DESCRIPTION_CONTENT: \"OPEX web client on an S++ exchange engine\","
+                + " REACT_APP_API_BASE_URL: \"" + base + "\", REACT_APP_LOGIN_CLIENT_ID: \"web-app\", REACT_APP_CLIENT_ID: \"web-app\","
+                + " REACT_APP_CLIENT_SECRET: \"demo\", REACT_APP_PRELOAD_LANG: \"en\", REACT_APP_LANGS_SUPPORT: \"en\", REACT_APP_DEFAULT_THEME: \"DARK\","
+                + " REACT_APP_SYSTEM_EMAIL_ADDRESS: \"\", REACT_APP_REFERENCE_FIAT_CURRENCY: \"USD\", REACT_APP_CALENDAR_TYPE: \"Gregorian\","
+                + " REACT_APP_MOBILE_URL: \"" + base + "\"};\n";
+    }
+
+    private void webSend(HttpExchange ex, String type, byte[] body, String cache) throws IOException {
+        var h = ex.getResponseHeaders();
+        h.set("Content-Type", type);
+        h.set("Cache-Control", cache);
+        h.set("X-Content-Type-Options", "nosniff");
+        h.set("Referrer-Policy", "no-referrer");
+        h.set("Content-Security-Policy", "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://fonts.googleapis.com https://fonts.gstatic.com; "
+                + "frame-ancestors 'self'; base-uri 'none'; object-src 'none'");
+        boolean head = ex.getRequestMethod().equals("HEAD");
+        ex.sendResponseHeaders(200, head ? -1 : body.length);
+        if (!head) try (var out = ex.getResponseBody()) { out.write(body); }
+        ex.close();
     }
 
     private ObjectNode err(String m) { return MAPPER.createObjectNode().put("ok", false).put("error", m); }
@@ -147,17 +246,15 @@ public final class OpexServer {
         if (!allow(ip)) { json(ex, 429, err("Rate limit exceeded; slow down.")); return; }
         String method = ex.getRequestMethod();
         if (name.equals("info") && method.equals("GET")) {
-            ObjectNode r = MAPPER.createObjectNode().put("ok", true).put("pair", "BTC/USDT").put("priceTick", "0.01").put("quantityTick", "0.001");
+            ObjectNode r = MAPPER.createObjectNode().put("ok", true).put("pair", "CREDIT/JOY").put("priceTick", "0.01").put("quantityTick", "0.01");
             r.put("loadTest", !"off".equals(System.getenv("LOAD_TEST")));
-            r.put("javaVersion", System.getProperty("java.version")).put("cores", Runtime.getRuntime().availableProcessors())
-                    .put("os", System.getProperty("os.name") + " " + System.getProperty("os.arch"));
-            r.put("limits", "5 requests/s per address; sessions expire after 30 min idle; data resets every 6 h");
+            r.put("limits", "5 requests/s per address (burst 30); sign-in sessions expire after 30 min idle; accounts, balances and open orders persist across restarts; fills and closed-order history shown in the UI are kept in memory and are lost on restart");
             json(ex, 200, r);
             return;
         }
         if (name.equals("source") && method.equals("GET")) {
             ObjectNode r = MAPPER.createObjectNode().put("ok", true);
-            for (String f : List.of("opex.spp", "opex.app", "opex.phy")) {
+            for (String f : List.of("opexv11.spp", "demo.spp", "opexv11.app", "opexv11.phy")) {
                 try (InputStream in = OpexServer.class.getResourceAsStream("/spp/" + f)) {
                     String[] lines = new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n", -1);
                     StringBuilder sb = new StringBuilder();
@@ -171,137 +268,76 @@ public final class OpexServer {
         if (!method.equals("POST")) { json(ex, 405, err("method not allowed")); return; }
         JsonNode body = readBody(ex);
         if (body == null) { json(ex, 413, err("request body too large or invalid")); return; }
-        if (name.equals("session")) {
-            if (sessions.size() >= MAX_SESSIONS) { json(ex, 503, err("The demo is full; try again in a few minutes.")); return; }
-            if (!allowNewSession(ip)) { json(ex, 429, err("Too many new sessions from this address.")); return; }
-            byte[] raw = new byte[3];
-            random.nextBytes(raw);
-            String id = ("x" + HexFormat.of().formatHex(raw)).substring(0, 6);
-            Exchange x = new Exchange(id);
-            synchronized (lock) {
-                if (sessions.containsKey(id)) { json(ex, 503, err("Try again.")); return; }
-                x.setup(engine);
-                sessions.put(id, x);
-            }
-            json(ex, 200, MAPPER.createObjectNode().put("ok", true).put("session", id));
+        if (name.equals("session")) { // the per-visitor sandbox no longer exists; the page only needs an id to call the load test
+            json(ex, 200, MAPPER.createObjectNode().put("ok", true).put("session", "shared"));
             return;
         }
-        Exchange x = sessions.get(String.valueOf(ex.getRequestHeaders().getFirst("X-Demo-Session")));
-        if (x == null) { json(ex, 401, err("No session; reload the page.").put("code", "NO_SESSION")); return; }
-        x.lastUsed = System.currentTimeMillis();
-        if (++x.operations > 3000) { json(ex, 429, err("Operation limit for this session reached; reset it.")); return; }
-        ObjectNode out;
-        try {
-            synchronized (lock) {
-                out = switch (name) {
-                    case "reset" -> { x.setup(engine); x.operations = 0; yield MAPPER.createObjectNode().put("ok", true).put("message", "Exchange reset."); }
-                    case "state" -> stateOf(x);
-                    case "order" -> order(x, body);
-                    case "cancel" -> {
-                        ObjectNode r = x.cancel(engine, choice(body, "trader", List.of("alice", "bob")), safeId(body.path("orderId").asText("")));
-                        r.put("ok", true);
-                        r.set("state", x.state(engine));
-                        yield r;
-                    }
-                    case "funds" -> {
-                        BigDecimal amt = dec(body, "amount", new BigDecimal("1000000"));
-                        ObjectNode r = x.funds(engine, choice(body, "trader", List.of("alice", "bob")), choice(body, "asset", List.of("BTC", "USDT")),
-                                OpexEngine.plain(amt), choice(body, "kind", List.of("deposit", "withdraw")).equals("deposit"));
-                        r.put("ok", true);
-                        r.set("state", x.state(engine));
-                        yield r;
-                    }
-                    case "load" -> load(x, body);
-                    default -> null;
-                };
+        if (name.equals("load")) {
+            ObjectNode out;
+            try {
+                synchronized (lock) { out = load(body); }
+            } catch (IllegalArgumentException e) {
+                json(ex, 400, err(e.getMessage()));
+                return;
             }
-            if (out == null) { json(ex, 404, err("unknown endpoint")); return; }
-        } catch (IllegalArgumentException e) {
-            json(ex, 400, err(e.getMessage()));
+            json(ex, 200, out);
             return;
         }
-        json(ex, 200, out);
+        json(ex, 410, err("The per-visitor sandbox is not offered by the QService-hosted exchange; use the exchange page."));
     }
 
-    private ObjectNode stateOf(Exchange x) throws Exception {
-        ObjectNode r = MAPPER.createObjectNode().put("ok", true);
-        r.set("state", x.state(engine));
-        return r;
-    }
-
-    private static String safeId(String id) {
-        if (!id.matches("[A-Za-z0-9_-]{1,40}")) throw new IllegalArgumentException("Invalid order id");
-        return id;
-    }
-
-    private ObjectNode order(Exchange x, JsonNode body) throws Exception {
-        String trader = choice(body, "trader", List.of("alice", "bob"));
-        String side = choice(body, "side", List.of("BUY", "SELL"));
-        String type = choice(body, "type", List.of("LIMIT", "MARKET"));
-        String tif = type.equals("MARKET") ? "IOC" : choice(body, "tif", List.of("GTC", "IOC"));
-        BigDecimal qty = dec(body, "quantity", new BigDecimal("1000"));
-        if (x.liveCount(engine) >= Exchange.MAX_LIVE_ORDERS) return err("Your book is full (150 open orders); cancel some or reset.");
-        BigDecimal price;
-        String note = null;
-        if (type.equals("MARKET")) {
-            BigDecimal slip = dec(body, "protection", new BigDecimal("50")).movePointLeft(2);
-            BigDecimal best = x.best(engine, side.equals("SELL"));
-            if (best == null) return err("No resting orders on the other side; a market order has nothing to match.");
-            price = Exchange.tick(side.equals("BUY") ? best.multiply(BigDecimal.ONE.add(slip)) : best.multiply(BigDecimal.ONE.subtract(slip)));
-            note = "This S++ profile has no market-order type: the order is sent as an IOC limit order at the protection price " + OpexEngine.plain(price) + ".";
-        } else {
-            price = dec(body, "price", new BigDecimal("10000000"));
-        }
-        OpexEngine.Outcome o = x.place(engine, trader, side, price, qty, tif, false);
-        ObjectNode r = x.outcome(o);
-        r.put("ok", true);
-        if (note != null) r.put("note", note);
-        r.set("state", x.state(engine));
-        return r;
-    }
-
-    /** Bounded local burst through the same generated scenario; reports what this machine measured. */
-    private ObjectNode load(Exchange owner, JsonNode body) throws Exception {
+    /**
+     * Bounded local burst through the same generated scenarios on a throw-away QService host (the shared market is untouched,
+     * the web layer is held off meanwhile); reports what this machine measured.
+     */
+    private ObjectNode load(JsonNode body) throws Exception {
         if ("off".equals(System.getenv("LOAD_TEST"))) return err("The load test is disabled on this instance.");
         int n = (int) dec(body, "orders", new BigDecimal(1000)).longValue();
         if (n < 100) throw new IllegalArgumentException("Use at least 100 orders");
         long now = System.currentTimeMillis();
-        if (now - owner.lastLoad < 30_000) return err("One load test per 30 seconds per session.");
-        owner.lastLoad = now;
-        Exchange x = new Exchange(owner.sid + "Z");
-        x.setup(engine);
-        for (String t : List.of("alice", "bob")) {
-            x.funds(engine, t, "BTC", "100000", true);
-            x.funds(engine, t, "USDT", "1000000000", true);
-        }
-        Random rnd = new Random(42);
-        int warm = 100;
+        if (now - lastLoad < 30_000) return err("One load test per 30 seconds.");
+        lastLoad = now;
+        OpexEngine.Host shared = engine.host;
+        var loadHost = new OpexEngine.Host(engine.dir, java.nio.file.Files.createTempDirectory("opex-load").resolve("archive"));
+        Exchange x = new Exchange("l");
         long[] nanos = new long[n];
-        int accepted = 0, rejected = 0, done = 0;
-        long tradesBefore = 0;
-        long budgetEnd = System.nanoTime() + TimeUnit.SECONDS.toNanos(12);
-        long start = 0;
-        for (int i = 0; i < warm + n; i++) {
-            if (i == warm) { start = System.nanoTime(); tradesBefore = x.tradeCount; }
-            if (i >= warm && System.nanoTime() > budgetEnd) break;
-            String t = (i % 2 == 0) ? "alice" : "bob";
-            String side = rnd.nextBoolean() ? "BUY" : "SELL";
-            BigDecimal px = new BigDecimal("50000").add(BigDecimal.valueOf(rnd.nextInt(6001) - 3000, 2));
-            BigDecimal q = BigDecimal.valueOf(1 + rnd.nextInt(200), 3);
-            long t0 = System.nanoTime();
-            var o = x.place(engine, t, side, px, q, rnd.nextInt(5) == 0 ? "IOC" : "GTC", false);
-            long dt = System.nanoTime() - t0;
-            if (i >= warm) {
-                nanos[done++] = dt;
-                if (o.accepted()) accepted++; else rejected++;
+        int accepted = 0, rejected = 0, done = 0, warm = 100;
+        long elapsed = 0, tradesBefore = 0;
+        try {
+            engine.useHost(loadHost);
+            x.setup(engine);
+            for (String t : List.of("alice", "bob")) {
+                x.enroll(engine, t);
+                OpexEngine.Outcome in = x.move(engine, "moveCreditIn", t, "CREDIT", "100000", "load|" + t);
+                if (!in.accepted()) throw new IllegalStateException("load setup failed: " + in.diagnostic());
             }
+            Random rnd = new Random(42);
+            long budgetEnd = System.nanoTime() + TimeUnit.SECONDS.toNanos(12);
+            long start = 0;
+            for (int i = 0; i < warm + n; i++) {
+                if (i == warm) { start = System.nanoTime(); tradesBefore = x.tradeCount; }
+                if (i >= warm && System.nanoTime() > budgetEnd) break;
+                String t = (i % 2 == 0) ? "alice" : "bob";
+                String side = rnd.nextBoolean() ? "BUY" : "SELL";
+                BigDecimal px = new BigDecimal("100").add(BigDecimal.valueOf(rnd.nextInt(6001) - 3000, 2));
+                BigDecimal q = BigDecimal.valueOf(100 + rnd.nextInt(200), 2);
+                long t0 = System.nanoTime();
+                var o = x.place(engine, t, side, px, q, rnd.nextInt(5) == 0 ? "IOC" : "GTC", false);
+                long dt = System.nanoTime() - t0;
+                if (i >= warm) {
+                    nanos[done++] = dt;
+                    if (o.accepted()) accepted++; else rejected++;
+                }
+            }
+            elapsed = System.nanoTime() - start;
+        } finally {
+            engine.useHost(shared);
+            engine.recoverAcceptNo();
+            loadHost.close();
         }
-        long elapsed = System.nanoTime() - start;
         long trades = x.tradeCount - tradesBefore;
         long[] sorted = java.util.Arrays.copyOf(nanos, done);
         java.util.Arrays.sort(sorted);
-        engine.purge(x.sid);
-        engine.trimJournals();
         ObjectNode r = MAPPER.createObjectNode().put("ok", true);
         ObjectNode m = r.putObject("load");
         m.put("orders", done).put("accepted", accepted).put("rejected", rejected).put("trades", trades)
@@ -309,9 +345,9 @@ public final class OpexServer {
                 .put("p50ms", Math.round(sorted[done / 2] / 1e4) / 100.0).put("p99ms", Math.round(sorted[Math.min(done - 1, (int) (done * 0.99))] / 1e4) / 100.0)
                 .put("warmupOrders", warm).put("cores", Runtime.getRuntime().availableProcessors())
                 .put("java", System.getProperty("java.version")).put("os", System.getProperty("os.name") + " " + System.getProperty("os.arch"));
-        m.put("note", "Sequential single-thread burst of random limit orders through the generated placeLimitOrder scenario, "
-                + "including validation, fee calculation, matching and the quantum transfers, on an embedded H2 database in this JVM, "
-                + "on the maker's Mac mini shared with other demos. It is not a throughput claim for the platform.");
+        m.put("note", "Sequential single-thread burst of random limit orders through the generated submitBuy/submitSell scenarios, "
+                + "with matching and the quantum transfers running in an embedded QService hosted push group (in-memory store) in this JVM. "
+                + "It is not a throughput claim for the platform.");
         return r;
     }
 
@@ -336,7 +372,7 @@ public final class OpexServer {
         }
     }
 
-    private void json(HttpExchange ex, int status, JsonNode body) throws IOException {
+    void json(HttpExchange ex, int status, JsonNode body) throws IOException {
         send(ex, status, "application/json; charset=utf-8", MAPPER.writeValueAsBytes(body));
     }
 

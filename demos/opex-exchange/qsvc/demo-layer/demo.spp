@@ -1,0 +1,146 @@
+domain opexv11;
+
+// Demo layer on top of the accepted OPEX r2 core: credit custody (credit in and out, net-out rule, transfer idempotency)
+// and the one-time play-coin grant. Quantum legs run in the hosted push group; checks that need ledger state read it first
+// and the group enforces the same limits atomically through bounds.
+Enum CreditError {
+    REFERENCE_REQUIRED: "CR001", DUPLICATE_TRANSFER: "CR002", NOT_MOVABLE: "CR003", AMOUNT_INVALID: "CR004",
+    EXCEEDS_MOVED_IN: "CR007", GRANT_INVALID: "CR008", TRANSFER_CONFLICT: "CR009", ALREADY_ENROLLED: "CR010"
+}
+const String CREDIT_ASSET = "CREDIT";
+const String PLAY_COIN = "JOY";
+const int PLAY_COIN_GRANT = 1000000;
+
+// The custody counterparty of one asset: what the demo has received from, and paid to, the website.
+Entity Gateway short gateway {
+    String(8) asset;
+    quantum BigDecimal(32,14) balance;
+    quantum BigDecimal(32,14) mirror;
+}
+
+// What one trader moved in, net of what was moved out (allowance), and the receipts of every transfer by reference.
+Role TransferReceipt {
+    business("Website transfer reference") String(64) transferId;
+    String(64) trader;
+    String(8) asset;
+    BigDecimal(32,14) amount;
+}
+Entity CreditLedger short ledger {
+    String(64) trader;
+    quantum BigDecimal(32,14) allowance;
+    TransferReceipt[] receipts ordered by transferId unique;
+}
+
+Contract MoveRequest short move {
+    business("Website transfer reference") String(64) transferId;
+    String(64) trader;
+    String(8) asset;
+    BigDecimal(32,14) amount;
+}
+Enum MoveStatus { OK, DUPLICATE, CONFLICT }
+Role MoveOutcome short outcome { MoveStatus status; }
+
+quantum update creditIn(MoveRequest, Gateway, Position, CreditLedger, MoveOutcome) {
+    outcome.status = MoveStatus.OK;
+    TransferReceipt existing = ledger.receipts[transferId = move.transferId].first;
+    if (existing != null) {
+        outcome.status = (existing.trader == move.trader && existing.asset == move.asset && existing.amount == move.amount) ? MoveStatus.DUPLICATE : MoveStatus.CONFLICT;
+    } else {
+        TransferReceipt receipt = new TransferReceipt();
+        receipt.transferId = move.transferId;
+        receipt.trader = move.trader;
+        receipt.asset = move.asset;
+        receipt.amount = move.amount;
+        ledger.receipts += receipt;
+        gateway.balance -> pay.balance : move.amount;
+        gateway.mirror -> ledger.allowance : move.amount;
+    }
+}
+
+quantum update creditOut(MoveRequest, Gateway, Position, CreditLedger, MoveOutcome) {
+    outcome.status = MoveStatus.OK;
+    TransferReceipt existing = ledger.receipts[transferId = move.transferId].first;
+    if (existing != null) {
+        outcome.status = (existing.trader == move.trader && existing.asset == move.asset && existing.amount == move.amount) ? MoveStatus.DUPLICATE : MoveStatus.CONFLICT;
+    } else {
+        TransferReceipt receipt = new TransferReceipt();
+        receipt.transferId = move.transferId;
+        receipt.trader = move.trader;
+        receipt.asset = move.asset;
+        receipt.amount = move.amount;
+        ledger.receipts += receipt;
+        pay.balance -> gateway.balance : move.amount;
+        ledger.allowance -> gateway.mirror : move.amount;
+    }
+}
+
+// The one-time play-coin grant: a receipt under the trader own reference makes a second grant a replay.
+quantum update grantJoy(MoveRequest, Gateway, Position, CreditLedger, MoveOutcome) {
+    outcome.status = MoveStatus.OK;
+    TransferReceipt existing = ledger.receipts[transferId = move.transferId].first;
+    if (existing != null) {
+        outcome.status = MoveStatus.DUPLICATE;
+    } else {
+        TransferReceipt receipt = new TransferReceipt();
+        receipt.transferId = move.transferId;
+        receipt.trader = move.trader;
+        receipt.asset = move.asset;
+        receipt.amount = move.amount;
+        ledger.receipts += receipt;
+        gateway.balance -> pay.balance : move.amount;
+    }
+}
+
+atomic check checkMove(MoveRequest) {
+    require(move.transferId != null && move.transferId != BLANK, CreditError.REFERENCE_REQUIRED);
+    require(move.asset == CREDIT_ASSET, CreditError.NOT_MOVABLE);
+    require(move.amount > 0 && roundDown(move.amount, 2) == move.amount, CreditError.AMOUNT_INVALID);
+}
+atomic check checkNetOut(MoveRequest, CreditLedger) {
+    require(move.amount <= ledger.allowance, CreditError.EXCEEDS_MOVED_IN);
+}
+atomic check checkGrant(MoveRequest) {
+    require(move.asset == PLAY_COIN && move.amount == PLAY_COIN_GRANT, CreditError.GRANT_INVALID);
+}
+atomic check checkDeposit(MoveRequest) {
+    require(move.amount > 0, CreditError.AMOUNT_INVALID);
+}
+atomic check checkMoveOutcome(MoveOutcome) {
+    require(outcome.status != MoveStatus.CONFLICT, CreditError.TRANSFER_CONFLICT);
+    require(outcome.status != MoveStatus.DUPLICATE, CreditError.DUPLICATE_TRANSFER);
+}
+atomic check checkGrantOutcome(MoveOutcome) {
+    require(outcome.status != MoveStatus.DUPLICATE, CreditError.ALREADY_ENROLLED);
+}
+
+Scenario serial moveCreditIn(MoveRequest, Gateway, Position, CreditLedger, MoveOutcome) {
+    transaction {
+        checkMove(move), breakTransaction;
+        creditIn(move, gateway, pay, ledger, outcome) bounds { gateway.balance: [null, null]; gateway.mirror: [null, null]; };
+        checkMoveOutcome(outcome), breakTransaction;
+    }
+}
+Scenario serial moveCreditOut(MoveRequest, Gateway, Position, CreditLedger, MoveOutcome) {
+    transaction {
+        checkMove(move), breakTransaction;
+        checkNetOut(move, ledger), breakTransaction;
+        creditOut(move, gateway, pay, ledger, outcome)
+            bounds { pay.balance: [0, null]; ledger.allowance: [0, null]; gateway.balance: [null, null]; gateway.mirror: [null, null]; };
+        checkMoveOutcome(outcome), breakTransaction;
+    }
+}
+Scenario serial enrollGrant(MoveRequest, Gateway, Position, CreditLedger, MoveOutcome) {
+    transaction {
+        checkGrant(move), breakTransaction;
+        grantJoy(move, gateway, pay, ledger, outcome) bounds { gateway.balance: [null, null]; };
+        checkGrantOutcome(outcome), breakTransaction;
+    }
+}
+// House funding (the market maker): the same gateway leg as the grant, without a ledger allowance, so the funded credits can never leave.
+Scenario serial depositHouse(MoveRequest, Gateway, Position, CreditLedger, MoveOutcome) {
+    transaction {
+        checkDeposit(move), breakTransaction;
+        grantJoy(move, gateway, pay, ledger, outcome) bounds { gateway.balance: [null, null]; };
+        checkMoveOutcome(outcome), breakTransaction;
+    }
+}

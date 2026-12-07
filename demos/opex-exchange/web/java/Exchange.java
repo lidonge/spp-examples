@@ -7,143 +7,228 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** One visitor's private exchange: a BTC/USDT market with three traders, living in the visitor's key namespace. */
+/**
+ * The shared public market CREDIT/JOY on the QService-hosted exchange. Business rules are the generated S++ scenarios
+ * (admission checks, matching, custody, grant); this class formats results and keeps display-only history in memory.
+ */
 final class Exchange {
-    static final String PAIR = "BTC_USDT";
-    static final List<String> TRADERS = List.of("alice", "bob", "maker", "platform");
     static final int MAX_LIVE_ORDERS = 150, MAX_TRADES = 200;
     static final Map<String, String> DIAGNOSTICS = Map.ofEntries(
-            Map.entry("OX001", "Unknown market"), Map.entry("OX002", "Market unavailable"), Map.entry("OX003", "Quantity and price are required"),
-            Map.entry("OX004", "Quantity and budget are mutually exclusive"), Map.entry("OX005", "Order type not allowed on this market"),
-            Map.entry("OX006", "Order value is below the market minimum"), Map.entry("OX007", "Order value is above the market maximum"),
-            Map.entry("OX008", "Order not found (or not yours, or no longer open)"), Map.entry("OX009", "Pay account not found"),
-            Map.entry("OX010", "Receive account not found"), Map.entry("OX011", "Account is not owned by this trader"),
-            Map.entry("OX015", "Account assets do not match the market"), Map.entry("OX016", "Insufficient funds for the full order commitment"),
-            Map.entry("OX017", "Quantity is not a multiple of the quantity tick (0.001)"), Map.entry("OX018", "Price is not a multiple of the price tick (0.01)"),
-            Map.entry("OX019", "Time in force not supported (use GTC or IOC)"), Map.entry("OX020", "Trader has no fee contract"),
-            Map.entry("OX021", "Invalid fee rate"), Map.entry("QUANTUM_BOUND_REJECTED", "Insufficient balance (quantum bound)"),
-            Map.entry("QUANTUM_AMOUNT_SCALE", "Amount has more decimals than the asset allows"),
-            Map.entry("FX001", "Unknown asset"), Map.entry("FX002", "Amount must be positive"), Map.entry("FX003", "Amount has too many decimals"),
-            Map.entry("FX004", "Account not found"), Map.entry("FX005", "Account not owned"), Map.entry("FX006", "Account asset mismatch"));
+            Map.entry("MARKET_UNAVAILABLE", "Market unavailable"), Map.entry("TYPE_NOT_ALLOWED", "Order type not allowed on this market"),
+            Map.entry("SIZE_REQUIRED", "Quantity and price are required"), Map.entry("BELOW_MIN_ORDER", "Order value is below the market minimum"),
+            Map.entry("ABOVE_MAX_ORDER", "Order value is above the market maximum"), Map.entry("INSUFFICIENT_FUNDS", "Insufficient funds for the full order commitment"),
+            Map.entry("TICK_QUANTITY", "Quantity is not a multiple of the quantity tick (0.01)"), Map.entry("TICK_PRICE", "Price is not a multiple of the price tick (0.01)"),
+            Map.entry("TIF_UNSUPPORTED", "Time in force not supported (use GTC or IOC)"), Map.entry("ORDER_UNKNOWN", "Order not found (or not yours, or no longer open)"),
+            Map.entry("QUANTUM_BOUND_REJECTED", "Insufficient balance (quantum bound)"),
+            Map.entry("CR001", "Transfer reference required"), Map.entry("CR002", "Transfer already applied"), Map.entry("CR003", "This asset cannot be moved"),
+            Map.entry("CR004", "Amount must be positive with at most 2 decimals"), Map.entry("CR007", "Cannot move out more than has been moved in, net"),
+            Map.entry("CR008", "Invalid play-coin grant"), Map.entry("CR009", "Transfer id already used with a different user, asset or amount"),
+            Map.entry("CR010", "Accounts already opened"));
 
     final String sid;
-    final String symbol;
+    final String symbol = "CREDIT_JOY";
+    final String base = "CREDIT", quote = "JOY";
+    final java.util.List<String> worldTraders = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** True when setup created the market (always, until the store is durable). */
+    boolean fresh;
+    final java.util.Set<String> users = java.util.concurrent.ConcurrentHashMap.newKeySet();
     final ArrayDeque<ObjectNode> trades = new ArrayDeque<>();
     final Map<String, BigDecimal> funded = new TreeMap<>();
-    volatile long lastUsed = System.currentTimeMillis();
-    volatile long lastLoad;
     volatile int operations;
     long orderCount, tradeCount;
+    /** Display-only facts about each order; the exchange state itself lives in the hosted group. */
+    record OrderMeta(long time, String owner, String side, BigDecimal price, BigDecimal origQty, String tif) {}
+    final Map<String, OrderMeta> meta = new HashMap<>();
+    /** Orders that left the book: cumulative filled quantity and final status, for the order history views. */
+    final Map<String, BigDecimal> filled = new HashMap<>();
+    final Map<String, String> closed = new HashMap<>();
+    final Map<String, Long> seqOf = new HashMap<>();
+    private final long depthRows = 12;
 
-    Exchange(String sid) {
-        this.sid = sid;
-        this.symbol = sid + "-" + PAIR;
-    }
+    Exchange(String sid) { this.sid = sid; }
 
     String trader(String name) { return sid + ":" + name; }
     String account(String name, String asset) { return trader(name) + "|" + asset; }
 
-    /** Creates market, traders and an initial resting book, all through the generated S++ scenarios. */
+    /** Opens the market, the gateways and the fee positions on the host. */
     void setup(OpexEngine e) throws Exception {
-        e.purge(sid);
-        trades.clear();
-        funded.clear();
+        trades.clear(); funded.clear(); meta.clear(); users.clear(); worldTraders.clear();
+        filled.clear(); closed.clear(); seqOf.clear();
         orderCount = tradeCount = 0;
-        e.insert("Market", symbol, Map.ofEntries(Map.entry("symbol", symbol), Map.entry("paymentAsset", "USDT"),
-                Map.entry("commodityAsset", "BTC"), Map.entry("priceTick", "0.01"), Map.entry("quantityTick", "0.001"),
-                Map.entry("minOrder", "1"), Map.entry("maxOrder", "1000000000"), Map.entry("available", true),
-                Map.entry("limitEnabled", true), Map.entry("marketEnabled", false), Map.entry("maxFills", 256),
-                Map.entry("quoteScale", 8), Map.entry("baseScale", 8),
-                Map.entry("feeQuote", Map.of("account", account("platform", "USDT"))),
-                Map.entry("feeBase", Map.of("account", account("platform", "BTC")))));
-        fund(e, "platform", "0", "0");
-        fund(e, "alice", "5", "200000");
-        fund(e, "bob", "5", "200000");
-        fund(e, "maker", "100", "5000000");
-        for (String t : List.of("alice", "bob", "maker")) {
-            e.insert("TraderContract", trader(t), Map.of("trader", trader(t), "creditLine", "0",
-                    "makerRate", t.equals("maker") ? "0.0002" : "0.0005", "takerRate", "0.001"));
-        }
-        BigDecimal mid = new BigDecimal("50000");
-        for (int i = 1; i <= 10; i++) {
-            BigDecimal step = BigDecimal.TEN.multiply(BigDecimal.valueOf(i));
-            BigDecimal qty = new BigDecimal("0.25").multiply(BigDecimal.valueOf(1 + i % 4));
-            place(e, "maker", "SELL", mid.add(step), qty, "GTC", true);
-            place(e, "maker", "BUY", mid.subtract(step), qty, "GTC", true);
-        }
-        trades.clear();
-        tradeCount = 0;
+        fresh = e.openGateway(base);
+        e.openGateway(quote);
+        Map<String, Object> facts = new HashMap<>(Map.of("baseScale", 2, "quoteScale", 2, "available", true, "limitEnabled", true, "marketEnabled", false,
+                "priceTick", "0.01", "quantityTick", "0.01", "minOrder", "1", "maxOrder", "1000000000000"));
+        e.openMarket(symbol, base, quote, facts, trader("platform"));
+        if (!fresh) restoreViews(e);
+        e.openPosition(account("market-maker", quote), trader("market-maker"), BigDecimal.ZERO);
+        e.openPosition(account("market-maker", base), trader("market-maker"), BigDecimal.ZERO);
+        e.openLedger(trader("market-maker"));
+        worldTraders.add("platform");
+        worldTraders.add("market-maker");
     }
 
-    private void fund(OpexEngine e, String name, String btc, String usdt) throws Exception {
-        e.openPosition(account(name, "BTC"), trader(name), "BTC", new BigDecimal(btc));
-        e.openPosition(account(name, "USDT"), trader(name), "USDT", new BigDecimal(usdt));
-        funded.merge("BTC", new BigDecimal(btc), BigDecimal::add);
-        funded.merge("USDT", new BigDecimal(usdt), BigDecimal::add);
-    }
-
-    ObjectNode placeEnvelope(String name, String side, BigDecimal price, BigDecimal qty, String tif) {
-        boolean buy = side.equals("BUY");
-        ObjectNode env = MAPPER.createObjectNode();
-        ObjectNode request = env.putObject("request");
-        request.put("symbol", symbol).put("trader", trader(name)).put("quantity", plain(qty)).put("tif", tif)
-                .put("price", plain(price)).put("payAccount", account(name, buy ? "USDT" : "BTC"))
-                .put("receiveAccount", account(name, buy ? "BTC" : "USDT"));
-        env.putObject("market");
-        env.putObject("ticket");
-        for (String role : List.of("pay", "receive", "contract", "plan", "feeQuote", "feeBase")) env.putObject(role);
-        env.putArray("makers");
-        env.putArray("placed");
-        return env;
-    }
-
-    /** Places a limit order through the generated placeLimitOrder scenario. */
-    OpexEngine.Outcome place(OpexEngine e, String name, String side, BigDecimal price, BigDecimal qty, String tif, boolean seeding) throws Exception {
-        OpexEngine.Outcome out = e.call("placeLimitOrder", placeEnvelope(name, side, price, qty, tif));
-        if (out.accepted()) {
-            orderCount++;
-            JsonNode ticket = out.response().path("ticket");
-            for (JsonNode fill : ticket.path("fills")) {
-                tradeCount++;
-                if (trades.size() >= MAX_TRADES) trades.removeFirst();
-                ObjectNode t = MAPPER.createObjectNode();
-                t.put("seq", tradeCount).put("time", java.time.LocalTime.now().withNano(0).toString())
-                        .put("price", plain(OpexEngine.num(fill, "price"))).put("quantity", plain(OpexEngine.num(fill, "quantity")))
-                        .put("amount", plain(OpexEngine.num(fill, "amount"))).put("takerSide", side).put("taker", name)
-                        .put("takerOrder", ticket.path("orderId").asText()).put("makerOrder", fill.path("makerOrderId").asText())
-                        .put("fee", plain(OpexEngine.num(fill, "fee")) + " " + fill.path("feeAsset").asText());
-                trades.addLast(t);
-            }
+    /**
+     * After a restart the host has replayed its log: balances and the book are back. The display history (trades, closed orders)
+     * is not durable yet; the user list is rebuilt from the ledgers' owners found in the book and re-enrolment is idempotent.
+     */
+    private void restoreViews(OpexEngine e) throws Exception {
+        for (ObjectNode o : e.book()) {
+            String owner = o.path("owner").asText();
+            String name = owner.startsWith(sid + ":") ? owner.substring(sid.length() + 1) : owner;
+            meta.put(o.path("orderid").asText(), new OrderMeta(System.currentTimeMillis(), owner, o.path("side").asText(),
+                    new BigDecimal(o.path("price").asText()), new BigDecimal(o.path("remaining").asText()), "GTC"));
+            seqOf.put(o.path("orderid").asText(), o.path("seq").asLong());
+            if (!worldTraders.contains(name)) worldTraders.add(name);
+            users.add(name);
         }
+    }
+
+    /** House funding of the market maker through the S++ custody deposit scenario (the funded-assets ledger follows). */
+    void fundMarketMaker(OpexEngine e, String credit, String joy) throws Exception {
+        funds(e, "market-maker", "CREDIT", credit, true);
+        funds(e, "market-maker", "JOY", joy, true);
+    }
+
+    private ObjectNode moveRequest(String name, String asset, String amount, String reference) {
+        ObjectNode r = MAPPER.createObjectNode();
+        r.put("transferId", reference).put("trader", trader(name)).put("asset", asset).put("amount", amount);
+        return r;
+    }
+
+    /** Runs a custody scenario (moveCreditIn, moveCreditOut, enrollGrant, depositHouse). */
+    private OpexEngine.Outcome custody(OpexEngine e, String scenario, String name, String asset, String amount, String reference) throws Exception {
+        var request = moveRequest(name, asset, amount, reference);
+        String account = account(name, asset);
+        BigDecimal balance = e.balance(account);
+        Object pay = e.position(account, trader(name), balance);
+        Object move = OpexEngine.value("MoveRequest", Map.of("transferId", reference, "trader", trader(name), "asset", asset, "amount", new BigDecimal(amount)));
+        Object gateway = OpexEngine.value("Gateway", Map.of("asset", asset, "balance", BigDecimal.ZERO, "mirror", BigDecimal.ZERO));
+        Object ledger = OpexEngine.value("CreditLedger", Map.of("trader", trader(name), "allowance", e.ledgerAllowance(trader(name))));
+        Object outcome = OpexEngine.value("MoveOutcome", Map.of());
+        String diagnostic = e.execute(scenario, "move", move, "gateway", gateway, "pay", pay, "ledger", ledger, "outcome", outcome);
+        return new OpexEngine.Outcome(diagnostic.isEmpty(), diagnostic, request, MAPPER.createObjectNode());
+    }
+
+    /** Opens a user's three asset accounts and credit ledger, then applies the one-time JOY grant (S++ scenario enrollGrant). */
+    OpexEngine.Outcome enroll(OpexEngine e, String name) throws Exception {
+        e.openPosition(account(name, "CREDIT"), trader(name), BigDecimal.ZERO);
+        e.openPosition(account(name, "CONV"), trader(name), BigDecimal.ZERO);
+        e.openPosition(account(name, "JOY"), trader(name), BigDecimal.ZERO);
+        e.openLedger(trader(name));
+        OpexEngine.Outcome out = custody(e, "enrollGrant", name, "JOY", "1000000", "grant|" + trader(name));
+        if (out.accepted()) { funded.merge("JOY", new BigDecimal("1000000"), BigDecimal::add); users.add(name); worldTraders.add(name); }
+        else if (out.diagnostic().equals("CR010")) { users.add(name); if (!worldTraders.contains(name)) worldTraders.add(name); }
         return out;
     }
 
-    ObjectNode cancel(OpexEngine e, String name, String orderId) throws Exception {
-        ObjectNode env = MAPPER.createObjectNode();
-        env.putObject("request").put("symbol", symbol).put("trader", trader(name)).put("orderId", orderId);
-        env.putObject("market");
-        env.putObject("rest");
-        env.putObject("ticket");
-        OpexEngine.Outcome out = e.call("cancelOrder", env);
-        return outcome(out);
+    /** Runs a generated custody scenario (moveCreditIn, moveCreditOut). */
+    OpexEngine.Outcome move(OpexEngine e, String scenario, String name, String asset, String amount, String reference) throws Exception {
+        OpexEngine.Outcome out = custody(e, scenario, name, asset, amount, reference);
+        if (out.accepted()) funded.merge(asset, scenario.equals("moveCreditOut") ? new BigDecimal(amount).negate() : new BigDecimal(amount), BigDecimal::add);
+        return out;
     }
 
+    private BigDecimal ownBalance(OpexEngine e, String account) { return e.balance(account); }
+
+    /** Places a limit order through the generated submitBuy / submitSell scenarios (matching runs hosted, scheduled after the entry). */
+    OpexEngine.Outcome place(OpexEngine e, String name, String side, BigDecimal price, BigDecimal qty, String tif, boolean seeding) throws Exception {
+        boolean buy = side.equals("BUY");
+        String pay = buy ? quote : base, receive = buy ? base : quote;
+        long no = e.nextAcceptNo();
+        String orderId = "OX" + no;
+        var fields = new HashMap<String, Object>();
+        fields.put("orderId", orderId);
+        fields.put("acceptNo", no);
+        fields.put("acceptTs", System.currentTimeMillis());
+        fields.put("quantity", qty);
+        fields.put("orderType", "LIMIT");
+        fields.put("tif", tif);
+        fields.put("price", price);
+        Object request = OpexEngine.value("OrderRequest", fields);
+        Object settlement = OpexEngine.value("Settlement", Map.of());
+        String payAccount = account(name, pay), receiveAccount = account(name, receive);
+        var balances = e.balances(List.of(payAccount, receiveAccount));
+        OpexEngine.set(settlement, "Receive", e.position(receiveAccount, trader(name), balances.get(receiveAccount)));
+        Object rates = OpexEngine.value("TraderContract", Map.of("makerRate", BigDecimal.ZERO, "takerRate", BigDecimal.ZERO));
+        Object payPosition = e.position(payAccount, trader(name), balances.get(payAccount));
+        String diagnostic;
+        Object report;
+        try (var schedules = e.schedules()) {
+            diagnostic = e.execute(buy ? "submitBuy" : "submitSell", "request", request, "rates", rates, "market", e.book, "config", e.config,
+                    "pay", payPosition, "settlement", settlement);
+            report = schedules.result(OpexEngine.DOMAIN, "report", OpexEngine.model("MatchReport"));
+        }
+        ObjectNode envelope = MAPPER.createObjectNode();
+        envelope.put("side", side).put("price", plain(price)).put("quantity", plain(qty)).put("tif", tif).put("trader", trader(name));
+        if (!diagnostic.isEmpty()) return new OpexEngine.Outcome(false, diagnostic, envelope, MAPPER.createObjectNode());
+        orderCount++;
+        long time = System.currentTimeMillis();
+        meta.put(orderId, new OrderMeta(time, trader(name), side, price, qty, tif));
+        seqOf.put(orderId, no);
+        ObjectNode ticket = MAPPER.createObjectNode().put("orderId", orderId);
+        ArrayNode fillRows = ticket.putArray("fills");
+        BigDecimal executed = BigDecimal.ZERO;
+        for (Object fill : OpexEngine.members(report, "Fills")) {
+            String bid = OpexEngine.get(fill, "BidId").toString(), ask = OpexEngine.get(fill, "AskId").toString();
+            BigDecimal fillPrice = new BigDecimal(OpexEngine.get(fill, "Price").toString()), quantity = new BigDecimal(OpexEngine.get(fill, "Quantity").toString());
+            BigDecimal buyerFee = new BigDecimal(OpexEngine.get(fill, "BuyerFee").toString()), sellerFee = new BigDecimal(OpexEngine.get(fill, "SellerFee").toString());
+            String makerOrder = bid.equals(orderId) ? ask : bid;
+            executed = executed.add(quantity);
+            filled.merge(bid, quantity, BigDecimal::add);
+            filled.merge(ask, quantity, BigDecimal::add);
+            BigDecimal fee = buy ? buyerFee : sellerFee;
+            tradeCount++;
+            if (trades.size() >= MAX_TRADES) trades.removeFirst();
+            ObjectNode t = MAPPER.createObjectNode();
+            t.put("seq", tradeCount).put("time", java.time.LocalTime.now().withNano(0).toString()).put("price", plain(fillPrice)).put("quantity", plain(quantity))
+                    .put("amount", plain(fillPrice.multiply(quantity))).put("takerSide", side).put("taker", name).put("takerOrder", orderId)
+                    .put("makerOrder", makerOrder).put("fee", plain(fee) + " " + (buy ? base : quote)).put("feeValue", plain(fee))
+                    .put("feeAsset", buy ? base : quote).put("timeMs", System.currentTimeMillis());
+            trades.addLast(t);
+            fillRows.addObject().put("price", plain(fillPrice)).put("quantity", plain(quantity)).put("makerOrderId", makerOrder);
+        }
+        for (Object canceled : OpexEngine.members(report, "Canceled")) closed.put(OpexEngine.get(canceled, "OrderId").toString(), "CANCELED");
+        for (Object killed : OpexEngine.members(report, "Killed")) closed.put(OpexEngine.get(killed, "OrderId").toString(), "CANCELED");
+        // an order that is fully filled leaves the book
+        BigDecimal done = filled.getOrDefault(orderId, BigDecimal.ZERO);
+        String status = closed.getOrDefault(orderId, done.compareTo(qty) >= 0 ? "FILLED" : done.signum() > 0 ? "PARTIALLY_FILLED" : "NEW");
+        ticket.put("status", status);
+        ObjectNode response = MAPPER.createObjectNode();
+        response.set("ticket", ticket);
+        return new OpexEngine.Outcome(true, "", envelope, response);
+    }
+
+    ObjectNode cancel(OpexEngine e, String name, String orderId) throws Exception {
+        return outcome(cancelOutcome(e, name, orderId));
+    }
+
+    OpexEngine.Outcome cancelOutcome(OpexEngine e, String name, String orderId) throws Exception {
+        OrderMeta m = meta.get(orderId);
+        ObjectNode envelope = MAPPER.createObjectNode();
+        envelope.put("orderId", orderId).put("trader", trader(name));
+        if (m == null) return new OpexEngine.Outcome(false, "ORDER_UNKNOWN", envelope, MAPPER.createObjectNode());
+        Object cancellation = OpexEngine.value("CancelRequest", Map.of("orderId", orderId, "side", m.side(), "price", m.price(), "trader", trader(name)));
+        Object ticket = OpexEngine.value("CancelTicket", Map.of());
+        String diagnostic = e.execute("submitCancel", "cancellation", cancellation, "market", e.book, "ticket", ticket);
+        if (diagnostic.isEmpty() && !orderId.equals(OpexEngine.get(ticket, "Cancelled"))) diagnostic = "ORDER_UNKNOWN";
+        if (diagnostic.isEmpty()) closed.put(orderId, "CANCELED");
+        return new OpexEngine.Outcome(diagnostic.isEmpty(), diagnostic, envelope, MAPPER.createObjectNode());
+    }
+
+    /** House deposit through the S++ depositHouse scenario (no allowance: the credits can never leave). */
     ObjectNode funds(OpexEngine e, String name, String asset, String amount, boolean deposit) throws Exception {
-        ObjectNode env = MAPPER.createObjectNode();
-        env.putObject("funds").put("trader", trader(name)).put("account", account(name, asset)).put("asset", asset).put("amount", amount);
-        env.putObject("asset");
-        env.putObject("gateway");
-        env.putObject("position");
-        OpexEngine.Outcome out = e.call(deposit ? "deposit" : "withdraw", env);
-        if (out.accepted()) funded.merge(asset, deposit ? new BigDecimal(amount) : new BigDecimal(amount).negate(), BigDecimal::add);
+        if (!deposit) throw new IllegalArgumentException("withdrawals are not offered");
+        OpexEngine.Outcome out = custody(e, "depositHouse", name, asset, amount, "dep|" + trader(name) + "|" + asset + "|" + System.nanoTime());
+        if (out.accepted()) funded.merge(asset, new BigDecimal(amount), BigDecimal::add);
         return outcome(out);
     }
 
@@ -158,10 +243,39 @@ final class Exchange {
         return r;
     }
 
-    /** Current book depth, live orders, balances and conservation check, read from the database. */
+    /** Orders of this market as rows for the web layer: live ones from the host's book, closed ones from the display history. */
+    List<ObjectNode> orderRows(OpexEngine e, boolean liveOnly) throws Exception {
+        List<ObjectNode> live = e.book();
+        for (ObjectNode o : live) {
+            BigDecimal remaining = new BigDecimal(o.path("remaining").asText());
+            OrderMeta m = meta.get(o.path("orderid").asText());
+            BigDecimal done = filled.getOrDefault(o.path("orderid").asText(), BigDecimal.ZERO);
+            o.put("filled", plain(done)).put("status", done.signum() > 0 ? "PARTIALLY_FILLED" : "NEW").put("live", "true");
+            if (m != null && o.path("owner").asText().isEmpty()) o.put("owner", m.owner());
+        }
+        if (liveOnly) return live;
+        List<ObjectNode> all = new ArrayList<>();
+        java.util.Set<String> liveIds = new java.util.HashSet<>();
+        for (ObjectNode o : live) liveIds.add(o.path("orderid").asText());
+        for (var en : meta.entrySet()) {
+            if (liveIds.contains(en.getKey())) continue;
+            OrderMeta m = en.getValue();
+            BigDecimal done = filled.getOrDefault(en.getKey(), BigDecimal.ZERO);
+            String status = closed.containsKey(en.getKey()) ? closed.get(en.getKey()) : done.compareTo(m.origQty()) >= 0 ? "FILLED" : "FILLED";
+            ObjectNode o = MAPPER.createObjectNode().put("orderid", en.getKey()).put("seq", seqOf.getOrDefault(en.getKey(), 0L)).put("owner", m.owner())
+                    .put("side", m.side()).put("price", plain(m.price())).put("remaining", plain(m.origQty().subtract(done).max(BigDecimal.ZERO)))
+                    .put("filled", plain(done)).put("status", status).put("live", "false").put("held", "0");
+            all.add(o);
+        }
+        all.addAll(live);
+        all.sort(Comparator.comparingLong(o -> o.path("seq").asLong()));
+        return all;
+    }
+
+    /** Current book depth, live orders, balances and conservation check, read from the host. */
     ObjectNode state(OpexEngine e) throws Exception {
         ObjectNode s = MAPPER.createObjectNode();
-        List<ObjectNode> live = e.orders(symbol, true);
+        List<ObjectNode> live = e.book();
         TreeMap<BigDecimal, BigDecimal[]> bids = new TreeMap<>(Comparator.reverseOrder()), asks = new TreeMap<>();
         for (ObjectNode o : live) {
             BigDecimal price = new BigDecimal(o.path("price").asText()), rem = new BigDecimal(o.path("remaining").asText());
@@ -170,27 +284,32 @@ final class Exchange {
             side.get(price)[0] = side.get(price)[0].add(rem);
             side.get(price)[1] = side.get(price)[1].add(BigDecimal.ONE);
         }
-        s.set("bids", levels(bids, 12));
-        s.set("asks", levels(asks, 12));
+        s.set("bids", levels(bids, (int) depthRows));
+        s.set("asks", levels(asks, (int) depthRows));
         ArrayNode mine = s.putArray("orders");
         Map<String, BigDecimal> reserved = new TreeMap<>();
         for (ObjectNode o : live) {
             String owner = o.path("owner").asText().substring(sid.length() + 1);
-            BigDecimal held = e.held(symbol, Long.parseLong(o.path("seq").asText()));
+            BigDecimal held = new BigDecimal(o.path("held").asText());
             boolean buy = o.path("side").asText().equals("BUY");
-            reserved.merge(owner + "|" + (buy ? "USDT" : "BTC"), held, BigDecimal::add);
-            if (!owner.equals("maker")) {
+            reserved.merge(owner + "|" + (buy ? quote : base), held, BigDecimal::add);
+            if (!owner.equals("market-maker")) {
                 mine.addObject().put("orderId", o.path("orderid").asText()).put("owner", owner).put("side", o.path("side").asText())
                         .put("price", plain(new BigDecimal(o.path("price").asText()))).put("remaining", plain(new BigDecimal(o.path("remaining").asText())))
-                        .put("filled", plain(new BigDecimal(o.path("filled").asText()))).put("status", o.path("status").asText());
+                        .put("status", "NEW");
             }
         }
         ObjectNode balances = s.putObject("balances");
         Map<String, BigDecimal> totals = new TreeMap<>();
-        for (String t : TRADERS) {
+        List<String> traders = new ArrayList<>(worldTraders);
+        List<String> assets = List.of("CREDIT", "CONV", "JOY");
+        List<String> accounts = new ArrayList<>();
+        for (String t : traders) for (String asset : assets) accounts.add(account(t, asset));
+        var available = e.balances(accounts);
+        for (String t : traders) {
             ObjectNode b = balances.putObject(t);
-            for (String asset : List.of("BTC", "USDT")) {
-                BigDecimal avail = e.balance(account(t, asset));
+            for (String asset : assets) {
+                BigDecimal avail = available.getOrDefault(account(t, asset), BigDecimal.ZERO);
                 BigDecimal held = reserved.getOrDefault(t + "|" + asset, BigDecimal.ZERO);
                 b.putObject(asset).put("available", plain(avail)).put("held", plain(held));
                 totals.merge(asset, avail.add(held), BigDecimal::add);
@@ -220,19 +339,4 @@ final class Exchange {
         }
         return a;
     }
-
-    int liveCount(OpexEngine e) throws Exception { return e.orders(symbol, true).size(); }
-
-    BigDecimal best(OpexEngine e, boolean bid) throws Exception {
-        BigDecimal best = null;
-        for (ObjectNode o : e.orders(symbol, true)) {
-            if (o.path("side").asText().equals(bid ? "BUY" : "SELL")) {
-                BigDecimal p = new BigDecimal(o.path("price").asText());
-                if (best == null || (bid ? p.compareTo(best) > 0 : p.compareTo(best) < 0)) best = p;
-            }
-        }
-        return best;
-    }
-
-    static BigDecimal tick(BigDecimal p) { return p.setScale(2, RoundingMode.HALF_UP); }
 }

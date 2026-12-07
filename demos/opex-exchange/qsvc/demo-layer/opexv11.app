@@ -1,0 +1,32 @@
+domain opexv11;
+decimal default (32,14) as long128;
+decimal (18,10) as long;
+application opexv11App { deploy opexv11; }
+push group OrderBook services recordBuy, recordSell, reconcile, cancelOrder, creditIn, creditOut, grantJoy;
+check pushdown strict;
+bind BookQueue.items : ring;
+bind MarketAccount.bids : ring;
+bind MarketAccount.asks : ring;
+bind MarketAccount.fresh : ring;
+bind CreditLedger.receipts : ring;
+group value OrderBook Market on MarketAccount.symbol;
+schedule reconcile(config, market, report) after recordBuy, recordSell;
+
+quantumStore localValues {
+    attribute MarketAccount.cash;
+    attribute QueueItem.qty;
+    attribute QueueItem.claim;
+    attribute QueueItem.improvement;
+    attribute Position.balance;
+    attribute Gateway.balance;
+    attribute Gateway.mirror;
+    attribute CreditLedger.allowance;
+}
+
+primary {
+    MarketAccount.symbol;
+    QueueItem.orderId;
+    Position.account;
+    Gateway.asset;
+    CreditLedger.trader;
+}
