@@ -2804,7 +2804,7 @@ A pure calculation implementation must not hide data queries, persistence or tra
 
 A complex requirement can therefore use roles for business modeling, APP bindings and adapters for existing capabilities, and PHY for implementations and resources. Missing support in a particular binding interface is an implementation gap; it does not prove that the modeling method cannot express the requirement.
 
-Sources: S++ concepts (maintainer reference: `../../../spp/docs/cn/concept.md`), [numeric semantics](../references/numeric-physical-semantics.md) and [participant execution](../references/spp-participant-execution.md). Cross-document issues are tracked outside the manuscript in [known issues](../编辑工作/known-issues.md).
+Sources: S++ concepts (maintainer reference: `../../../spp/docs/cn/concept.md`), [numeric semantics](../references/numeric-physical-semantics.md) and [participant execution](../references/spp-participant-execution.md). Cross-document issues are tracked outside the manuscript in known issues.
 
 
 ---
@@ -3424,7 +3424,7 @@ Confirmation answers whether this delta succeeded; observation what the property
 
 Lock-read/calculate/overwrite determines a result during protection. Quantum deltas defer dynamic values and bounds to settlement. This distinction does not prove a lock-free backend: short locks, atomic conditions or coordination may still protect delta application and commit. Evidence establishes actual capability.
 
-Sources: [quantum bounds](../references/quantum-call-bounds.md), [transaction/storage](../references/transaction-storage-v1.md), [environments](../references/deployment-environments-and-physical-defaults.md). Unresolved contracts are outside the manuscript in [known issues](../编辑工作/known-issues.md).
+Sources: [quantum bounds](../references/quantum-call-bounds.md), [transaction/storage](../references/transaction-storage-v1.md), [environments](../references/deployment-environments-and-physical-defaults.md). Unresolved contracts are outside the manuscript in known issues.
 
 
 ---
@@ -3559,7 +3559,7 @@ See [runtime instructions](../../demos/petstore/docs/running-demo.md), [launcher
 
 # Appendix F — Sources and Verification Evidence
 
-This appendix provides concepts, source, execution and performance references. Concepts form one system; remaining cross-document issues are separately tracked in [editorial records](../编辑工作/known-issues.md), outside the narrative.
+This appendix provides concepts, source, execution and performance references. Concepts form one system; remaining cross-document issues are separately tracked in editorial records, outside the narrative.
 
 ## F1 Theory and Methods
 

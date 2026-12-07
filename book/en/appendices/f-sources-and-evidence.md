@@ -2,7 +2,7 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-This appendix provides concepts, source, execution and performance references. Concepts form one system; remaining cross-document issues are separately tracked in [editorial records](../../编辑工作/known-issues.md), outside the narrative.
+This appendix provides concepts, source, execution and performance references. Concepts form one system; remaining cross-document issues are separately tracked in editorial records, outside the narrative.
 
 ## F1 Theory and Methods
 

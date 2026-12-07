@@ -87,7 +87,7 @@ Use Google Search Console to add and verify the URL-prefix property `https://ser
 
 ## Reserved-rights PDF publications
 
-After building the site, `python tools/prepare-chinese-print.py` prepares a temporary Chinese print view. Serve `website/dist` at port 18977 and run `NODE_PATH=/path/to/node_modules node tools/export-book-pdf.cjs` with Playwright and Chrome available. This updates the two publications in `book/exports/`, including copyright notices. Remove `website/dist/pdf-zh/` afterward; it is a print helper, not a Chinese website entry.
+After building the site, serve `website/dist` at port 18977 and run `NODE_PATH=/path/to/node_modules node tools/export-book-pdf.cjs` with Playwright and Chrome available. This updates the English PDF in `book/exports/`, including copyright notices. The book is published in English only.
 
 ## Tutorial and SDK manuals
 

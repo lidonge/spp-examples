@@ -166,7 +166,7 @@ Confirmation answers whether this delta succeeded; observation what the property
 
 Lock-read/calculate/overwrite determines a result during protection. Quantum deltas defer dynamic values and bounds to settlement. This distinction does not prove a lock-free backend: short locks, atomic conditions or coordination may still protect delta application and commit. Evidence establishes actual capability.
 
-Sources: [quantum bounds](../../references/quantum-call-bounds.md), [transaction/storage](../../references/transaction-storage-v1.md), [environments](../../references/deployment-environments-and-physical-defaults.md). Unresolved contracts are outside the manuscript in [known issues](../../编辑工作/known-issues.md).
+Sources: [quantum bounds](../../references/quantum-call-bounds.md), [transaction/storage](../../references/transaction-storage-v1.md), [environments](../../references/deployment-environments-and-physical-defaults.md). Unresolved contracts are outside the manuscript in known issues.
 
 ---
 

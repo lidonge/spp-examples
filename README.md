@@ -19,8 +19,7 @@ No commercial implementation source is copied here. See [toolchain setup](docs/t
 
 | Material | What it contains |
 | --- | --- |
-| [English book](book/en/README.md) | Seven parts, 35 chapters and six appendices; modeling, language mechanisms and engineering practice |
-| [Chinese book](book/README.md) | The original-language manuscript and its source references |
+| [English book](book/en/README.md) | Seven parts, 39 chapters and six appendices; modeling, language mechanisms and engineering practice |
 | [Petstore](demos/petstore/README.md) | Customer and product domains, cart, ordering, payment, fulfillment, returns and reservations |
 | [Bank deposits](demos/bank-deposit/README.md) | Zero-balance opening, conserved cash deposits, repayment allocation, postings and reversals |
 | [Website tools](website/README.md) | Static book rendering, source browsing, downloads and link checks |

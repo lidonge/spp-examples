@@ -223,8 +223,6 @@ def build(source, output):
     sidebar.append('<a class="book-index" href="/book/complete-manuscript/">Read the complete book</a>')
     for path in files:
         text = path.read_text()
-        if path == source / 'README.md':
-            text = re.sub(r'\n\[Chinese Edition\]\([^\n]+\)\n', '\n', text)
         md = markdown.Markdown(extensions=['tables', 'fenced_code', 'toc', PublicLinksExtension()], extension_configs={'toc': {'permalink': '¶'}})
         md.source = path
         md.pages = pages

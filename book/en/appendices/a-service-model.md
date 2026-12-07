@@ -180,7 +180,7 @@ A pure calculation implementation must not hide data queries, persistence or tra
 
 A complex requirement can therefore use roles for business modeling, APP bindings and adapters for existing capabilities, and PHY for implementations and resources. Missing support in a particular binding interface is an implementation gap; it does not prove that the modeling method cannot express the requirement.
 
-Sources: S++ concepts (maintainer reference: `../../../../spp/docs/cn/concept.md`), [numeric semantics](../../references/numeric-physical-semantics.md) and [participant execution](../../references/spp-participant-execution.md). Cross-document issues are tracked outside the manuscript in [known issues](../../编辑工作/known-issues.md).
+Sources: S++ concepts (maintainer reference: `../../../../spp/docs/cn/concept.md`), [numeric semantics](../../references/numeric-physical-semantics.md) and [participant execution](../../references/spp-participant-execution.md). Cross-document issues are tracked outside the manuscript in known issues.
 
 ---
 
