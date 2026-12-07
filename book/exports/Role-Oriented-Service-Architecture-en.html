@@ -972,13 +972,13 @@ Role BookQueue {
 <td>Inside the service: request identity, audit evidence and reversal by negated deltas</td>
 </tr>
 <tr>
-<td>TCC on the object store</td>
-<td>Try/confirm/cancel branches on ordinary storage</td>
-<td>Object-store TCC boundary</td>
+<td>TCC (S++ Enterprise)</td>
+<td>Try/confirm/cancel branches on each domain's own tables: APP names the reserved columns, the compiler generates the three phases and the open-source DTM server coordinates</td>
+<td>DTM sub-transaction barrier in each domain database; reversal as the saga's compensating branch</td>
 </tr>
 </tbody>
 </table>
-<p>Switching mode replaces the PHY profile only; SPP models and APP conservation declarations stay unchanged, and the same tests must agree on every mode. A distributed transaction coordinator, open source where possible, is likewise a PHY choice. S++ Community, the open-source edition, runs an application in one process with the standard central quantum store in the application database; QService, the high-performance central quantum store, multi-process deployment and the distributed transaction engines are S++ Enterprise modules.</p>
+<p>Switching mode replaces the PHY profile only (TCC also names its reserved columns in the APP tables); SPP models and APP conservation declarations stay unchanged, and the same tests must agree on every mode. A distributed transaction coordinator, open source where possible, is likewise a PHY choice. S++ Community, the open-source edition, runs an application in one process with the standard central quantum store in the application database; QService, the high-performance central quantum store, multi-process deployment and the distributed transaction engines are S++ Enterprise modules.</p>
 <p>QService executes each command in several spaces (replicas) and accepts the result by majority. Quantum durability comes from this in-memory replication, not from forcing every transaction to disk; a read answers only when a majority of spaces hold the same value. A single-node deployment without replicas needs a local durable store. The design direction is an in-memory store on memory-mapped files flushed periodically in the background, with no per-transaction fsync; the public exchange demo currently uses an interim memory-mapped request log replayed at start (Chapter 38).</p>
 <h2 id="nested-boundaries">Nested Boundaries<a class="headerlink" href="#nested-boundaries" title="Permanent link">¶</a></h2>
 <p>REQUIRED joins the current boundary; ending it does not commit separately. Payment uses it for a logical scope, not independently committing payment before order.</p>
