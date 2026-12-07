@@ -87,7 +87,7 @@ Inputs to every measurement below are the business S++ (read-only, not edited fo
 
 Measured 2026-12-06 on the merged main branches, pinned to 8 hardware threads, median of six independent runs. The server was shared; its load average was 20–42 during the runs, so the numbers carry noise. A hand-written single-thread prototype of the same order book is still about 3.9 times faster than the generated path.
 
-Concurrency on one market does not scale yet: entry, reconciliation and reply encoding run in one serial transaction, so additional callers wait. Separating entry from a continuous reconcile loop is open work. Matching without a queue, in which parallel spaces admit orders against escrowed shares and vote only near a limit, is a design direction that has not been implemented or benchmarked.
+Concurrency on one market does not scale yet: entry, reconciliation and reply encoding run in one serial transaction, so additional callers wait. Separating entry from a continuous reconcile loop is open work. Matching without a queue, in which parallel spaces admit orders against escrowed shares and vote only near a limit, is a design direction that has not been implemented or benchmarked. Per-path tables, the coordinator layer, the hand-written floors, known limits, correctness counts and the raw data files are on the public page <https://servpp.com/performance/>.
 
 ## Demo
 

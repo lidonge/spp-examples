@@ -1,0 +1,221 @@
+{
+  "hardware": "2x AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz max), 128 threads, 128 GB RAM, JDK 25 (Temurin 25.0.5.1), Linux 6.8",
+  "provenance": "fully generated code (S++ business code + APP configuration + compiler-generated services); no hand-written server code. The hand-written floors are measurement baselines, not product code.",
+  "workload": {
+    "file": "R4 order trace (OPEX translation test workload), not published; checksum only",
+    "sha256": "ae1a6dc0275765a7032fb9783c4a4bb610689f1174454a6da29888c9db99e863",
+    "commands": 23266,
+    "limit_orders": 19427,
+    "cancellations": 3839,
+    "seeds": 150
+  },
+  "pinning": "taskset -c 4-7,68-71; JVM -Xms1g -Xmx1g -XX:ActiveProcessorCount=8 (raw, hosted), -Xmx768m (coordinator); shared machine: 1-minute load average at the start of the six coordinator-layer runs was 17.5, 43.5, 48.8, 41.4, 26.1, 21.3; raw and hosted runs were taken at load 20-42 (benchmark report)",
+  "generated_raw_single_thread": {
+    "rule": "6 independent JVM runs; per run the 5th-fastest of 10 passes by wall time (lower median); median/min/max over the 6 runs",
+    "source": "opex-generated-raw-passes.csv (segment=all)",
+    "commands_per_s": {
+      "median": 445106.75,
+      "min": 439547.5,
+      "max": 469921.2
+    },
+    "avg_us_per_command": {
+      "median": 2.247,
+      "min": 2.128,
+      "max": 2.275
+    },
+    "p50_us": {
+      "median": 1.71,
+      "min": 1.65,
+      "max": 1.84
+    },
+    "p99_us": {
+      "median": 7.28,
+      "min": 6.46,
+      "max": 8.54
+    },
+    "caller_bytes_per_command": {
+      "median": 1094.14,
+      "min": 1094.14,
+      "max": 1094.14
+    }
+  },
+  "coordinator_layer_single_caller": {
+    "rule": "6 independent runs; per run the 6th-fastest of 10 passes by wall time (upper median); median/min/max over the 6 runs",
+    "source": "opex-coordinator-passes.csv (segment=all)",
+    "commands_per_s": {
+      "median": 56626.0,
+      "min": 36844.6,
+      "max": 58760.5
+    },
+    "avg_us_per_command": {
+      "median": 17.663,
+      "min": 17.018,
+      "max": 27.141
+    },
+    "p50_us": {
+      "median": 11.956,
+      "min": 11.75,
+      "max": 12.3
+    },
+    "p99_us": {
+      "median": 57.906,
+      "min": 56.372,
+      "max": 64.86
+    },
+    "caller_bytes_per_command": {
+      "median": 2896.885,
+      "min": 2896.18,
+      "max": 2900.34
+    },
+    "stage_avg_us": {
+      "REQUEST_CODEC": {
+        "median": 1.794,
+        "min": 1.711,
+        "max": 2.505
+      },
+      "ENVELOPE": {
+        "median": 2.537,
+        "min": 1.926,
+        "max": 12.397
+      },
+      "ORDER_AND_DISPATCH": {
+        "median": 1.48,
+        "min": 1.462,
+        "max": 1.545
+      },
+      "DECODE": {
+        "median": 0.972,
+        "min": 0.884,
+        "max": 1.524
+      },
+      "BIND": {
+        "median": 0.573,
+        "min": 0.536,
+        "max": 0.917
+      },
+      "EXECUTE": {
+        "median": 3.233,
+        "min": 3.051,
+        "max": 4.636
+      },
+      "RESULT": {
+        "median": 1.491,
+        "min": 1.451,
+        "max": 2.36
+      },
+      "FINISH": {
+        "median": 0.439,
+        "min": 0.409,
+        "max": 0.456
+      },
+      "RETIRE_TO_VOTE": {
+        "median": 1.813,
+        "min": 1.434,
+        "max": 2.547
+      },
+      "VOTE_AND_RETURN": {
+        "median": 1.517,
+        "min": 1.324,
+        "max": 2.063
+      },
+      "CLIENT_PARSE": {
+        "median": 0.442,
+        "min": 0.416,
+        "max": 0.454
+      }
+    }
+  },
+  "hosted_direct_same_process": {
+    "callers_1": {
+      "runs": 6,
+      "rule": "one result per run (median of 9 passes inside the test); median/min/max over 6 runs",
+      "orders_entered_per_s": {
+        "median": 198794.0,
+        "min": 119720.0,
+        "max": 209169.0
+      },
+      "fills_per_s": {
+        "median": 144148.5,
+        "min": 86811.0,
+        "max": 151672.0
+      },
+      "commands_offered_per_s": {
+        "median": 203722.5,
+        "min": 122688.0,
+        "max": 214355.0
+      },
+      "p50_us": {
+        "median": 3.27,
+        "min": 3.12,
+        "max": 5.37
+      },
+      "p99_us": {
+        "median": 11.356,
+        "min": 10.501,
+        "max": 19.071
+      },
+      "mean_monitor_wait_us": {
+        "median": 0.051,
+        "min": 0.045,
+        "max": 0.085
+      },
+      "alloc_bytes_per_command": {
+        "median": 1467.3,
+        "min": 1467.3,
+        "max": 1467.8
+      }
+    },
+    "callers_32": {
+      "runs": 6,
+      "rule": "one result per run (median of 9 passes inside the test); median/min/max over 6 runs",
+      "orders_entered_per_s": {
+        "median": 78102.5,
+        "min": 70276.0,
+        "max": 81579.0
+      },
+      "fills_per_s": {
+        "median": 56629.0,
+        "min": 50951.0,
+        "max": 59157.0
+      },
+      "commands_offered_per_s": {
+        "median": 80150.0,
+        "min": 72392.0,
+        "max": 83978.0
+      },
+      "p50_us": {
+        "median": 17.036,
+        "min": 14.881,
+        "max": 17.74
+      },
+      "p99_us": {
+        "median": 65.252,
+        "min": 55.402,
+        "max": 7097.079
+      },
+      "mean_monitor_wait_us": {
+        "median": 201.386,
+        "min": 170.199,
+        "max": 235.423
+      },
+      "alloc_bytes_per_command": {
+        "median": 1472.1,
+        "min": 1470.4,
+        "max": 1477.7
+      }
+    }
+  },
+  "hand_written_coordinator_floor": {
+    "source": "opex-hand-written-coordinator-floor.csv",
+    "passes": 4,
+    "avg_us_per_command_range": [
+      5.565,
+      5.854
+    ],
+    "commands_per_s_range": [
+      170823.2,
+      179684.7
+    ],
+    "bytes_per_command": 2220.7
+  }
+}

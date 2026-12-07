@@ -1,0 +1,25 @@
+program_or_lifecycle,kind,compared_operations,differences
+LGACUS01,difftest,32,0
+LGAPOL01,difftest,29,0
+LGASTAT1,difftest,32,0
+LGDPOL01,difftest,30,0
+LGICUS01,difftest,77,0
+LGICVS01,difftest,32,0
+LGIPOL01,difftest,28,0
+LGIPVS01,difftest,32,0
+LGSETUP,difftest,32,0
+LGSTSQ,difftest,32,0
+LGTESTC1,difftest,42,0
+LGTESTP1,difftest,42,0
+LGTESTP2,difftest,42,0
+LGTESTP3,difftest,42,0
+LGTESTP4,difftest,42,0
+LGUCDB01,difftest,30,0
+LGUCUS01,difftest,32,0
+LGUCVS01,difftest,26,0
+LGUPOL01,difftest,28,0
+LGWEBST5,difftest,32,0
+commercial lifecycle,lifecycle (8 steps),8,0
+endowment lifecycle,lifecycle (8 steps),8,0
+house lifecycle,lifecycle (8 steps),8,0
+motor lifecycle,lifecycle (8 steps),8,0

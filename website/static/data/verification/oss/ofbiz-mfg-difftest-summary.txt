@@ -1,0 +1,3 @@
+difftest 0 diffs on 9400 cases (335332 fields): 9235 exact, 165 classified departures
+cases 9400  results 9400  fields compared 335332  differing cases 0  differing fields 0
+exact cases 9235 (differ 0)  classified departures 165 (differ 0)
