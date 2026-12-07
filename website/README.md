@@ -87,7 +87,7 @@ Use Google Search Console to add and verify the URL-prefix property `https://ser
 
 ## Reserved-rights PDF publications
 
-After building the site, serve `website/dist` at port 18977 and run `NODE_PATH=/path/to/node_modules node tools/export-book-pdf.cjs` with Playwright and Chrome available. This updates the English PDF in `book/exports/`, including copyright notices. The book is published in English only.
+After building the site, serve `website/dist` at port 18977 and run `NODE_PATH=/path/to/node_modules node tools/export-book-pdf.cjs` with Playwright and Chrome available. This updates the English PDF in `book/exports/`, including copyright notices. Then run `python3 tools/export-book-text.py` to refresh the Markdown and self-contained HTML exports from the same build. The book is published in English only.
 
 ## Tutorial and SDK manuals
 

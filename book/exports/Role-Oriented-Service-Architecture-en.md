@@ -26,7 +26,7 @@ Monetary examples use US dollars (USD), with English participant names. Amounts 
 - [Part III — Expressing Roles and Services in S++](#section-13)
   - [Chapter 12 — Responsibilities of SPP, APP and PHY](#section-14)
   - [Chapter 13 — Entity, Reference, Role and Contract](#section-15)
-  - [Chapter 14 — Declaring Role Relationships with take ... as](#section-16)
+  - [Chapter 14 — Role Composition and take Relationships](#section-16)
   - [Chapter 15 — Four Categories of Atomic Service](#section-17)
   - [Chapter 16 — Calculation Rules and Collection Participants](#section-18)
   - [Chapter 17 — Serial and Parallel Scenarios and Contract Formation](#section-19)
@@ -52,13 +52,17 @@ Monetary examples use US dollars (USD), with English participant names. Amounts 
   - [Chapter 33 — Bank Deposits, Repayment Allocation and Reversal](#section-39)
   - [Chapter 34 — Migrating an Existing Object-Oriented System](#section-40)
   - [Chapter 35 — Architecture Review and Capability Boundaries](#section-41)
-- [Appendices](#section-42)
-  - [Appendix A — The Service Model and Formal Derivations](#section-43)
-  - [Appendix B — Conditions for Exchange, Reordering and Parallelism](#section-44)
-  - [Appendix C — Performance Models and Experimental Methods](#section-45)
-  - [Appendix D — Quantum Services and Conservation Mechanisms](#section-46)
-  - [Appendix E — Language and Engineering Reference](#section-47)
-  - [Appendix F — Sources and Verification Evidence](#section-48)
+  - [Chapter 36 — Case Study: AWS CardDemo (COBOL, CICS, VSAM, Db2)](#section-42)
+  - [Chapter 37 — Case Study: IBM GENAPP (COBOL, CICS, Db2 Insurance)](#section-43)
+  - [Chapter 38 — Case Study: OPEX Digital-Asset Exchange (Kotlin, Partial Conversion)](#section-44)
+  - [Chapter 39 — Feature Scenarios: Claims Checked Against the Cases](#section-45)
+- [Appendices](#section-46)
+  - [Appendix A — The Service Model and Formal Derivations](#section-47)
+  - [Appendix B — Conditions for Exchange, Reordering and Parallelism](#section-48)
+  - [Appendix C — Performance Models and Experimental Methods](#section-49)
+  - [Appendix D — Quantum Services and Conservation Mechanisms](#section-50)
+  - [Appendix E — Language and Engineering Reference](#section-51)
+  - [Appendix F — Sources and Verification Evidence](#section-52)
 
 
 ---
@@ -67,7 +71,7 @@ Monetary examples use US dollars (USD), with English participant names. Amounts 
 
 # Part I — The Basic Model of Roles and Services
 
-We begin with familiar object-oriented experience, move toward complete business activities, and then identify participants, roles and service responsibilities. “Service = participants × behavior” provides a common starting point. Quantum services explain conserved changes; role polymorphism connects existing services to new participants.
+Part I establishes behavior-centered modeling, the participant–behavior service model, role identity, atomic service responsibilities, quantum conservation, and role-based reuse. Execution costs and deployment belong to Part II; language syntax and formal proof obligations are developed in later parts and appendices.
 
 
 ---
@@ -76,51 +80,32 @@ We begin with familiar object-oriented experience, move toward complete business
 
 # Chapter 1 — From Objects to Business Activities
 
-Both object-oriented and role-oriented modeling express entities and their behavior. Their emphasis differs in what they choose as the subject of modeling. Object orientation centers on entities and organizes properties and actions around them. Role orientation centers on business behavior and organizes participants around a complete business objective. The former asks what an object can do; the latter asks who participates in what capacity and how the activity is completed.
+Object-oriented modeling starts with entities and assigns operations to them. Role-oriented modeling starts with a business activity: its objective, participants, rules and completion conditions. Both can use objects; the difference is which concept organizes the model.
 
-This book applies the modeling method to commercial service architecture. Part VII, Chapter 35 further examines its expressive scope and how it constructs complex data structures and algorithms.
+## The Modeling Subject
 
-## Organizing Actions Around Objects
+For a purchase, an object-oriented design may begin with Customer, Product, Inventory and Order, then distribute purchasing across their methods. Each method can be correct while the purchase remains incomplete.
 
-When a store accepts orders, concepts such as customers, products, inventory and orders appear. Object-oriented modeling usually establishes these objects first and attaches actions to them: customers maintain profiles, products adjust prices, inventory reserves quantities, and orders change state. Cooperation among objects completes the business process.
+A role-oriented design instead asks:
 
-Actions belong to their objects. The model emphasizes their properties, capabilities and mutual calls. Interfaces, inheritance and composition help reuse capabilities, while objects and their capabilities remain the starting point for organizing business.
+1. What business result constitutes a completed purchase?
+2. Which participating capacities are required?
+3. Which facts and changes establish that result?
+4. Which operations must succeed together?
 
-## Organizing Participants Around Business Behavior
+The model identifies Buyer, Goods and Seller as participating roles; concrete entities provide their facts. Roles are defined in [Chapter 3](../en/part-01-roles-and-services/03-roles.md), while the reusable behavior is organized through services and scenarios.
 
-Role-oriented modeling first describes the complete behavior of purchasing: a buyer selects goods, reaches an agreement with a seller, and obtains goods or a delivery commitment. It then identifies roles such as buyer, seller and goods, and lets concrete entities play them.
+## Actions Are Not Complete Behavior
 
-A person purchasing household supplies and a company procuring office equipment are different entities. Both can play the buyer role if they satisfy the qualifications, facts and obligations required by purchasing. The behavior depends on the buyer role; the entity playing it can change.
+Setting an order status, reserving inventory or sending a payment request is an action. Purchasing is a behavior with an objective and a completion criterion. If inventory is reserved but the order agreement is not established, the complete behavior has not succeeded, regardless of the success of an individual operation.
 
-One entity can also participate in different behaviors. Alex is a buyer when purchasing and a seller when operating a store. The participating identity changes with the activity; Alex has not become another person.
+Similarly, serialization and transport are useful operations, but are not business completion criteria. The business result determines which actions matter and which effects require joint settlement or recovery.
 
-Role orientation therefore makes the business activity itself an explicit modeling subject. Its objective, relationships and completion conditions form the model's main thread. Objects join that thread as participants. They still provide facts and carry actual changes, but the complete meaning of the behavior does not belong to one particular entity.
+## One Running Example
 
-## Starting with a Purchase
+Alex purchases two units of goods from a store. The activity must establish eligibility, agreed quantity and price, an inventory commitment and an order record. A successful outcome satisfies those terms together. The model then assigns the necessary responsibilities to participants rather than declaring any single object's method to be the whole purchase.
 
-Alex buys two items. The store confirms purchasing eligibility, checks goods and quantities, calculates the agreed price, reserves inventory and forms an order. Customer and product data provide the facts; eligibility, price, reserved quantity and order terms belong to this activity.
-
-Reading along the purchasing behavior, Alex participates as buyer, a product participates as saleable goods, inventory supports fulfillment, and the order records the agreement. Every query, calculation and update must be explained within that purchase: whose facts does it prepare, which agreement does it serve, and how does it help complete the whole activity?
-
-Suppose two items have been reserved but the order could not be saved. Completing one operation does not mean the purchase has been established. Behavioral completeness requires us to explain whether the agreement was formed and what happens to existing changes. These requirements begin with the objective of completing a purchase and are then assigned to participant operations.
-
-## Actions and Behavior
-
-An action is an operation an object can perform; behavior is an activity with internal logic and purpose. Changing a field is an action; confirming a payment is behavior. The former describes a local change. The latter also explains why it occurs, who participates, and what counts as completion.
-
-This distinction prevents technical steps from becoming business services merely because they are operations. Serialization, sending a request and updating a row are runtime operations, but do not necessarily constitute complete business behavior. A payment cannot be considered complete merely because its request was sent; it requires an interpretable settlement result.
-
-## Different Participating Identities of One Object
-
-A person may be buyer, merchant, payer or account owner in different activities. Their qualifications and facts differ. Buyers concern membership and purchasing relationships; merchants concern business operations; payers concern the funds used. Making one Person class carry all these rules concentrates unrelated business changes in one model.
-
-S++ expresses participating identities through roles. Entities provide natural facts; roles explain how those facts enter particular services. Their relationship is developed in Part I, [Chapter 3](#section-03). For now, read the model by asking who participates in which behavior and in what capacity.
-
-## Constraining Models Through Results
-
-Business modeling must answer what completion means. A successful order means that its agreed content and inventory reservation satisfy the terms. A successful payment means that fund changes and payment status satisfy the terms. These results let us judge decomposition, identify steps that must succeed together, and recognize technical failures requiring recovery.
-
-Role-oriented service architecture retains the facts of the object world while expressing business activities, participating identities and cooperation explicitly. The next chapter connects them through a simple model: service equals participants multiplied by behavior.
+This change of starting point does not eliminate entities or their data. It makes their *capacity in an activity* and the *activity's result* explicit. The next chapter gives that relationship a compact expression.
 
 
 ---
@@ -129,43 +114,46 @@ Role-oriented service architecture retains the facts of the object world while e
 
 # Chapter 2 — Service Equals Participants Multiplied by Behavior
 
-“Transfer” names a behavior. To understand the business activity it forms, we need to know who supplies funds, who receives them, the amount and the constraints. Conversely, placing two accounts together does not transfer money. Participants and behavior jointly form a meaningful business activity.
+A transfer behavior cannot identify a payment without a source, destination and agreed terms. Two accounts, conversely, do not move money merely by existing. A business result depends on both the participating capacities and the behavior applied to them.
 
-In “service = participants × behavior,” service has its broad, traditional meaning, as in order-placement or payment service: participants jointly complete business and produce an intended result. Multiplication emphasizes that both are necessary. Behavior needs participants to carry it; participants must enter behavior to produce a business result.
+## The Service Model
 
-SPP further distinguishes **services** from **scenarios**. A service carries a defined business responsibility. A scenario organizes participants and services around a complete business objective. This chapter explains the common model and its mapping to those concepts.
-
-## A Simple Expression
-
-Write a business activity as:
+The conceptual expression is:
 
 ```text
 B = p × b
-Business activity = participants × behavior
+B: business activity or result
+p: participant (or structured combination of participants)
+b: behavior applied in their business capacities
 ```
 
-Here p denotes a participant or participant combination, b a behavior with business purpose, and B the activity with its objective and result. A complete service in the traditional sense can combine multiple activities. Appendix A gives the full notation and conditions.
+The word *service* in the familiar phrase “service = participants × behavior” denotes a complete business activity. In SPP's language model, an atomic **service** has one defined responsibility, while a **scenario** composes services and participants toward the complete objective. These are different levels of description.
 
-Multiplication is a modeling expression, not numerical multiplication of account values and methods. Nor does it imply that all business steps obey ordinary algebra. It helps identify missing participants, behavior or results in a definition.
+The multiplication sign expresses *joint contribution to a business result*, not the numerical product of a database object and a function. Its important consequence is that a behavior cannot be interpreted independently of participant roles and their contracts. Payment, refund and wallet funding may share a transfer mechanism but have different sources, destinations, permissions and business meanings.
 
-## Participants Determine the Concrete Meaning
+## Contribution, Decomposition and Composition
 
-Buyer-to-merchant payment, merchant-to-buyer refund and settlement-account-to-wallet funding all involve different relationships. Naming all of them pay obscures the differences. The model must identify who plays each role, which facts change, and which contract expresses the agreement.
+A complex activity can be analyzed into smaller responsibilities:
 
-Participants are also more than a collection of primitive interface parameters. An account number locates an account but does not fully express payer eligibility, account facts or confirmed identity. An amount must belong to an explicit payment agreement so the caller knows whether it is a quotation, payment or refund. A participant is therefore more than a conventional class: it needs the relevant role information.
+```text
+Purchase = eligibility + quotation + inventory commitment + order formation
+```
 
-## From Complete Business to Services and Scenarios
+This is a decomposition of responsibilities, not an arithmetic equality of money or inventory. A scenario can compose the corresponding services, preserve dependencies and define the common completion result.
 
-A conventional order-payment service queries buyer, merchant and order, confirms eligibility, prepares the amount, transfers funds and records order state and a receipt. Together these activities fulfill the objective of paying an order.
+For a *fixed participant context* and a composition operator that preserves the behavior's meaning, one may express a distributive modeling rule:
 
-|Concept|Meaning in Order Payment|
-|---|---|
-|Service|A defined responsibility: query a participant, check eligibility, prepare an amount, transfer funds or save an order|
-|Scenario|Organize buyer, merchant, order and payment contract; combine services; express sequence, transaction boundaries and completion requirements|
+```text
+p × (b1 ⊕ b2) ≡ (p × b1) ⊕ (p × b2)
+```
 
-The fund-transfer service describes a decrease in the buyer's wallet and an increase in merchant funds. The scenario also identifies the order, the source of its amount, eligibility and how fund changes and order records form the payment result. Fund transfer alone cannot replace the entire activity.
+Here `⊕` means a specified composition of compatible activities and `≡` means equivalence of the intended business result. This is conditional: the component behaviors must have well-defined roles, contracts, ordering and failure semantics; neither the algebraic notation nor S++ syntax alone proves arbitrary distribution or reordering. Appendix A develops the formal assumptions.
 
-Analysis therefore starts with “the buyer and merchant complete order payment under a payment agreement.” We then identify service responsibilities and organize them in a scenario. The model begins with the objective; SPP expresses local responsibilities and overall cooperation separately.
+## The Boundary Between Service and Scenario
+
+For payment, querying payer facts, validating eligibility, calculating the amount and transferring funds are separate responsibilities. A scenario binds them to the order and payment agreement, establishes the transaction boundary and determines whether the entire payment completed.
+
+This separation lets a service remain precise without pretending it alone represents the complete business. Chapters 4–7 define the atomic categories and their guarantees.
 
 
 ---
@@ -174,37 +162,37 @@ Analysis therefore starts with “the buyer and merchant complete order payment 
 
 # Chapter 3 — Roles and Business Identity
 
-A product in a catalog has a name, specifications and cost. When sold, it also has a selling price, listing status and sales text. Product and saleable goods are closely related but have different responsibilities. S++ uses Product for the product and Goods for its sales role.
+An entity is a concrete business subject; a role is the capacity in which it participates. Product may have a catalog name and specifications, while Goods adds selling status and price. These facts are related but need not have the same owner.
 
-Roles make participating identities part of the model. They can borrow facts from role players and own new facts arising from participation.
+## Facts, Qualification and Identity
 
-## Identity and Eligibility
+A person can play Buyer and Merchant, but membership tier belongs to Buyer while store identity belongs to Merchant. Creating the person does not automatically establish authorization to trade. Eligibility and role-specific facts must be established for the participation in question.
 
-The same Person can play Buyer and Merchant. A person's name is a natural fact, membership tier belongs to the buyer identity, and store name belongs to the merchant identity. Creating a person does not automatically authorize operating a store; role eligibility must be established and checked separately.
+Conversely, a person or a company may play Buyer when each satisfies the Buyer's contract. Role polymorphism is treated in [Chapter 8](../en/part-01-roles-and-services/08-polymorphism-and-separation.md); here the issue is how the participating identity is modeled.
 
-Changes become easier to locate. Membership discounts concern the buyer role and pricing services, while customer-name maintenance remains in the customer domain. Roles connect activities to entity facts and help distinguish fact ownership.
+## Relationships Can Be Roles
 
-## Joint Role Playing
+A cart line depends on both a Buyer and Goods. Its quantity is a fact of their relationship, not a permanent property of either player alone. A composed role can express those participants together:
 
-Some roles require multiple participants. A cart line involves both goods and buyer: the same goods have different quantities in different buyers' carts. Goods and buyer therefore jointly play CartLine, whose quantity is its own fact.
+```spp
+Role CartLine {
+    Buyer;
+    Goods;
+    int quantity;
+}
+```
 
-Joint role playing expresses relationship-based business. Ask which participants are indispensable to interpreting a role's facts. If cart quantity makes no sense without buyer and goods, its ownership should express that relationship.
+A role can itself play another role. Goods used in an OrderLine may provide current product facts, while OrderLine separately retains agreed quantity, unit price and description. A later price or name change must not rewrite the historical agreement.
 
-## Roles Can Play Other Roles
+## Composition Is Not Flattening
 
-Goods entering an order form an agreed order line. Current selling price can differ from the agreed unit price because historical terms must be retained. Goods can play OrderLine, which owns agreed quantity, unit price and amount.
+A participant member declares intrinsic role composition. When a `take` relationship supplies players, it joins them with those required members; distinct `take` alternatives are not replacements for the role's intrinsic structure. Intermediate role identities remain meaningful. [Chapter 14](../en/part-03-the-spp-language/14-take.md) specifies these rules.
 
-Alex orders “Kitten Food” at 60 US dollars. The store later renames it “Kitten Formula Food” and raises the price to 65 US dollars. The product page can show the new facts; Alex's old order must still record “Kitten Food” and 60 US dollars.
+A service names each participant once by its role. If two cash drawers appear in a transfer, source and destination are distinct participating roles even if they have the same underlying entity type; [Chapter 15](../en/part-03-the-spp-language/15-atomic-services.md) shows how rules refer to them.
 
-When goods play an order line, distinguish information read as current goods values from information recorded separately at settlement. The relationship expresses their connection, not an obligation to update historical order names and prices whenever goods change.
+Extensible roles also have stable storage identities. APP maps player associations without replacing a role's own primary key; inline versus separate-table storage is a technical choice, not a change in business uniqueness.
 
-## Roles and Object Types
-
-An object type describes what an entity is; a role describes the capacity in which it participates. Alex remains one person while playing buyer when shopping and seller when running a store. Buyer and seller have different requirements: confirming and paying for purchases versus providing agreed goods.
-
-Conversely, different entity types can play the same role. A person purchases household supplies and a company procures equipment. Both can be buyers. Purchasing services depend on the role's facts, qualifications and obligations. The player is replaceable if those requirements remain satisfied.
-
-There is no one-to-one relationship between entity types and roles. One entity can play many roles; one role can admit different entities. Role-oriented modeling identifies required participating identities from behavior before assigning entities to them.
+Roles therefore distinguish *what an entity is*, *how it participates* and *which facts belong to that participation*.
 
 
 ---
@@ -213,54 +201,33 @@ There is no one-to-one relationship between entity types and roles. One entity c
 
 # Chapter 4 — Service Categories and Scenario Organization
 
-Order payment combines business activities and technical support. Eligibility checks, amount calculations and fund transfer are business; request parsing, data conversion, communication protection and storage access make them executable. Separating these categories and then refining business responsibilities clarifies every service in a scenario.
+A business scenario should expose distinct responsibilities rather than disguise an entire workflow as one operation. SPP classifies business services by the effects they are allowed to have.
 
-## Technical and Business Services
+## Business and Technical Responsibilities
 
-Business services directly express business objectives and rules: whether an order may be paid, how much is due, and how money moves from buyer to merchant.
+Checking whether a buyer may pay is a business validation. Checking a message signature is technical security. The former belongs to business meaning; the latter supports trustworthy execution. Protocols, serialization and database connections should be provided through technical contracts without changing the underlying business rule.
 
-Technical services supply execution means: HTTP reception, JSON parsing, message encryption and database connections. Changing the protocol should preserve the business meaning of payer, payee and amount; the technical implementation changes.
+## Atomic Categories
 
-Classification depends on responsibility, not name. Checking a request signature is technical security; checking purchase eligibility is a business rule. Business services declare needed facts and results; technical services obtain facts, transmit information and protect execution under the agreed contract.
-
-## Four Categories of Business Service
-
-|Category|Question|Payment Example|
+| Category | Responsibility | Payment example |
 |---|---|---|
-|Query|What facts do participants have?|Obtain order, buyer and merchant information|
-|Validation|Are business conditions satisfied?|Check order ownership and payment eligibility|
-|Calculation|What result follows from the rules?|Prepare the payment amount from the order|
-|Update|Which business facts actually change?|Transfer funds and record payment state and receipt|
+| Query | Obtain and confirm participant facts | Load order and payer |
+| Validation | Decide whether execution may continue | Check eligibility |
+| Calculation | Derive results from prepared facts | Determine amount due |
+| Update | Apply prepared business changes | Transfer funds or save a receipt |
 
-Ordinary queries and updates are built-in system services whose implementations developers cannot alter. Business calculations and validations are called separately in scenarios. Queries complete facts, validations judge conditions, calculations prepare results, and updates apply changes. Calculating 100 US dollars due does not mean payment occurred; actual changes must complete.
+The update category has two distinct forms:
 
-The categories generalize. Registration queries existing records, validates eligibility, prepares content and establishes identity. Quotation queries goods and membership facts, checks conditions and calculates price, without necessarily making a settlement update.
+- **Ordinary update** persists descriptive facts or status, such as an address or order state.
+- **Quantum service** applies conserved deltas to quantifiable transaction properties, such as balances or available/reserved inventory.
 
-## Updating Descriptive Properties
+Classification follows meaning, not data type: a numeric selling price may be descriptive, while inventory quantity is transactional. Quantum services receive their own definition in [Chapter 5](../en/part-01-roles-and-services/05-quantum-services.md).
 
-Descriptive properties state what participants are and their information or status: a customer's address, a merchant's store name, or goods changing from listed to unlisted.
+## Scenarios Define Completion
 
-Numbers can also be descriptive. Changing a price from 60 to 65 US dollars changes quotation input; it does not move five US dollars out of an account. Classification depends on business meaning, not whether the field contains a string or number.
+A payment scenario identifies participants, confirms facts, validates conditions, prepares the amount, settles funds and records the agreed outcome. Not every scenario uses every category—for example, quotation can finish without settling a quantum change.
 
-These updates still require protection against competing overwrites and may participate in complete activities. Their distinctive role is maintaining information or status. The consistency chapters discuss protection.
-
-## Updating Quantifiable Transaction Properties
-
-Other properties represent transaction quantities, such as wallet balances and inventory. Their changes must identify amount, source, destination and permitted range.
-
-Payment of 100 US dollars decreases the wallet and increases merchant funds by 100. Reserving two items decreases available and increases reserved quantity by two. Business concerns the transfer and both results, not merely assigning a new field value.
-
-Suppose a wallet contains 500 US dollars and receives 20 after being queried. A 100-dollar payment should subtract from the actual 520, leaving 420. Writing the previously calculated 400 would erase the funding. Transaction updates must express actual deltas and use settlement mechanisms to handle competition, bounds and related changes.
-
-A conserved change between a pair of quantum properties is the smallest quantum service. Later chapters explain source, destination and joint settlement.
-
-## Scenarios Organize the Services
-
-Each category has its responsibility; scenarios combine them into complete business. Payment specifies facts to retrieve, qualifications to check, amount preparation, fund changes, order state and receipts.
-
-One activity can use both update kinds. Payment moves funds and changes order state. The scenario explains how they jointly form its result; the technical layer supplies storage and execution guarantees.
-
-This preserves both clear responsibilities and the whole objective. The next chapter introduces quantum behavior and services through changes in transaction properties.
+The atomic categories make effects visible. The scenario provides the composition, ordering, boundary and completion criterion. Detailed call restrictions appear in [Chapter 7](../en/part-01-roles-and-services/07-business-service-characteristics.md); the language syntax appears in Part III.
 
 
 ---
@@ -269,71 +236,38 @@ This preserves both clear responsibilities and the whole objective. The next cha
 
 # Chapter 5 — Quantum Behavior and Quantum Services
 
-Changing an address and transferring 100 US dollars both change data but impose very different demands. An address describes a customer; fund changes alter actual assets. Treating both as generic field updates hides the timing, reliability and concurrency requirements of transactions.
+A descriptive update records information; a quantum service transfers a measurable business quantity. Money, stock and reserved inventory require source, destination, amount, bounds and a settlement result rather than merely a new stored value.
 
-These differences explain why quantum services are defined and why their efficient, stable execution is central to asset-transfer systems.
+## Definition and Minimum Unit
 
-## Timeliness
+A **quantum service** is the conserved transfer between two quantum properties within one business dimension. Its minimum unit is a paired decrement and increment:
 
-An alternative contact address usually only needs to become effective before its next use. Even next-day propagation may meet requirements without affecting completed business. An address used by an active delivery has that delivery's timing requirements instead.
+```text
+A.balance -= 100 USD
+B.balance += 100 USD
+sum of deltas = 0 USD
+```
 
-Payment often differs. Buyers wait for confirmation before collecting goods; merchants wait for funds before shipping. Without confirmation, neither can proceed. Transfers must quickly establish whether funds arrived, rather than merely report that an update request was submitted.
+The two changes form one indivisible business transfer. Crediting B without debiting A, or committing only A, does not satisfy the service. Different dimensions such as USD and item counts are not added to claim conservation. Sources for wallet funding or inventory receipt must also be explicit, even when the counterparty is an internal account or supply role.
 
-Transaction systems therefore reduce the time to a definite settlement result. Speed includes reliable confirmation: an earlier response that cannot say whether funds arrived does not accelerate completion.
+## Deltas Instead of Stale Values
 
-## Reliability
+Suppose a wallet is queried at 500 USD, receives 20 USD and then makes a 100 USD payment. A stale assignment of 400 would lose the receipt. The transfer instead applies `−100` to the settled state, yielding 420 USD if those are the only changes.
 
-An unsuccessful address save often leaves the original address and permits another attempt. An unsuccessful transfer must establish whether money was debited, credited or transferred twice. Underpayment, duplicate debit or one-sided completion can cause actual losses.
+The service describes *the change* rather than fixing the eventual observed balance. The executor must check the permitted bounds against the authoritative state and decide the complete conserved transfer. Chapter 20 describes call bounds and settlement; this definition makes no promise that application-side reads protect them.
 
-If A transfers 100 to B, a debit without a credit is incomplete; two debits with one credit are also wrong. Checking that individual methods returned successfully cannot replace verifying their joint result.
+## Settlement Guarantees
 
-If settlement completed but the response was lost, retrying must not transfer another 100. The system needs the original transaction identity and result confirmation. Reliability includes complete settlement, duplicate handling and post-failure confirmation.
+A correct quantum execution must provide:
 
-## Concurrency
+- **Atomicity and conservation:** the paired change succeeds or fails as one result.
+- **Bound enforcement under contention:** simultaneous debits cannot overspend a lower bound.
+- **Idempotent confirmation:** retrying after a lost response must not repeat a settled transfer.
+- **Traceability and inverse recovery:** original deltas and identity remain available for reversal without overwriting later changes.
 
-Customers seldom change addresses, while one account may receive and make many payments concurrently. Popular goods may attract many buyers at once.
+These are required semantics, not automatic consequences of writing two arithmetic expressions. Execution protocols, failure recovery and deployment guarantees are developed in Part IV and Appendix D.
 
-Competition affects the same resource. Two buyers cannot both reserve the last item. Two requests calculating from old balances and overwriting them may lose one change.
-
-Transaction services must protect actual deltas and settlement bounds at high frequency without putting unrelated requests into one queue. Different accounts and products can be handled separately; competition on one resource needs correct arbitration.
-
-## Update Meaning and Conservation
-
-An address update states the new information. A fund transaction also states source, destination and amount. A decrease of 100 at A and increase of 100 at B sum to zero. Moving inventory from available to reserved likewise identifies where quantity went.
-
-The basic expression is the current delta and its related parties, not a previously calculated balance that might overwrite intervening transactions.
-
-Conservation also requires real sources and destinations. Wallet funding must identify the funds' source; inventory receipt must identify supply. Otherwise the new number cannot explain how resources entered the system.
-
-## Failure Handling and Traceability
-
-Without intervening changes, saving the same address again produces the same information. Repeating a credit produces another amount. Transactions need identities distinguishing retries from new business.
-
-Reversal must use the original actual deltas while retaining later business. Restoring an entire old balance may erase subsequent receipts. Original identity, source, destination, amount and result must therefore be traceable.
-
-Settlement and recovery are part of transaction responsibility, rather than an afterthought added upon failure.
-
-## Why Define Quantum Services?
-
-The common problem is expressing a transaction as a clear business unit that cannot be arbitrarily split, with dedicated execution guarantees. SPP defines a quantum service as conservation between a pair of quantum properties: one decreases and the other increases within one business dimension. This is its minimum granularity.
-
-For a transfer of 100 from A to B, the debit and credit can be analyzed separately, but a debit alone cannot count as a transfer. Smaller fragments cannot independently fulfill its objective. The quantum service preserves the complete meaning.
-
-Starting at 1,000 and 200, successful transfer gives 900 and 300; rejection leaves 1,000 and 200. The partial state 900 and 200 is not complete settlement. Commit and recovery mechanisms provide the actual guarantee; Appendix D gives detailed arguments.
-
-## Efficient, Stable Settlement Is the Core Priority
-
-In payment, accounting and inventory systems, queries, validations and calculations prepare facts and results; assets actually change at settlement. Faster pages and queries cannot compensate for settlement that queues indefinitely, duplicates execution or leaves results unknown.
-
-Efficient execution processes valid transactions promptly under specified resources and expected concurrency. Stable execution avoids lost or duplicate changes, preserves bounds and conservation, and confirms or recovers results after faults.
-
-Architecture should distinguish preparation from settlement, and arrange resources, scheduling and recovery around quantum services. Both efficiency and reliability matter; removing checks only produces apparent speed.
-
-## Expressing Them in Services and Scenarios
-
-SPP uses quantum update for balance and inventory deltas; callers specify permitted bounds. Part IV, [Chapter 20](#section-23), develops properties, constraints and actual settlement.
-
-Payment scenarios still organize order queries, eligibility, amount preparation, fund transfer and receipt recording. Quantum services focus on complete transaction changes; scenarios connect them to other responsibilities to complete payment.
+A scenario can combine quantum settlement with ordinary updates, such as recording the order receipt. Its completion rule must account for both. The next chapter examines the properties of delta-based execution.
 
 
 ---
@@ -342,66 +276,45 @@ Payment scenarios still organize order queries, eligibility, amount preparation,
 
 # Chapter 6 — Superposition, Commutativity and Entanglement
 
-A major difference between quantum services and traditional updates is their treatment of values during transactions. A traditional update often obtains and locks the current value before calculating a definite new one. A quantum service expresses its delta; even after that delta settles, the observed property value cannot be determined solely from the earlier query and this delta.
+S++ borrows three words from quantum physics as *architectural analogies*, not claims of physical quantum computation. They describe how uncertain observations, additive deltas and conserved relationships affect transaction execution.
 
-S++ borrows superposition, commutativity and entanglement from quantum terminology to describe value states, execution order and related changes. We begin with balance updates and then discuss order and conservation.
+## Superposition: The Observed Value Is Not Fixed by One Delta
 
-## Superposition Allows Value Uncertainty After Settlement
+A query sees 1,000 USD and a quantum service settles a debit of 100 USD. If an independent debit of 200 also settles, a later observation may show 700 USD rather than 900 USD. Confirmation establishes whether this service's delta settled; observation establishes the balance at a particular point. Neither result implies the other.
 
-An account has 1,000 US dollars and this operation subtracts 100. One traditional approach locks the account with `select for update`, reads 1,000 and writes 900. Other requests cannot change that record during the protected update, so the transaction can determine the value it produces.
+Thus “superposition” denotes uncertainty of the observed value relative to an earlier read and the service's own delta. It does not mean that settlement itself can remain ambiguous after a confirmed outcome.
 
-The quantum service expresses “subtract 100.” Seeing 1,000 in a query does not lock that value until the transaction ends or require the eventual balance to be 900. Other requests may change it meanwhile.
+## Commutativity: A Conditional Result Property
 
-Suppose another concurrent payment of 200 also takes effect:
-
-```text
-Balance at query: 1,000 US dollars
-This delta: −100 US dollars
-Another concurrent delta: −200 US dollars
-Balance after both settle: 1,000 − 100 − 200 = 700 US dollars
-```
-
-This operation's 100 has settled, but the later observed balance need not be 900. Other settlements and execution order affect it. Quantum services guarantee the delta, while allowing the resulting property value to reflect concurrent changes. Observation obtains the concrete facts.
-
-That is the borrowed meaning of “superposition before observation.” After this service settles, the property is not restricted to the value predicted from this operation alone. With no other change it can be 900; with the other debit it can be 700. This debit may have succeeded in both cases.
-
-Superposition thus concerns value uncertainty after settlement and before observation. Confirmation answers whether the delta succeeded; observation answers the property's value at that point. One cannot replace the other. Execution must still enforce bounds, conservation and settlement. Appendix D12 elaborates.
-
-## Commutativity Means Order Does Not Affect the Joint Result
-
-With 1,000 US dollars, service A subtracts 100 and B subtracts 200. If both settle, either order gives 700:
+For fixed deltas `d1` and `d2` on the same property, arithmetic addition commutes:
 
 ```text
-A then B: 1,000 − 100 − 200 = 700
-B then A: 1,000 − 200 − 100 = 700
+(x + d1) + d2 = (x + d2) + d1
 ```
 
-Each service expresses a fixed delta rather than making its intermediate balance a fixed input for the next service. Execution order can therefore be exchanged even when both affect the same quantum property.
+If both changes are admitted and settle under equivalent constraints, their *joint final value* is order-independent. This does **not** prove that every proposed execution order is admissible. For example, with balance 100, lower bound 0 and deltas −150 and +80, a sequential debit-first plan fails at −50 while the combined net change yields 30. Per-command net-bound checks and atomic decision boundaries therefore matter; Chapter 20 specifies the applicable runtime semantics.
 
-Commutativity relates to superposition. Intermediate observations and which change occurs first may differ, but they do not determine already prepared deltas. After all settle, the joint result remains equal. This supports unordered and parallel execution. Appendix B0 proves the two- and multiple-delta cases.
+Commutativity also does not allow arbitrary reordering of reads, validations, ordinary saves or failure-sensitive business decisions. Appendix B sets out the required independence and conflict conditions.
 
-## Entanglement Becomes a Conservation Relationship
+## Entanglement: Conservation Couples Effects
 
-Wallet payment of 100 and merchant receipt of 100 sum to zero. Decreasing available inventory by two and increasing reserved by two also describes conserved transfer. The changes constrain each other; without the counterpart, the destination of money or goods is unexplained.
-
-Money and inventory remain different dimensions even when both are quantum properties. They cannot be added to prove conservation. Products must also be checked under their own identities. A scenario can coordinate them, but conservation groups must reflect actual relationships.
-
-## Multiple Quantum Services Can Be Submitted Together
-
-Commutativity enables several services to become one larger quantum request. Each has defined participants and fixed deltas; execution can collect them and submit them together.
-
-A transfers 100 to B and 200 to C. Separate submission sends two requests and receives two results; merged submission carries both:
+A transfer's debit and credit are coupled by a conservation requirement:
 
 ```text
-Service A: party A −100, party B +100
-Service B: party A −200, party C +200
-Merged request: {A, B}
-Joint delta: party A −300, party B +100, party C +200
+Δsource + Δdestination = 0
 ```
 
-Since order is exchangeable, the sender need not await the first before sending the second just to preserve sequence. The executor can arrange them under a common boundary. The business model retains distinct responsibilities while communication is combined.
+Both parts must share the settlement outcome. This is the borrowed meaning of “entanglement.” It is a business invariant, not a physical quantum state. In inventory reservation, available decreases while reserved increases by the same quantity of the same item; dollars and items are separate conserved dimensions.
 
-This reduces network round trips, packaging and protocol processing. Fixed communication overhead is especially worth combining when services are numerous and individual changes small. Commutativity provides the basis; Appendix D6 explains merged submission and delta aggregation.
+## Combining Quantum Commands
+
+Two fixed transfers from A, one of 100 to B and one of 200 to C, may be represented by aggregate deltas:
+
+```text
+A: −300, B: +100, C: +200
+```
+
+Aggregation can reduce requests and allow an executor to make a coordinated decision, provided identity, bounds, conservation, atomic groups and failure semantics are retained. A mathematical equality of final sums alone does not authorize merging transactions with different contracts or independently significant results. Appendix D develops the execution mechanisms.
 
 
 ---
@@ -410,97 +323,35 @@ This reduces network round trips, packaging and protocol processing. Fixed commu
 
 # Chapter 7 — Queries, Calculations, Validations and Ordinary Updates
 
-Quantum services change quantifiable properties such as balances and inventory. Complete business also retrieves facts, calculates amounts, checks eligibility, and saves information and processing status. Scenarios organize these responsibilities; applications choose execution accordingly.
+Non-quantum atomic services retrieve, derive, judge and persist business facts. Their separation prevents hidden side effects and makes a scenario's dependencies inspectable.
 
-Payment queries buyer and merchant, validates the order, prepares an amount, transfers funds, and saves the order and receipt. Each category has a defined responsibility.
+## Query: Confirm Existing Facts
 
-## Most Queries Naturally Suit Concurrency
+A built-in query completes required participant facts through APP/PHY mappings. An absent participant is not the same as an unavailable source. Queries may overlap only when their inputs are ready and their in-memory completion ranges do not conflict; the scheduling rules appear in Part II and Appendix B.
 
-Ordinary queries and updates are built-in. Developers call them in scenarios but cannot alter their implementations. Separate calculations and validations express rules.
+## Calculation: Derive Prepared Results
 
-Queries obtain existing facts. Querying buyer data does not debit inventory; querying a price does not change the buyer. When inputs are ready and neither query needs the other's result, they can usually start together.
+A calculation uses facts already present and writes derived results, such as `quantity × agreedUnitPrice` or an order subtotal. It does not access repositories, perform validation, save facts or start a scenario. The explicit exception to the atomic no-call rule is calculation-to-calculation reuse.
 
-Petstore queries buyer and goods together for ordering, and buyer and merchant together for payment. The scenario uses completed participant facts afterward. Waiting overlaps, especially for database and external-domain access.
+Calculation call graphs must be acyclic, including indirect calls. Loops over lines are permitted, but an iterative formula must still have a termination rule. A scenario obtains missing facts and validates business preconditions before invoking calculations that require them.
 
-“Most” preserves dependencies. Goods cannot be queried from an order until that order identifies them. Queries also fill in-memory participants; concurrent writes to the same participant property need an explicit fill relationship. Inputs and fact-completion ranges determine concurrency.
+## Validation: Control Execution
 
-A query also needs participant confirmation. Finding no buyer differs from failing to access the customer system. Unconfirmed information cannot be treated as complete calculation input.
+A validation judges eligibility or consistency without changing participant facts. A failed validation stops its enclosing execution scope: directly in a transaction block it causes rollback; inside a nested serial block it ends that block. `breakTransaction` explicitly rolls back from any depth. The caller's scenario structure therefore matters to the meaning of rejection.
 
-## Calculations Can Reuse Calculations
+Validations do not call other validations or scenarios. Calculations derive amounts; validations decide whether the prepared conditions permit continuation.
 
-Calculations use prepared facts and formulas: line amount is unit price times quantity, subtotal sums line amounts, and membership determines discount.
+## Ordinary Update: Save Complete Facts
 
-These formulas can be separate and reusable. Petstore `quoteOrder` calls `priceLine` for order lines and sums their results. Results are written to participants and reused as shared facts.
+Ordinary updates are built-in; application authors do not supply their implementations. They persist descriptive properties or status using facts prepared by earlier queries, calculations and quantum results. They do not conceal additional business queries or calculations.
 
-A calculation may call another calculation, but may not query a database, call validation, update facts or start a scenario. Missing prices must be queried by the scenario first; validity of quantity must be checked there. Readers can then understand calculations from existing facts alone.
+Within a transaction boundary, the generated plan places quantum transactions before ordinary saves. When further preparation is needed after settlement, a serial phase completes it before the relevant save. Independent, fully prepared saves can then run concurrently. This intra-transaction freedom must not be confused with conflict protection between separate requests updating the same record.
 
-The calculation call graph must be acyclic. A calling itself, or A calling B and B calling A, is prohibited recursion. The compiler rejects a cycle even when a base case exists. This does not prohibit for or while iteration. A subtotal can be accumulated in a loop, including calls to a line calculation, provided the service graph has no cycle. Graph checking does not prove loop termination; loops still need clear stopping conditions.
+## Scenario: The Only General Composition Layer
 
-## Scenarios Organize Atomic Cooperation
+Atomic services keep one responsibility; scenarios combine them and express dependencies, serial groups, transactional boundaries and completion. An order-payment scenario can query roles, validate terms, calculate the due amount, perform quantum settlement and then save the order and receipt. The ordinary save cannot start before its inputs exist.
 
-An atomic service carries one defined responsibility. Ordinary atomic services cannot call other services or scenarios. Queries, validations, calculations and saves do their own work; scenarios organize business cooperation explicitly. Built-in queries complete participant facts; built-in updates save fully prepared facts.
-
-Pure calculation-to-calculation reuse is the explicit exception. It remains calculation, not a hidden mixed query-validation-update process.
-
-A payment scenario visibly arranges “query order, validate eligibility, prepare amount, transfer funds, save receipt.” The reader can see when funds change and which facts are saved. Call restrictions keep responsibilities and combinations visible.
-
-Repository access within built-in queries and updates follows APP/PHY configuration. Business developers select participants and call positions; configuration supplies databases, mappings and protocols.
-
-## Validation Controls Continuation
-
-Validation checks conditions on existing facts without modifying participants: payment eligibility, shipping status or a required return reason.
-
-Ordinary validation success continues execution; failure ends its execution scope. Failed payment eligibility prevents amount preparation and debit. A validation surrounding a local scope can execute that scope if allowed or skip it and continue later work.
-
-The scenario may explicitly request reversal of the current transaction on validation failure. Reversing existing changes differs from merely ending a scope. The scenario chooses whether rejection causes rollback; Part III presents the syntax.
-
-Calculation answers “how much,” validation “may we proceed.” Calculations cannot hide business rejection inside formulas. Validations do not call each other; scenarios arrange them.
-
-## Calculations and Validations Suit Local Execution
-
-With prepared facts, these services usually work entirely in memory. Line arithmetic and checking order status can execute in the scenario's process without remote calls for each formula or condition.
-
-Both can be deployed locally. Ordinary business usually executes them directly in dependency order rather than creating a concurrent task for each small operation. Calculate lines, sum subtotal, then check payment conditions: clear flow avoids communication, scheduling and join overhead.
-
-Different requests may still run concurrently. Sequential calculation within one request does not serialize the whole system. Large collections or expensive calculations can justify other execution strategies; Part II explains the criteria.
-
-Inputs must be prepared first. Membership discounts need a membership tier: query obtains it and calculation uses it. This avoids hidden external accesses making local computation unexpectedly slow.
-
-## Ordinary Updates Run Concurrently After Quantum Services
-
-Ordinary updates are built-in, with no developer-defined update implementation. They perform no business queries, calculations or validations and call no business services. The scenario supplies all information through queries, calculations and quantum services. Queries retrieve existing facts, calculations prepare facts to save, and quantum services apply actual deltas and complete settlement results. Updates save that prepared information.
-
-For payment, the scenario prepares order, amount and receipt; the quantum service transfers funds. During ordinary saving, neither order save nor receipt save needs information from the other. Each uses complete facts independently.
-
-Within one transaction boundary, the SPP compiler therefore schedules quantum transactions before ordinary updates. Ordinary updates do not change quantum inputs, deltas or results. Quantum transactions need not await saves and are themselves commutative, permitting unordered or merged submission.
-
-If facts still require preparation after the quantum phase, the scenario first completes calculations and validations. Ready ordinary updates can then run concurrently. Exchanging their order changes neither prepared facts nor the result after all are saved. This is the basis of ordinary-update commutativity under the service rules and the generated quantum-first plan.
-
-```text
-Scenario queries, validations and calculations
-                    ↓
-Unordered quantum execution or merged submission
-                    ↓
-Complete settlement results
-                    ↓
-Serial group: further calculations and validations as needed
-                    ↓
-       ┌─ Save order ──────────┐
-       ├─ Save payment receipt ┤
-       └─ Save other facts ────┘
-                    ↓
-Join and complete the transaction
-```
-
-Developers plan calculations and checks preceding saves. After quantum payment, receipt balance, content and completeness may still need preparation. A serial group expresses “obtain quantum result, calculate receipt, validate receipt, save receipt.” A save cannot start before its inputs exist.
-
-Serial groups establish phases; ready ordinary updates within a phase can still run in parallel. Built-in updates always save current complete facts. Appendix B12 explains exchange of updates, and B13 quantum-first scheduling and preparation phases.
-
-Concurrent updates inside one transaction differ from independent transactions competing over the same information. Two profile requests still need version checks or conflict handling to prevent stale overwrite. Intra-transaction exchange does not remove inter-transaction protection.
-
-The arrangement is clear: queries retrieve facts; calculations prepare results; validations control flow; quantum services apply deltas; ordinary updates concurrently save complete facts. Scenarios express dependencies and execution supplies scheduling and transaction guarantees.
-
-This division makes concurrent execution a natural advantage. Explicit dependencies, built-in queries and updates, and quantum commutativity expose independent queries, merged quantum requests and concurrent saving. Fine responsibilities need not become a remote call apiece. Traditional microservices use fine distributed services for scalability and isolation but introduce communication and serial waiting. Part II explains how atomic-service concurrency reduces the response-time cost of finer granularity.
+These constraints let readers locate business decisions and side effects. Language-level forms are specified in Chapters 15–17; dependency analysis, concurrency and deployment are developed in Part II.
 
 
 ---
@@ -509,67 +360,27 @@ This division makes concurrent execution a natural advantage. Explicit dependenc
 
 # Chapter 8 — Reusing Services and Scenarios Through Role Polymorphism
 
-Individual purchases and corporate procurement involve different entities but may both query goods, calculate quotations, validate eligibility and place orders. Services tied to concrete entity types invite duplicate logic when a new purchasing subject appears.
+Role polymorphism allows different entities to participate in an existing business behavior through the same role contract. It reuses responsibilities *without treating different natural entity types as identical*.
 
-Role-oriented services depend on business roles. If different entities satisfy those roles, existing calculations, validations and scenarios can be reused. Change primarily concerns how entities enter roles and provide facts; existing workflows continue with the same roles and rules.
+## Substitution Through a Business Contract
 
-## Role Polymorphism Makes Participants Replaceable
+An individual and a company can both play Buyer if they provide the required identity, facts and qualifications. A purchasing scenario then consumes Buyer, not a branch for each underlying entity type. Role bindings and query mappings supply the relevant data.
 
-Object-oriented developers commonly use interfaces to accept different objects. Role polymorphism also admits different entities, but centers on the capacity in which they enter behavior. People and companies can be buyers; the same person can be a seller elsewhere.
+Substitution is valid only when the role's semantics are satisfied. Mapping a company name into a buyer-name field is not sufficient if credit terms, eligibility, address or ownership rules differ. The role contract, not mere structural resemblance, establishes compatibility.
 
-A purchase scenario supporting both needs Buyer identity, delivery information and eligibility. Mapping personal and company names and retrieving delivery facts belong to role relationships and query completion. The scenario uses a prepared Buyer rather than separate individual and corporate scenarios.
+## Reuse at Three Levels
 
-“Playing the role well” means satisfying its facts and meaning: identity, property mapping, role-owned facts and rule inputs. Mapping the company name alone is insufficient. Other purchase facts must also be ready.
+- **Calculation:** `priceLine` multiplies an OrderLine's agreed unit price by quantity regardless of whether its Goods player is food or toys.
+- **Validation:** a quantity or payment-eligibility check evaluates role facts, not the runtime class of the buyer.
+- **Scenario:** quotation and purchasing organize existing role-based services and can accept new players without duplicating the workflow.
 
-## Reusing Calculations on Role Facts
+The reuse boundary is the business contract. A company using the same purchasing rules mainly needs a correct Buyer relationship and fact mapping. A company requiring approval limits, credit settlement or a different discount policy changes behavior, so the relevant roles, calculations, validations or scenario steps must change explicitly.
 
-Line pricing needs agreed unit price and quantity. Food, toys and household goods can reuse it when their entities provide the same meaning of goods facts.
+## What Polymorphism Does Not Guarantee
 
-Kitten food at 60 US dollars for two units yields 120; toys at 30 for three yield 90. Entities differ but the formula is the same. Unit price and quantity belong to the role, avoiding multiplication and rounding implementations for every goods type.
+Role substitution does not automatically make two storage schemas, transaction protocols or deployment configurations equivalent. APP and PHY must still provide required facts and runtime guarantees. Nor does it eliminate domain-specific rules: adding a new kind of buyer is simpler when the contract remains stable, but a new purchasing policy is a real change in the model.
 
-Petstore `priceLine` calculates an OrderLine's amount; `quoteOrder` reuses it for quotation. Reuse occurs both between calculations and when different entities enter the same role. A new product capable of playing Goods can reuse line pricing and quotation.
-
-Likewise, discounts use Buyer membership tier and order amount, without testing the buyer's natural entity type.
-
-## Reusing Validation on Role Conditions
-
-Validation expresses qualifications: positive purchase quantity, an unpaid order, or payer matching order buyer. These conditions concern roles, contracts and processing state.
-
-A person buying two bags and a company buying twenty can use the same quantity check. It reads quantity without caring who supplied it. Payment eligibility can use the same Buyer-order relationship.
-
-New entities can thus reuse existing validations. Scenarios call them in the same positions and branch on acceptance or rejection. Polymorphism reuses the rule; scenario organization preserves where it applies.
-
-## Reusing an Entire Scenario
-
-Scenarios organizing reused calculations and validations can themselves be reused:
-
-```text
-Confirm buyer and goods
-          ↓
-Validate purchase conditions
-          ↓
-Calculate line and order amounts
-          ↓
-Complete quantum transactions
-          ↓
-Further calculations and validations as needed
-          ↓
-Save complete business facts
-```
-
-Individuals and companies supply different entity facts; food and toys supply different product facts. After playing Buyer and Goods correctly, one scenario uses existing responsibilities to complete purchasing. Reuse covers whole behavior, not just a method or formula.
-
-If quotation and ordering already support individuals, adding corporate procurement under the same prices, conditions and terms mainly requires the company to enter Buyer and provide facts. Quantity checks, line pricing, subtotal and saving remain reusable.
-
-Roles connect reuse: entities satisfy roles, services use roles, and scenarios organize services. New entities can enter existing capabilities through existing roles.
-
-## Distinguishing Participant Changes from Rule Changes
-
-First identify where change occurs. Replacing an individual with a company under unchanged rules preserves existing services and scenarios. Adding approval, credit purchasing or exclusive prices changes rules, so introduce the required roles, validations, calculations or steps explicitly. Existing applicable services remain reusable.
-
-Business expansion starts by locating existing roles and services, explaining how new entities play them, and adding genuinely new terms. Capability can admit new participants without repeating logic for each entity type.
-
-Role polymorphism supports reuse of fine-grained services and scenarios. The next part discusses the call costs of fine granularity and distributed deployment, and how concurrency and merged requests reduce scenario response time.
+The principle is therefore precise: **entities may vary while services and scenarios remain reusable to the extent that their required role contracts and behavior stay unchanged.** Part II next examines how those fine-grained responsibilities can execute efficiently.
 
 
 ---
@@ -587,31 +398,21 @@ Explain each wait in ordering before deciding which queries and calculations can
 
 # Chapter 9 — Service Cooperation and Execution Order
 
-Ordering needs buyer data and prices before calculating the agreed amount. It is tempting to write three successive steps: query buyer, query goods, calculate price. Only the calculation actually requires completed queries. The two queries can start together.
-
-Explaining why each step waits is more useful than immediately selecting threads or network protocols.
+Ordering requires buyer facts and goods prices before quotation. It does not require the buyer query to finish before the goods query starts. The execution order should follow the dependencies of the business, not the order in which its source happens to be written.
 
 ## Three Sources of Waiting
 
-The first is business agreement. A store may require verification of returned goods before refunding. That result establishes refund eligibility; changing the sequence changes the policy.
+| Source | Example | Consequence |
+|---|---|---|
+| Business agreement | Verify returned goods before refunding | Preserve the policy |
+| Data dependency | Calculate subtotal before a discount that uses it | Preserve the producer–consumer relationship |
+| Code arrangement | Query buyer and goods successively despite independent inputs | Remove unnecessary waiting |
 
-The second is data dependency. Payment has no definite amount before the total exists; discount must await subtotal if it uses that subtotal.
+The first two impose genuine constraints. The third is an execution choice, provided the operations do not interfere.
 
-The third is code arrangement. Buyer queries use membership credentials, goods queries use goods credentials, and neither needs the other. Sequential calls merely choose one execution strategy.
+## Dependencies and Join Points
 
-The third category, and other ready activities without mutual interference, can run in parallel. The first two require preserving dependencies or changing the business and calculation design.
-
-## Evaluating an Example
-
-Suppose buyer query completes membership tier and goods query completes selling price. Quotation needs both. Concurrent queries do not omit either fact.
-
-For calculations, A calculates line amounts and B totals them. B cannot start by reading unfinished lines. Different lines may be calculated separately before aggregation, but multiple threads must not arbitrarily overwrite one subtotal.
-
-Queries also write memory. If both fill the same Buyer's name, the last write determines the result. Examine actual field-completion ranges.
-
-## Identifying Join Points
-
-Arrows show waits in a simplified order:
+A scenario can be understood as a dependency graph. Each operation consumes prepared inputs and produces facts, decisions or effects. An edge represents a required precedence, not necessarily a remote call.
 
 ```text
                   ┌─ Query buyer ─┐
@@ -619,17 +420,17 @@ Prepare inputs ───┤               ├─ Eligibility ─ Quote ─ Prepa
                   └─ Query goods ─┘
 ```
 
-Joining means both queries have completed with usable results. Missing identity or technical failure prevents normal quotation. Parallel plans must also identify branches that can stop and effects already produced on failure.
+At the join, both queries must have completed with usable results. An absent participant or technical failure prevents normal quotation. A parallel plan must also define what happens to outstanding branches and effects when execution fails.
 
-## Updates Need Further Checks
+Independence requires more than distinct service names. Queries fill in-memory facts and may conflict if they write the same property. Line calculations may run independently, but their subtotal must await the required results; concurrent writes to one accumulator require a safe reduction.
 
-Two requests each read a wallet of 100 and want to debit 80. Preparation can overlap, but settlement must enforce the lower bound so at most one succeeds. Earlier reads and scheduling cannot replace settlement protection.
+## Settlement and Shared Writes
 
-Wallet debit and merchant credit must also form one payment result. Starting both concurrently still needs a mechanism guaranteeing their joint outcome.
+Two requests each reading a wallet of 100 and attempting to debit 80 may prepare concurrently. With a zero lower bound and no other changes, at most one debit can settle. Scheduling alone cannot enforce that invariant. Likewise, debit and credit must share a settlement outcome.
 
-Ordinary updates have a different arrangement. Under Part I, Chapter 7, the scenario supplies all information through queries, calculations and quantum services. After quantum execution within one boundary, ordinary updates can concurrently save complete facts and join to finish the transaction. Order and receipt saves need not wait to obtain business information from each other.
+Under the quantum-first plan in Chapter 7, independent ordinary saves may overlap once settlement results and all required facts are ready. Conflicting writes still require protection, and completion must honor the transaction boundary.
 
-The method is: identify inputs and outputs, explain waits, then check shared writes and settlement. Appendix B gives complete conditions, proofs and counterexamples.
+The method is to identify inputs and outputs, preserve business and data dependencies, check interference, and specify join and failure semantics. Appendix B develops the formal conditions and counterexamples.
 
 
 ---
@@ -638,49 +439,36 @@ The method is: identify inputs and outputs, explain waits, then check shared wri
 
 # Chapter 10 — Parallel Execution and Service Call Costs
 
-Traditional microservices often seek scalability, isolation, independent deployment and scaling by dividing responsibilities into smaller services across processes or nodes. Responsibilities become more focused, but a complete scenario traverses more remote calls.
+Fine-grained business services improve the precision of modeling, but treating each service as a remote endpoint can multiply communication, encoding, queueing and coordination costs. SPP separates the business decomposition from the execution plan so that independent waits can overlap and unnecessary calls can be avoided.
 
-Smaller granularity may shorten individual business work while increasing the relative cost of communication, encoding, queueing and coordination. Serial calls accumulate waits and can substantially increase response time. More required remote dependencies also increase opportunities for a failure preventing the whole activity, pressuring scenario availability.
+## Latency and the Critical Path
 
-SPP overlaps atomic services to reduce response-time growth caused by finer granularity, retaining detailed business expression while overlapping independent waits. This chapter addresses response time; concurrency does not fix the availability issue introduced by those dependencies.
-
-## How Fine Granularity Extends Response Time
-
-Assume ordering queries buyer in 40 milliseconds, goods in 70, then calculates in 10. Sequential execution takes 120. These illustrative figures explain structure, not measured performance.
-
-Only quotation needs both query results. Neither query needs the other, so sequencing them adds waits that could overlap.
-
-Request encoding, round trips and service queues extend serial waiting further. Computation may be brief while most scenario time is spent calling and waiting.
-
-## How Atomic Concurrency Reduces Waiting
-
-Scenarios explicitly express participants and dependencies. Ready independent queries run together, followed by quotation:
+Suppose buyer and goods queries take 40 and 70 milliseconds respectively, followed by a 10-millisecond quotation. With independent queries and sufficient execution resources:
 
 ```text
-Serial: buyer 40 ─ goods 70 ─ calculation 10 = 120 ms
-
-Concurrent: buyer 40 ┐
-                     ├─ calculation 10 ≈ 80 ms + scheduling/join overhead
-            goods 70 ┘
+Serial:     40 + 70 + 10 = 120 ms
+Concurrent: max(40, 70) + 10 + overhead = 80 ms + overhead
 ```
 
-Work remains the same, but waiting overlaps. The scenario waits for the slower 70-ms query, then calculates for 10. It mitigates accumulated serial-call latency.
+These are illustrative durations, not benchmark results. The ideal saving is 40 milliseconds before scheduling and join overhead. The total work is not reduced merely by overlapping it.
 
-The basis is clear service responsibility: built-in queries complete facts; calculations and validations execute separately; quantum transactions commute; prepared ordinary updates save concurrently. Explicit dependencies preserve required waits and overlap independent work.
+More generally, for a dependency graph with operation durations tᵢ, serial execution takes their sum; the longest dependency path gives a lower bound on parallel completion time. Actual latency also depends on resource contention, communication and coordination. Parallel execution is beneficial only when the avoided waiting exceeds its added costs.
 
-## Reducing Serial Waiting and Repeated Communication
+## Three Complementary Mechanisms
 
-Concurrent queries overlap remote waits. Quantum commutativity permits unordered execution and merged requests. Complete-input ordinary updates save concurrently. Calculations and validations normally execute locally in dependency order, avoiding remote calls for tiny formulas and conditions.
+| Mechanism | Effect |
+|---|---|
+| Concurrent independent services | Overlap database or network waits |
+| Merged quantum requests | Reduce repeated transport and protocol overhead while retaining settlement semantics |
+| Local calculations and validations | Avoid remote calls for prepared-data rules |
 
-Business responsibilities can therefore be fine-grained without sequential waiting for every service. Concurrency overlaps waiting, merging reduces repeated communication, and local execution reduces small-service overhead. Together they shorten the path.
+Independent ordinary saves can also overlap after the quantum phase and required preparation. The dependencies and admission conditions of Chapters 6, 7 and 9 remain binding; neither merging nor concurrency permits arbitrary reordering.
 
-## Preserve Dependencies and Measure Gains
+## Performance Is Not Availability
 
-Real dependencies remain. Subtotal needs line amounts. If receipt preparation follows quantum settlement, a serial group must arrange calculation and validation before saving.
+Traditional microservices may justify separate deployment through isolation, independent scaling or ownership. However, more required remote dependencies can increase the opportunities for a scenario to fail. Overlapping calls reduces waiting, not the number of required successful dependencies.
 
-Concurrency also needs resources. A database processing one request at a time still queues both queries internally. Insufficient connections or threads can worsen contention. Compare identical rules and commit guarantees, and measure response time, throughput and resource use.
-
-Role-oriented architecture naturally organizes concurrency by responsibility and dependency, reducing latency growth while preserving fine modeling. Appendix C gives time models, resource conditions and experiments; the next chapter relates service to deployment granularity.
+A saturated database, limited connection pool or shared executor can eliminate parallel gains or increase tail latency. Evaluate equivalent business rules and commit guarantees using response-time distributions, throughput and resource consumption. Appendix C develops the performance models and experimental conditions. Chapter 11 addresses the deployment choices that determine these costs.
 
 
 ---
@@ -689,81 +477,40 @@ Role-oriented architecture naturally organizes concurrency by responsibility and
 
 # Chapter 11 — Minimum Service Granularity and Deployment Principles
 
-Before asking how finely to split services, define the lower boundary. In SPP, a quantum service is conservation between a pair of quantum properties. Other services have a minimum granularity of an operation on a role. This business model does not split them further.
+The minimum business service is a modeling boundary, not a process boundary. SPP defines that minimum before choosing where services execute.
 
-The boundary determines responsibilities; deployment determines locations and resource use. Deployment still depends on dependencies, communication cost and scaling requirements.
+## Minimum Business Granularity
 
-## A Pair of Conserved Properties Is the Quantum Minimum
+| Service | Minimum responsibility |
+|---|---|
+| Quantum | A conserved change between a pair of quantum properties |
+| Query, calculation, validation, ordinary update | A defined operation on a role |
 
-A transfers 100 to B: A decreases by 100, B increases by 100.
+A debit alone is not a complete quantum transfer; its counterpart is indispensable (Chapter 5). A role operation, such as querying Buyer or calculating an OrderLine amount, may use only some properties. A field accessor, multiplication or comparison is an expression inside that operation, not a smaller independent business service.
 
-```text
-A.balance: −100 US dollars
-B.balance: +100 US dollars
-Sum of changes: 0
-```
+Calculation reuse and scenarios compose these units. Merging quantum requests does not change their underlying minimum responsibilities.
 
-Keeping only debit or credit destroys the transfer's complete meaning. The pair's conserved change is the minimum; a single property's delta is not a smaller independent quantum service.
+## Role Granularity Does Not Determine Data Volume
 
-Inventory reservation similarly decreases available by two and increases reserved by two for the same goods. The properties may belong to one role or separate participants. Actual source and destination within one dimension are decisive.
+A role query need not retrieve every property in its role-playing chain. Property usage in scenarios, calculations and validations can be collected at compilation to identify required facts. Quotation may need membership tier, eligibility may need status, and delivery may need address; unused customer data need not be loaded.
 
-Combining quantum services into larger requests does not change that minimum definition. Each basic change remains a pairwise conserved service.
+Request-level caches can avoid repeated reads within a scenario, and shared caches can reuse sufficiently stable facts across requests. APP/PHY mappings and freshness policies determine when such reuse is valid. Cached observations do not replace authoritative money or inventory settlement.
 
-## Other Services Use Role Operations as the Minimum
+On-demand loading reduces data per read; caching reduces the number of reads. Neither requires splitting roles into property-level services. Appendix C13 and Part V develop these optimizations.
 
-An ordinary query completes a role's facts, an update saves them, and calculation or validation performs a defined operation concerning a role: query Buyer, save Buyer, calculate OrderLine amount.
+## Deployment Granularity Is an Independent Choice
 
-A role may have many properties, while an operation uses only some. Eligibility may read only buyer status but still judges Buyer participation. Line pricing uses price and quantity but still calculates OrderLine amount.
+A process can host many independently defined services. Calculations and validations over prepared facts generally suit local execution. Queries may execute locally or remotely according to fact ownership, and independent queries can overlap. Quantum requests may be combined when their contracts permit it; independent ordinary saves follow the required settlement and preparation phases.
 
-Complex calculations reuse calculations and scenarios organize multiple role operations. Splitting a field read, multiplication or comparison into a business service goes beyond SPP's minimum; these are expressions inside the operation.
-
-## Comparing Property-Level Object Operations
-
-Object-oriented code can expose `getName`, `setName` and another pair for address. Individual property reads or assignments can be methods, making code-level operations as small as one property.
-
-SPP defines business services as role operations. Querying and saving Buyer complete and persist required facts. Names and addresses remain properties, but their accessors are not smaller business services. Queries and updates are built-in; scenarios call them and calculations or validations express rules.
-
-SPP therefore has a definite endpoint: pairwise conserved quantum changes or role operations, rather than continuously shrinking the amount of data inside a method.
-
-## Query Properties According to Use
-
-Role granularity does not imply retrieving every property throughout the entire role-playing chain. Business granularity and loaded data volume are separate.
-
-At compilation, property use in scenarios, calculations and validations can be collected into a required set. Generated queries need only complete those facts from their mapped sources.
-
-Buyer may be played by a customer entity. Quotation needs tier, purchasing eligibility needs status, ordering needs address. Queries can obtain those and necessary identity without unused customer data. Buyer remains the operation unit while database reading, remote transfer and mapping volume decrease.
-
-## Reduce Repeated Reads with Multiple Cache Levels
-
-Request caches and shared process caches can reuse facts. One scenario may use an entity repeatedly; different requests may share relatively stable information under an appropriate policy.
-
-Local caching is particularly useful for remote entities. Names and categories need not be fetched from the product domain every time. Cache required facts and complete local roles through the mappings.
-
-These familiar optimizations can be implemented by built-in queries and APP/PHY configuration. Scenarios continue to call role queries. Refresh and invalidation follow requirements, while real money and inventory settlement still uses authoritative quantum mechanisms.
-
-On-demand properties reduce data per read; caches reduce repeated reads. Both mitigate wide roles and long chains without splitting into property services. Appendix C13 states detailed conditions.
-
-## Prefer Local Calculations and Validations
-
-Line pricing, discounts and eligibility can retain separate definitions yet run inside the scenario process. Prepared facts avoid network round trips for brief formulas and conditions.
-
-Definitions remain independently reusable and composable, while one deployment unit can host many services. The model retains minimum responsibilities; runtime groups them by cost.
-
-## Arrange Queries, Quantum Transactions and Saves by Dependency
-
-Queries run locally or remotely according to fact location. Independent role facts can be queried concurrently. Separate scaling or team ownership may justify remote product or customer access.
-
-Within a boundary, quantum transactions precede ordinary updates and can run unordered or merged. After results arrive, serial groups arrange further calculation and validation, then ready updates run concurrently. Deployment must support these dependencies while controlling communication and coordination.
-
-Service and deployment granularity need not coincide. Customer, product and shop responsibilities can share a process or be separated. “Co-location” simply means running multiple services in the same process, such as one Java application calling them locally. Responsibility ownership remains; paths and resources change.
+Separate deployment can be justified by scaling, resource isolation or team ownership. Co-location reduces communication and may simplify coordination without changing the logical service responsibilities.
 
 ## Deployment Must Honor Transaction Boundaries
 
-Petstore develop hosts four domains in one process with LOCAL. testing separates customer, product and shop applications. The business model is the same, but communication and commit conditions differ.
+Petstore's develop environment hosts four domains in one process using LOCAL; testing separates customer, product and shop applications. The business model remains the same, but execution costs and commit capabilities differ.
 
-Shared-process services using a common resource can handle quantum and ordinary changes in one local transaction. Separate processes require supported coordination or explicit phased settlement and recovery. Merely naming deployment distributed provides no joint commit guarantee.
+Co-located services sharing a suitable transactional resource can coordinate quantum and ordinary changes in a local transaction. Separate resources or processes require supported coordination or explicitly modeled phased settlement and recovery. Co-location alone does not guarantee atomicity, and distribution alone does not provide a joint commit protocol.
 
-Model at the defined minimum first; deploy by business dependencies, cost, capacity and transaction capabilities. This preserves detailed role services while reducing scenario response time.
+Model at the defined minimum; deploy according to dependencies, capacity, communication cost and transaction guarantees. Fine-grained business expression need not entail fine-grained remote deployment.
 
 
 ---
@@ -781,33 +528,13 @@ SPP, APP and PHY separate business from technology and logic from physical imple
 
 # Chapter 12 — Responsibilities of SPP, APP and PHY
 
-S++ layers separate business from technology and logic from physical implementation. The first lets people with different skills handle business development and technical adaptation. The second separates technical development from deployment and operations.
+S++ separates business from technology, and technical logic from physical implementation. SPP defines the business; APP declares the technical contracts needed to execute it; PHY supplies environment-specific resources.
 
-For payment, business specialists care about parties, amount, eligibility and joint results. Technical developers handle storage and external-system integration; operators choose databases, locations and resource configuration. Combining everything in one program makes all participants understand and change mixed logic.
+## Business and Technical Responsibilities
 
-SPP, APP and PHY respectively carry business expression, application technical contracts and actual physical configuration, connecting the work through explicit agreements.
+SPP defines participants, roles, contracts, calculations, validations, scenarios and required transaction boundaries. A membership discount belongs in SPP; SQL, transport and external-system integration do not. Requirements specialists familiar with the language can express compilable business models, while technical developers connect their roles and contracts to actual systems.
 
-## Let Business Specialists Express Business
-
-SPP defines participants, roles, contracts, calculations, validations and scenarios. Payment amounts, discounts, shipping eligibility and conservation belong here, as do required transaction boundaries.
-
-Business development need not also write SQL, message conversion, networking or transaction-framework code. Built-in queries and updates, business calculations and explicit scenarios let people inspect requirements without understanding large implementations.
-
-For “members receive ten percent off,” a requirements specialist can inspect membership role, formula and quotation flow. Buyer-customer role playing is expressed in SPP; integrating the customer system and choosing retrieval protocols is technical work.
-
-Business development can even be assigned directly to people who understand requirements. After learning roles, services and scenarios, they can produce compilable models. Technical developers focus on connecting those expressions to actual systems.
-
-Roles and contracts become shared interfaces: business specifies payer, payee and amount meaning; technical development supplies their facts and execution.
-
-## Separate Technical Development from Operations
-
-Technical logic states required capabilities; physical configuration supplies them in an environment. APP organizes repository mappings, bindings, interfaces, duplicate protection, numbering, logical resources and environment deployment. PHY selects databases, protocols, numeric representations and runtime resources.
-
-Accessing customers, saving orders and using transaction resources are application contracts. Actual development, testing and production addresses, connections and parameters are physical choices.
-
-Developers build and adapt capabilities; operators configure and manage resources. Switching customer endpoint or migrating a database should not rewrite payment or discount formulas.
-
-Some capabilities, such as a new numeric representation or transaction protocol, first require an adapter. Once available, operators select and configure it. Development and resource management thus have distinct locations.
+APP organizes repository mappings, bindings, interfaces, duplicate protection, numbering, logical resources and environment deployment. PHY selects databases, protocols, numeric representations, endpoints and runtime resources. Developers implement or adapt capabilities; operators configure them. A new protocol or representation may first require an adapter before PHY can select it.
 
 ## How Three Layers Complete Payment
 
@@ -821,37 +548,19 @@ SPP expresses buyer −100 and merchant +100 and the order-receipt result. APP o
 
 Order numbers with direct business use can belong to SPP. Internal storage keys are supplied by compiler and system, without an extra business ID. Rounding is business; machine representation and storage capacity are physical. These distinctions preserve meaning while separating maintenance.
 
-## AI Maintains Less Source; Tools Produce Deterministic Output
+## Deterministic Generation and Review
 
-Traditional AI-generated payment code may mix business decisions, objects, conversion, repositories, remote calls, transactions and deployment. More code creates more consistency relationships to preserve and more locations to find when requirements change.
+Compilers, generators and runtimes derive repeated model, mapping, query/save integration, interface and storage code from declarations. Given the same source, configuration and tool version, deterministic transformations reduce the amount of implementation code that humans or AI must independently maintain.
 
-S++ gives AI clearer tools. Business changes concentrate in SPP, integration in APP, environments in PHY. AI modifies relevant source rather than recreating all implementation layers each time.
+Business specialists can review the roles, formulas, conditions and settlement results against requirements. Technical developers review mappings and adapter guarantees; operators review resources and configuration. AI can focus changes on the relevant layer rather than regenerate mixed business and infrastructure logic.
 
-Compilers, generators and runtimes produce repeated model, mapping, query/save integration, call, interface and storage code from declarations. The same source, configuration and tool version use the same rules to produce corresponding output.
-
-The amount of freely generated and maintained AI code can therefore decline substantially. Relationships formerly written repeatedly and manually checked are generated and validated by tools. Fewer simultaneous choices reduce opportunities for omissions, duplication and cross-layer inconsistency.
-
-A discount change alters calculation while tools maintain models and infrastructure. A protocol change alters adaptation while payment retains its roles and scenarios. Deterministic transformations let AI focus on requirements, modeling and necessary adaptation.
-
-Tools still execute the supplied expressions. Business correctness and adapter guarantees require review and validation by their owners. Layers locate these concerns and reduce mixed business-technology-deployment-operations logic maintained by AI.
-
-## Human Focus and Quality Control
-
-SPP contains business models, rules and flows. Human review can directly check parties, roles, calculations, conditions, settlement and failure results. Integration and deployment have their own places rather than being traced during every business review.
-
-For AI-modified member discounts, specialists follow Buyer tier, formula and quotation to verify applicability, percentage and shipping. Readable expressions map to requirements.
-
-Humans supply rules, exceptions and expected results; AI expresses them as roles, services and scenarios; tools generate implementation. This collaboration lets business omissions be found directly instead of reconstructed from mixed code by technical staff.
-
-Each business change focuses review on SPP and results; technical and operational changes are reviewed by corresponding specialists. Tool rules and validation protect repeated generated code, reducing exhaustive review of every generated line. Toolchain or adapter changes receive targeted review of their own behavior.
-
-Reduced code also narrows review: people can see what business AI changed, why, and whether results meet requirements. Expression, deterministic generation and real validation together support quality control.
+Generation does not prove business correctness or adapter guarantees. Requirements, exceptions, expected results and actual execution still require validation; toolchain changes need their own targeted review.
 
 ## Locate a Change in Its Layer
 
 Membership discounts change SPP calculations; new customer systems change APP adaptation; production endpoints and connections change PHY.
 
-Requirements specialists, developers, operators and AI have clear scopes, connected by shared contracts. Business stays readable, integration explicit and resources checkable. The following chapters introduce source expressions. Part V, Chapters 23–27, extends the benefits and technical services for performance, security, reliability and governance.
+The following chapters introduce source expressions. Part V, Chapters 23–27, extends the benefits and technical services for performance, security, reliability and governance.
 
 
 ---
@@ -892,7 +601,7 @@ Aggregating lines in a contract does not mean the contract plays each line. Comp
 
 ## Internal Keys and Business IDs
 
-Conventional developers often add a unique `id` to identify objects and database records. S++ does not require a business field merely for technical location: the compiler provides a business-invisible internal entity key. Technical uniqueness does not require a business ID.
+S++ provides a business-invisible internal entity key for technical identity. Database uniqueness alone does not justify declaring a business `id`.
 
 Habitual fields such as `id` or `customerId` can imply nonexistent business credentials. The compiler checks suspicious habitual IDs and warns developers to confirm real meaning.
 
@@ -904,9 +613,7 @@ Entity Receipt {
 }
 ```
 
-The customer uses this value. If its only purpose is database uniqueness, the internal key already serves that responsibility. `business` explains why a seemingly technical ID belongs in the business model.
-
-Its purpose is resolving ambiguity. Review still asks who uses the number, in which activity and how it supports processing or verification. “Internally unique” describes technology, not a business credential.
+Review asks who uses the number, in which activity and how it supports processing or verification. The `business` annotation explains that purpose rather than merely asserting uniqueness.
 
 Models are organized by membership, goods, cart, orders and other functions. See the [Petstore source guide](../../demos/petstore/docs/language-tour.md).
 
@@ -915,108 +622,125 @@ Models are organized by membership, goods, cart, orders and other functions. See
 
 <a id="section-16"></a>
 
-# Chapter 14 — Declaring Role Relationships with take ... as
+# Chapter 14 — Role Composition and take Relationships
 
-Goods defines facts required by a sales role, but not who plays it. `take ... as` declares players, mappings, borrowed facts and role-owned facts. Players follow `take`; the role follows `as`. `take Product as Goods` means Product plays Goods.
+A role is both a business identity and the structure consumed by services. It does not depend on a particular player, but its members must be explicit. Participant members declare intrinsic composition; ordinary properties describe facts belonging to that composition.
 
-## One-Party Role Playing and Mapping
-
-Petstore maps products to goods:
+## Intrinsic composition needs no repeated take
 
 ```spp
-take Product as Goods {
-    mapsame;
-    String sku = productCode;
-}
-```
-
-`mapsame` explicitly enables compatible same-name mappings. If Product and Goods both have name, goods can obtain it from the product. Differently named fields need explicit mapping, here Product.productCode to Goods.sku.
-
-This is not the default. The following declares only sku's source, without automatically mapping name:
-
-```spp
-take Product as Goods {
-    String sku = productCode;
-}
-```
-
-A `take ... as` shorthand without a block also only declares the relationship. `takeall` explicitly imports player properties and creates mappings; it differs from the shorthand.
-
-Mapping also determines ownership. Borrowed facts remain owned by their player; added or explicitly redefined facts belong to the role. Queries complete both, but saves must respect ownership boundaries.
-
-## Querying the Chain and Filling Properties
-
-Goods queries retrieve role facts and the corresponding Product. Declared mappings then fill Goods from source facts.
-
-“Product.name was queried” and “Product.name supplies Goods.name” are different steps. Retrieval obtains data; mapping chooses its use. With mapsame the name can be completed. With only sku mapping, querying Product creates no name mapping. Recursive chain querying therefore does not make mapsame optional by default.
-
-## Joint Role Playing
-
-Goods and buyer jointly play a cart line:
-
-```spp
-take Goods, Buyer as CartLine {
-    Goods goods = Goods;
-    Buyer buyer = Buyer;
+Role CartLine {
+    Buyer;
+    Goods;
     int quantity;
 }
 ```
 
-The declaration identifies two players. `Goods goods = Goods;` maps the entire goods participant into the cart line: the left Goods is the property type, goods its name in CartLine, and the right Goods the declared player.
+Buyer and Goods are already intrinsic participants. Repeating `take Buyer, Goods as CartLine` and assigning the same players to the same members adds no information. Services read `cartLine.buyer`, `cartLine.goods` and `cartLine.quantity`. Generated Java/JSON keeps ordinary bean property names.
 
-`Buyer buyer = Buyer;` is analogous. The right side does not create a new buyer or read a same-name property. The generated mapper supplies the player object; compatible undeclared target properties are added by the compiler.
+Declaring only quantity and silently adding members through an empty take would leave the service contract incomplete. Explicit member names remain valid. Two Buyer members must be distinguished by name; a type alone cannot select between them.
 
-```text
-CartLine
-├─ goods: Goods, the item selected
-├─ buyer: Buyer, who selected it
-└─ quantity, selected for this line
-```
-
-Quantity is CartLine's own fact and must be declared in the role definition. Access names as `cartLine.goods.name` and `cartLine.buyer.name`, even if both participants have name. This is business structure; APP determines storage.
-
-Alex and Jordan select the same goods, two and three units respectively. The lines share goods but differ in buyer and quantity. CartLine preserves which buyer selected which goods, while APP locates each line by both identities.
-
-## Whole-Participant Mapping Versus takeall
-
-The current keyword for bulk importing player properties is `takeall`; there is no `mapall`. It creates a different structure from whole-participant mapping.
-
-For Goods with sku and name:
+## take adds players rather than replacing intrinsic roles
 
 ```spp
-take Goods as DisplayGoods {
-    takeall;
+take ReservationSource as CartLine;
+```
+
+Assuming ReservationSource is declared, this branch jointly combines Buyer, Goods and ReservationSource. Quantity remains a role fact. Commas within one take mean joint participation; separate take clauses are alternatives. Intrinsic participants join every alternative.
+
+```spp
+Role R;
+take A as R;
+take B as R;
+take C, D as R;
+```
+
+With A, B, C and D declared, the valid combinations are `{A}`, `{B}` or `{C, D}`. Each R row selects one complete combination. Separate A and B clauses do not make them joint; C and D must both be present.
+
+```spp
+Role R { R1; R2; }
+take A as R;
+take B as R;
+take A, B as R;
+```
+
+With the referenced types declared, the valid combinations are `{R1, R2, A}`, `{R1, R2, B}` or `{R1, R2, A, B}`. R1 and R2 are mandatory. Intrinsic composition alone is the default only when no explicit take exists. Persistence requires one complete declared combination.
+
+At run time, takes whose participants a request supplies together are joint; supplying only one take's participants selects that take. A role never found or filled remains blank and unidentified: shared performers do not materialize it, and a sibling lookup retains its own key. Inactive player identities are null in inline storage or absent in separate association storage.
+
+If Person plays Buyer and Product plays Goods, the composition can be traced to those sources. Buyer and Goods remain distinct intermediate business identities.
+
+An identity-only role is also valid:
+
+```spp
+Role Goods;
+take Product, Package as Goods;
+```
+
+The players are explicitly composed, but their entire property sets are not automatically flattened into Goods. Declare the facts needed by services and map their sources. A role with no properties can still express an identity.
+
+## Participant binding and scalar mapping
+
+A unique match between an existing member and its player produces an automatic whole-participant mapping. Explicit mappings remain available, but must target declared members and must not silently add fields.
+
+```spp
+Role OrderLine {
+    Goods;
+    String name;
+    BigDecimal(19, 2) unitPrice;
+    int quantity;
+}
+
+take Goods as OrderLine {
+    String name = name;
+    BigDecimal unitPrice = price;
 }
 ```
 
-`takeall` imports them into DisplayGoods, adding missing properties and mappings. Access becomes `displayGoods.sku` and `displayGoods.name`, without a goods grouping property.
+The Goods relationship is intrinsic. The scalar mappings select goods name and price as the sources of order-line facts. Explicitly resolve competing sources.
 
-|Declaration|Role Structure|Name Access|
-|---|---|---|
-|`Goods goods = Goods;`|Goods-typed property preserving the entire participant|`cartLine.goods.name`|
-|`takeall;`|Player properties imported into the role itself|`displayGoods.name`|
+`mapsame;` enables compatible same-name mappings; it is not implied by an empty take block. Retrieving Product.name does not by itself select it as Goods.name. The existing `takeall;` keyword is a compatible explicit property-import form; new models should prefer complete Role declarations so service dependencies remain visible.
 
-A cart line needs both goods and buyer, and whole mapping gives each a distinct place. Applying takeall to both does not automatically create goods and buyer groups. Same-name properties need explicit source distinction.
+Participant collections retain their element identities. They are not converted into one scalar player. Explicit member names remain necessary when several members share a type.
 
-`mapsame` maps existing compatible same-name role properties; `takeall` also imports properties the role has not declared. Choose whether business needs whole participants or selected properties before declaring mappings.
+## Binding a player in APP
 
-## Role-Owned Facts
+An SPP `take` joins roles in the business model. APP can also bind a role to a player from another domain with `play`. The Petstore application binds its buyer to the customer domain's person:
 
-A merchant played by Alex may borrow personal facts and own store name “Alex's Pet Store” and operating funds. Personal-data changes are obtained through mappings; changing store name changes merchant facts, not Alex's personal name.
+```app
+play Buyer by customer.Person {
+    customerNumber = customerNumber;
+    name = name;
+    email = email;
+    address = address;
+}
+```
 
-Distinguish borrowed and identity-specific facts. Contracts retaining historical settlement information are a separate requirement, discussed in Part IV, Chapter 18.
+The mapping lists the role facts that the player supplies. A role carries all facts of its player: the APP `play` when there is one, otherwise the first `take` in declaration order. Further takes of the same role only map their own sources onto those facts and add none. Two roles played by one entity, such as a giving and a receiving position, therefore address the same stored facts under different business names. A role passed where its player is expected books the player's quantum position, so a transfer between two roles of one player moves one conserved attribute between two positions.
 
-## Legality and Persistence
+## Stable independent identity and APP storage
 
-The compiler checks that players are defined legal participant types, targets are roles, and property types satisfy the relationship. The current strict check allows Entity, Reference and Role but rejects Contract as player, when `strictRoleOnlyBusinessModel` is enabled.
+Extending composition must not change an existing role identity. A role table without an explicit key receives an APP-only String roleId. A named independent key can be declared as follows:
 
-Contracts can still be passed as service or scenario context for calculation, validation and later processing. Refunds can read the original order while buyer and merchant participate. Containing lines does not mean playing lines; composition differs from role playing.
+```app
+tables roles {
+    table SHOP_CART_LINES(CartLine) {
+        primarykey notnull String cartLineId;
+        identity independent;
+        performers in SHOP_CART_LINE_PLAYERS;
+    }
+}
+```
 
-A string name cannot become a number in a same-name mapping. Whole-participant mapping must reference a declared player and match the target type. These errors belong at compilation, not at query or save time.
+Insertion generates the technical identity; later CRUD uses it. SPP neither declares nor modifies cartLineId. Player keys are relationship facts, not the default role primary key. Explicit historical business/composite keys remain supported. Business uniqueness and physical identity are separate concerns.
 
-Legal declarations enable generated types, mappings and metadata, but do not create participants. Person may play Merchant without automatically establishing a merchant record for Alex; opening and saving remain scenario activities.
+`performers inline;` stores player identity records in the role table. `performers in TABLE;` uses a separate association table joined through the stable role identity. The current JDBC realization uses technical per-player identity columns for the inline layout, and role_type, role_id, performer_type and performer_key for the separate layout. These contain identities, not copies of all source-domain facts.
 
-Persistence respects ownership. Ordinary role updates maintain role facts; customer or product data uses its appropriate built-in services. Compile-time legality and runtime participant-specific querying and saving jointly support the relationship.
+Role and association writes use the same local transaction resource and roll back together. Nested participants carry technical identity through private persistence metadata rather than business properties. The current/snapshot policy for ordinary facts is independent of this layout; agreed order prices still belong to the role's snapshot storage.
+
+New relationships do not backfill historical business facts. Business rules determine whether they are required. Adding inline columns requires a schema migration; separate tables can receive new association rows, but cannot invent real relationships. APP selects layout; PHY selects the database and deployment. Neither changes business cardinality or obligations.
+
+See the [composition and storage specification](../references/role-composition-and-storage.md).
 
 
 ---
@@ -1031,11 +755,25 @@ Ordinary business atomic services are query, check, calculate and update. They r
 
 Ordinary query is built-in. Scenarios call `findBuyer` and similar services directly; APP/PHY retrieve facts and complete input participants without redeclaring standard queries. There is no business return value such as `buyer = findBuyer()`. Identity confirmation is execution state, not inferred from nonempty fields. Completion need not load the whole role chain; property analysis and caching can optimize it as described in Part II, Chapter 11.
 
-An omitted instance name defaults to its type. Multiple participants of one type need aliases. Omitted arguments require unique matching by complete type and collection dimension; ambiguity requires explicit selection.
+A service signature lists participant types only, as in `(Buyer, Goods, StockLine[])`. Its body refers to each participant by a short name: the type name in lower camel case, so `buyer`, `goods` and, for an array, `stockLines`. A type can declare its own, for example `Entity ExternalLoss short loss, losses`; the second name is the array form. Writing an explicit parameter name is a compile error, as is a short name used twice in one signature. A type appears once per shape, so a selector and its result collection can share a type, but two scalar records of one entity need two roles. Omitted call arguments still require unique matching by complete type and collection dimension; ambiguity requires explicit selection.
+
+When other participants supply the lookup values, the read lists them with `by`. The target's key fields are taken from the listed participants through their take mappings, or from a field set to a constant:
+
+```spp
+Role Book { String code; int edition; }
+Role Selection { String requestedCode; }
+take Selection as Book { String code = requestedCode; }
+
+readonly Scenario serial readSelectedBook(Book, Selection) {
+    findBook by selection, book.edition = 3;
+}
+```
+
+With APP declaring `Book.code` and `Book.edition` as the primary key, the code comes from `selection.requestedCode` and the edition from the constant. Each key field needs exactly one source, and the compiler checks the take relation and the field types.
 
 ## Validation Checks Eligibility
 
-check reads facts and uses require for requirements without changing participants. Ordinary failure ends its lexical scope, not automatically a transaction rollback. Supported explicit control requests reversal.
+check reads facts and uses require for requirements without changing participants. A failing check ends its enclosing bare block, at any depth of `if`/`else` nesting. A bare block is an explicit `serial { }` or `parallel { }`, a `transaction { }` or a failure handler; the bodies of `if`/`else` and of a guarded check are transparent. When that block is the transaction itself, the failure rolls the whole transaction back. To leave only part of the logic, wrap it in an extra `serial { }`: a failing check there exits only that block and the transaction continues. Outside a transaction a failing check only ends its block. `checkXXX,breakTransaction` rolls back the whole transaction from any depth.
 
 Visible checks clarify admission. Actual quantum bounds must be enforced at settlement, not substituted by earlier balance reads.
 
@@ -1045,8 +783,8 @@ calculate changes candidate facts through formulas. It may call pure calculation
 
 ```spp
 atomic calculate priceLine(OrderLine) {
-    OrderLine.amount = roundHalfUp(
-        OrderLine.unitPrice * OrderLine.quantity, 2);
+    orderLine.amount = roundHalfUp(
+        orderLine.unitPrice * orderLine.quantity, 2);
 }
 ```
 
@@ -1056,7 +794,7 @@ This definition is from [pricing source](../../demos/petstore/src/main/spp/petsh
 
 Ordinary update is also built-in. After preparing complete facts, scenarios call standard insert, update or delete services suffixed by participant type. Current participants are passed; the framework retains technical baselines without a business before snapshot. Business calculations and checks stay outside the built-in update. Quantum updates describe special-property deltas and settlement requirements.
 
-The categories clarify dependencies. Preparation and checks can often precede the settlement boundary, leaving protected updates inside. Business and concurrency constraints still matter; calling each category once is not automatically complete business.
+Preparation and checks may precede settlement where dependencies permit; earlier checks do not replace protected execution.
 
 
 ---
@@ -1065,13 +803,15 @@ The categories clarify dependencies. Preparation and checks can often precede th
 
 # Chapter 16 — Calculation Rules and Collection Participants
 
-Calculations express amounts, quantities, eligibility and policies. S++ retains familiar conditions and loops while separating mathematical meaning from physical representation. Formulas show business relationships; PHY supplies representation.
+Calculations derive candidate facts using formulas, conditions and loops. SPP expresses business arithmetic; PHY supplies physical representation.
 
 ## Make Rounding a Business Rule
 
 Line amount uses unit price times quantity, rounded to two decimals as agreed. `roundHalfUp` states the rule. Without a business rounding requirement, storage capacity or default precision must not silently change values.
 
 BigDecimal is one physical option. Some operations still require explicit rounding or another representation; exact decimal does not finitely represent all mathematical results.
+
+A result can also declare its precision, scale and rounding mode, such as `BigDecimal(15,0,DOWN) qualifiedUnits;`, and the calculation then uses ordinary division: the repeating quotient of 0.29 by 0.03 is computed at high precision and the assignment rounds it toward zero to 9. A calculation local can declare the mode the same way, for example `BigDecimal(18,6,HALF_UP) rate`. If a calculation may lose fractional digits at a target that has a scale but no rounding mode, the compiler warns and uses `DOWN`. Choosing the mode in SPP keeps the business rule the same across PHY representations.
 
 ## Rules Execute in Defined Order
 
@@ -1089,14 +829,44 @@ A schematic subtotal service, omitting domain and other definitions:
 
 ```spp
 atomic calculate sumOrderLines(ShopOrder) {
-    ShopOrder.subtotal = 0;
+    shopOrder.subtotal = 0;
     for (OrderLine line : ShopOrder.lines) {
-        ShopOrder.subtotal += line.amount;
+        shopOrder.subtotal += line.amount;
     }
 }
 ```
 
 The loop is sequential. Parallel line processing requires explicit branch results, aggregation and execution support.
+
+## Arrays as Built-in Collections
+
+A participant field can itself be an array with declared order and identity, so structures such as an order book need no hidden containers. From the OPEX case (Chapter 38):
+
+```spp
+Entity MarketAccount short market {
+    String(16) symbol;
+    quantum BigDecimal(32,14) cash;
+    BookQueue[] bids ordered by price unique;
+    BookQueue[] asks ordered by price unique;
+    QueueItem[] fresh;
+}
+
+Role BookQueue {
+    BigDecimal(18,10) price;
+    QueueItem[] items ordered by acceptNo;
+    retire when items.length == 0;
+}
+```
+
+|Form|Meaning|
+|---|---|
+|`xs += x`, `xs -= x`|Append (an ordered array inserts by key; `unique` rejects a duplicate key); remove by element identity|
+|`xs.first`, `xs.last`, `xs.length`|End elements (null when empty) and length|
+|`xs[price <= limit]`|Filtered sub-array in the original order; elements are references|
+|`for (X x : xs)`, `for (X x : -xs)`|Forward and reverse traversal|
+|`retire when ...`|Elements that satisfy the condition at the end of the service are removed; their quantum fields must be zero|
+
+The language offers no sum or average functions; aggregation is an explicit loop. A new element's quantum fields start at zero and change only through transfers in the same service, and an array being traversed cannot be appended to or removed from. Iteration order is deterministic, so replicas that execute the same command reach the same result. APP may bind an array to a physical structure (Chapter 24) without changing these semantics.
 
 ## Candidate and Settled Facts
 
@@ -1111,7 +881,7 @@ Separation allows independent formula verification and shorter transactions. Ver
 
 # Chapter 17 — Serial and Parallel Scenarios and Contract Formation
 
-Atomic services explain local responsibilities; Scenario expresses one defined business activity. Readers should see participants, qualifications, dependencies and commit boundaries without tracing hidden calls through layers.
+A Scenario expresses one defined business activity through explicit participants, qualifications, dependencies and commit boundaries.
 
 ## Reading a Funding Scenario
 
@@ -1122,17 +892,17 @@ Scenario serial fundShopWallet(
     Buyer, SettlementAccount, WalletFundingAgreement) {
     checkBuyerCredential; checkFundingAmount; prepareWalletFunding;
     parallel { findBuyer; findSettlementAccount; }
-    identify(Buyer); identify(SettlementAccount);
+    identify(buyer); identify(settlementAccount);
     transaction {
         transferWalletFunds bounds {
-            SettlementAccount.balance: [null, null];
-            Buyer.wallet: [0, null];
+            settlementAccount.balance: [null, null];
+            buyer.wallet: [0, null];
         };
     }
 }
 ```
 
-Inputs identify buyer, source account and agreement. Credentials and amount are checked, relationships prepared, then both sides queried concurrently. After identity confirmation, the explicit transaction executes fund transfer with bounds declared at the call.
+Inputs identify buyer, source account and agreement; the body names them `buyer`, `settlementAccount` and `walletFundingAgreement`. Credentials and amount are checked, relationships prepared, then both sides queried concurrently. After identity confirmation, the explicit transaction executes fund transfer with the bounds declared at the call: the wallet's lower bound, and an explicit `[null, null]` for the settlement account, because every position a call can debit needs a bound and an unlimited one says so. A scenario that only reads is declared `readonly Scenario`, and the compiler rejects any update in it.
 
 ## Contracts in Scenarios
 
@@ -1168,7 +938,7 @@ Correct payment formulas are insufficient: participants must be located correctl
 
 # Chapter 18 — Business Facts, Participant Identity and Storage Ownership
 
-Buyer may contain customer name, membership tier and wallet balance, but these facts need not share a storage owner. Queries complete them; saves respect their respective ownership.
+Participant identity, fact ownership and storage location are distinct. A Buyer can contain facts maintained by several owners.
 
 ## Borrowed and Owned Facts
 
@@ -1186,19 +956,11 @@ For example, a bank's failure-disposition record must preserve the deposit or re
 
 APP `snapshot` now preserves explicitly declared associated participants and collections as historical snapshots. Queries do not continue filling those snapshot subtrees through role or association chains, and current quantum balances do not overwrite historical balances inside them. Ordinary live associations still follow their normal completion rules. APP configuration distinguishes these uses; see the [bank snapshot verification](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/latest-refactoring-verification.md).
 
-## Identity Is Not the Whole Fact Set
+## Identity and Query Baselines
 
-Wallet and name may change while buyer identity remains. APP locates participants through keys, business credentials or combinations. Comparing all facts serves other questions, such as changes in candidate content.
+APP locates participants through keys, business credentials or combinations. The compiler supplies business-invisible entity keys; actual order and membership numbers remain business facts (Chapter 13).
 
-The compiler supplies business-invisible entity keys, maintained by internal metadata, avoiding habitual business id fields. Real order and membership numbers enter the model through their actual use. Versions, duplicate keys and repository location each have technical responsibilities.
-
-## Query Completion and Baselines
-
-Queries and updates are built-in. APP/PHY determine completion, baseline recording and version comparison; scenarios arrange calls and rules.
-
-Queries can retain an internal baseline for later saving. Version protection compares the version originally queried, rather than reading a fresh version immediately before overwriting a competitor.
-
-If another request modifies facts during candidate calculation, saving reports conflict. This shortens lock time but requires explicit rejection when baseline is missing or identity changed.
+Built-in queries retain internal baselines for subsequent saves. Version comparison uses the originally queried revision, not a fresh revision read just before writing. A missing baseline, changed identity or competing modification requires explicit conflict handling. Chapter 19 describes the execution policy.
 
 ## Master-Detail
 
@@ -1233,19 +995,20 @@ The system retains query baselines. After scenario calculation and validation, b
 
 Two requests read one profile. The first changes address; the second changes phone using stale facts. Its save must detect the changed baseline instead of restoring the old address with the whole old profile. Optimistic locking avoids holding a record lock throughout query and calculation while checking competition at write time.
 
-This coexists with automatic locking for queries inside a transaction. Outside queries establish baselines without prelocking; inside queries lock according to property type and the transaction's modifications.
+Finds that load the participants of an updating service are plain snapshot reads, inside or outside a transaction. They take no row locks. Locking happens afterwards, once per transaction, so two scenarios that find the same positions in opposite order cannot deadlock in the database before they reach the quantum step.
 
-|Queried Facts|Read Inside a Transaction|
+|Queried Facts|What Protects Them|
 |---|---|
-|Ordinary participant|Automatic locking; current JDBC uses `SELECT ... FOR UPDATE`|
-|Quantum facts|No ordinary read lock; quantum implementation protects settlement|
-|Participant with ordinary and quantum facts|Ordinary facts lock if this transaction modifies them; quantum-only changes add no ordinary read lock|
+|Ordinary participant|The write locks the row and compares the revision token read at the find. A fact changed by another transaction since then is rejected with `PERSISTENCE_VERSION_CONFLICT`; the caller re-reads and retries the scenario|
+|Quantum facts|No ordinary read lock. The transaction locks every position it moves in one sorted order, by attribute and then position key, and checks bounds at settlement|
+|Participant with ordinary and quantum facts|Ordinary facts are protected by the revision compare at the write; quantum facts by the sorted settlement lock|
+|Query the APP declares `locked`|Keeps its row lock, because the application asked for it; declare it only on one scalar key|
 
-SPP does not explicitly write select for update, but runtime locking exists. Outside profile queries protect later saves with baselines; inside queries lock ordinary records. Locking those does not mean locking wallet quantum facts. See [transaction reads](../references/spp-transaction-reads.md).
+SPP does not write select for update. The runtime locks at the write and at settlement, not at the find. Locking an ordinary record does not mean locking wallet quantum facts. The [transaction reads reference](../references/spp-transaction-reads.md) describes the earlier read-locking design; this chapter reflects the current rule.
 
 ## Local Joint Commit
 
-Petstore develop uses LOCAL. Domains share a JVM and the required database, schema and connection resources, so quantum and ordinary changes enter one local transaction. Recovery applies within that resource scope.
+Petstore develop uses LOCAL. Domains share a JVM and the required database, schema and connection resources, so quantum and ordinary changes enter one local transaction. Recovery applies within that resource scope. A LOCAL transaction whose calls make no quantum transfer commits as a plain JDBC transaction on its one shared resource; a quantum transfer in LOCAL still requires that shared resource.
 
 The same database name does not prove a common transaction connection. Separate processes do not gain LOCAL merely by accessing one database. Compilation and startup validate actual identities.
 
@@ -1254,6 +1017,20 @@ The same database name does not prove a common transaction connection. Separate 
 Outside LOCAL, a concentrated quantum group may settle first, followed by ordinary groups according to mode. Saga restores committed phases. A later ordinary rollback cannot undo an already committed quantum change.
 
 Plans require explicit recovery capabilities. Unsupported combinations should be rejected rather than inventing compensation. Joint success across phases differs from single-resource atomic commit.
+
+## Conservation Execution Modes
+
+The same quantum services can be executed in three mutually exclusive ways, selected by the PHY profile:
+
+|Mode|Who applies the transfers|Idempotency and reversal|
+|---|---|---|
+|Central quantum store|One store shared by all domains of the application; cross-domain transfers are local by design|Framework idempotency store|
+|QService|A separate conservation executor receives each transaction's transfers as one command|Inside the service: request identity, audit evidence and reversal by negated deltas|
+|TCC on the object store|Try/confirm/cancel branches on ordinary storage|Object-store TCC boundary|
+
+Switching mode replaces the PHY profile only; SPP models and APP conservation declarations stay unchanged, and the same tests must agree on every mode. A distributed transaction coordinator, open source where possible, is likewise a PHY choice. S++ Community, the open-source edition, runs an application in one process with the standard central quantum store in the application database; QService, the high-performance central quantum store, multi-process deployment and the distributed transaction engines are S++ Enterprise modules.
+
+QService executes each command in several spaces (replicas) and accepts the result by majority. Quantum durability comes from this in-memory replication, not from forcing every transaction to disk; a read answers only when a majority of spaces hold the same value. A single-node deployment without replicas needs a local durable store. The design direction is an in-memory store on memory-mapped files flushed periodically in the background, with no per-transaction fsync; the public exchange demo currently uses an interim memory-mapped request log replayed at start (Chapter 38).
 
 ## Nested Boundaries
 
@@ -1265,19 +1042,13 @@ REQUIRES_NEW is independent and does not automatically enter the outer recovery 
 
 Ordinary updates are built-in and contain no business query, calculation or validation. Scenarios supply complete facts through preparation and quantum results.
 
-Ordinary saves do not affect quantum inputs or outcomes, and quantum order is exchangeable. The compiler therefore schedules quantum transactions before ordinary updates within a boundary, allowing unordered or merged execution. Serial groups arrange post-settlement calculations and validations before ready saves run concurrently. Runtime supplies context, resources, joining and failure handling. “After quantum services” describes phases; LOCAL can still commit them together at the end.
+Ordinary saves do not affect quantum inputs or outcomes; fixed quantum deltas can be aggregated or reordered only under the applicable command and settlement constraints. The compiler therefore schedules quantum transactions before ordinary updates within a boundary, allowing unordered or merged execution. Serial groups arrange post-settlement calculations and validations before ready saves run concurrently. Runtime supplies context, resources, joining and failure handling. “After quantum services” describes phases; LOCAL can still commit them together at the end.
 
-## Why SPP Has No Exception Syntax
+## Business Rejection and Technical Failure
 
-SPP omits `try/catch/throw` so scenarios describe business rules and processing while APP defines technical-failure strategy executed by runtime and PHY. Business specialists need eligibility and joint-change requirements, not database connections, timeout types or low-level exceptions. Design separates error interception from business flow; [participant execution](../references/spp-participant-execution.md) also excludes technical exceptions as SPP branch conditions.
+SPP omits `try/catch/throw`: business conditions are explicit checks, while APP defines technical-failure policy and runtime/PHY execute it. A failing check exits its enclosing bare block; at transaction scope it rolls back the transaction. `breakTransaction` rolls back from any depth (Chapter 15).
 
-Unsatisfied business conditions are explicit results. A shipped order may be ineligible for cancellation. Ordinary check ends its block; guard controls its enclosed steps; `breakTransction` explicitly requests reversal. Conditions and effects stay visible rather than hidden in exception classes.
-
-Technical faults are not business facts. A database failure does not mean no order exists; payment timeout does not mean no settlement occurred. Catching these and choosing “not found” or “pay again” risks wrong decisions. APP defines confirmation, retry and recovery using execution and commit evidence, without presenting uncertainty as fact.
-
-This also avoids coupling scenarios to providers' database and communication errors. Changing deployment should not force business rewrites. APP owns technical policies; generated Java and runtime can still use exceptions to implement them.
-
-Separation does not remove business failure decisions. After acceptance, should unsuccessful processing leave an application pending, cancel it or refund fees? These choices alter business results and must be specified.
+A database failure is not evidence that an order is absent; a payment timeout is not evidence that settlement failed. APP must confirm uncertain outcomes before retry or business disposition. Generated Java and runtime may use exceptions internally. See [participant execution](../references/spp-participant-execution.md).
 
 ## Business Failure Compensation
 
@@ -1303,14 +1074,14 @@ Petstore saves acceptance before reserving inventory. With ten available and ele
 
 ```spp
 transaction { insertPetReservationAgreement; }
-prepareReservationInventory; findStockLine; identify(StockLine[]);
+prepareReservationInventory; findStockLine; identify(stockLines);
 transaction {
     reserveRequestedInventory bounds {
-        StockLine[].available: [0, null]; StockLine[].reserved: [0, null]; };
+        stockLines.available: [0, null]; stockLines.reserved: [0, null]; };
     confirmPetReservation; updatePetReservationAgreement;
 } fail {
     if (ResultInfo.failure.recoveryStatus == "ROLLED_BACK" || ResultInfo.failure.recoveryStatus == "REVERSED") {
-        findStockLine; identify(StockLine[]);
+        findStockLine; identify(stockLines);
         rejectPetReservation;
         transaction { updatePetReservationAgreement; }
     }
@@ -1327,13 +1098,9 @@ fail does not manually add inventory back. System rollback or automatic reversal
 
 Unknown outcomes give RECOVERY_REQUIRED, so this example does not declare safe rejection. fail may record pending verification facts, but technical failure continues to APP and is not considered recovered merely because fail ran. After successful handling, status remains FAILED with handled true, rather than converting the original transaction to success. Current support is outer transaction fail in serial scenarios; multiple input contracts use `fail(targetContract)`. See [failure and system results](../references/spp-transaction-failure-handling.md).
 
-## Technical Failures Are Defined in APP
+## Technical Recovery Policy
 
-Update timeout may precede commit or follow commit with lost confirmation. APP defines original-request result queries, permitted retries, durable recovery tasks and operational escalation when confirmation is impossible. Runtime and PHY execute the policy.
-
-Order-update timeout does not require SPP to catch it and cancel. APP first confirms the original update, restores a completed result or retries under the contract, and retains pending status if uncertain. Timeout alone does not trigger refund or cancellation.
-
-Technical failures during refund or release also need APP progress, duplicate protection, confirmation and recovery. Report compensation complete only after business effects actually complete; retry must not duplicate them.
+APP defines original-request confirmation, permitted retries, durable recovery tasks and escalation. A timeout alone does not trigger cancellation or refund. The same policy applies to compensation execution: confirm actual effects and prevent duplicates before reporting completion.
 
 ## Report Actual Results
 
@@ -1357,12 +1124,55 @@ Petstore declares wallet quantum and defines bilateral funding:
 ```spp
 quantum update transferWalletFunds(
     Buyer, SettlementAccount, WalletFundingAgreement) {
-    SettlementAccount.balance -= WalletFundingAgreement.amount;
-    Buyer.wallet += WalletFundingAgreement.amount;
+    settlementAccount.balance -> buyer.wallet : walletFundingAgreement.amount;
 }
 ```
 
-The service states the relationship; bounds specify this call's range. Limits generally belong to wallet-role properties, so scenarios query them before passing them. One transfer service can serve wallets with different limits.
+The arrow moves one amount from the first position to the second. The amount is evaluated once, a negative or null amount is rejected, and zero has no effect. The compiler rejects a direct assignment or increment of a quantum field, so a transfer is the only way to change one. Two roles of one entity can move the same attribute between different keys, and writing the same endpoint on both sides is an error. Several transfers in one service are several movements, each with its own amount. The service states the relationship; bounds specify this call's range. Limits generally belong to wallet-role properties, so scenarios query them before passing them. One transfer service can serve wallets with different limits.
+
+## Transfers over a Collection
+
+A slip with several lines moves each line's units between two holders. The quantum update loops over participant collections and each iteration is one conserved transfer; the whole slip is all or none:
+
+```spp
+quantum update moveSlip(Slip, Giving[], Receiving[]) {
+    for (SlipLine line : slip.lines) {
+        for (Giving source : givings) {
+            for (Receiving target : receivings) {
+                if (source.kind == line.kind && target.kind == line.kind) {
+                    source.pieces -> target.pieces : line.units;
+                }
+            }
+        }
+    }
+}
+```
+
+The two collections can be roles of one player, or one collection of the player. Each element is a distinct position of the player's conserved attribute. A transfer endpoint must be a participant parameter or an element of a loop over a participant collection parameter, otherwise compilation fails with `SPP_QUANTUM_LOOP_ENDPOINT`. A position is one object: key it once in its collection however many lines move it, because a key that occurs twice is rejected with `QUANTUM_COLLECTION_IDENTITY_REQUIRED_OR_DUPLICATED`.
+
+Instead of the nested loops and `if`, the transfer can name its two positions with `pick`:
+
+```spp
+quantum update moveSlip(Slip, Giving[], Receiving[]) {
+    for (SlipLine line : slip.lines) {
+        Giving source = pick givings by owner = slip.giver and kind = line.kind;
+        Receiving target = pick receivings by owner = slip.taker and kind = line.kind;
+        source.pieces -> target.pieces : line.units;
+    }
+}
+```
+
+Each `pick` yields exactly one element of the collection parameter, and the local is that element, usable as a transfer endpoint. A line with no matching position is `QUANTUM_MATCH_MISSING`, and one matching two is `QUANTUM_MATCH_AMBIGUOUS`; either rolls back the whole slip, where the nested loops would silently do nothing or transfer twice. The key must cover the whole position identity, otherwise the compiler reports `PICK_KEY_INCOMPLETE`; fields that the find hydrating the collection already fixes may be left out. `pick first` and `pick last` state which of several matches to take. The same expression reads one element in a calculate or check.
+
+The transaction locks positions in a consistent order, by attribute and then position key, to avoid cyclic lock acquisition. Bounds are checked once per command for each constrained position, against its authoritative starting value plus the net delta of all legs in that command. Intermediate leg balances are not separate admission conditions. If any bound fails, the entire command is rejected without applying any leg. Every position a call can debit, including the elements of a loop, needs an explicit entry in the call's `bounds` block, named by the scenario argument; an unlimited debit is written `[null, null]`, and a missing entry is the compile error `SPP_QUANTUM_BOUND_REQUIRED`. The limit is a fact of the business transaction, usually read from the contract, so it is not declared on the account. Credit-only positions need no entry. An empty slip applies no transfer and is rejected. A boolean fact that nothing set is `false` in generated models.
+
+With S++ Enterprise, several domains can be composed in one application on one QService: the application binds every domain's quantum store to the same endpoint and namespace, and a consumer domain whose quantum roles are all played by other domains declares no store of its own. One transaction then reaches the service as one command covering every store it touches; stores bound to a different service are still reported as a distributed transfer that is not yet supported. Each domain contributes its own quantum definitions to the shared store; an attribute declared by several domains must be declared identically, or deployment fails with `QUANTUM_DEFINITION_CONFLICT` naming both domains. A play that moves no quantum needs no coordinator in any transaction mode, because the consumer only reads the provider's record. The service also enforces call bounds itself, inside the command, so no leg is applied when a bound is violated; the committed value of one quantum can also be read from the service without taking part in a transaction. The client reads the quantum facts of repository objects through that committed read, so a scenario sees its own settled commands, and a position is opened, idempotently, once the owner object has committed.
+
+## Transfers Stay in Quantum Services
+
+The arrow appears only in a `quantum update`. A calculate computes amounts and a check decides admission; neither moves value, and the compiler rejects a transfer inside a calculate with `QUANTUM_TRANSFER_IN_CALCULATE`. Scenarios only orchestrate.
+
+A quantum update may use locals, `if`, bounded `for`-each loops, `break` and `continue`; `while` is not allowed, so every service terminates. Control flow may depend on quantum values read at execution time, which lets an amount that depends on a current balance be evaluated where the balance is held instead of read first and transferred later. A service may create array elements with `new`, add them to a participant array and transfer into them in the same command. Non-quantum outputs such as a match report are ordinary participants. The OPEX order book in Chapter 38 uses these forms; one reconcile round is one quantum update containing many transfers.
 
 ## Query Wallet Limits First
 
@@ -1378,6 +1188,8 @@ Two requests see 100 and each pays 80. Both preliminary checks can pass, but at 
 
 Limits are evaluated before the call; null disables that direction's check. It does not mean unknown amount or replace a legitimate funding source. Eligibility remains explicit validation.
 
+For each constrained position q, let x(q) be its authoritative value and Δ(q) the sum of incoming amounts minus outgoing amounts in the command. Admission requires L(q) ≤ x(q) + Δ(q) ≤ U(q), omitting an unbounded side. For example, a position at 100 with lower bound 0 can send 150 and receive 80 within one command: its net delta is −70 and its final value is 30. The intermediate −50 is not a rejection condition. Separate commands do not share this netting permission; concurrent commands still require correct admission and atomic settlement. Conservation and all other constraints remain mandatory.
+
 ## Conserve Actual Relationships
 
 Payment source decrease and destination increase match. Reservation moves available to reserved; shipping reserved to sold. Each goods identity conserves separately; another product's increase cannot hide this one's loss.
@@ -1390,13 +1202,9 @@ The framework fills participants with settlement results. These describe the tra
 
 Ordinary prepared inputs remain stable as agreed; dynamic quantum facts belong to quantum execution. Business must not bypass it to save nonzero balance changes.
 
-## Fully Automatic Inverse Transactions
+## Automatic Inverse Transactions
 
-To undo a quantum settlement, the system locates its original record and applies opposite deltas to original participants, without a developer-written inverse or corresponding compensation transaction.
-
-A transfer of 100 from A to B reverses 100 from B to A. This restores the transaction's effect, not entire old balances, retaining other changes. Identity, inverse execution, deduplication and technical recovery belong to the system.
-
-Other business handling remains explicit: cancel an order, return physical goods or retain an application. None requires reimplementing quantum reversal. The next chapter distinguishes rollback, inverse transactions and compensation.
+Recovery applies opposite deltas to the original settlement participants, preserving later changes rather than restoring old balances. The system owns identity, deduplication and technical recovery. Chapter 21 distinguishes this automatic inverse from business reversal and compensation.
 
 
 ---
@@ -1459,7 +1267,7 @@ Q1 + Q2 settled
 
 Rollback concerns the uncommitted phase; quantum inverse restores committed deltas; ordinary reversal restores qualifying versions. A later bank reversal is new business, not this automatic failure recovery.
 
-These capabilities need before facts, versions, records and backend protocols. Shared databases do not imply shared connections, and naming XA, Seata AT or Saga does not prove deployment guarantees. See [environments](../references/deployment-environments-and-physical-defaults.md) and [storage contracts](../references/transaction-storage-v1.md).
+These capabilities need before facts, versions, records and backend protocols. Shared databases do not imply shared connections, and naming XA, Seata AT or Saga does not prove deployment guarantees. Multi-process deployment and the distributed transaction engines (DTM, TCC, Seata) are S++ Enterprise modules; S++ Community runs in one process. See [environments](../references/deployment-environments-and-physical-defaults.md) and [storage contracts](../references/transaction-storage-v1.md).
 
 ## Local Rollback and Split-Storage Recovery in the Bank Case
 
@@ -1481,6 +1289,18 @@ Starting at 100, +50 then +20 gives 170. Reversing the first subtracts 50, leavi
 
 The system inverses original settlement components and maintains participant identity, duplicate protection and confirmation. APP handles technical confirmation and recovery. Failure of the inverse request does not prove the inverse did not settle.
 
+## Technical Compensation Is Declared in APP
+
+Restoring committed ordinary phases is technical work, so the scenario does not orchestrate it and the front end does not drive it. APP names the compensating service for each phase:
+
+```app
+compensate(releaseCredit) reserveCredit;
+compensate(restoreInventory) deductInventory;
+compensate(cancelSalesOrder) openSalesOrder;
+```
+
+The compiler checks that each target is a registered local update with recovery evidence (an after-image snapshot of its arguments), and that compensation targets do not chain further compensation. With `sagaImplementation = SEATA_SAGA` in PHY, the scenario's transaction group is compiled to an Apache Seata state machine, which runs the steps and, on failure, calls the declared compensations in reverse order; a missing coordinator or state store fails at startup instead of falling back silently. Pure quantum services take no object compensation: their reversal is the negated-delta request handled inside the quantum service.
+
 ## Business Reversal Is a New Activity
 
 A bank reverses a completed transaction for business reasons by querying the original, checking eligibility and forming a new result. Original principal and interest components must be restored, not recalculated under today's policy.
@@ -1501,11 +1321,9 @@ Timeout, disconnection or lost commit confirmation can occur after commit. They 
 
 Separation therefore permits cross-layer failure information: definite, meaningful failures become business failures; uncertain ones require confirmation first.
 
-## Unknown Outcomes
+## Evidence and Coverage
 
-Timeout can precede or follow commit. Stable request identity and result lookup confirm the original instead of starting a duplicate with a new identity.
-
-The repository contains inverse execution and several recovery evidence paths. Complete durable coordination and compensation have specific coverage limits. Appendix F separates existing evidence from unresolved matters.
+Stable request identity and result lookup are essential when confirmation is lost. Appendix F distinguishes implemented recovery paths from unresolved coordination and compensation coverage.
 
 
 ---
@@ -1518,23 +1336,21 @@ Declarative models must become executable code, interfaces, repositories and res
 
 ## From Models to Runtime Artifacts
 
-The compiler parses models, calls, role relationships and boundaries, combines APP/PHY, and generates Java models, services, mappings, OpenAPI, DDL and runtime catalogs according to module and configuration.
+The compiler combines models, calls, role relationships and transaction boundaries with APP/PHY to generate Java models, services, mappings, OpenAPI, DDL and runtime catalogs. Chapter 12 explains the review benefits of deterministic generation.
 
-This supports Part III, Chapter 12: AI mainly maintains SPP, APP and PHY while tools deterministically generate repetitive models, interfaces and integration. Fewer free implementation choices mean fewer consistency relationships for AI to maintain manually.
-
-Business review focuses on roles, rules, scenarios and actual results. Toolchain changes receive their own generation checks instead of reviewing all mixed code on each business change.
-
-Business source stays in source directories; generated Java is in target. Direct changes to generated files affect only one build and may be overwritten. Maintain rules in SPP and source configuration.
+Maintain rules in source directories and configuration, not generated Java in target: direct edits may be overwritten by the next build.
 
 ## Generation and Startup Checks
 
 Generation detects undefined facts, ambiguous binding, illegal calls, unsupported propagation and contradictory resources. Startup checks actual override parameters, environments, identities, provider contracts and readiness.
 
+Resolution does not depend on file names. All domains are validated before any is generated, and APP files are compiled in two passes (tables first), so a provider may sort before or after its consumers, two domains may play each other's roles, and one domain's tables and scope may be split over several APP files. A table or service declared twice is reported with both declaring files.
+
 Static checks do not prove current remote settlement capability, and startup does not replace concurrency or fault tests. Each supplies different evidence.
 
 ## Build and Local Demonstration
 
-Run at repository root with the documented JDK 17, Maven and dependencies:
+Run at repository root with the documented JDK 25, Maven and dependencies:
 
 ```bash
 mvn -pl :petstore-demo -am package -DskipTests -Dspp.environment=develop
@@ -1544,9 +1360,39 @@ SPP_PETSTORE_JDBC_URL='jdbc:h2:file:/tmp/spp-book-petstore' \
 
 The web demo defaults to 8086. This uses an independent experimental database; reusing the path retains old data. Appendix E provides variables and multiprocess commands.
 
+## Interface Declarations in APP and PHY
+
+Interface technology never appears in SPP. A scenario is business behavior; its HTTP method, path, query parameters, wire names and the HTTP status of a business rejection are deployment choices declared in APP:
+
+```app
+@parameter(path="{id}/Deposit/Initiate", method="POST")
+@payload(request  = "order.facilityId=path.id, order.amount=body.Deposit.Amount",
+         response = "Reference=deposit.depositId, Deposit.Amount=deposit.amount")
+{ initiateDeposit; }
+
+@rejectionStatus(FACILITY_NOT_FOUND="404", FACILITY_NOT_ACTIVE="409", fallback="400") { }
+```
+
+`@parameter` selects the method (GET, POST, PUT, PATCH or DELETE; PUT without it), `@payload` maps path, query and body names to participant fields and back, and `@rejectionStatus` maps the rejection codes of a domain to statuses, with technical failures always 500. Names are checked at compile time. The generated OpenAPI carries the declared methods, query parameters and statuses, and a runtime dispatcher serves them. For the other direction, a PHY `remote` declaration with `adapter openApiClient` calls another REST service while the remote atomic stays unchanged in SPP and APP; business outcomes such as an absent party are mapped from status codes. Money travels as a plain decimal with its scale preserved (120.00 stays 120.00) in requests, responses and path or query values.
+
+## Hosted Pushdown into QService
+
+Some quantum services read and change a structure that lives with the balances, such as an order book. APP can declare them a push group so that they execute inside QService (an S++ Enterprise module) next to the data. From the OPEX case:
+
+```app
+push group OrderBook services recordBuy, recordSell, reconcile, cancelOrder;
+check pushdown strict;
+group value OrderBook Market on MarketAccount.symbol;
+schedule reconcile(config, market, report) after recordBuy, recordSell;
+```
+
+Services that share a non-quantum structure move together; the compiler warns when a group is incomplete and `check pushdown strict` makes that an error. The scenario sends parameters in one command and receives the report or ticket in the reply; configuration, logs and history stay in the application. `schedule` declares that a reconcile round follows each entry; S++ source itself contains no endless loop.
+
+The publish build reads the checked S++ bodies and generates the group's Java methods. The hosted loader verifies the signed archive, links the group and runs signed smoke vectors before registering it. No server code is written by hand for the group, and without QService the same services run through S++ Community's general translation with the same semantics, though without the same efficiency. Chapter 38 reports the parity checks and measurements.
+
 ## Numbers and Resources
 
-PHY selects representation and capacity; APP organizes technical mappings. SPP specifies rounding; inexact unsupported conversion must fail rather than silently alter meaning.
+PHY selects representation and capacity; APP organizes technical mappings. SPP specifies rounding; inexact unsupported conversion must fail rather than silently alter meaning. An application may also declare the in-memory decimal representation in APP, for example `decimal default (32,14) as long128;` (Chapter 24).
 
 develop and testing can use different deployments and plans for one scenario. Compare selected environment, generated catalog and startup arguments rather than using artifacts from one to prove another.
 
@@ -1572,29 +1418,13 @@ Using different needs of one order, this part introduces caches, on-demand data,
 
 # Chapter 23 — Benefits of Separating Business and Technology
 
-Payment requires eligible parties to transfer an agreed amount and form a verifiable result. Encryption, caches, duplicate detection and database access support execution. S++ puts business in SPP, technical strategies in APP and resources and protocols in PHY, giving each a clear maintenance location.
+Technical capabilities should be reusable without changing business contracts. Chapter 12 defines the layer boundaries; this chapter shows how APP interception and PHY bindings implement that separation.
 
-## Let Business Specialists Review Business Directly
+## Review, Adaptation and Reuse
 
-Changing a member discount from ten to fifteen percent requires checking eligibility, percentage and quotation. Mixed database, conversion and retry code makes specialists understand technology before assessing completeness.
+A discount change belongs to SPP; a new customer endpoint belongs to APP/PHY. A replacement provider must preserve facts, effects and failure semantics, not merely types: timeout cannot become “not found.”
 
-SPP expresses discounts as calculations, conditions as validations and invocation as scenarios. Requirements specialists can review and model with AI. Tools supply queries, saves and integration, so review concerns business facts and rules. Part III, Chapter 12, explains how this reduces freely generated AI code.
-
-Technical work also concentrates. Poor cache hit rates concern access policies; duplicates concern request identification and execution, not payment formulas.
-
-## Adapt One Business to Different Environments
-
-Customer facts can come from local storage or a remote domain. Protocols and protection can change while scenarios still use Buyer with the same meaning.
-
-Moving the customer domain to a separate application changes APP bindings and PHY endpoints and resources, requiring transaction and recovery checks. If providers honor the same contract, payment gains no HTTP conversion or connection-management code.
-
-Replacement must preserve meaning, effects and failures, not just types. A new interface cannot treat timeout as the old “not found.” Separation makes adaptation and verification explicit.
-
-## Reuse Technical Capabilities Centrally
-
-Orders, reservations and funding all need request identification. Separate lock, registration, result and recovery implementations can drift. A shared technical protocol with scenario-specific configuration reduces duplication and centralizes improvements.
-
-Encryption, compression, tracing and throttling have similar value. Technical developers maintain facilities while business describes facts and results. Updated capability can serve many scenarios through configuration.
+Shared request identification, encryption, tracing and throttling reduce duplicated technical implementations across orders, reservations and funding. Configuration selects the scope; implementation and verification establish the guarantees.
 
 ## Bind Java Technical Services Through APP Interception
 
@@ -1651,7 +1481,7 @@ The next chapters discuss performance, security, reliable execution and governan
 
 # Chapter 24 — Performance Through Caching and On-Demand Data
 
-Performance means reducing repeated access and unnecessary data as well as concurrency. SPP retains role organization; APP selects query, transfer and output strategies; PHY supplies resources.
+Optimize repeated access, read sets and output sets independently of business service granularity (Chapter 11).
 
 ## Observe Performance Before Choosing an Optimization
 
@@ -1693,6 +1523,20 @@ Calculations and validations normally run in the scenario process, avoiding netw
 
 Measure full latency, read/output volume, cache hits and source calls. Faster lists that cause many later detail reads may need adjusted data sets. Appendix C gives experiments.
 
+## Optimisation Layers
+
+Performance work never edits business source. It happens in three places:
+
+|Layer|What it may do|Example|
+|---|---|---|
+|Compiler, general|Lowerings that S++ semantics already grant to every program|Decimals by declared precision: up to 18 digits as a scaled `long`, up to 38 as an exact 128-bit value, wider as BigDecimal; overflow is an error, never a wrap|
+|APP selection|Representation and structure choices for one application|`decimal default (32,14) as long128;`, `bind BookQueue.items : ring;`, a push group (Chapter 22)|
+|Platform library referenced from APP|A general structure supplied by the platform (QService platform libraries are S++ Enterprise components), loaded by a versioned identifier|`sink orderPool using "qservice.order-book/1" { ... }`, an order-book index for an ordered row pool|
+
+The compiler applies only what the language grants. A field that is too wide for a fast path is reported, not narrowed: precision is a business or APP decision. A structure the language does not imply, such as a columnar layout, is not introduced by the compiler; it must be selected in APP or supplied by a platform library. A platform library is general: the order-book sink serves any pool whose named queries read an ordered collection by partition, side, status and price, and the same checked queries run on the general index when the library is absent.
+
+Hand-written versions are useful as lower bounds for estimating what remains, not as published results. Chapter 38 reports generated-code measurements together with the hardware they ran on.
+
 
 ---
 
@@ -1700,7 +1544,7 @@ Measure full latency, read/output volume, cache hits and source calls. Faster li
 
 # Chapter 25 — Encryption, Fingerprints and Security Services
 
-Correct rules also require trusted requests, protected data and traceable operations. APP organizes authentication, encryption, integrity and output control; PHY supplies protocols, keys and resources. Scenarios operate on trusted business facts.
+Security protects requests, facts and results. Technical authentication and integrity do not replace business eligibility.
 
 ## Protect Transfer and Storage
 
@@ -1751,7 +1595,7 @@ Facilities can serve many scenarios, but algorithms, key management, authenticat
 
 # Chapter 26 — Idempotency, Duplicate Guards and Reliable Execution
 
-Repeated clicks, communication retries and lost confirmation can deliver payment requests more than once. Reliability identifies their relationship to original business so duplicate transport does not duplicate debit. APP defines strategy; SPP retains qualifications, amount and outcome.
+A repeated request must not duplicate business effects. Distinguish request identity, business duplicate rules, concurrent writes and uncertain outcomes.
 
 ## Idempotency Identifies the Same Request
 
@@ -1806,7 +1650,7 @@ The framework supports memory and JDBC stores with different capabilities. Unkno
 
 # Chapter 27 — Runtime Governance and Technical Evolution
 
-Correct models still need capability under variable load, dependency failure and migration. APP organizes tracing, throttling, isolation and recovery; PHY supplies deployment and monitoring. These facilities help detect, locate and handle problems.
+Runtime governance protects capacity and makes failures observable without changing business meaning.
 
 ## Traces and Metrics Locate Problems
 
@@ -1955,7 +1799,7 @@ A rough Spring Boot + MyBatis + Lombok estimate is:
 
 Java, SQL/Mapper and necessary configuration are counted together, as with S++ source plus configuration. Dependencies, tests, pages and generated accessors are excluded. Existing frameworks and components are assumed to handle repetition; developers need not rewrite generated output line by line.
 
-The rough comparison is thus about 1,350 maintained S++ lines versus ten to twenty thousand conventional Java-project lines. Java ranges are responsibility-based estimates, not independently measured implementations. One hundred thousand is actual generated volume, a different quantity. [Appendix F7](#section-48) gives methods and assumptions.
+The rough comparison is thus about 1,350 maintained S++ lines versus ten to twenty thousand conventional Java-project lines. Java ranges are responsibility-based estimates, not independently measured implementations. One hundred thousand is actual generated volume, a different quantity. [Appendix F7](#section-52) gives methods and assumptions.
 
 ## Connecting to the First Five Parts
 
@@ -1975,9 +1819,7 @@ Check objective completeness, ready inputs, consistent settlement and storage, a
 
 # Chapter 28 — Identifying Roles, Behavior and Services from Requirements
 
-The earlier parts now meet in one shop: a VIP buyer funds 500 US dollars, buys two goods at 60 each, pays and receives shipment, then examines cancellation, returns and failed reservations. These are illustrative inputs, not fixed demo seeds.
-
-First establish objectives, then SPP expression, then APP/PHY integration and deployment. Meaning, source responsibilities and results can be checked together.
+Follow one illustrative Petstore lifecycle: a VIP buyer funds 500 USD, buys two goods at 60 each, pays and receives shipment. These inputs are not fixed demo seeds.
 
 ## Describe Complete Activities First
 
@@ -2016,11 +1858,9 @@ Membership and order numbers serve customers, not merely tables. `business` stat
 
 Systems supply queries and ordinary saves; developers write calculations, validations and scenarios. Updates do not retrieve amounts or calculate discounts internally. Visible preparation concentrates rules in readable flows while persistence can be implemented separately.
 
-## What Polymorphism Reuses
+## Role-Based Reuse
 
-Quotation reads Buyer tier, Goods price and CartLine quantity, without knowing the original database, supplier or external system. Another legal Goods player supplying those facts can reuse calculation and validation.
-
-Meaning still matters: having a `price` field does not authorize arbitrary substitution for sales goods. Existing Petstore demonstrates concrete chains; new players need models, mappings and verification, not merely matching fields.
+Quotation consumes Buyer tier, Goods price and CartLine quantity. A new player can reuse it only when its role contract and mappings satisfy the same meaning (Chapter 8).
 
 ## Follow Both Business and Technical Source
 
@@ -2037,7 +1877,7 @@ Next establish participants and resource sources, then follow one set of amounts
 
 # Chapter 29 — Zero Opening, Funding and Inventory Receipt
 
-Purchasing needs buyer, store, goods, wallet and stock. Establishing participation is separate from moving money or goods: opening creates no gifted balance or stock. Every later nonzero change has a source.
+Opening establishes identities and zero quantum facts; funding and receipt move resources from explicit sources.
 
 ## Opening Prepares Identity and Zero Facts
 
@@ -2049,7 +1889,7 @@ After opening but before funding, the buyer exists with zero balance: an interpr
 
 ## Funding Shows a Conserved Pair
 
-Funding 500 increases Buyer.wallet by 500 and decreases SettlementAccount.balance by 500. From zero, results are 500 and −500, still summing to zero.
+Funding 500 increases `buyer.wallet` by 500 and decreases `settlementAccount.balance` by 500. From zero, results are 500 and −500, still summing to zero.
 
 The negative source is a counterpart within the demo boundary. Real integration must confirm funding source, payment and settlement eligibility; this does not permit unconditional gifts.
 
@@ -2057,8 +1897,7 @@ The negative source is a counterpart within the demo boundary. Real integration 
 
 ```spp
 quantum update transferWalletFunds(Buyer, SettlementAccount, WalletFundingAgreement) {
-    SettlementAccount.balance -= WalletFundingAgreement.amount;
-    Buyer.wallet += WalletFundingAgreement.amount;
+    settlementAccount.balance -> buyer.wallet : walletFundingAgreement.amount;
 }
 ```
 
@@ -2071,18 +1910,18 @@ From the same source:
 ```spp
 checkBuyerCredential; checkFundingAmount; prepareWalletFunding;
 parallel { findBuyer; findSettlementAccount; }
-identify(Buyer); identify(SettlementAccount);
+identify(buyer); identify(settlementAccount);
 transaction {
     transferWalletFunds bounds {
-        SettlementAccount.balance: [null, null];
-        Buyer.wallet: [0, null];
+        settlementAccount.balance: [null, null];
+        buyer.wallet: [0, null];
     };
 }
 ```
 
 Check inputs, prepare relationships, query buyer and source. Inputs are ready and independent, permitting concurrency. The transaction handles prepared transfer without looking up the amount inside the update.
 
-Queried balances do not replace actual bounds: other funding or payment can intervene. This example uses a zero wallet lower bound and unlimited source bounds. Role-owned limits, if required, must be queried and passed to the quantum call.
+Queried balances do not replace actual bounds: other funding or payment can intervene. This example uses a zero wallet lower bound and writes `[null, null]` for the settlement source, which is debited and so needs an explicit bound. Role-owned limits, if required, must be queried and passed to the quantum call.
 
 ## Inventory Receipt Uses the Same Structure
 
@@ -2110,7 +1949,7 @@ Check negative-amount rejection, absent-identity nonsettlement and original-requ
 
 # Chapter 30 — Quotation, Ordering, Payment and Shipping
 
-Continue with wallet 500 and available stock ten. A VIP buys two at 60. Distinct quotation, ordering, payment and shipping activities organize different service categories.
+With wallet 500 and available stock ten, a VIP buys two units at 60. Follow the distinct completion conditions of each stage.
 
 ## Quotation Forms Candidate Terms
 
@@ -2145,11 +1984,11 @@ From [payment](../../demos/petstore/src/main/spp/petshop/payment/petshop-scene-p
 transaction {
     transaction REQUIRED {
         payOrderFunds bounds {
-            Buyer.wallet: [0, null]; Merchant.cash: [0, null];
+            buyer.wallet: [0, null]; merchant.cash: [0, null];
         };
     }
     updateShopOrder;
-    insertReceipt(PaymentAgreement.receipt);
+    insertReceipt(paymentAgreement.receipt);
 }
 ```
 
@@ -2180,7 +2019,7 @@ These expected illustrative results do not replace runtime evidence. Unknown pay
 
 # Chapter 31 — Cancellation, Returns, Reservations and Failure Handling
 
-Completed order stages determine subsequent services. Cancellation and return are new activities; rollback and inverse execution restore the original failed activity. Both can reverse changes but have different meanings.
+Cancellation and return are new business activities; automatic recovery restores a failed activity (Chapter 21).
 
 ## Follow Established Facts
 
@@ -2216,14 +2055,14 @@ The second boundary is:
 ```spp
 transaction {
     reserveRequestedInventory bounds {
-        StockLine[].available: [0, null];
-        StockLine[].reserved: [0, null];
+        stockLines.available: [0, null];
+        stockLines.reserved: [0, null];
     };
     confirmPetReservation; updatePetReservationAgreement;
 } fail {
     if (ResultInfo.failure.recoveryStatus == "ROLLED_BACK" ||
         ResultInfo.failure.recoveryStatus == "REVERSED") {
-        findStockLine; identify(StockLine[]);
+        findStockLine; identify(stockLines);
         rejectPetReservation;
         transaction { updatePetReservationAgreement; }
     }
@@ -2257,7 +2096,7 @@ See [failure evidence](https://github.com/lidonge/spp-examples/blob/93d4b68831f1
 
 # Chapter 32 — Technical Configuration, Deployment and Integrated Verification
 
-The preceding chapters expressed participants, quotation, settlement and failure. Now inspect existing configuration, extensions and deployment verification. Part V separation should become concrete files and results.
+Verify the preceding Petstore scenarios against their actual APP/PHY configuration, deployment and persisted results.
 
 ## Put the Layers Together
 
@@ -2372,7 +2211,7 @@ Record source version, APP strategy, PHY resources and coverage. Business correc
 
 # Part VII — Advanced Cases and Architectural Methods
 
-Bank deposits and reversals illustrate complex rules, followed by system migration, design review and the expression of complex requirements. We distinguish role-oriented modeling, commercial service architecture and current language implementation, using a hash table to show how simple concepts form complex algorithms. The cases yield reusable methods for participating identities, behavior, ownership and execution evidence.
+Bank deposits and reversals illustrate complex rules, followed by system migration, design review and the expression of complex requirements. We distinguish role-oriented modeling, commercial service architecture and current language implementation, using a hash table to show how simple concepts form complex algorithms. The cases yield reusable methods for participating identities, behavior, ownership and execution evidence. Chapters 36–38 report conversions of three public systems: AWS CardDemo, IBM GENAPP and, partially, the OPEX exchange. Chapter 39 checks the project's claims against scenarios from those cases.
 
 
 ---
@@ -2381,7 +2220,7 @@ Bank deposits and reversals illustrate complex rules, followed by system migrati
 
 # Chapter 33 — Bank Deposits, Repayment Allocation and Reversal
 
-A bank's deposit business includes admission checks, authorization, repayment allocation, interest accrual, accounting and reversal. It provides a useful test of whether role-oriented service architecture can express complex rules while keeping business and technology separate.
+The bank deposit case tests complex admission, authorization, repayment allocation, interest, accounting and reversal rules.
 
 This chapter uses the repository's [bank deposit case study](../../demos/bank-deposit/README.md). Business logic is expressed in SPP, APP and PHY; tools generate the production Java code. Tests only prepare inputs, invoke generated services, assert outcomes and inject technical faults. Business rules and demonstration configuration have distinct sources; they do not represent every policy of the original bank system.
 
@@ -2482,7 +2321,7 @@ Complex business becomes manageable by expressing rules, participating facts, pr
 
 # Chapter 34 — Migrating an Existing Object-Oriented System
 
-Start with one complete activity. Understand promised results, then identify participants, roles and behavior for explicit comparison with the old system.
+Migrate one complete, verifiable activity at a time, starting from its promised result.
 
 ## Choose a Verifiable Business Line
 
@@ -2508,6 +2347,19 @@ Initially co-locate new services and existing adapters, limiting simultaneous ch
 
 Data migration needs its own design for changed role, detail and snapshot structures. Decoding old records does not prove correct identity/ownership. Define authoritative writers during transition to avoid conflicting double writes.
 
+## Legacy-Language Systems
+
+COBOL, RPG and C systems have no class model to start from, so the method above is applied per program, with the original system as the answer key:
+
+1. **Oracle.** Run the pinned original. The cb2j (cobol2java) toolkit converts COBOL/CICS programs to executable Java for this purpose; where it cannot yet handle a program, the original is compiled with GnuCOBOL, with OCESQL and PostgreSQL for embedded SQL. A C program can be run natively. Shims that stand in for missing runtime services, such as a date service or a subset of IMS calls, are labelled as such in the evidence.
+2. **Fragments.** AST tooling splits each program into paragraphs and sections and produces a rule card (SPEC) and an S++ skeleton. The interface (participants, roles, contracts) is designed first by the lead.
+3. **Drafting.** A specialised model drafts S++ per fragment. Whole programs are not drafted in one piece.
+4. **Gates.** The compiler, then a differential test (difftest) that runs the original and the generated S++ service on the same inputs and compares output records, file or table after-images, communication areas, exit status and abend class byte by byte.
+5. **Review.** The lead corrects drafts and classifies every remaining difference: intentional, converter defect, approved, or environment limit. Source defects are preserved unless a decision says otherwise.
+6. **Hand-over.** Accepted difftest cases are exported as `.spptest` suites, so the delivered S++ can be tested without the old system.
+
+Migration adapters (record codecs, file and screen boundaries) are counted as scaffolding, separately from both the legacy source and the S++ business code. Chapters 36 and 37 apply this route to two public COBOL samples; at the time of writing no RPG or C case is published.
+
 ## Advance with Evidence
 
 Retain versions, examples, durable outcomes and faults. Generation, local calculation, actual settlement and cross-process recovery represent different progress.
@@ -2521,7 +2373,7 @@ Completion returns to acceptance conditions: clear model, correct behavior, reso
 
 # Chapter 35 — Architecture Review and Capability Boundaries
 
-Review meaning, composition and guarantees. Declarations help discover errors, but designers still judge whether concepts are real, rules complete and implementation honors contracts.
+Review the modeling method, architectural scope and demonstrated implementation guarantees separately.
 
 ## Modeling Method and Architectural Approach Are Two Levels
 
@@ -2590,7 +2442,7 @@ List-wrapper roles and generic-return contracts need reconsideration. Independen
 
 Services need clear duties; scenarios understandable dependencies and completion. Before parallel, check inputs, read/write conflicts and failure joins; before transaction, scope/resources; after phased execution, recovery owners.
 
-Ordinary check failure is not automatic rollback; REQUIRED is not separate commit; co-location does not change domains; remote failure does not prove no transaction occurred. Explain these concrete effects.
+A check failure ends its enclosing block and rolls back only when that block is the transaction; REQUIRED is not separate commit; co-location does not change domains; remote failure does not prove no transaction occurred. Explain these concrete effects.
 
 ## Review Benefits and Costs
 
@@ -2615,6 +2467,350 @@ This book connects participants and behavior through roles/services into scenari
 
 <a id="section-42"></a>
 
+# Chapter 36 — Case Study: AWS CardDemo (COBOL, CICS, VSAM, Db2)
+
+AWS CardDemo is a public COBOL sample of credit-card processing (Apache-2.0). It applies the legacy-language route of Chapter 34 to batch jobs, CICS online flows and Db2 programs. The public material is in the repository's [CardDemo directory](../../demos/carddemo/README.md) and its [report](../../demos/carddemo/REPORT.md).
+
+## Source System and Scale
+
+The upstream is pinned at commit `59cc6c2f`. Its tracked files contain 44 COBOL sources (30,175 physical lines; 25 use `EXEC CICS`, 12 are core batch), 62 copybooks, 55 JCL members and 21 BMS maps. Data lives in VSAM key-sequenced files and, for an extension, in Db2 tables.
+
+The published conversion covers 34 programs: the 12 core batch jobs and 22 online flows, three of which use Db2. These 34 programs have 25,640 COBOL lines and use 52 copybooks with 9,315 lines. Three IMS authorization programs are delivered as rule specifications only, because no IMS runtime is available for the oracle. After the public summary, a 35th program, the date-validation utility CSUTLDTC, was converted in the working repository (94 cases, 0 differences).
+
+## Approach
+
+Each program received a rule card and an S++ skeleton generated from its AST. The specialised model drafted S++ from them; the lead corrected the draft, and the per-program record states which parts were kept (in COACTUPC, for example, the draft mixed in Java and was rewritten). Money is integer cents with legacy field widths made explicit; outcomes are enums; balance effects are quantum transfers. A small adapter per program supplies what the original receives from files and the 3270 terminal: keyed access, fixed-width records and screen text. Adapters are migration scaffolding and are not counted as S++.
+
+## Verification
+
+The oracle is the original program compiled with GnuCOBOL 3.1.2 (IBM dialect, Berkeley DB indexed files, frozen clock), with OCESQL and PostgreSQL 14 for the Db2 programs. The cb2j converter was tried first for each online program; where it could not yet process one, the GnuCOBOL path was used and the converter defect was recorded. For every case the harness compares output records, file after-images, COMMAREA bytes, exit status and abend class.
+
+|Evidence|Result|
+|---|---|
+|Differential cases, 34 programs|2,693 cases, 0 differences|
+|Native `.spptest` suites exported from the archived runs|115 files, 3,481 tests, all pass|
+|Case IDs with a complete native projection|2,652 of 2,693 (13 partial, 28 none)|
+
+Source defects are reproduced, not fixed. In the daily transaction report (CBTRN03C) the last amount is added twice at end of file; in the interest job (CBACT04C) the last account group's totals are not rolled forward. Each such behaviour is listed per program and covered by cases. The fixtures are synthetic and finite: this is differential evidence, not a proof, and z/OS record framing and real CICS/IMS behaviour are outside it.
+
+## What the S++ Looks Like
+
+The daily posting job (CBTRN02C, 731 COBOL lines, 102 S++ lines) decides the outcome in a calculate and moves four balances in one quantum update:
+
+```spp
+quantum update postMovements(PostingFacts, PostingPlan, PostingLegs) {
+    if (PostingPlan.balanceDelta < 0) {
+        PostingFacts.balance -> PostingLegs.clearing : -PostingPlan.balanceDelta;
+    } else {
+        PostingLegs.clearing -> PostingFacts.balance : PostingPlan.balanceDelta;
+    }
+    // the same pattern for cycleCredit, cycleDebit and categoryBalance
+}
+
+Scenario serial postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
+    decidePosting;
+    if (PostingPlan.outcome == PostingOutcome.Posted) {
+        transaction {
+            postMovements bounds { PostingFacts.balance: [null, null]; /* ... */ };
+        }
+    }
+}
+```
+
+The bill payment flow (COBIL00C, 572 COBOL lines, 77 S++ lines) keeps the whole decision chain in one calculate. The order of the branches is the order of the original checks:
+
+```spp
+atomic calculate planBillPayment(BillPaymentFacts, BillPaymentAccount, BillPaymentPlan) {
+    if (!BillPaymentFacts.accountIdPresent) {
+        BillPaymentPlan.outcome = BillOutcome.MissingAccountId;
+    } else if (BillPaymentFacts.confirmation == BillConfirmation.No) {
+        BillPaymentPlan.outcome = BillOutcome.Cancelled;
+    } else if (BillPaymentFacts.lookup == BillAccountLookup.NotFound) {
+        BillPaymentPlan.outcome = BillOutcome.MissingAccount;
+    } else if (BillPaymentAccount.balance <= 0) {
+        BillPaymentPlan.outcome = BillOutcome.NothingDue;
+    } else {
+        BillPaymentPlan.outcome = BillOutcome.AttemptPayment;
+        BillPaymentPlan.amount = BillPaymentAccount.balance % amountModulus;
+    }
+}
+```
+
+The excerpt omits three branches, the initial assignments, the transaction-number line and the modulus constants that reproduce the legacy field widths. The payment itself is a one-line quantum update, `BillPaymentAccount.balance -> BillPaymentLeg.clearing : BillPaymentPlan.amount;`.
+
+## Size and Structure
+
+|Side|Files|Physical lines|
+|---|---:|---:|
+|COBOL programs (34)|34|25,640|
+|Copybooks they use|52|9,315|
+|S++ business code|32|3,422: 2,219 logic (scenarios, calculations), 949 definitions (entities, roles, contracts, enums), 254 blank|
+|APP/PHY platform configuration, counted separately|11|268|
+
+Structure changed more than size. COBOL paragraphs that move records field by field, check file status and format screens became adapter or APP concerns; what remains in S++ is the decision order, the amounts and the transfers. Three indexed listing programs share one 25-line S++ file, configured in APP for one or two output passes.
+
+
+---
+
+<a id="section-43"></a>
+
+# Chapter 37 — Case Study: IBM GENAPP (COBOL, CICS, Db2 Insurance)
+
+GENAPP is IBM's public CICS sample of a general insurance application: customers and Motor, House, Endowment and Commercial policies, stored in Db2 with VSAM copies. It is licensed under EPL-2.0, so the converted S++ files carry IBM's notice and the same licence. This case uses cb2j as the oracle, where CardDemo (Chapter 36) mostly used GnuCOBOL.
+
+## Source System and Scale
+
+The upstream [cics-genapp](https://github.com/cicsdev/cics-genapp) is pinned at commit `f6f3f4b2`. It has 31 COBOL programs with 8,982 physical lines, 500 `EXEC CICS` and 56 `EXEC SQL` statements, 13 copybooks (417 lines), 29 JCL members and one BMS map. The Db2 JCL defines 8 tables and 9 indexes. All 31 programs are covered: customer add, inquiry and update; policy add, inquiry, update and delete for Motor, House and Endowment; add, inquiry and delete for Commercial; five headless front-end transactions; statistics, setup and diagnostic-queue programs.
+
+## Approach
+
+The route of Chapter 34 was applied per program: rule card, S++ skeleton, model draft, lead correction, difftest gate. In this pilot S++ holds the business decisions. A Java adapter, generated APP services and an H2 database perform the COMMAREA encoding, Db2 access and VSAM record operations. The adapter and test harness (1,763 lines) are migration scaffolding, counted on neither side below.
+
+## Verification
+
+The oracle is the pinned COBOL converted to Java by cb2j and run against its own H2 database. Converter defects found on the way, such as a ten-digit number overflowing a nine-digit binary receiving field, were patched and recorded, so the oracle follows COBOL semantics rather than the converter's. Each operation compares the complete 32,500-byte COMMAREA, the abend code, seven business tables and two VSAM mirror tables; front-end transactions also compare response fields and the control queue.
+
+|Evidence|Result|
+|---|---|
+|Independent cases across 20 entry programs|714, 0 differences|
+|Lifecycles (Motor, House, Endowment, Commercial), 8 steps each, using the keys generated in earlier steps|32 operations, 0 differences|
+|Total|746 operations, 0 differences|
+
+Compatibility behaviour is preserved and recorded. For example, when the House or Endowment add fails, the original writes its error text into the Motor field, so the House reply carries an empty message; and a Motor update with a stale revision keeps the Db2 row while the VSAM copy is still rewritten. CICS screens, production Db2 concurrency and external named counters are outside the pilot. Native `.spptest` suites have not yet been generated for this case.
+
+## What the S++ Looks Like
+
+The policy insert program LGAPDB01 has 595 COBOL lines, including the SQL for four policy types. Its S++ file has 27 lines; the decision is:
+
+```spp
+atomic calculate decideLGAPDB01(StoreFacts, StoreDecision) {
+    StoreDecision.returnCode = ReturnCode.Ok;
+    StoreDecision.applyChanges = false;
+    if (StoreFacts.requestKind != RequestKind.Motor && StoreFacts.requestKind != RequestKind.House &&
+        StoreFacts.requestKind != RequestKind.Endowment && StoreFacts.requestKind != RequestKind.Commercial) {
+        StoreDecision.returnCode = ReturnCode.Unsupported;
+    } else if ((StoreFacts.requestKind == RequestKind.Motor && StoreFacts.areaLength < MotorLength) ||
+               /* the same length check for House, Endowment and Commercial */) {
+        StoreDecision.returnCode = ReturnCode.ShortArea;
+    } else if (StoreFacts.sql == StoreResult.ForeignKey) {
+        StoreDecision.returnCode = ReturnCode.MissingCustomer;
+    } else if (StoreFacts.sql != StoreResult.Success) {
+        StoreDecision.returnCode = ReturnCode.SqlError;
+    } else {
+        StoreDecision.applyChanges = true;
+    }
+}
+```
+
+The scenario that exposes it is read-only: `readonly Scenario serial policyInsertResult(StoreFacts, StoreDecision) { decideLGAPDB01; }`. Storage outcomes enter as the enum `StoreResult`, so the rule reads as insurance logic rather than SQLCODE handling.
+
+## Size and Structure
+
+|Side|Physical lines|
+|---|---:|
+|COBOL, 31 programs (whole files, including branches and terminal control outside the pilot)|8,982|
+|S++ business code, one file per program|850|
+|Shared S++|73|
+|APP declarations, front-end locale resources, counter and statistics configuration, counted separately|7, 58, 77|
+
+Because storage is still performed by the migration adapter, this ratio compares decision logic with whole programs; it is less like-for-like than CardDemo, where much of the persistence is declared in APP.
+
+
+---
+
+<a id="section-44"></a>
+
+# Chapter 38 — Case Study: OPEX Digital-Asset Exchange (Kotlin, Partial Conversion)
+
+OPEX is an open-source spot exchange written in Kotlin (MIT, (c) 2021 OPEX). Unlike the two COBOL cases, its conversion is **partial and in progress**. This chapter reports the verified part, the order-book model the conversion produced, and measurements of the generated matching service. The public demo is in the repository's [exchange directory](../../demos/opex-exchange/README.md).
+
+## Source System and Scope
+
+The upstream [OPEX core](https://github.com/opexdev/core) is pinned at commit `c246a3cf`. Its business modules (API, wallet, accountant, market, profile, chain gateway, price management, matching engine and matching gateway) contain about 59.4k non-test Kotlin lines. Technical modules (authentication gateway, user management, OTP, device management, event log) are replaced by open-source components and are not translated.
+
+Coverage is counted per REST endpoint. The original has 476 REST endpoints; 75 are technical and replaced by open-source components, leaving 401 business endpoints. As of December 7, 2026, 291 of them (72.6%) are verified directly: their business logic was replayed against the pinned original at that endpoint. The mapping from endpoint to checkpoint set is a judgement, not a machine proof.
+
+The verified part is the money path: order placement and cancellation, matching, fees, holds and settlement, deposit, the withdrawal lifecycle and limits, internal transfers, vouchers, currency and gateway configuration, the chain deposit gateway, market data, order and trade history, and profile review; it also covers OTC and swap, wallet reads and statistics, the address book and bank accounts. Not yet translated: support tickets, page content, user and web configuration, user-level configuration, several administrative searches and analytics, part of the API proxy reads, some Kafka consumers and the price-synchronisation jobs. Because the S++ covers only part of the Kotlin scope, no line ratio is given here; it will be computed on the same scope once translation is complete.
+
+## Verification
+
+The work was cut into slices. Each slice was replayed checkpoint by checkpoint against the pinned OPEX, with differences classified.
+
+|Area (slices)|Comparison|Result|
+|---|---|---|
+|Trading (1–5)|32 scenarios, 129 commands; 17 stored OPEX traces|28 scenarios exact; 3 differ only in a rejected-order record; 1 reproduces a pinned defect (a zero-priced market buy settles one-sided). All 17 traces reproduced|
+|Deposit, withdrawal, wallet configuration, transfers, vouchers (6–7)|126 checkpoints|All exact|
+|Accountant (8)|31 checkpoints|27 exact, 4 classified|
+|Public and user API (9)|121 checkpoints|All exact; four further live reads reproduce three source defects|
+|Price management and wallet valuation (10)|8 comparisons|All exact|
+|Profile review and risk boundary (11)|9 comparisons|All exact|
+|Blockchain deposit gateway (12)|12 checkpoints|All exact|
+|Recovery and full-stack acceptance (13)|Process-halt tests; compact Compose replay of 5 engine steps|Passed; the full Compose comparison against the pinned stack is open|
+
+The table reports each slice at its acceptance. Re-run together on the integrated tree, the suites give 1,930 checkpoints in 45 suites: 1,885 exact, 45 classified departures and no unexplained difference (December 7, 2026). Slice acceptance is by feature and checkpoint, not by line coverage; the endpoint count above is the coverage measure.
+
+## Two Books and Reconciliation
+
+Matching was remodelled rather than transcribed. Every order first completes a two-leg conserved transaction with a virtual market account: a buyer hands money to the market and the market lends the goods; a seller hands goods to the market and the market owes the money. The market therefore keeps two books, bids and asks, as arrays (Chapter 16):
+
+```spp
+quantum update recordBuy(OrderRequest, TraderContract, Position, Settlement, MarketAccount) {
+    // find or create the price level, then append the new QueueItem to it and to market.fresh
+    pay.balance -> market.cash : request.quantity * request.price;   // money to the market
+    item.qty -> item.claim : request.quantity;                       // market lends the goods
+}
+```
+
+Matching is reconciliation of the two books. While the best bid is at or above the best ask, one round offsets them; each round is one uninterruptible transaction, and a new order is always a later transaction. The earlier order sets the price. Each fill inside the round is a set of transfers:
+
+```spp
+ask.qty -> bid.qty : q;
+bid.claim -> bid.receive.balance : q - buyerFee;
+bid.claim -> market.baseFee.balance : buyerFee;
+ask.claim -> ask.receive.balance : askNotional - feeFromClaim;
+ask.claim -> market.quoteFee.balance : feeFromClaim;
+if (p < bl.price) { market.cash -> bid.improvement : q * (bl.price - p); }
+```
+
+For every offset pair the net change of `market.cash` is zero, and a cancellation moves the two entry legs back. Time-in-force rules are part of the same service: a fill-or-kill order that cannot be filled completely is reversed before any fill, and immediate-or-cancel remainders are reversed at the end of the round. The trading core with these services, its checks and its scenarios is one 429-line S++ file.
+
+The model is implemented in S++ Community (formerly Basic) and hosted in QService (S++ Enterprise). Its parity is checked between the hosted group and Community's local execution of the same S++: 32 cases and 129 checkpoints in four configurations (ring or default collections, binary or Protobuf encoding), and per-command conservation over a 23,266-command workload. The latest revision's replay against the pinned OPEX, with its classified differences, is still being closed.
+
+## Generated Matching Service and Measurements
+
+The order-book services form an APP push group (Chapter 22). The APP also selects representations, with no change to the S++:
+
+```app
+decimal default (32,14) as long128;
+decimal (18,10) as long;
+bind BookQueue.items : ring;
+bind MarketAccount.bids : ring;
+bind MarketAccount.asks : ring;
+```
+
+Inputs to every measurement below are the business S++ (read-only, not edited for speed), the APP configuration and the compiler, which generates the pushed-down QService services. There is no hand-written QService server code and no OPEX-specific optimisation; the typed push engine is a general runtime used by every S++ program.
+
+**Hardware:** 2× AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz max), 128 threads, 128 GB RAM, JDK 25 (Temurin), Linux 6.8. This is an older, low-clock server CPU.
+
+**Workload:** one market, 23,266 commands from 150 seeds (19,427 limit orders, 3,839 cancellations), in memory.
+
+|Path|Measured|
+|---|---|
+|Generated services in one space, single thread, no network or encoding (window: generated services, APP schedule, retirement, result reads, in-memory commit and undo)|2.247 µs per command on average, p50 1.71 µs, p99 7.28 µs; 445,107 commands/s (median of 6 runs, range 439,548–469,921); 1,094 bytes allocated per command|
+|Hosted direct path, one caller (window adds binary request decoding, binding and synchronous reply encoding; omits HTTP, sequencing and voting)|198,794 orders entered/s, 144,149 fills/s (median of 6 runs)|
+|Hosted direct path, 32 concurrent callers, same market|78,103 orders entered/s, 56,629 fills/s; two of six runs had millisecond p99|
+
+Measured 2026-12-06 on the merged main branches, pinned to 8 hardware threads, median of six independent runs. The server was shared; its load average was 20–42 during the runs, so the numbers carry noise. A hand-written single-thread prototype of the same order book is still about 3.9 times faster than the generated path.
+
+Concurrency on one market does not scale yet: entry, reconciliation and reply encoding run in one serial transaction, so additional callers wait. Separating entry from a continuous reconcile loop is open work. Matching without a queue, in which parallel spaces admit orders against escrowed shares and vote only near a limit, is a design direction that has not been implemented or benchmarked.
+
+## Demo
+
+The public demo uses the official OPEX web client (MIT) as front end and the S++ exchange behind it, on one market between two demo assets. Since 2026-12-06 the public demo runs on the QService-hosted path (memory-mapped request log): it runs the trading core unchanged in an embedded QService host and adds a small S++ demo layer for credit custody: idempotent moves in and out by transfer id, a one-time grant and a net-out limit. After `kill -9` and restart, balances, open orders and order ids are identical. Fills shown in the page history are still kept in adapter memory and are lost on restart.
+
+
+---
+
+<a id="section-45"></a>
+
+# Chapter 39 — Feature Scenarios: Claims Checked Against the Cases
+
+The S++ project makes several claims about readability, conservation, performance and verifiable conversion. This chapter takes each claim to a concrete scenario in the cases of Chapters 36–38, shows the S++ pattern, and states what the evidence covers and what it does not.
+
+## Scenario 1 — Several Legs, One Quantum Update
+
+**Claim:** all conservation moves of a transaction are submitted as one atomic command; every leg conserves, with no two-phase commit and no cross-service locks.
+
+The CardDemo posting job moves balance, cycle credit, cycle debit and category balance in one `quantum update` (Chapter 36). An OPEX fill moves goods, buyer proceeds, buyer fee, seller proceeds, seller fee and possibly a price improvement in one reconcile round (Chapter 38). Neither contains rollback code. Bounds are checked once per command against the starting value plus the net delta of all legs; if any bound fails, no leg is applied (Chapter 20). Atomicity is a property of the command, not of code the developer writes.
+
+**Covers:** the 76 posting cases of CBTRN02C and the OPEX trading replays. **Does not cover:** distributed transfers across separate QService deployments, which are reported as not yet supported.
+
+## Scenario 2 — A Bound Instead of a Procedural Check
+
+**Claim:** balance-dependent limits are enforced at transfer time, so a read-then-transfer race cannot overdraw; a retry with the same request key returns the first result instead of moving value twice.
+
+The exchange demo limits what a user may move out to what that user has moved in, net (rule CR007). The limit is a quantum position, not a computed check:
+
+```spp
+Entity CreditLedger short ledger {
+    String(64) trader;
+    quantum BigDecimal(32,14) allowance;
+    TransferReceipt[] receipts ordered by transferId unique;
+}
+```
+
+A move in transfers from the gateway's `mirror` into `allowance`; a move out transfers back (`ledger.allowance -> gateway.mirror : move.amount;`). The scenario runs a check `checkNetOut` for a named rejection, and the call declares `bounds { ledger.allowance: [0, null]; ... }`. If two moves out pass the check on the same stale value, the bound rejects the one that would make the allowance negative, with `QUANTUM_BOUND_REJECTED`. A receipt keyed by transfer id makes a replay answer "duplicate" (CR002) and a reused id with different content a conflict (CR009).
+
+**Covers:** the rule set exercised through the generated scenarios and the hosted endpoint, on the QService-hosted public demo. **Does not cover:** a load test of concurrent moves out.
+
+## Scenario 3 — A Matching Engine as a Generated Pushdown Service
+
+**Claim:** rules such as matching and fees can execute inside QService next to the data; the published numbers come from generated code; deployment does not change semantics.
+
+The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated single-thread execution measured 445,107 commands/s (2.247 µs per command); the hosted direct path with one caller measured 198,794 orders entered/s and 144,149 fills/s, on 2× AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz max), 128 threads, 128 GB RAM, JDK 25, Linux 6.8, with no hand-written server code (Chapter 38 gives windows and percentiles).
+
+**Does not cover:** concurrent scaling on one market, which falls with more callers in the current implementation, and the queue-free matching design, which is not implemented.
+
+## Scenario 4 — COBOL Paragraphs Collapse into One Calculate
+
+**Claim:** business rules live in one place, concise enough for reviewers to read line by line; redundancy is a defect.
+
+The CardDemo bill payment flow (572 COBOL lines) becomes 77 S++ lines; its decision chain is one calculate whose branch order is the original check order (Chapter 36). Field-by-field record moves, file-status handling and screen formatting leave the business code. Across the 34 published CardDemo programs, 25,640 COBOL lines and 9,315 copybook lines correspond to 2,219 lines of S++ logic and 949 lines of definitions; three listing programs share one 25-line file. In GENAPP, 8,982 COBOL lines correspond to 850 lines of per-program S++, with storage still in a migration adapter.
+
+**Does not cover:** effort or productivity. Physical lines measure what a reviewer must read, not how long the conversion took; APP/PHY configuration (268 lines in CardDemo) is counted separately.
+
+## Scenario 5 — Reversal as Transfers Back
+
+**Claim:** money is never created or lost; totals are checked at runtime and in every test.
+
+An OPEX cancellation moves the two entry legs back: the remaining goods claim returns to the order, the held money returns from the market to the buyer, and any accumulated price improvement is released. A fill-or-kill order that cannot be filled completely is reversed the same way inside the reconcile round, before any fill. Reversal is therefore ordinary transfers under the same conservation and bounds, not a separate restore path. Technical inverses of settled commands negate the original deltas and keep later changes (Chapter 21).
+
+**Covers:** per-command conservation checks over the 23,266-command workload (both assets, holds and claims recomputed from snapshots), and the cancellation cases of the trading replay.
+
+## Scenario 6 — Crash and Restart
+
+**Claim:** QService keeps durable flows and recovers them; quantum durability comes from replication, not per-transaction fsync.
+
+OPEX slices 4 and 13 stop the writer JVM abruptly after committed trades. On reopening, the live book, order holds, wallet balances and retry markers are compared with the committed flow; a two-market test restores a common checkpoint and continues with cancellations. Slice 5 deletes the derived trade rows and rebuilds them from the reopened flow, comparing every field. In the hosted exchange demo, `kill -9` and restart leave balances, open orders and order ids identical.
+
+**Does not cover:** multi-space replica failure in these cases; the demo runs one space with an interim memory-mapped request log (Chapter 19).
+
+## Scenario 7 — The Old System as the Answer Key
+
+**Claim:** legacy code is converted verifiably, every difference is classified, and the delivery includes an S++ test suite that no longer needs the old system.
+
+CardDemo: 2,693 differential cases, 0 differences, then 3,481 native `.spptest` tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. OPEX shows the classification at work: of 1,930 checkpoints, 45 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
+
+**Does not cover:** proof of equivalence. Fixtures are synthetic and finite, and IMS and real CICS behaviour are outside them.
+
+## Scenario 8 — AI Drafts, Gates Decide, the Lead Reviews
+
+**Claim:** AI-generated code stays short enough for line-by-line review; compiler, difftest and `.spptest` gate it; people review business meaning.
+
+Each CardDemo program record states which parts of the model's draft were kept and what the lead corrected. Some drafts were usable in structure (guard order, branch outcomes); some were rejected, for example drafts that mixed in Java or sample data. No draft reached acceptance without passing the compiler and the difftest gate.
+
+**Does not cover:** a measured share of work done by the model; no such figure is published here.
+
+## Summary
+
+|Scenario|Claim substantiated|Case evidence|
+|---|---|---|
+|1 Several legs, one quantum update|One atomic command per transaction; all legs conserve|CardDemo CBTRN02C (76 cases); OPEX trading replay|
+|2 Bound instead of check|No read-then-transfer race; no double debit on retry|OPEX demo layer CR007, CR002, CR009 (public demo)|
+|3 Generated pushdown matching|Rule push-down into QService; fully generated numbers; same semantics on each deployment|OPEX parity 32 cases / 129 checkpoints × 4 configurations; measurements in Chapter 38|
+|4 Paragraphs into one calculate|Rules in one reviewable place|CardDemo 2,219 + 949 S++ lines for 34 programs; GENAPP 850 lines for 31 programs|
+|5 Reversal as transfers back|Money is never created or lost|Per-command conservation over 23,266 commands|
+|6 Crash and restart|Durable flows and recovery|OPEX slices 4, 5, 13; demo `kill -9` restart|
+|7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo 2,693 / 0 and 3,481 tests; GENAPP 746 / 0|
+|8 AI drafts, gates decide|Reviewable AI output|CardDemo per-program draft records|
+
+Claims not listed here, such as QService raw conservation throughput on CPUs and GPUs, are outside these cases and need their own benchmark reports.
+
+
+---
+
+<a id="section-46"></a>
+
 # Appendices
 
 Appendices A–D develop definitions, assumptions, derivations and counterexamples for deeper reading. E provides language/runtime references; F sources and evidence. All equations use plain text.
@@ -2622,11 +2818,11 @@ Appendices A–D develop definitions, assumptions, derivations and counterexampl
 
 ---
 
-<a id="section-43"></a>
+<a id="section-47"></a>
 
 # Appendix A — The Service Model and Formal Derivations
 
-“Service = participants × behavior” starts business analysis. We explain symbols with a transfer, then decomposition, composition and the precise meanings of equality. Equations use ordinary text readable in Markdown.
+This appendix formalizes the participant–behavior model, composition and the conditions under which equivalence holds.
 
 ## A1 Participants and Behavior Jointly Determine an Activity
 
@@ -2809,11 +3005,11 @@ Sources: S++ concepts (maintainer reference: `../../../spp/docs/cn/concept.md`),
 
 ---
 
-<a id="section-44"></a>
+<a id="section-48"></a>
 
 # Appendix B — Conditions for Exchange, Reordering and Parallelism
 
-We first prove fixed quantum-delta commutativity, including changes to the same property. We separately prove independent read/write conditions for general activities, then discuss implementation, bounds and failures.
+Fixed quantum deltas commute algebraically; general activities require separate independence conditions and settlement guarantees.
 
 ## B0 Quantum-Service Commutativity
 
@@ -2942,7 +3138,7 @@ A first: A succeeds, balance 20; B rejects; final 20.
 B first: B succeeds, balance 70; A rejects; final 70.
 ```
 
-The algebraic total is order-independent, but acceptance and final balance are not. A contract may permit settlement order to arbitrate competition, but cannot claim each request's result is independent of order.
+The algebraic total is order-independent, but acceptance and final balance are not. A contract may permit settlement order to arbitrate competition, but cannot claim each request's result is independent of order. These are separate commands. Within one atomic command, bounds apply to each constrained position's aggregate net delta (Chapter 20 and D4).
 
 ## B9 Failures and External Observations
 
@@ -3031,11 +3227,11 @@ Sources: [participant execution](../references/spp-participant-execution.md), [t
 
 ---
 
-<a id="section-45"></a>
+<a id="section-49"></a>
 
 # Appendix C — Performance Models and Experimental Methods
 
-Starting with one call, we derive serial, parallel and merged execution, then critical paths, capacity, completion probability and experiments. All numeric examples are hypothetical, not Petstore measurements.
+The following hypothetical examples derive latency, capacity and completion models; they are not measured Petstore results.
 
 ## C1 Cost of One Call
 
@@ -3256,11 +3452,11 @@ Sources: S++ concepts (maintainer reference: `../../../spp/docs/cn/concept.md`) 
 
 ---
 
-<a id="section-46"></a>
+<a id="section-50"></a>
 
 # Appendix D — Quantum Services and Conservation Mechanisms
 
-Balances and inventory explain deltas, conservation, bounds, atomic settlement and inverses. Each conclusion separates mathematical grounds from execution conditions, avoiding conservation arithmetic as a substitute for commit guarantees.
+Conservation, command-level bounds, atomic settlement and inverse execution are distinct obligations.
 
 ## D1 Changes as Vectors
 
@@ -3307,11 +3503,11 @@ Each sums to zero. Goods Q needs a separate equation; one missing P and extra Q 
 The caller prepares fixed amount a and postsettlement bounds. Execution uses current x, not an earlier snapshot:
 
 ```text
-Candidate xᵢ' = xᵢ + δᵢ
+Candidate xᵢ' = xᵢ + Σₖ δₖᵢ
 Require Lᵢ ≤ xᵢ' ≤ Uᵢ
 ```
 
-null disables the corresponding side. Participant/contract facts determine limits before invocation; execution handles dynamic balances.
+The sum covers every leg of the same atomic command affecting position i. Check each constrained position once against its net candidate; independent commands retain separate admission decisions. null disables the corresponding side. Participant/contract facts determine limits before invocation; execution handles dynamic balances.
 
 Two debits of 80 may both see 100. After one leaves 20, the other's −60 candidate rejects. Checking and protected writing belong to one mechanism, not a check followed by unprotected write.
 
@@ -3338,7 +3534,7 @@ Net sum = 0
 
 Zero-sum deltas retain conservation after aggregation. Communication merging differs from netting: one request can retain original details. Per-step and net-value bounds need not agree.
 
-From (0,0), A→B100 then B→A100 nets zero. Final-only checks pass; non-overdraft checks reject the first step. The contract must select the semantic boundary instead of assuming conservation permits temporary overdraft.
+From (0,0), A→B100 and B→A100 in one atomic command net zero, so the net-value lower bounds pass. Submitted as separate commands, the first debit rejects under a zero lower bound. Communication batching must not silently change command boundaries, and passing bounds does not waive other constraints.
 
 With n changes, fixed request overhead h and per-change transmission p:
 
@@ -3429,11 +3625,11 @@ Sources: [quantum bounds](../references/quantum-call-bounds.md), [transaction/st
 
 ---
 
-<a id="section-47"></a>
+<a id="section-51"></a>
 
 # Appendix E — Language and Engineering Reference
 
-This appendix gives language conventions and experiment commands used by the draft. It aids reading; module source and runtime instructions remain authoritative. Run commands at repository root.
+Use these language conventions and commands with the authoritative module source and runtime instructions; run commands at repository root.
 
 ## Concept Reference
 
@@ -3444,6 +3640,9 @@ This appendix gives language conventions and experiment commands used by the dra
 |Role|Participating identity and role facts|
 |Contract|Parties, terms and scenario results|
 |take ... as|Single, joint or further role playing|
+|play ... by|APP binding of a role to a player, possibly in another domain|
+|short|Short names of a participant type: `short x, xs` (scalar, array)|
+|find... by|Read a participant by key from other participants or a constant|
 |mapsame|Explicit compatible same-name mapping; not default|
 |takeall|Import player properties and generate mappings|
 |business|Explain true business use of a suspicious technical ID and remove habitual-ID warning|
@@ -3456,9 +3655,9 @@ This appendix gives language conventions and experiment commands used by the dra
 |transaction ... fail|Business handling after execution and technical recovery|
 |ResultInfo|Built-in scenario result/recovery participant, not an atomic parameter|
 
-Entries use participants or collections; names can default. Argument-free calls require unique type binding. There are no business return values. Scalar input identity stays stable, while mutable collection contents can change.
+Entries list participant types or collections, once per role; bodies use short names that default to the lower-camel type name. Argument-free calls require unique type binding. There are no business return values. Scalar input identity stays stable, while mutable collection contents can change.
 
-Ordinary check ends lexical scope and does not default to rollback. Explicit reversal uses the repository spelling `breakTransction`. Participant execution defines conditions and provisional control flow; the text does not assume universal support across transaction modes.
+A failing check ends its enclosing bare block and rolls back the transaction when that block is the transaction block; a nested `serial { }` exits only itself. `checkXXX,breakTransaction` rolls back from any depth. Participant execution defines conditions and provisional control flow; the text does not assume universal support across transaction modes.
 
 ## Example Backend Coverage
 
@@ -3555,7 +3754,7 @@ See [runtime instructions](../../demos/petstore/docs/running-demo.md), [launcher
 
 ---
 
-<a id="section-48"></a>
+<a id="section-52"></a>
 
 # Appendix F — Sources and Verification Evidence
 
@@ -3623,7 +3822,7 @@ The [completion audit](https://github.com/lidonge/spp-examples/blob/93d4b68831f1
 
 The neighboring qservice repository's SPP boundary contract (maintainer reference: `../../../qservice/docs/spp-qservice-boundary-contract.md`) and quantum design (maintainer reference: `../../../qservice/docs/qservice-early-design.md`) describe commands, durable identities, lookup and recovery.
 
-It has separate artifacts and baselines. Verify the backend protocol actually integrated; independent-project tests do not extend to arbitrary deployments.
+QService is a closed-source S++ Enterprise module. It has separate artifacts and baselines. Verify the backend protocol actually integrated; independent-project tests do not extend to arbitrary deployments.
 
 ## F6 Using Evidence
 
