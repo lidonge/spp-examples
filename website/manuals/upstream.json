@@ -1,5 +1,5 @@
 {
-  "revision": "5eb57a37e3c215c0cbd1db71d9a29b402c51d511",
+  "revision": "71bf819add014794767010a879406218186253e9",
   "branch": "main",
   "license": "Apache-2.0",
   "files": [
@@ -11,14 +11,14 @@
     },
     {
       "path": "sdk-tools/docs/user-guide.md",
-      "sha256": "63afaa5d2f7898a155bd693c5121f659cbb7449772a70565005ce7d57afe61fb",
-      "upstreamSha256": "f7e0c9b8aba2868ea39ae293a1e89d914aa23271848bb4059c4c5a47fa0e9d49",
+      "sha256": "5216b71007ef7d2068deda57a6dcf459d6fb631c4eed0349d96b7849837f864e",
+      "upstreamSha256": "f3e5f6d1cf19a369e380c751b0595b868da59274ab4bbc2a3f64e92a576cece7",
       "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference. One sentence about how legs are combined in a QService command is reworded neutrally."
     },
     {
       "path": "sdk-tools/docs/builtin-technical-services.md",
-      "sha256": "e43c52df7b062a86de656b4d77fa12047944bc40ff68522a786ce2c341e052f6",
-      "upstreamSha256": "b06a9e29c0e30ce1bbf560f2dff947b25855b8944143eb696a260f25624b5572",
+      "sha256": "1069757866e15f78b219fc49dad86c2a4ef00869661b3855f04131c10a3cc721",
+      "upstreamSha256": "39bdcc67d3de0dc3efa06edd80e200c96bfb4104b3a10e883701c25f59a102bf",
       "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. This manual has no upstream deployment-scope statement yet, so the edition paragraph and the DTM heading (upstream still says \"open, in Basic\") are patched here."
     },
     {
