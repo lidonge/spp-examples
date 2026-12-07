@@ -2287,25 +2287,6 @@ This demonstrates the implementation boundary discussed in Part IV, Chapter 21. 
 
 The disposition record preserves the contract and system failure information as they stood at the time. Later queries must still show the original cause, phase and recovery status, without current balances or associations overwriting them. If saving that record also fails, the original transaction failure and actual recovery state must remain available.
 
-## Business Expression in Relation to Source Size
-
-A source count on October 14, 2026 identified nine COBOL programs explicitly located by file or line references in the case documentation. They directly reference 135 COPYBOOKs; following nested references yields 161 distinct COPYBOOKs.
-
-|Content|Files|Physical Lines, Including Blanks and Comments|Lines Excluding Blanks and Comments|
-|---|---:|---:|---:|
-|COBOL programs directly located for analysis|9|14,156|11,410|
-|Corresponding COPYBOOKs, including nested references|161|23,488|11,179|
-|Original-source total|170|37,644|22,589|
-|Current SPP business source and enums|35|1,043|979|
-|Current APP and PHY configuration|4|86|86|
-|Current S++ source total|39|1,129|1,065|
-
-Expanding the scope to all related programs mentioned in the documentation gives 22 COBOL programs and 192 distinct COPYBOOKs: 45,587 physical lines, or 28,358 excluding blanks and comments. This broader scope includes dispatch, data access, accounting configuration and branches that have not been migrated.
-
-These figures describe the maintenance scale of the business expression and original implementation, but their coverage differs. The original count includes entire source files; the case migrates selected business paths. Current S++ figures exclude tests, web pages, generated Java and shared frameworks. They therefore do not establish that more than thirty thousand lines of COBOL have been fully and equivalently replaced by roughly one thousand lines of S++, nor do they establish a productivity multiplier.
-
-S++ concentrates selected rules in business models, calculations, checks and scenarios, leaving repetitive access and execution facilities to tools. Business expression becomes more focused, while tools and frameworks still implement the system. Appendix F9 provides detailed counts, source inventories and reproduction instructions.
-
 ## From Web Operations to Verification Evidence
 
 The [Chinese-language deposit workbench](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/web-workbench.md) supports account opening, cash deposits, reversal previews, formal reversals and accounting queries. The page submits participants and displays results; it does not calculate fees or repayment allocation. Communication loss is shown as an unconfirmed outcome, without automatically resubmitting an update or presenting input balances and candidate postings as settled facts.
@@ -3905,58 +3886,3 @@ A conventional monolith with local transactions, merged models, less domain adap
 
 Mature accounting, idempotency and coordination middleware reduces handwritten code; building such general facilities can exceed these ranges. Formatting also matters. Ten to twenty thousand describes maintenance scale, not an exact productivity multiplier or development time.
 
-## F9 COBOL and S++ Code Size in the Bank Case
-
-The count was made on October 14, 2026, using case source and reference documents at repository revision `92ed491b`. Original COBOL and COPYBOOK files were read from the local bank-source directory, without modification or copying their contents into this book. That directory must be obtained separately. The figures are given in the tables of this appendix.
-
-### Source Scope and Deduplication
-
-The “directly located for analysis” scope selects nine COBOL programs identified by program filename or specific line references in the source documentation. Located analysis means there is a source-tracing basis; it does not mean every branch of each program has been migrated.
-
-|Program|Source Responsibility|Physical Lines|Lines Excluding Blanks and Comments|
-|---|---|---:|---:|
-|the legacy cash-deposit transaction|Front-office acceptance of a general deposit|2,325|1,820|
-|the legacy deposit program|Deposit core, repayment allocation and reversal|4,197|3,508|
-|the legacy query module|Account eligibility and acceptance checks|2,654|1,867|
-|the legacy fee program|Fee entry point|384|310|
-|the legacy fee module|Fee rules|415|331|
-|the legacy date module|Calendar and day counting|2,856|2,563|
-|the legacy product module A|Deposit and agreement accrual products|483|315|
-|the legacy product module B|Overdraft accrual products|237|154|
-|the legacy accounting-rule program|Accounting-rule integration and configuration-source analysis|605|542|
-|Total|Nine programs|14,156|11,410|
-
-Active `COPY` statements in those programs directly reference 135 COPYBOOKs. Nested references add another 26, yielding 161 distinct files. A shared COPYBOOK is counted once by actual file, even when several programs or repeated statements reference it. Invocation and expansion counts do not multiply it.
-
-The broader “all related” scope selects 22 programs explicitly mentioned in the source documents and actually present in the original directory. It includes dispatch, query and configuration programs. It does not recursively expand every `CALL` dependency and is not the size of the entire banking system.
-
-|Source Scope|COBOL Programs|Distinct COPYBOOKs|Program Physical Lines|COPYBOOK Physical Lines|Total Physical Lines|Total Lines Excluding Blanks and Comments|
-|---|---:|---:|---:|---:|---:|---:|
-|Directly located for analysis|9|161|14,156|23,488|37,644|22,589|
-|All related programs mentioned in documentation|22|192|20,626|24,961|45,587|28,358|
-
-### Current S++ Source
-
-Only production SPP, enums, APP and PHY are counted. Historical material, Java tests, test inputs, web pages, build scripts, generated Java, and shared compilers and runtime frameworks are excluded.
-
-|Source Category|Files|Physical Lines, Including Blanks and Comments|Lines Excluding Blanks and Comments|
-|---|---:|---:|---:|
-|SPP|34|1,037|973|
-|Business enums|1|6|6|
-|APP|2|48|48|
-|PHY|2|38|38|
-|Total|39|1,129|1,065|
-
-SPP and enums total 979 nonblank, noncomment lines describing the business models, services, scenarios and finite value sets maintained in this case; APP and PHY add 86. Several S++ statements currently share a physical line. Line ratios therefore do not directly measure algorithmic complexity, work or productivity.
-
-### Counting and Reproduction
-
-Physical lines follow each file's original line breaks. COBOL nonblank, noncomment counts use fixed-format processing: exclude lines whose seventh column is `*` or `/`, take content from columns 8–72, remove inline comments following `*>`, and count remaining nonempty lines. Sequence columns and right-hand identification areas are not code. Data definitions, `COPY` directives, procedures and control declarations still count; these are not business-statement counts.
-
-COPYBOOKs follow the same rule. SPP, enums, APP and PHY remove `//` and `/* … */` comments while preserving comment symbols in strings, then count remaining nonempty physical lines. COPYBOOKs are not expanded and repeatedly counted inside every program.
-
-### Limits of the Comparison
-
-Source and implementation sizes help explain how concentrated the expression is; they do not prove equivalent conversion of every source line. Entire source programs include other transaction modes, shared configuration and unmigrated branches. The S++ case covers business paths explicitly implemented and verified.
-
-Role and service models concentrate their rules, participating relationships and execution boundaries. Tools supply repetitive implementation, and APP/PHY connect storage and runtime facilities. The case still depends on shared frameworks, uses demonstration configuration for accounts and external facts, and retains authorization-resumption and ordinary Saga recovery limits described in F4. Dividing all source lines by case lines does not establish an unconditional compression factor or full replacement.

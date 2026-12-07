@@ -69,25 +69,6 @@ This demonstrates the implementation boundary discussed in Part IV, Chapter 21. 
 
 The disposition record preserves the contract and system failure information as they stood at the time. Later queries must still show the original cause, phase and recovery status, without current balances or associations overwriting them. If saving that record also fails, the original transaction failure and actual recovery state must remain available.
 
-## Business Expression in Relation to Source Size
-
-A source count on October 14, 2026 identified nine COBOL programs explicitly located by file or line references in the case documentation. They directly reference 135 COPYBOOKs; following nested references yields 161 distinct COPYBOOKs.
-
-|Content|Files|Physical Lines, Including Blanks and Comments|Lines Excluding Blanks and Comments|
-|---|---:|---:|---:|
-|COBOL programs directly located for analysis|9|14,156|11,410|
-|Corresponding COPYBOOKs, including nested references|161|23,488|11,179|
-|Original-source total|170|37,644|22,589|
-|Current SPP business source and enums|35|1,043|979|
-|Current APP and PHY configuration|4|86|86|
-|Current S++ source total|39|1,129|1,065|
-
-Expanding the scope to all related programs mentioned in the documentation gives 22 COBOL programs and 192 distinct COPYBOOKs: 45,587 physical lines, or 28,358 excluding blanks and comments. This broader scope includes dispatch, data access, accounting configuration and branches that have not been migrated.
-
-These figures describe the maintenance scale of the business expression and original implementation, but their coverage differs. The original count includes entire source files; the case migrates selected business paths. Current S++ figures exclude tests, web pages, generated Java and shared frameworks. They therefore do not establish that more than thirty thousand lines of COBOL have been fully and equivalently replaced by roughly one thousand lines of S++, nor do they establish a productivity multiplier.
-
-S++ concentrates selected rules in business models, calculations, checks and scenarios, leaving repetitive access and execution facilities to tools. Business expression becomes more focused, while tools and frameworks still implement the system. Appendix F9 provides detailed counts, source inventories and reproduction instructions.
-
 ## From Web Operations to Verification Evidence
 
 The [Chinese-language deposit workbench](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/web-workbench.md) supports account opening, cash deposits, reversal previews, formal reversals and accounting queries. The page submits participants and displays results; it does not calculate fees or repayment allocation. Communication loss is shown as an unconfirmed outcome, without automatically resubmitting an update or presenting input balances and candidate postings as settled facts.

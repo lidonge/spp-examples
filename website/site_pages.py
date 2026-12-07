@@ -208,8 +208,8 @@ def home():
 <section class="band"><div class="wrap"><p class="kicker">Evidence</p><h2>Conversion that has been checked, not promised.</h2>
 <div class="grid grid-3">
 <div class="card"><div class="stat">~2,700</div><p class="stat-label">difftest cases on AWS CardDemo (COBOL to S++), with 0 differences</p></div>
-<div class="card"><div class="stat">~340</div><p class="stat-label">programs merged so far from a bank core system of 4,919 programs and 2.77M effective lines, each compared case by case</p></div>
-<div class="card"><div class="stat">129</div><p class="stat-label">commands in 32 scenarios of the open-source OPEX exchange, with 17 historical traces reproduced</p></div>
+<div class="card"><div class="stat">746</div><p class="stat-label">operations on IBM GENAPP (COBOL, CICS, Db2 to S++), all 31 programs, with 0 differences</p></div>
+<div class="card"><div class="stat">72.6%</div><p class="stat-label">of the business REST endpoints of the open-source OPEX exchange verified directly against the original (291 of 401; translation in progress)</p></div>
 </div><p class="table-note"><a class="link-arrow" href="/conversion/">Method, evidence table and the CardDemo case study</a></p></div></section>
 
 <section class="band band-dark"><div class="wrap"><p class="kicker">Live demos</p><h2>Try it yourself.</h2>
@@ -366,7 +366,6 @@ def conversion():
 <div class="table-wrap" role="region" aria-label="Conversion evidence" tabindex="0"><table>
 <thead><tr><th scope="col">Source system</th><th scope="col">Language</th><th scope="col">Result</th></tr></thead>
 <tbody>
-<tr><th scope="row">A bank core system</th><td>COBOL</td><td>4,919 programs and 2.77M effective lines; about 340 programs converted and merged so far, each compared case by case with the original.</td></tr>
 <tr><th scope="row">OPEX open-source exchange</th><td>Kotlin / JVM</td><td>Translation in progress: 72.6% of the business REST endpoints (291 of 401) verified directly against the original; 1,930 replay checkpoints, 0 unexplained differences.</td></tr>
 <tr><th scope="row">AWS CardDemo (public sample, Apache-2.0)</th><td>COBOL (batch, CICS online, Db2)</td><td>34 programs converted (three IMS programs as specifications only); 2,693 difftest cases with 0 differences; 3,481 exported <code>.spptest</code> tests pass on S++.</td></tr>
 <tr><th scope="row">IBM GENAPP insurance sample</th><td>COBOL (CICS, Db2)</td><td>All 31 programs converted; 746 compared operations (714 cases and four 8-step lifecycles) with 0 differences; 842 exported <code>.spptest</code> tests pass on S++. <a href="/demos/#genapp">Live demo</a>.</td></tr>
