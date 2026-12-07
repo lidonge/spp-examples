@@ -73,7 +73,7 @@ def build_manuals(base, output, header, links_extension):
                             for p in paths if p.is_relative_to(sample_root) and p != path)
             body += '<h2>Sample source files</h2><ul>' + links + '</ul>'
         if relative == 'docs/tutorial/spp-tutorial.md':
-            body += '<p><a href="/tutorial/downloads/sdk-tutorial-samples.zip">Download the tutorial and custom-service sample sources</a>. Use them with the matching basic SDK source tree.</p>'
+            body += '<p><a href="/tutorial/downloads/sdk-tutorial-samples.zip">Download the tutorial and custom-service sample sources</a>. Use them with the matching S++ Community source tree.</p>'
         url = pages[path.resolve()]
         navigation = sidebar.replace(f'href="{url}"', f'href="{url}" aria-current="page"')
         footer = ('<a href="/guide/">Developer guide</a><a href="/sdk/technical-services/">Technical service contracts</a>'

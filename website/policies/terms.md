@@ -6,7 +6,7 @@ These terms govern your use of the ServPP developer platform and SDK, provided b
 
 ## Service and accounts
 
-ServPP provides S++ development tools and plan-based tools for converting COBOL and Java to S++. You can develop your own S++ projects for free with the Basic SDK under its open-source license. Provide accurate account information, keep your sign-in details and SDK device tokens secure, and contact us if you suspect unauthorized access. If you sign up for an organization, you must have authority to accept these terms on its behalf.
+ServPP provides S++ development tools and plan-based tools for converting COBOL and Java to S++. You can develop your own S++ projects for free with S++ Community under its open-source license. Provide accurate account information, keep your sign-in details and SDK device tokens secure, and contact us if you suspect unauthorized access. If you sign up for an organization, you must have authority to accept these terms on its behalf.
 
 ## SDK license and acceptable use
 
