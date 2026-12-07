@@ -829,6 +829,10 @@ Role BookQueue {
 <td>Append (an ordered array inserts by key; <code>unique</code> rejects a duplicate key); remove by element identity</td>
 </tr>
 <tr>
+<td><code>xs += {amount: fee}</code></td>
+<td>Append a new element with the listed fields set; unlisted fields keep their defaults and quantum fields start at zero; field names and types are checked at compile time</td>
+</tr>
+<tr>
 <td><code>xs.first</code>, <code>xs.last</code>, <code>xs.length</code></td>
 <td>End elements (null when empty) and length</td>
 </tr>
@@ -847,6 +851,81 @@ Role BookQueue {
 </tbody>
 </table>
 <p>The language offers no sum or average functions; aggregation is an explicit loop. A new element's quantum fields start at zero and change only through transfers in the same service, and an array being traversed cannot be appended to or removed from. Iteration order is deterministic, so replicas that execute the same command reach the same result. APP may bind an array to a physical structure (Chapter 24) without changing these semantics.</p>
+<h2 id="appending-an-object-literal">Appending an Object Literal<a class="headerlink" href="#appending-an-object-literal" title="Permanent link">¶</a></h2>
+<p>An element can be built where it is appended, listing only the facts that matter:</p>
+<pre><code class="language-spp">atomic calculate addFee(Statement) {
+    statement.lines += {amount: statement.fee, code: &quot;FEE&quot;};
+}
+</code></pre>
+<p>The fields not listed keep their defaults, and quantum fields of the new element start at zero; they move only through <code>a -&gt; b : x</code>. The compiler checks every listed field name and type against the element type of the collection, rejects a field listed twice, and rejects a quantum field in the literal. The literal works on collections of participants; for numbers and strings write <code>xs += value</code>.</p>
+<h2 id="negative-numbers">Negative Numbers<a class="headerlink" href="#negative-numbers" title="Permanent link">¶</a></h2>
+<p>A constant or an expression can be negative: <code>const int NOT_FOUND = -1;</code>, <code>x = -amount;</code>, <code>balance &gt; -100</code>. The unary minus applies to any number, including a constant, a field or a parenthesised expression. A sign before a text or boolean is a compile error. A constant takes one optional sign followed by a numeric literal.</p>
+<h2 id="dates-by-operators">Dates by Operators<a class="headerlink" href="#dates-by-operators" title="Permanent link">¶</a></h2>
+<p><code>Date</code> is a calendar day without a time zone. It maps to <code>java.time.LocalDate</code> and to a DATE column. Dates are handled with operators, not functions:</p>
+<pre><code class="language-spp">atomic calculate schedule(Loan) {
+    loan.dueDate = loan.startDate + 30 days;
+    loan.reviewDate = loan.startDate + 2 months;
+    loan.maturity = loan.startDate + 1 year;
+    loan.elapsedDays = (loan.asOfDate - loan.startDate) / 1 day;
+    loan.overdue = loan.dueDate &lt; loan.asOfDate;
+    loan.inGrace = loan.asOfDate in [loan.dueDate, loan.dueDate + 5 days];
+    loan.lastDayOfMonth = loan.dueDate.monthEnd;
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>d + n days</code>, <code>d - n months</code>, <code>d + n years</code></td>
+<td>A date moved by a whole number of calendar units; the unit may be singular or plural (<code>1 day</code>, <code>2 days</code>)</td>
+</tr>
+<tr>
+<td><code>b - a</code></td>
+<td>The distance between two dates; it is only meaningful divided by a quantity</td>
+</tr>
+<tr>
+<td><code>(b - a) / 1 day</code></td>
+<td>The whole number of units between the dates, divided by the number and truncated toward zero; days, months and years are accepted</td>
+</tr>
+<tr>
+<td><code>a == b</code>, <code>a != b</code>, <code>a &lt; b</code>, <code>a &lt;= b</code>, <code>a &gt; b</code>, <code>a &gt;= b</code></td>
+<td>Comparison; only <code>==</code> and <code>!=</code> accept null</td>
+</tr>
+<tr>
+<td><code>d in [a, b]</code></td>
+<td>True when <code>a &lt;= d &lt;= b</code>; both ends are inclusive and an empty range holds no date</td>
+</tr>
+<tr>
+<td><code>d.year</code>, <code>d.month</code>, <code>d.day</code></td>
+<td>The parts of the date as numbers</td>
+</tr>
+<tr>
+<td><code>d.dayOfWeek</code>, <code>d.dayOfYear</code></td>
+<td>ISO day of week (Monday is 1, Sunday is 7) and the day number within the year</td>
+</tr>
+<tr>
+<td><code>d.isLeapYear</code>, <code>d.daysInMonth</code></td>
+<td>Calendar facts about the date</td>
+</tr>
+<tr>
+<td><code>d.monthStart</code>, <code>d.monthEnd</code>, <code>d.yearStart</code>, <code>d.yearEnd</code></td>
+<td>The first and last day of the month and of the year, as dates</td>
+</tr>
+</tbody>
+</table>
+<p>Adding months or years keeps the day number when the target month has it and otherwise clamps to the last day of the month: January 31 plus 1 month is February 28, or February 29 in a leap year. Properties are read-only. A quantity is a whole number (<code>1.5 days</code> is a compile error); an expression that is not a whole number at run time, a null date in an operator other than <code>==</code> and <code>!=</code>, and a result outside the supported calendar reject the scenario with <code>SPP_DATE_AMOUNT</code>, <code>SPP_DATE_NULL</code> and <code>SPP_DATE_RANGE</code>. Date operators are compile errors in quantum transfer amounts, quantum services and APP expressions.</p>
+<h2 id="collection-bounds-per-member">Collection Bounds per Member<a class="headerlink" href="#collection-bounds-per-member" title="Permanent link">¶</a></h2>
+<p>A call on a collection participant states one interval for every member. The endpoints may read a field of the member being checked, so each member uses its own value:</p>
+<pre><code class="language-spp">transfer(source, accounts) bounds { accounts.balance: [accounts.floor, null]; };
+</code></pre>
+<p>The compiler checks that the field exists in the element type and is numeric. At run time each account is held to its own floor, and a single member outside its interval rejects the whole transfer, with nothing booked for any member.</p>
+<h2 id="reading-a-number-before-it-is-assigned">Reading a Number Before It Is Assigned<a class="headerlink" href="#reading-a-number-before-it-is-assigned" title="Permanent link">¶</a></h2>
+<p>A numeric local that is declared without a value, or a numeric field of an object just made with <code>new T()</code>, holds its default until it is assigned. Reading it first usually means a statement is missing. The compiler warns <code>SPP_NUMERIC_UNASSIGNED</code> and changes nothing else; any earlier assignment, even inside a branch, silences it.</p>
 <h2 id="candidate-and-settled-facts">Candidate and Settled Facts<a class="headerlink" href="#candidate-and-settled-facts" title="Permanent link">¶</a></h2>
 <p>A calculation may mark an in-memory candidate paid, but only protected updates make it an actual result. Technical failure cannot publish a candidate as settled.</p>
 <p>Separation allows independent formula verification and shorter transactions. Version or settlement guarantees must still prevent competition after preparation from causing stale overwrite.</p>
