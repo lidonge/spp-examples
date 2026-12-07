@@ -857,12 +857,73 @@ Role BookQueue {
 |Form|Meaning|
 |---|---|
 |`xs += x`, `xs -= x`|Append (an ordered array inserts by key; `unique` rejects a duplicate key); remove by element identity|
+|`xs += {amount: fee}`|Append a new element with the listed fields set; unlisted fields keep their defaults and quantum fields start at zero; field names and types are checked at compile time|
 |`xs.first`, `xs.last`, `xs.length`|End elements (null when empty) and length|
 |`xs[price <= limit]`|Filtered sub-array in the original order; elements are references|
 |`for (X x : xs)`, `for (X x : -xs)`|Forward and reverse traversal|
 |`retire when ...`|Elements that satisfy the condition at the end of the service are removed; their quantum fields must be zero|
 
 The language offers no sum or average functions; aggregation is an explicit loop. A new element's quantum fields start at zero and change only through transfers in the same service, and an array being traversed cannot be appended to or removed from. Iteration order is deterministic, so replicas that execute the same command reach the same result. APP may bind an array to a physical structure (Chapter 24) without changing these semantics.
+
+## Appending an Object Literal
+
+An element can be built where it is appended, listing only the facts that matter:
+
+```spp
+atomic calculate addFee(Statement) {
+    statement.lines += {amount: statement.fee, code: "FEE"};
+}
+```
+
+The fields not listed keep their defaults, and quantum fields of the new element start at zero; they move only through `a -> b : x`. The compiler checks every listed field name and type against the element type of the collection, rejects a field listed twice, and rejects a quantum field in the literal. The literal works on collections of participants; for numbers and strings write `xs += value`.
+
+## Negative Numbers
+
+A constant or an expression can be negative: `const int NOT_FOUND = -1;`, `x = -amount;`, `balance > -100`. The unary minus applies to any number, including a constant, a field or a parenthesised expression. A sign before a text or boolean is a compile error. A constant takes one optional sign followed by a numeric literal.
+
+## Dates by Operators
+
+`Date` is a calendar day without a time zone. It maps to `java.time.LocalDate` and to a DATE column. Dates are handled with operators, not functions:
+
+```spp
+atomic calculate schedule(Loan) {
+    loan.dueDate = loan.startDate + 30 days;
+    loan.reviewDate = loan.startDate + 2 months;
+    loan.maturity = loan.startDate + 1 year;
+    loan.elapsedDays = (loan.asOfDate - loan.startDate) / 1 day;
+    loan.overdue = loan.dueDate < loan.asOfDate;
+    loan.inGrace = loan.asOfDate in [loan.dueDate, loan.dueDate + 5 days];
+    loan.lastDayOfMonth = loan.dueDate.monthEnd;
+}
+```
+
+|Form|Meaning|
+|---|---|
+|`d + n days`, `d - n months`, `d + n years`|A date moved by a whole number of calendar units; the unit may be singular or plural (`1 day`, `2 days`)|
+|`b - a`|The distance between two dates; it is only meaningful divided by a quantity|
+|`(b - a) / 1 day`|The whole number of units between the dates, divided by the number and truncated toward zero; days, months and years are accepted|
+|`a == b`, `a != b`, `a < b`, `a <= b`, `a > b`, `a >= b`|Comparison; only `==` and `!=` accept null|
+|`d in [a, b]`|True when `a <= d <= b`; both ends are inclusive and an empty range holds no date|
+|`d.year`, `d.month`, `d.day`|The parts of the date as numbers|
+|`d.dayOfWeek`, `d.dayOfYear`|ISO day of week (Monday is 1, Sunday is 7) and the day number within the year|
+|`d.isLeapYear`, `d.daysInMonth`|Calendar facts about the date|
+|`d.monthStart`, `d.monthEnd`, `d.yearStart`, `d.yearEnd`|The first and last day of the month and of the year, as dates|
+
+Adding months or years keeps the day number when the target month has it and otherwise clamps to the last day of the month: January 31 plus 1 month is February 28, or February 29 in a leap year. Properties are read-only. A quantity is a whole number (`1.5 days` is a compile error); an expression that is not a whole number at run time, a null date in an operator other than `==` and `!=`, and a result outside the supported calendar reject the scenario with `SPP_DATE_AMOUNT`, `SPP_DATE_NULL` and `SPP_DATE_RANGE`. Date operators are compile errors in quantum transfer amounts, quantum services and APP expressions.
+
+## Collection Bounds per Member
+
+A call on a collection participant states one interval for every member. The endpoints may read a field of the member being checked, so each member uses its own value:
+
+```spp
+transfer(source, accounts) bounds { accounts.balance: [accounts.floor, null]; };
+```
+
+The compiler checks that the field exists in the element type and is numeric. At run time each account is held to its own floor, and a single member outside its interval rejects the whole transfer, with nothing booked for any member.
+
+## Reading a Number Before It Is Assigned
+
+A numeric local that is declared without a value, or a numeric field of an object just made with `new T()`, holds its default until it is assigned. Reading it first usually means a statement is missing. The compiler warns `SPP_NUMERIC_UNASSIGNED` and changes nothing else; any earlier assignment, even inside a branch, silences it.
 
 ## Candidate and Settled Facts
 
