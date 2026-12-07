@@ -1,8 +1,8 @@
 # Pricing
 
-Last updated: 2026-12-04
+Last updated: 2026-12-06
 
-ServPP is a developer platform and SDK for S++. You can develop your own S++ projects for free with the Basic SDK. Conversion plans cover local tooling for converting COBOL or Java to S++.
+ServPP is a developer platform and SDK for S++. You can develop your own S++ projects for free with S++ Community. Conversion plans cover local tooling for converting COBOL or Java to S++. Conversion projects include our COBOL-to-Java/S++ toolkit, which runs the original programs as the answer key; it is not sold separately ([how conversion works](/conversion/#toolkit)).
 
 ## Conversion plans
 

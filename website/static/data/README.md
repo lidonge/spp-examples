@@ -71,8 +71,8 @@ The business S++ and APP files were identical in every run and were not edited f
 
 CardDemo and GENAPP: the per-case reports (`*-difftest.json`), the `.spptest` suites and the commands to
 re-run them are in the public examples repository under `demos/carddemo` and `demos/genapp` (see the
-`README.md` in each). The COBOL side is run with GnuCOBOL (CardDemo) and Java produced by the
-open-source cobol2java converter (GENAPP), and the original source is fetched from upstream.
+`README.md` in each). The COBOL side is run with GnuCOBOL (CardDemo) and Java produced by our
+conversion toolkit (GENAPP; part of conversion projects, not published), and the original source is fetched from upstream.
 
 OPEX: the translation workspace and its PostgreSQL oracle harness are not yet public. The 32 trading
 scenarios and their stored traces are in `demos/opex-exchange/`. Classified departures are listed on the

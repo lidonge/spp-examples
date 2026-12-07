@@ -32,7 +32,7 @@ Data migration needs its own design for changed role, detail and snapshot struct
 
 COBOL, RPG and C systems have no class model to start from, so the method above is applied per program, with the original system as the answer key:
 
-1. **Oracle.** Run the pinned original. The cb2j (cobol2java) toolkit converts COBOL/CICS programs to executable Java for this purpose; where it cannot yet handle a program, the original is compiled with GnuCOBOL, with OCESQL and PostgreSQL for embedded SQL. A C program can be run natively. Shims that stand in for missing runtime services, such as a date service or a subset of IMS calls, are labelled as such in the evidence.
+1. **Oracle.** Run the pinned original. Our conversion toolkit converts COBOL/CICS programs to executable Java for this purpose; where it cannot yet handle a program, the original is compiled with GnuCOBOL, with OCESQL and PostgreSQL for embedded SQL. A C program can be run natively. Shims that stand in for missing runtime services, such as a date service or a subset of IMS calls, are labelled as such in the evidence.
 2. **Fragments.** AST tooling splits each program into paragraphs and sections and produces a rule card (SPEC) and an S++ skeleton. The interface (participants, roles, contracts) is designed first by the lead.
 3. **Drafting.** A specialised model drafts S++ per fragment. Whole programs are not drafted in one piece.
 4. **Gates.** The compiler, then a differential test (difftest) that runs the original and the generated S++ service on the same inputs and compares output records, file or table after-images, communication areas, exit status and abend class byte by byte.
