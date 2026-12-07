@@ -192,7 +192,7 @@ def home():
 <article class="card"><span class="num">03</span><h3>Verifiable legacy conversion</h3><p>The old system is the answer key. Every converted program is compared case by case with the original, differences are classified, and accepted comparisons become an independent S++ test suite.</p><p><a class="link-arrow" href="/conversion/">The conversion method</a></p></article>
 </div></div></section>
 
-<section class="band"><div class="wrap"><p class="kicker">Measured</p><h2>Ledger throughput, measured on QService.</h2>
+<section class="band" id="throughput"><div class="wrap"><p class="kicker">Measured</p><h2>Ledger throughput, measured on QService.</h2>
 <p class="section-intro">QService is a business-agnostic conservation executor, part of S++ Enterprise. These are measured results, not projections.</p>
 {metrics_table()}
 <p class="table-note"><a class="link-arrow" href="/product/qservice/">How QService works</a></p></div></section>
@@ -221,7 +221,7 @@ def home():
 
 <section class="band"><div class="wrap"><div class="split">
 <div id="pricing"><p class="kicker">Pricing</p><h2>Free to write and run your own S++.</h2><p>Writing your own S++ is free: write, compile, generate, test and run in production with no metering. S++ Community, the open-source edition, is complete for single-process applications and uses the same fully optimised compiler as S++ Enterprise; Enterprise adds distributed deployment, QService and the high-performance central quantum store. Revenue comes mainly from conversion, then deployment entitlements and official services.</p><p>Platform registration is open; paid plans cannot be purchased yet. Open-source tools and documentation remain available without registration.</p><div class="btn-row"><a class="btn btn-dark" href="/pricing/">See pricing and plans</a></div></div>
-<div id="investors"><p class="kicker">Investors</p><h2>Open to investment and strategic partnership.</h2><p>We are looking for partners who share the goal of making core systems reviewable, and who can help us scale conversion delivery and S++ Enterprise (QService and distributed deployment).</p><div class="btn-row"><a class="btn btn-outline" href="/investors/">Investor information</a></div></div>
+<div id="investors"><p class="kicker">Investors</p><h2>Rebuild the world&rsquo;s financial core with us.</h2><p>We are looking for partners who want to rebuild the world&rsquo;s financial core. Banking, payments and exchanges written in a language people can review line by line, verified by machines to conserve every unit of value, and run by QService at over <a href="#throughput">two million</a> conserving transactions per second, beyond what today&rsquo;s architectures deliver. Together we can move decades of COBOL and RPG off legacy platforms and set the standard for how transaction systems are built in the AI era.</p><p class="table-note">Over two million per second is measured at large batch sizes (about 65k transactions per batch) on 8 cores of a 2018 server CPU and on a 2019 GPU; smaller batches give lower throughput and lower latency. See the <a href="#throughput">throughput table</a> and its hardware line.</p><div class="btn-row"><a class="btn btn-outline" href="/investors/">Investor information</a></div></div>
 </div></div></section>
 {cta_band()}
 '''
