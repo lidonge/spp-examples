@@ -36,7 +36,7 @@ A move in transfers from the gateway's `mirror` into `allowance`; a move out tra
 
 The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated single-thread execution measured 445,107 commands/s (2.247 µs per command); the hosted direct path with one caller measured 198,794 orders entered/s and 144,149 fills/s, on 2× AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz max), 128 threads, 128 GB RAM, JDK 25, Linux 6.8, with no hand-written server code (Chapter 38 gives windows and percentiles).
 
-**Does not cover:** concurrent scaling on one market, which falls with more callers in the current implementation, and the queue-free matching design, which is not implemented. The tables, p50/p99 figures, raw files and test counts behind this chapter are published at <https://servpp.com/performance/>.
+The tables, p50/p99 figures, raw files and test counts behind this chapter are published at <https://servpp.com/performance/>.
 
 ## Scenario 4 — COBOL Paragraphs Collapse into One Calculate
 

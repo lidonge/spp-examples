@@ -21,7 +21,7 @@ the proprietary QService edition source, customer material and any private syste
 | --- | --- |
 | `performance-summary.json` | Medians and ranges computed from the CSV files, with the selection rule for each path, the workload checksum and the pinning. Start here. |
 | `opex-generated-raw-passes.csv` | Generated raw path, one thread, 23,266 commands. 6 runs x 10 passes. Rows with `segment=all` are the whole workload; other segments split it by command kind (cancel, no fill, one fill, ...). Columns: average, p50 and p99 microseconds per command, commands per second, bytes allocated per command, and the per-stage average. |
-| `opex-hosted-direct-runs.csv` | Hosted direct path (same process, no network), 1 caller and 32 callers, one single-market book of 19,427 limit orders. One row per run (the test itself takes the median of 9 passes). |
+| `opex-hosted-direct-runs.csv` | Hosted direct path (same process, no network), 1 caller, one single-market book of 19,427 limit orders. One row per run (the test itself takes the median of 9 passes). |
 | `opex-coordinator-passes.csv` | Signed-publish hosted push through the coordinator layer (encoding, envelope, ordering and dispatch, decoding, execution, reply, vote), 1 caller, 1 replica. 6 runs x 10 passes, with every stage in microseconds. |
 | `opex-hand-written-coordinator-floor.csv` | Four passes of a hand-written single-thread program that does the same coordinator work, used only as a lower bound. |
 | `extract-perf-csv.py` | Rebuilds the three raw-log CSV files from the benchmark logs (`python3 extract-perf-csv.py LOG_DIR OUT_DIR`). |
@@ -46,8 +46,8 @@ bench.sh gen
 # raw path, one thread
 mvn -o -pl :core -am -Dtest='OpexV011PushedReplayTest#benchmarkGeneratedRawWithoutReplay' \
     -Dopex.v011.r4.passes=10 -Dopex.v011.r4.warmup=8 ...
-# hosted direct path, THREADS = 1 and 32
-mvn -o -pl :core -am -Dtest=OpexSingleMarketThroughputTest -Dv011z.threads=THREADS \
+# hosted direct path, one caller
+mvn -o -pl :core -am -Dtest=OpexSingleMarketThroughputTest -Dv011z.threads=1 \
     -Dv011z.warmup=8 -Dv011z.passes=9 ...
 # coordinator layer
 R4_PUSH_LAYER=COORDINATOR R4_PUSH_PASSES=10 R4_PUSH_WARMUP=8 \

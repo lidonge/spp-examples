@@ -8,8 +8,8 @@
   },
   {
     "slug": "whats-new-qservice-bounds-committed-reads",
-    "title": "What’s New in QService: Server-Side Bounds, Committed Reads and Sequenced Markets",
-    "description": "Invocation bounds enforced inside the command, a committed-read endpoint, an append-only identity registry and per-market sequencing domains in the QService reference runtime (S++ Enterprise).",
+    "title": "What’s New in QService: Server-Side Bounds, Committed Reads and Replica Rebuild",
+    "description": "Invocation bounds enforced inside the command, a committed-read endpoint, an append-only identity registry and replica rebuild voting in the QService reference runtime (S++ Enterprise).",
     "date": "2026-11-30",
     "file": "whats-new-qservice-bounds-committed-reads.md"
   },

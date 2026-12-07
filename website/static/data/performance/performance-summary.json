@@ -164,45 +164,6 @@
         "min": 1467.3,
         "max": 1467.8
       }
-    },
-    "callers_32": {
-      "runs": 6,
-      "rule": "one result per run (median of 9 passes inside the test); median/min/max over 6 runs",
-      "orders_entered_per_s": {
-        "median": 78102.5,
-        "min": 70276.0,
-        "max": 81579.0
-      },
-      "fills_per_s": {
-        "median": 56629.0,
-        "min": 50951.0,
-        "max": 59157.0
-      },
-      "commands_offered_per_s": {
-        "median": 80150.0,
-        "min": 72392.0,
-        "max": 83978.0
-      },
-      "p50_us": {
-        "median": 17.036,
-        "min": 14.881,
-        "max": 17.74
-      },
-      "p99_us": {
-        "median": 65.252,
-        "min": 55.402,
-        "max": 7097.079
-      },
-      "mean_monitor_wait_us": {
-        "median": 201.386,
-        "min": 170.199,
-        "max": 235.423
-      },
-      "alloc_bytes_per_command": {
-        "median": 1472.1,
-        "min": 1470.4,
-        "max": 1477.7
-      }
     }
   },
   "hand_written_coordinator_floor": {

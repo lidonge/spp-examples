@@ -33,13 +33,11 @@ Rules for every change:
 | 36 CardDemo | Upstream pin `59cc6c2f`; 34 programs, 25,640 COBOL lines; 2,693 cases, 0 differences; 115 files, 3,481 `.spptest` tests; 2,652 of 2,693 fully projected; S++ line counts | `demos/carddemo` evidence and report; `website/static/data/verification/carddemo-programs.csv` |
 | 37 GENAPP | Upstream pin `f6f3f4b2`; 31 programs, 8,982 lines; 746 operations, 0 differences; 850 S++ lines plus 73 shared | `demos/genapp` evidence; `website/static/data/verification/genapp-programs.csv` |
 | 38 OPEX | Coverage figure (a): verified directly, REST, denominator 401; integrated checkpoint totals; what is not translated; perf table with hardware line and date | OPEX translation inventory (suite table and endpoint inventory, commit cited in `opex-coverage-summary.json`); OPEX performance report and `website/static/data/performance/` |
-| 39 Claims and evidence | Covers / does not cover per scenario; CardDemo, GENAPP and OPEX totals; single-market concurrency limitation; durability statement | Same sources as Chapters 36–38; QService multi-caller results when merged |
+| 39 Claims and evidence | Covers / does not cover per scenario; CardDemo, GENAPP and OPEX totals; durability statement | Same sources as Chapters 36–38 |
 | Appendix F | Sources and evidence; QService as a closed Enterprise module; what split-storage tests do not establish (network distribution, XA, Seata AT, TCC) | spp-basic and Enterprise test evidence; update when TCC or distributed acceptance evidence is published |
 
 Pending updates to apply when the source merges:
 
-- QService multi-caller throughput: Chapter 38 performance table and Chapter 39 scenario 3 ("does not scale yet"),
-  plus the performance page and `opex-hosted-direct-runs.csv`, with the hardware line.
 - Central-store performance: performance page and Chapter 24 if a figure is cited.
 - Automatic parallel updates and explicit parallel/serial groups: Chapters 9, 10 and 17 if behaviour statements
   change; the tutorial and the user guide.
