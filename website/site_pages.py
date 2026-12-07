@@ -614,9 +614,10 @@ def editions_table():
         ('CLI, editor tooling, <code>.spptest</code> tests, difftest, traces', 'Yes', 'Yes'),
         ('Public extension interfaces (SPIs) for deployment, transaction engines and stores', 'Yes', 'Yes'),
         ('Multi-process deployment of one application (<code>domainRoute</code>), deployment generation', '&ndash;', 'Yes'),
-        ('Distributed transaction engines: DTM saga, TCC, Seata adapter', '&ndash;', 'Yes'),
+        ('Distributed transaction engines: DTM saga, TCC quantum settlement, Seata adapter', '&ndash;', 'Yes'),
         ('QService, its remote client (<code>quantumService</code> store), hosted push groups, prefab deployment', '&ndash;', 'Yes'),
         ('High-performance central quantum store', '&ndash;', 'Yes'),
+        ('Official enhanced components: request idempotency, duplicate-submission guard, change tracking, partial updates, invocation logging, automatic update scheduling, MyBatis writes, communication and identity (appframe-channels)', 'Public SPIs (for example <code>UpdateSchedulingProvider</code>); runs correctly without the components', 'Yes'),
         ('Licence', 'Apache-2.0, no licence checks', 'Commercial'),
     ]
     body = ''.join(f'<tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>' for a, b, c in rows)
@@ -640,7 +641,7 @@ def editions():
 </div></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Versions</p><h2>One release train, calendar versions.</h2>
-<p class="section-intro">Both editions share one version number in the form YY.MM.patch, for example 26.12.0. Patch releases contain fixes only. The December release of each year is a long-term support (LTS) release. Each feature release also has a codename, a bright star in alphabetical order; the first is <strong>S++ 26.12 &ldquo;Altair&rdquo;</strong>. The language specification is versioned separately as S++ Language 1.x, and each release states the language version it implements.</p>
+<p class="section-intro">Both editions share one version number in the form YY.MM.patch, for example 26.12.0. Patch releases contain fixes only. The December release of each year is a long-term support (LTS) release. Each feature release also has a codename, a bright star in alphabetical order; the first is <strong>S++ 26.12 &ldquo;Altair&rdquo;</strong>. The language specification is versioned separately as S++ Language 1.x, and each release states the language version it implements: 26.12 implements S++ Language 1.0, the first versioned language release. Enterprise support for an LTS release lasts 24 months.</p>
 <div class="btn-row"><a class="btn btn-dark" href="/releases/26.12/">Release notes: S++ 26.12</a><a class="btn btn-outline" href="/pricing/">Pricing</a></div></div></section>
 {cta_band('Need distributed deployment or QService?', 'Tell us about your workload and topology, and we will explain what S++ Enterprise adds.')}'''
     return document('Editions: S++ Community and S++ Enterprise | S++ (ServPP)', 'S++ Community is the open-source edition with the full compiler and the single-process runtime; S++ Enterprise adds distributed deployment, QService and the high-performance central quantum store.', body, 'product')
@@ -649,7 +650,7 @@ def editions():
 def release_2612():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Release notes &middot; <span class="badge">Upcoming</span></p><h1>S++ 26.12 &ldquo;Altair&rdquo;</h1>
-<p class="lead">The first named release of S++, and the first long-term support (LTS) release. It is not released yet; this page describes what it is planned to contain and will be updated when it ships. Items not ready in time move to a 26.12.x patch or to 27.01.</p></div></section>
+<p class="lead">The first named release of S++, the first long-term support (LTS) release, and the first to implement a versioned language: S++ Language 1.0. It is not released yet; this page describes what it is planned to contain and will be updated when it ships. Items not ready in time move to a 26.12.x patch or to 27.01.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Editions</p><h2>Two editions, one release.</h2>
 <p class="section-intro">26.12 is the first release with the two edition names: <strong>S++ Community</strong> (open source, formerly called the basic SDK) and <strong>S++ Enterprise</strong> (commercial). Distributed deployment, QService and the high-performance central quantum store move to Enterprise. The compiler stays whole and fully optimised in Community.</p>
@@ -665,9 +666,9 @@ def release_2612():
 <ul>
 <li>Version numbers are YY.MM.patch and shared by the compiler, both runtimes, the Enterprise modules and the website. Artifacts and tags use numbers only, for example 26.12.0.</li>
 <li>Patch releases contain fixes only and keep the codename.</li>
-<li>The .12 release each year is LTS. Other releases are supported until the next release.</li>
+<li>The .12 release each year is LTS. Enterprise LTS support: 24 months. Other releases are supported until the next release.</li>
 <li>Codenames are bright stars in alphabetical order: Altair, then Bellatrix, Capella and so on.</li>
-<li>The language specification is versioned separately as S++ Language 1.x; the release notes state which version a release implements.</li>
+<li>The language specification is versioned separately as S++ Language 1.x; the release notes state which version a release implements. 26.12 implements <strong>S++ Language 1.0</strong>, the first versioned language release.</li>
 </ul></div></section>
 {cta_band('Questions about 26.12?', 'Write to us about the editions, upgrades or support.')}'''
     return document('S++ 26.12 "Altair" release notes (upcoming) | S++ (ServPP)', 'Upcoming release notes for S++ 26.12 "Altair", the first LTS release: S++ Community and S++ Enterprise editions, and the new text operators.', body, 'resources')
@@ -705,7 +706,7 @@ atomic calculate applyPercentage(Pct) { Pct.amount = ceil(Pct.base * #Pct.text /
 def string_operators():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Language reference</p><h1>String operators.</h1>
-<p class="lead">SPP has no string functions. Text is handled with a few operators, defined here. They are part of the S++ language from release 26.12 and are available in S++ Community and S++ Enterprise alike.</p></div></section>
+<p class="lead">SPP has no string functions. Text is handled with a few operators, defined here. They are part of S++ Language 1.0, implemented from release 26.12, and are available in S++ Community and S++ Enterprise alike.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Operators</p><h2>The operators and their rules.</h2>
 {string_operator_table()}

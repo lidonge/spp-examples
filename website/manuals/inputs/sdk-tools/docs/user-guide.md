@@ -4,7 +4,7 @@ This guide covers the current `1.0-SNAPSHOT` SDK source layout and the 0.1.2
 extension configuration. It is the English user-facing entry point. Start with
 the [tutorial](../../docs/tutorial/spp-tutorial.md) for a complete executable
 example; use the [technical services manual](builtin-technical-services.md) for
-paid-edition runtime facilities. Version numbers in commands identify this
+S++ Enterprise runtime components. Version numbers in commands identify this
 checkout, not a claim that these artifacts are already published.
 
 ## Choose an edition
@@ -16,14 +16,14 @@ checkout, not a claim that these artifacts are already published.
 | Commercial scenario/extension quota | None | Determined by the issued entitlement |
 | Basic persistence and optimistic conflict protection | Included | Included |
 | Public custom technical extension interfaces | Included | Included |
-| Official enhanced implementations | Excluded | Explicit commercial dependencies |
+| S++ Enterprise components (official enhanced implementations) | Excluded; their public SPIs are included and the runtime works without them | Explicit commercial dependencies |
 | Language-server navigation and outline | Offline, no login | Offline, no login |
 
 The Apache-2.0 grant covers the allowlisted basic source distribution, not this
 entire private development workspace. The licence itself imposes no deployment
 restriction; the deployments the open runtime implements are stated below. Generated business code does not become Apache-2.0 merely because
 the compiler produced it; application authors must still respect the licenses of
-runtime dependencies. Paid services have their own distribution terms. Third-party
+runtime dependencies. S++ Enterprise components have their own distribution terms. Third-party
 libraries retain their upstream licenses.
 
 S++ Community runs an application in one process (`LOCAL`). Multi-process deployment

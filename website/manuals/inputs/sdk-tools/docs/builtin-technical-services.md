@@ -1,4 +1,4 @@
-# Built-in technical services and paid-edition extensions
+# Built-in technical services and S++ Enterprise components
 
 This manual describes the official implementations in the current
 `1.0-SNAPSHOT` source tree. It covers configuration and integration contracts;
@@ -8,7 +8,7 @@ Use it alongside the [SDK user guide](user-guide.md).
 S++ keeps business behavior in SPP. APP selects technical policies and PHY binds
 concrete implementations. S++ Community (the open-source edition, formerly the basic SDK) exposes
 extension interfaces and retains basic optimistic concurrency. The official implementations below are
-separate paid-edition components; customers may supply their own implementations
+S++ Enterprise components; customers may supply their own implementations
 through the public interfaces.
 
 S++ Community runs an application in one process (`LOCAL`). Multi-process deployment
@@ -30,11 +30,11 @@ is unchanged. The Community compiler is the full compiler with every optimisatio
 | Native MyBatis writes | `appframe-mybatis` | PHY `nativeUpdateExecutor` | Basic JDBC native writer |
 | Automatic update scheduling | `appframe-enhanced` | APP `ordinaryUpdates: PARALLEL` | Serial fallback; explicit SPP parallel remains available |
 | Seata transaction integration | `appframe-seata` | Deployment/resource configuration | Public transaction interfaces and local runtime |
-| Basic optimistic conflict protection | Public `appframe` | `optimisticConcurrency`, enabled by default | Included; independent of paid optimizations |
+| Basic optimistic conflict protection | Public `appframe` | `optimisticConcurrency`, enabled by default | Included; independent of the Enterprise optimizations |
 
 “Built-in” means supplied by the selected official distribution. A policy flag
 does not download, license or instantiate an implementation that is absent from
-the classpath. A paid subscription alone does not configure a database or Seata
+the classpath. An S++ Enterprise licence alone does not configure a database or Seata
 server. Check the actual generated dependency list and runtime assembly.
 
 ## Installation and extension points
@@ -43,7 +43,7 @@ Commercial Maven coordinates use group `com.servpp` and the matching SDK version
 `appframe-enhanced`, `generator-enhanced`, `appframe-mybatis` and
 `appframe-seata`. Obtain them through the authorized commercial distribution or
 build them in the private commercial workspace. They are not modules of the
-public basic source export.
+public S++ Community source export. S++ Community includes the public SPIs (for example `UpdateSchedulingProvider`) and runs correctly without them.
 
 The member CLI assembles its enhanced generator and records the selected runtime
 extensions in the generated POM and `spp-generation.json`. For a custom Maven
@@ -410,7 +410,7 @@ The outer transaction commits the quantum values, journal, and ordinary
 writes together. A later failure rolls them all back.
 
 The official Seata adapter, part of S++ Enterprise, integrates Apache Seata 2.5.0. Seata itself retains
-Apache-2.0; the paid component is the S++ integration and associated distribution
+Apache-2.0; the S++ Enterprise component is the S++ integration and associated distribution
 and support, not exclusive ownership of Seata.
 
 A prepared SAGA segment can group local A and local B sharing the same actual

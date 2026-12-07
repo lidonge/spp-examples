@@ -662,7 +662,7 @@ S++ Community provides the language, the full business generator, public extensi
 interfaces, basic persistence and optimistic conflict protection. Official
 request idempotency, scenario duplicate submission protection, change tracking,
 partial-update selection, invocation logging and automatic update scheduling are
-separate paid-edition implementations.
+S++ Enterprise components. S++ Community includes their public SPIs (for example `UpdateSchedulingProvider`) and runs correctly without them.
 S++ Community runs an application in one process (`LOCAL`). Multi-process deployment
 (`domainRoute`), the distributed transaction engines (DTM, TCC, Seata), the remote QService
 client and QService publishing (`calc deploy`, `prefab deploy`) and the high-performance
@@ -674,7 +674,7 @@ The [built-in technical services manual](../../sdk-tools/docs/builtin-technical-
 explains their prerequisites, independent APP switches and transaction boundaries.
 The [SDK user guide](../../sdk-tools/docs/user-guide.md) covers CLI automation,
 editor configuration, Java integration and troubleshooting. Reading those manuals
-does not require installing the paid implementations.
+does not require installing the S++ Enterprise components.
 
 ## 9. Localize a reply in APP
 

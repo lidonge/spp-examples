@@ -27,7 +27,7 @@ private compiler history and commercial repositories remain unpublished.
 ## Inputs and generated output
 
 The developer guide links to `/sdk/communication-services/`, the public integration
-manual for the separately distributed paid `appframe-channels` module. Its reviewed
+manual for the `appframe-channels` module, an S++ Enterprise component. Its reviewed
 Markdown and digest are in `manuals/commercial/`, separate from the Apache-2.0
 S++ Community SDK import. Only user documentation is published; commercial implementation
 and credentials are excluded. The page identifies the documentation's MIT license
