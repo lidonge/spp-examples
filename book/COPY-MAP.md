@@ -40,7 +40,7 @@ Pending updates to apply when the source merges:
 
 - QService multi-caller throughput: Chapter 38 performance table and Chapter 39 scenario 3 ("does not scale yet"),
   plus the performance page and `opex-hosted-direct-runs.csv`, with the hardware line.
-- Central-store and compiled-scenario performance: performance page and Chapter 24 if a figure is cited.
+- Central-store performance: performance page and Chapter 24 if a figure is cited.
 - Automatic parallel updates and explicit parallel/serial groups: Chapters 9, 10 and 17 if behaviour statements
   change; the tutorial and the user guide.
 
@@ -50,6 +50,9 @@ Pending updates to apply when the source merges:
 |---|---|---|
 | `website/site_pages.py` home, product, editions, pricing, releases | Edition split, release name, feature lists | Editions decision; spp-basic README deployment scope; release notes |
 | `website/site_pages.py` performance page | CardDemo, GENAPP, OPEX correctness tables; OPEX coverage cards; perf tables with hardware line | `website/static/data/verification/*`, `website/static/data/performance/*` |
+| Positioning (home hero, pillars, #investors, /investors/, product, QService, /conversion/, /editions/) | Four pillars: reviewable by people; conservation verified by machines; QService over two million conserving tx/s at large batch sizes (linked to the throughput table with its hardware line); legacy migration (COBOL proven, RPG/C assessed per codebase) | Approved vision text; QService throughput table; conversion evidence |
+| Performance page `#compiled-scenarios` | Before/after/floor table for CardDemo and GENAPP scenarios, hardware line, difftest gates | spp-basic `docs/perf/compiled-scenarios-2026-12-06.md` |
+| Performance page `#deployment-modes` | Six topologies, fault list, 56 runs / 2,135 journeys, 0 wallet mismatches, what is not covered | S++ Enterprise deployment-modes test report |
 | `website/static/data/verification/opex-coverage-summary.json`, `opex-checkpoints.csv` | Coverage figure (a), checkpoint totals per suite | OPEX translation inventory at the cited commit |
 | `website/static/data/verification/carddemo-programs.csv`, `genapp-programs.csv`, `oss-slices.csv` | Per-program and per-slice results | Demo evidence directories |
 | `website/static/data/performance/*` | Raw passes and summaries | Performance reports at the cited commits |

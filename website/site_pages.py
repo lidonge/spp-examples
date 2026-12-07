@@ -174,9 +174,9 @@ def home():
 <section class="hero"><div class="wrap">
 <div><p class="kicker">S++ &middot; ServPP</p>
 <h1>S++ makes core systems human-reviewable again.</h1>
-<p class="lead">Business rules live in one place, concise enough for business staff and reviewers to read directly. Technology and deployment sink into lower layers handled by the compiler and open source. The result is ledger-grade performance and legacy conversion you can verify.</p>
+<p class="lead">Business rules live in one place, concise enough for people to review line by line. Machines verify that every unit of value is conserved. QService runs over <a href="#throughput">two million</a> conserving transactions per second at large batch sizes, and legacy COBOL moves over with every program checked against the original. Core systems for the AI era.</p>
 <div class="btn-row"><a class="btn btn-primary" href="/product/">Explore the product</a><a class="btn btn-secondary" href="/demos/">See live demos</a></div></div>
-<div>{code(SNIPPET_ROLE, 'SPP: role play instead of field copying', 'In a bank loan disbursement, about 190 lines of field-by-field assignment became two mapping lines.')}</div>
+<div>{code(SNIPPET_ROLE, 'SPP: role play instead of field copying', 'A role is played by an entity through a declared mapping, instead of copying its fields line by line.')}</div>
 </div></section>
 
 <div class="strip"><div class="wrap"><ul><li>S++ Community: open source (Apache-2.0), full compiler</li><li>Write and run your own S++ for free</li><li>Legacy converted and compared case by case with the original</li></ul></div></div>
@@ -185,11 +185,12 @@ def home():
 <div class="split"><div><p class="section-intro">Banking and trading systems written in COBOL, C, RPG and Java scatter business logic across programs, stored procedures, middleware configuration and scripts. A single record <code>MOVE</code> becomes dozens of field-by-field lines. Every change ripples, review is manual, migration is risky, and the experts are retiring.</p></div>
 <div><p class="section-intro">AI now writes more code than people can read. Without a language that keeps output short and structured, review becomes the bottleneck, and trust in the result erodes.</p></div></div></div></section>
 
-<section class="band band-white"><div class="wrap"><p class="kicker">Three pillars</p><h2>What S++ delivers.</h2>
-<div class="grid grid-3">
+<section class="band band-white"><div class="wrap"><p class="kicker">Four pillars</p><h2>What S++ delivers.</h2>
+<div class="grid grid-2">
 <article class="card"><span class="num">01</span><h3>A readable business layer</h3><p>Business is written once in SPP: scenarios, atomic services, rules and quantum conservation. Redundancy is treated as a defect that the compiler reports. Storage, interfaces and deployment live in APP and PHY.</p><p><a class="link-arrow" href="/product/">The language</a></p></article>
-<article class="card"><span class="num">02</span><h3>Ledger-grade conservation and performance</h3><p>Quantum conservation makes &ldquo;money is never created or lost&rdquo; a system guarantee. Calculations run locally, queries run in parallel, and each scenario commits once. No two-phase commit, no cross-service locks.</p><p><a class="link-arrow" href="/product/qservice/">QService</a></p></article>
-<article class="card"><span class="num">03</span><h3>Verifiable legacy conversion</h3><p>The old system is the answer key. Every converted program is compared case by case with the original, differences are classified, and accepted comparisons become an independent S++ test suite.</p><p><a class="link-arrow" href="/conversion/">The conversion method</a></p></article>
+<article class="card"><span class="num">02</span><h3>Conservation verified by machines</h3><p>Quantum conservation makes &ldquo;value is never created or lost&rdquo; a system guarantee that the compiler and runtime check on every transfer. Calculations run locally, queries run in parallel, and each scenario commits once. No two-phase commit, no cross-service locks.</p><p><a class="link-arrow" href="/product/">The language</a></p></article>
+<article class="card"><span class="num">03</span><h3>QService performance</h3><p>QService, part of S++ Enterprise, has been measured at over <a href="#throughput">two million</a> conserving transactions per second at large batch sizes on a 2018 server CPU and on a 2019 GPU. Smaller batches trade throughput for latency; the table states both, with its hardware line.</p><p><a class="link-arrow" href="/product/qservice/">QService</a></p></article>
+<article class="card"><span class="num">04</span><h3>Verifiable legacy conversion</h3><p>The old system is the answer key. Every converted program is compared case by case with the original, differences are classified, and accepted comparisons become an independent S++ test suite. COBOL (with CICS, Db2 and JCL) is the proven path; RPG and C are assessed per codebase.</p><p><a class="link-arrow" href="/conversion/">The conversion method</a></p></article>
 </div></div></section>
 
 <section class="band" id="throughput"><div class="wrap"><p class="kicker">Measured</p><h2>Ledger throughput, measured on QService.</h2>
@@ -233,7 +234,7 @@ def home():
 def product():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Product</p><h1>One concise business language. Technology underneath.</h1>
-<p class="lead">S++ is made of three layers, a ledger-grade execution service called QService, and a test and debugging toolchain built around business language.</p>
+<p class="lead">S++ is made of three layers, a ledger-grade execution service called QService, and a test and debugging toolchain built around business language: code people can review, conservation machines verify, and throughput measured at over <a href="/#throughput">two million</a> conserving transactions per second at large batch sizes.</p>
 <ul class="toc-list" style="margin-top:24px"><li><a href="#language">Language</a></li><li><a href="#redundancy">No redundancy</a></li><li><a href="#queries">Queries and writes</a></li><li><a href="#roles">Role play</a></li><li><a href="#quantum">Quantum conservation</a></li><li><a href="#i18n">i18n</a></li><li><a href="#editions">Editions</a></li><li><a href="/product/qservice/">QService</a></li><li><a href="/product/testing/">Testing and debugging</a></li></ul></div></section>
 
 <section class="band" id="language"><div class="wrap"><p class="kicker">Language</p><h2>SPP, APP and PHY.</h2>
@@ -280,7 +281,7 @@ def product():
 def qservice():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Product / QService</p><h1>Ledger-grade performance and reliability, together.</h1>
-<p class="lead">QService is a business-agnostic conservation executor: atomic multi-leg conservation, key-ordered pools, hash-deployed prefabs, durable flows and recovery. QService is part of S++ Enterprise, the commercial edition.</p></div></section>
+<p class="lead">QService is a business-agnostic conservation executor: atomic multi-leg conservation, key-ordered pools, hash-deployed prefabs, durable flows and recovery. QService is part of S++ Enterprise, the commercial edition. It has been measured at over <a href="#measured">two million</a> conserving transactions per second at large batch sizes; smaller batches give lower throughput and lower latency.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Reliability</p><h2>Conservation as a system guarantee.</h2>
 <p class="section-intro">Traditional ledgers choose between strong consistency (two-phase commit, long locks) and throughput (eventual consistency plus reconciliation). Quantum conservation removes that choice.</p>
@@ -299,13 +300,13 @@ def qservice():
 <li><strong>Rule push-down.</strong> Fees and similar rules can execute inside QService next to the data.</li>
 </ol></div></section>
 
-<section class="band"><div class="wrap"><p class="kicker">Measured throughput</p><h2>QService, measured.</h2>
+<section class="band" id="measured"><div class="wrap"><p class="kicker">Measured throughput</p><h2>QService, measured.</h2>
 {metrics_table()}
 <p class="table-note">Order-book matching generated from S++, with per-path tables, hand-written floors and raw data: <a class="link-arrow" href="/performance/">Performance and test data</a>.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">See it</p><h2>Run it on one desktop.</h2><p class="section-intro">The OPEX exchange demo runs a working exchange on QService on a single desktop machine.</p><div class="btn-row"><a class="btn btn-dark" href="/demos/#exchange">Exchange demo</a><a class="btn btn-outline" href="/product/">Back to product</a></div></div></section>
 {cta_band()}'''
-    return document('QService | S++ (ServPP)', 'QService is a business-agnostic conservation executor with measured throughput of millions of transactions per second at medium to large batch sizes and no two-phase commit.', body, 'product')
+    return document('QService | S++ (ServPP)', 'QService is a business-agnostic conservation executor measured at over two million conserving transactions per second at large batch sizes, with no two-phase commit.', body, 'product')
 
 
 def testing():
@@ -342,7 +343,7 @@ def testing():
 def conversion():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Conversion</p><h1>Convert legacy systems you can verify.</h1>
-<p class="lead">Verifiable conversion of COBOL, C, RPG and Java to S++ is our main business. The old system is the answer key. Customer source never leaves the customer&rsquo;s machines.</p></div></section>
+<p class="lead">Verifiable conversion of COBOL, C, RPG and Java to S++ is our main business: decades of core logic moved into a language people can review, with conservation checked by machines. The old system is the answer key. COBOL (with CICS, Db2 and JCL) is the proven path; RPG and C are assessed per codebase. Customer source never leaves the customer&rsquo;s machines.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Method</p><h2>Interface first, then gate every step.</h2>
 <ol class="flow">
@@ -419,8 +420,8 @@ def demos():
 <div class="card"><h3>What you can check</h3><ul><li>Customer and four kinds of insurance policy</li><li>Add, inquire, update and delete in one system</li><li>COBOL and S++ side by side, program by program</li><li>The comparison results, in the repository</li></ul></div></div></div></section>
 
 <section class="band" id="exchange"><div class="wrap"><p class="kicker">Demo 3 {demo_badge()}</p><h2>A super exchange on your personal desktop</h2>
-<div class="split"><div><p>A working exchange, built on QService, runs on one desktop machine. It is based on the ongoing translation of the open-source OPEX exchange (Kotlin/JVM) into S++: the trading core (32 scenarios, 129 commands, 17 historical traces reproduced) is translated and verified; much of OPEX&rsquo;s wider API is not translated yet.</p>
-<p>QService has been measured at millions of transactions per second at medium to large batch sizes on a CPU or an entry-level GPU (see the <a class="link-arrow" href="/product/qservice/">measured numbers</a>).</p>
+<div class="split"><div><p>A working exchange, built on QService, runs on one desktop machine. It is based on the ongoing translation of the open-source OPEX exchange (Kotlin/JVM) into S++: the translation is in progress: 72.6% of the business REST endpoints (291 of 401) are verified directly against the original, and the rest is not translated yet.</p>
+<p>QService has been measured at over two million conserving transactions per second at large batch sizes, on a 2018 server CPU and on a 2019 GPU (see the <a class="link-arrow" href="/product/qservice/#measured">measured numbers</a> and their hardware line).</p>
 <div class="btn-row">{demo_buttons('/demo/exchange/', EXCHANGE_SOURCE, 'Try the exchange')}</div></div>
 <div class="card"><h3>Why it matters</h3><ul><li>Matching, wallets and settlement on one machine</li><li>Business rules readable in S++</li><li>Conservation checked on every trade</li><li>Same SPP can scale out on QService</li></ul></div></div></div></section>
 
@@ -433,11 +434,11 @@ def demos():
 
 def investors():
     body = f'''
-<section class="hero hero-sub"><div class="wrap"><p class="kicker">Investors</p><h1>Open to investment and strategic partnership.</h1>
-<p class="lead">We are building the way core systems get written, reviewed and migrated. If that matters to you, we would like to talk.</p></div></section>
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Investors</p><h1>Rebuild the world&rsquo;s financial core with us.</h1>
+<p class="lead">We are looking for partners who want to rebuild the world&rsquo;s financial core: transaction systems people can review line by line, verified by machines, fast enough to replace what runs today. If that matters to you, we would like to talk.</p></div></section>
 
 <section class="band"><div class="wrap prose"><p class="kicker">Opportunity</p><h2>Why S++.</h2>
-<p>Core banking and trading systems are decades old, hard to review and hard to migrate. AI makes code cheaper to write but not easier to trust. S++ offers a concise language humans can review, ledger-grade performance through quantum conservation, and conversion that is verified against the old system.</p>
+<p>Core banking, payment and trading systems are decades old, hard to review and hard to migrate. AI makes code cheaper to write but not easier to trust. S++ offers four things together: a concise language people can review line by line; conservation of every unit of value verified by machines; QService, measured at over <a href="/#throughput">two million</a> conserving transactions per second at large batch sizes (see the <a href="/product/qservice/#measured">table and hardware line</a>); and conversion of COBOL, and per codebase RPG and C, verified against the old system.</p>
 <h2>Use of funds, by direction</h2>
 <ul><li><strong>Conversion delivery capacity:</strong> more legacy languages and runtimes.</li><li><strong>The specialised model and training data.</strong></li><li><strong>S++ Enterprise: QService, distributed deployment and the high-performance central quantum store.</strong></li><li><strong>Go-to-market overseas.</strong></li></ul>
 <h2>Get in touch</h2>
@@ -562,10 +563,32 @@ def performance():
 <li><strong>One workload.</strong> All figures use the same single-market order trace. Other businesses will differ.</li>
 </ul></div></section>
 
+<section class="band" id="compiled-scenarios"><div class="wrap"><p class="kicker">Scenarios end to end</p><h2>Converted CardDemo and GENAPP scenarios, before and after the generator work.</h2>
+<p class="section-intro">Whole scenarios generated from S++ (business source unchanged), measured against a hand-written plain-Java floor doing the same reads and writes in one transaction. Every run first replays a captured difftest case and must match the legacy answer; the difftests gave the same results before and after (for example billpay 80/0, posting 76/0, account update 142/0).</p>
+<div class="table-wrap" role="region" aria-label="Compiled scenario results" tabindex="0"><table>
+<thead><tr><th scope="col">Workload</th><th scope="col">Database</th><th scope="col" class="num">p50 @1 floor</th><th scope="col" class="num">p50 @1 before</th><th scope="col" class="num">p50 @1 after</th><th scope="col" class="num">ops/s @16 floor</th><th scope="col" class="num">ops/s @16 before</th><th scope="col" class="num">ops/s @16 after</th><th scope="col" class="num">after ÷ before</th><th scope="col" class="num">floor ÷ after</th></tr></thead>
+<tbody>
+<tr><th scope="row">billpay (CardDemo bill payment)</th><td>H2</td><td class="num">52 µs</td><td class="num">536 µs</td><td class="num">255 µs</td><td class="num">25,532</td><td class="num">11,633</td><td class="num">26,834</td><td class="num">×2.3</td><td class="num">1.0×</td></tr>
+<tr><th scope="row">billpay</th><td>PG16 sync on</td><td class="num">4.7 ms</td><td class="num">92.2 ms</td><td class="num">7.3 ms</td><td class="num">1,505</td><td class="num">198</td><td class="num">1,619</td><td class="num">×8.2</td><td class="num">0.9×</td></tr>
+<tr><th scope="row">billpay</th><td>PG16 sync off</td><td class="num">1.6 ms</td><td class="num">77.5 ms</td><td class="num">3.3 ms</td><td class="num">8,202</td><td class="num">198</td><td class="num">4,264</td><td class="num">×21.5</td><td class="num">1.9×</td></tr>
+<tr><th scope="row">posting (CardDemo transaction posting)</th><td>H2</td><td class="num">133 µs</td><td class="num">1.3 ms</td><td class="num">578 µs</td><td class="num">6,403</td><td class="num">4,110</td><td class="num">7,479</td><td class="num">×1.8</td><td class="num">0.9×</td></tr>
+<tr><th scope="row">posting</th><td>PG16 sync on</td><td class="num">7.8 ms</td><td class="num">73.1 ms</td><td class="num">13.7 ms</td><td class="num">1,439</td><td class="num">212</td><td class="num">948</td><td class="num">×4.5</td><td class="num">1.5×</td></tr>
+<tr><th scope="row">posting</th><td>PG16 sync off</td><td class="num">3.9 ms</td><td class="num">63.2 ms</td><td class="num">10.0 ms</td><td class="num">3,348</td><td class="num">210</td><td class="num">1,417</td><td class="num">×6.7</td><td class="num">2.4×</td></tr>
+<tr><th scope="row">acctupd (CardDemo account update)</th><td>H2</td><td class="num">41 µs</td><td class="num">2.5 ms</td><td class="num">1.1 ms</td><td class="num">62,416</td><td class="num">2,235</td><td class="num">8,087</td><td class="num">×3.6</td><td class="num">7.7×</td></tr>
+<tr><th scope="row">acctupd</th><td>PG16 sync on</td><td class="num">5.0 ms</td><td class="num">108.1 ms</td><td class="num">12.9 ms</td><td class="num">2,244</td><td class="num">158</td><td class="num">1,075</td><td class="num">×6.8</td><td class="num">2.1×</td></tr>
+<tr><th scope="row">acctupd</th><td>PG16 sync off</td><td class="num">1.6 ms</td><td class="num">80.7 ms</td><td class="num">8.0 ms</td><td class="num">7,890</td><td class="num">194</td><td class="num">1,918</td><td class="num">×9.9</td><td class="num">4.1×</td></tr>
+<tr><th scope="row">txnadd (CardDemo add transaction, no DB I/O)</th><td>H2</td><td class="num">mem</td><td class="num">198 µs</td><td class="num">46 µs</td><td class="num">mem</td><td class="num">22,354</td><td class="num">65,514</td><td class="num">×2.9</td><td class="num">—</td></tr>
+<tr><th scope="row">gaadd (GENAPP add policy, in-memory storage)</th><td>H2</td><td class="num">mem</td><td class="num">158 µs</td><td class="num">17 µs</td><td class="num">mem</td><td class="num">18,453</td><td class="num">187,087</td><td class="num">×10.1</td><td class="num">—</td></tr>
+<tr><th scope="row">gainq (GENAPP inquire policy, in-memory storage)</th><td>H2</td><td class="num">mem</td><td class="num">82 µs</td><td class="num">7.6 µs</td><td class="num">mem</td><td class="num">37,598</td><td class="num">383,406</td><td class="num">×10.2</td><td class="num">—</td></tr>
+</tbody></table></div>
+<p class="table-note"><strong>Hardware:</strong> 2&times; AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz), 128 threads, 128 GB RAM, JDK 25, Linux 6.8; benchmark JVM pinned to 8 hardware threads of one NUMA node, PostgreSQL 16.14 on another, both reserved for the window. Fully generated S++ (SPP+APP+compiler), no hand-written server code. H2 2.2.224 in memory; PostgreSQL in Docker over loopback with <code>fsync=on</code>, run once with <code>synchronous_commit=on</code> and once <code>off</code>; the commit wait is a database durability setting, not an S++ requirement. p50 at 1 caller, throughput at 16 closed-loop callers, measured 2026-12-06. &ldquo;floor &divide; after&rdquo; is how many times the hand-written floor out-runs the generated code (1.0&times; is parity); &ldquo;mem&rdquo; means the floor is in-memory logic only. Before: the runtime opened a new database connection per transaction; after: pooled connections, no write for readonly scenarios, cached reflection plans and an update-then-insert row rewrite, all in the generator and runtime. On H2 the account update still runs 7.7&times; below its floor; the remaining cost is runtime CPU and is being worked on.</p></div></section>
+
+<section class="band band-white" id="deployment-modes"><div class="wrap"><p class="kicker">Deployment modes</p><h2>The same S++, six topologies, faults injected.</h2>
+<p class="section-intro">The Petstore example (three applications, money and stock through a central ledger) ran unchanged in one process (S++ Community) and in five multi-process topologies (S++ Enterprise): Docker Compose with the native coordinator and with DTM, Kubernetes (kind with generated Helm charts, faults from Chaos Mesh) with both coordinators, and across two hosts. Each run drove 40 customer journeys with deterministic request keys while killing, pausing, partitioning or slowing applications, databases and the coordinator; the client resent with the same key on <code>503</code>. Afterwards the stores were read directly: money and stock sums are zero, no position is negative, and every customer wallet is exact. Across 56 runs (2,135 journeys) there was no wallet mismatch, and every topology matched the single-process result. Not yet covered: QService topologies and a Petstore TCC topology; a process killed between stages with the native coordinator relies on in-process compensation, so DTM is recommended for multi-process production.</p>
+<p class="table-note"><strong>Hardware:</strong> one host, 2&times; AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz), 128 GB RAM, containers pinned to 32 hardware threads; the cross-host runs add an Intel Xeon E3-1275 v3 (4 cores) on the same LAN. These are correctness runs, not throughput measurements.</p></div></section>
 <section class="band band-white" id="pending"><div class="wrap"><p class="kicker">In progress</p><h2>Measurements still running.</h2>
 <div class="grid grid-2">
 <div class="card"><h3>Central quantum store <span class="badge">In progress</span></h3><p>Throughput and latency of scenarios on the shared quantum store of a centralized deployment (the high-performance store is an S++ Enterprise component). <strong>Measurement in progress.</strong> No figures are published yet.</p></div>
-<div class="card"><h3>Compiled scenarios <span class="badge">In progress</span></h3><p>Throughput of whole scenarios compiled to typed code, including calculations, checks and the single commit. <strong>Measurement in progress.</strong> No figures are published yet.</p></div>
 </div>
 <p class="table-note">Sections will be added here, with their raw files, when the runs are complete. For earlier batch-size measurements of QService on a CPU and an entry-level GPU, see <a href="/product/qservice/">QService</a>.</p>
 </div></section>
@@ -586,7 +609,7 @@ def performance():
 
 <section class="band band-white" id="method"><div class="wrap"><p class="kicker">Methodology</p><h2>How the oracles work.</h2>
 <div class="grid grid-2">
-<div class="card"><h3>COBOL: run the original</h3><p>CardDemo batch and online programs run under GnuCOBOL; Db2 programs run through an embedded-SQL layer over PostgreSQL. GENAPP's COBOL is converted to Java by an open-source converter and run, with H2 for storage. For each case we compare process status, abends, output file or screen bytes, database rows and checksums with the S++ side.</p></div>
+<div class="card"><h3>COBOL: run the original</h3><p>CardDemo batch and online programs run under GnuCOBOL; Db2 programs run through an embedded-SQL layer over PostgreSQL. GENAPP's COBOL is converted to Java by our conversion toolkit and run, with H2 for storage. For each case we compare process status, abends, output file or screen bytes, database rows and checksums with the S++ side.</p></div>
 <div class="card"><h3>Open source: run the upstream code</h3><p>For Java, .NET, Ruby, Go and Kotlin projects the oracle is the upstream source, compiled unmodified at the pinned commit, driven with seeded input grids that include boundaries, rejections and unusual orders. Persistence and servers are replaced by fixtures where a slice excludes them.</p></div>
 <div class="card"><h3>What &ldquo;exact&rdquo; and &ldquo;classified&rdquo; mean</h3><p><strong>Exact:</strong> both sides agree, including defects of the original that the conversion reproduces on purpose. <strong>Classified departure:</strong> the S++ output differs on purpose, with a named reason, usually a crash or information loss in the original. A classified difference is never counted as a pass without being listed. <strong>Differ:</strong> an unexplained difference; every published table has none.</p></div>
 <div class="card"><h3>Then the tests are native</h3><p>Accepted comparisons are exported as <code>.spptest</code> suites that run on S++ alone, so the converted system is maintained without the original. The counts above are tests run by the stock S++ test command with no failures and no skips.</p></div>
@@ -639,7 +662,7 @@ def editions_table():
 def editions():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Editions</p><h1>S++ Community and S++ Enterprise.</h1>
-<p class="lead">S++ Community is the open-source edition: the full compiler, the single-process runtime, the tools and the public extension interfaces. S++ Enterprise is the commercial edition: everything in Community plus distributed deployment, QService and the high-performance central quantum store.</p></div></section>
+<p class="lead">S++ Community is the open-source edition: the full compiler, the single-process runtime, the tools and the public extension interfaces. S++ Enterprise is the commercial edition: everything in Community plus distributed deployment, QService and the high-performance central quantum store. Both editions share the same reviewable language and the same machine-checked conservation.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Comparison</p><h2>What each edition contains.</h2>
 {editions_table()}</div></section>
