@@ -4,10 +4,6 @@
 
 S++ (SPP): Modeling, Language Mechanisms and Engineering Practice
 
-English edition · October 15, 2026
-
-Monetary examples use US dollars (USD), with English participant names. Amounts are illustrative; no exchange-rate conversion is implied. The banking case retains its original currency-specific eligibility rules.
-
 ## Contents
 
 - [Part I — The Basic Model of Roles and Services](#section-00)
