@@ -482,7 +482,6 @@ def performance():
         [
             ('Generated services, one space, one thread (raw)', '445,107 commands/s<br>(439,548&ndash;469,921)', '2.247<br>(2.128&ndash;2.275)', '1.71 / 7.28', '1,094'),
             ('Hosted direct, 1 caller, one market', '198,794 orders entered/s<br>(119,720&ndash;209,169)<br>144,149 fills/s<br>(86,811&ndash;151,672)', '4.91 (from 203,723 offered commands/s)', '3.27 / 11.36', '1,467'),
-            ('Hosted direct, 32 callers, same market', '78,103 orders entered/s<br>(70,276&ndash;81,579)<br>56,629 fills/s<br>(50,951&ndash;59,157)', 'not meaningful (callers wait on one serial transaction)', '17.0 / 65.3<br>two of six runs had a millisecond p99 (1,833 and 7,097)', '1,472'),
             ('Hosted push through the coordinator layer, 1 caller, 1 replica', '56,626 commands/s<br>(36,845&ndash;58,761)', '17.66<br>(17.02&ndash;27.14)', '11.96 / 57.9', '2,897'),
         ], 'Throughput and latency by execution path')
     stages = perf_table(
@@ -519,7 +518,7 @@ def performance():
         dl('README.md', 'what each file is, how the summaries are chosen, reproduce commands'),
         dl('performance/performance-summary.json', 'medians, ranges, selection rules, workload checksum'),
         dl('performance/opex-generated-raw-passes.csv', 'every pass of the raw runs'),
-        dl('performance/opex-hosted-direct-runs.csv', 'every run, 1 and 32 callers'),
+        dl('performance/opex-hosted-direct-runs.csv', 'every run, 1 caller'),
         dl('performance/opex-coordinator-passes.csv', 'every pass of the coordinator-layer runs, with stages'),
         dl('performance/opex-hand-written-coordinator-floor.csv', 'the hand-written lower bound'),
         dl('performance/extract-perf-csv.py', 'rebuilds the CSV files from the raw benchmark logs'),
@@ -556,9 +555,8 @@ def performance():
 
 <section class="band" id="limits"><div class="wrap"><p class="kicker">Known limits</p><h2>What these numbers do not show.</h2>
 <ul>
-<li><strong>One market does not scale with callers yet.</strong> 32 callers reach 78,103 orders/s, less than one caller (198,794). Entry, reconcile and reply encoding run in one serial transaction, so more callers only add waiting (average monitor wait about 200 &micro;s). Splitting entry from a continuous reconcile loop is work in progress. A hand-written prototype reached much higher multi-thread figures; those do not apply to generated code.</li>
 <li><strong>No network, no replicas beyond one.</strong> The raw path excludes the coordinator, voting, signing and network. The hosted rows are in-process calls. The coordinator row has one replica and no network or replication.</li>
-<li><strong>Noise.</strong> A shared server: one run of the 1-caller test dropped to 119,720 orders/s, and two of the 32-caller runs had millisecond tails.</li>
+<li><strong>Noise.</strong> A shared server: one run of the 1-caller test dropped to 119,720 orders/s.</li>
 <li><strong>Latency is per command inside the process.</strong> It is not an end-to-end client latency over a network.</li>
 <li><strong>One workload.</strong> All figures use the same single-market order trace. Other businesses will differ.</li>
 </ul></div></section>

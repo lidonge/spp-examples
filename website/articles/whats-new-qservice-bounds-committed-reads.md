@@ -1,6 +1,6 @@
-# What's New in QService: Server-Side Bounds, Committed Reads and Sequenced Markets
+# What's New in QService: Server-Side Bounds, Committed Reads and Replica Rebuild
 
-> **Edition note (2026-12-06):** the open-source edition of S++ is now called **S++ Community**; the commercial edition is **S++ Enterprise** (see [editions](/editions/)). QService, described in this article, is part of S++ Enterprise. The rest of this article is unchanged.
+> **Edition note (2026-12-06):** the open-source edition of S++ is now called **S++ Community**; the commercial edition is **S++ Enterprise** (see [editions](/editions/)). QService, described in this article, is part of S++ Enterprise. **Correction (2026-12-07):** QService no longer uses a sequencer; orders are written directly into the two books, so order entry needs no ordering. The section on per-market sequencing has been removed. The rest of this article is unchanged.
 
 This note follows [the previous summary](/articles/whats-new-pick-explicit-bounds-scopes/) and covers the QService reference runtime as of 30 November 2026. QService is the service that holds conserved quantum values for one or many S++ domains. The items below concern the service itself; the language rules for bounds are unchanged and are described in [chapter 20](/book/part-04-consistency-and-execution/20-quantum-execution/) of the book.
 
@@ -18,11 +18,9 @@ A new read endpoint returns the committed value of one logical quantum, with the
 
 The registry that gives each logical entanglement a stable identity used to rewrite and sync its whole file for every command that allocated an identity, so the cost of a command grew with the age of the deployment. It now appends only the new identities. A failed append is reconciled, and a torn tail is repaired by one rewrite before the next append.
 
-## One sequencing domain per market
+## Replica rebuild
 
-The global sequencer numbers requests per domain, and an ordered-exchange module can now run on top of it with one domain for each market. A command touching one market takes one number in that market's domain. An account shared by two markets is one quantum, and replicas that execute two markets in opposite orders are settled by the vote: the minority replica is marked divergent and rebuilt from a majority donor.
-
-A related fix concerns that rebuild. A space rebuilt from a donor now also votes the batches it skipped, so several spaces rebuilt at once no longer leave a batch without a deciding majority. When no majority arrives in time the coordinator now answers `UNKNOWN`, as the protocol states, instead of failing with a timeout.
+A space rebuilt from a majority donor now also votes the batches it skipped, so several spaces rebuilt at once no longer leave a batch without a deciding majority. When no majority arrives in time the coordinator now answers `UNKNOWN`, as the protocol states, instead of failing with a timeout.
 
 ## What has not changed
 
