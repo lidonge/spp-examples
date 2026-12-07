@@ -58,7 +58,7 @@ Q1 与 Q2 分别保持资金和数量守恒。角色可以属于不同业务域�
 
 这里的“回滚”用于尚未提交的当前阶段；已提交的量子变化通过自动反交易恢复，已提交的普通更新可以在版本条件满足时自动冲正。业务完成后另行申请的银行冲正，则是后文所述的新业务，不能与事务执行失败时的自动恢复混为一谈。
 
-上述自动恢复需要后端提供原事实、版本、执行记录和相应恢复协议，跨进程普通更新是否能加入同一协调范围，也取决于实际部署能力。不同域共用数据库并不意味着它们共用事务连接；配置了 XA、Seata AT 或 Saga 名称，也不等于任意部署都已具备完整恢复能力。相关配置及边界见 [环境部署](../references/deployment-environments-and-physical-defaults.md)与 [事务存储约定](../references/transaction-storage-v1.md)。
+上述自动恢复需要后端提供原事实、版本、执行记录和相应恢复协议，跨进程普通更新是否能加入同一协调范围，也取决于实际部署能力。不同域共用数据库并不意味着它们共用事务连接；配置了 XA、Seata AT 或 Saga 名称，也不等于任意部署都已具备完整恢复能力。多进程部署和分布式事务引擎（DTM、TCC、Seata）属于 S++ Enterprise；S++ Community 在单个进程内运行。相关配置及边界见 [环境部署](../references/deployment-environments-and-physical-defaults.md)与 [事务存储约定](../references/transaction-storage-v1.md)。
 
 ## 某银行案例中的本地回滚与分库恢复
 

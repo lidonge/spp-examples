@@ -9,7 +9,7 @@ checkout, not a claim that these artifacts are already published.
 
 ## Choose an edition
 
-| Capability | Open basic SDK | Official member SDK |
+| Capability | S++ Community (open source) | Official member SDK |
 | --- | --- | --- |
 | Local language analysis and business generation | Included | Included |
 | Account required for compiler use | No | Yes; signed authorization required |
@@ -20,11 +20,18 @@ checkout, not a claim that these artifacts are already published.
 | Language-server navigation and outline | Offline, no login | Offline, no login |
 
 The Apache-2.0 grant covers the allowlisted basic source distribution, not this
-entire private development workspace. It imposes no centralized-deployment-only
-restriction. Generated business code does not become Apache-2.0 merely because
+entire private development workspace. The licence itself imposes no deployment
+restriction; the deployments the open runtime implements are stated below. Generated business code does not become Apache-2.0 merely because
 the compiler produced it; application authors must still respect the licenses of
 runtime dependencies. Paid services have their own distribution terms. Third-party
 libraries retain their upstream licenses.
+
+S++ Community runs an application in one process (`LOCAL`). Multi-process deployment
+(`domainRoute`), the distributed transaction engines (DTM, TCC, Seata), the remote QService
+client and QService publishing (`calc deploy`, `prefab deploy`) and the high-performance
+central quantum store are S++ Enterprise modules. Their APP/PHY syntax compiles in
+Community and stops at start-up with a message naming the missing module; business SPP
+is unchanged. The Community compiler is the full compiler with every optimisation.
 
 ## Install and build
 
@@ -164,6 +171,84 @@ stream. Do not put live tokens in arguments, repository files or shared logs.
 A signed lease determines offline validity; network failure does not extend its
 hard deadline. A source build lacking production trust material is expected to
 refuse authorization.
+
+## Native S++ tests
+
+Add `.spptest` files under `src/test/spp`. The file declares a domain and can
+declare an APP deployment with `application name;`. Each unit data row and
+functional test starts a generated application with a private H2 database.
+
+```spp
+domain petshop;
+application petstore;
+
+unit test "Stock receipt requires a positive quantity" for checkStockReceiptQuantity {
+    cases (quantity, expected) { (2, 2); (10, 10) }
+    given stockReceiptAgreement { quantity = quantity }
+    expect accepted;
+    expect stockReceiptAgreement.quantity == expected;
+}
+
+test "A blank buyer credential is rejected" scenario placeShopOrder {
+    request { buyer = { membershipNumber = "" } }
+    expect rejected MEMBERSHIP_NUMBER_REQUIRED;
+}
+```
+
+A unit test starts its atomic service when it reaches the first expectation.
+A functional test can send multiple scenario requests, using `request Scenario
+{ ... }` for subsequent scenarios. Use the S++ participant name to group
+request facts. Unqualified fields work when exactly one participant has that
+field. `reply.path` reads the latest reply in expectations and can provide the
+input to a later request. Use `reply.orders[0].status` to index a collection and
+`reply.orders.size` to count its rows.
+
+`given Entity key { ... }` seeds an APP-mapped type with a generated insert
+rule. The key can be quoted for values containing punctuation. Use
+`expect Entity key.field == value` to read its stored state. A named
+`fixture` can hold shared statements, and `use name;` inserts them into the
+test. Expectations include acceptance, rejection codes, equality, ordered
+comparisons, committed transfers, and the number of committed quantum
+transactions in the most recent request. The runner checks quantum conservation
+automatically after each invocation.
+
+Use `fake domain.service returns { ... }` for cross-domain calls. Name returned
+fields or wrap them in a provider participant name. Supply collections as
+`participant = [{field = value}]`, or use `rows` for a single output
+collection. A quantum provider fake can declare the effects to apply through
+the existing settlement with `transfers = [{ from = "source.balance";
+to = "destination.balance"; amount = 5 }]`. An indexed participant such as
+`stockLines[0].available` selects a collection row. The runner fails the test
+at the request line when a call lacks a fake.
+
+For Maven, bind the generator's `spptestcompile` goal to
+`generate-test-sources` and include JUnit Jupiter and H2 in test scope.
+Petstore also uses Vintage to run its existing JUnit 4 tests on the same
+platform. From the Maven module containing the tests, run:
+
+```sh
+spp test
+spp test --unit
+spp test --functional --file checkout.spptest --name "Empty cart"
+```
+
+In a source checkout, the launcher is `sdk-tools/basic-cli/spp`. The shaded
+basic CLI JAR also accepts `test` as its first argument. The command reports
+S++ file and line, expected and actual values, and returns a nonzero status
+for a failure or an empty selection.
+
+Bind `sppdebug` to `process-classes` and `sppcoverage` to `test` for source
+maps and coverage. The report is `target/spp-coverage/coverage.tsv` and records
+the tests selected in the current run. It gives executable source lines and
+both outcomes of mapped conditions, including S++ `if`, `require` and
+scenario checks. A transfer's executable body counts toward line coverage.
+Class files expose `SPP` through JSR-45, and Java remains the default
+stratum. The JDK debugger interface can resolve S++ lines explicitly.
+Debugger for Java 0.60.0 still needs S++ editor-side breakpoint translation.
+Debugger for Java breakpoint handler: `SetBreakpointsRequestHandler.java`, lines 285-317, in microsoft/java-debug 0.53.2.
+
+See the Petstore test suite (`examples/demos/petstore/src/test/spp/checkout.spptest`)
+and Maven configuration (`examples/demos/petstore/pom.xml`) in the SDK source.
 
 ## VS Code
 
@@ -314,7 +399,7 @@ assignment uses `DOWN` at the target's effective scale. An existing PHY
 replacement of the precision or scale can still preserve an exact value
 for a declaration without a mode. A decimal with no effective scale keeps
 the calculated quotient. Explicit functions such as `roundDown(value, places)` and
-`roundHalfUp(value, places)` remain available.
+`roundHalfUp(value, places)` remain available; the built-in rounding functions `roundDown`, `roundUp`, `roundHalfUp` and `roundHalfEven` take exactly two arguments, and `places` may be a variable (for example `roundHalfUp(amount, Currency.scale)`).
 
 ## SPP operators
 
@@ -370,6 +455,19 @@ cannot match a canonical null. The `spaces` read form matches
 one or more ASCII spaces (U+0020). Tabs, mixed text and other whitespace keep
 their original meaning. Assigning `BLANK` with `write: spaces` requires a
 declared width such as `String(30)` and writes exactly that many spaces.
+
+Mark a key part blankable when a blank value is a legitimate key. The `key` marker is allowed
+only on a primary key or index field of a mapped table and needs a non-null `write:` form.
+
+```app
+blank Rate.quoteType { read: null, "", spaces; write: ""; key; }
+```
+
+A blank value of that part is then a valid key for find and for insert, update and delete, whether it
+is written as `""`, assigned `BLANK`, copied from an input or stored in the database. Reads and
+writes use the canonical `write:` form. A part without `key` keeps a blank as a missing key, and
+`find ... by Rate.quoteType = BLANK` still works for it. See
+Blankable key parts (`docs/blankable-key-parts.md` in the SDK source).
 
 ### APP collation
 
@@ -624,55 +722,12 @@ only ends its block.
 Use `,breakTransaction` to roll back the whole transaction from any depth,
 including from inside a nested bare block.
 
-## QService settlement: TLS and bearer token
+## QService settlement
 
-A `quantumService` store that speaks `LOGICAL_QSERVICE` reaches QService through
-`HttpLogicalQuantumServiceClient` and `HttpLogicalQuantumProvisioningClient`.
-QService requires mutual TLS and, optionally, a bearer token at its boundary, so
-the PHY `config` of the store carries the client side. Only the JDK key and trust
-manager factories build the `SSLContext`; the client offers TLSv1.3 and TLSv1.2
-only. Passwords and the token are read from files and are never logged.
-
-```spp
-quantumStore globalQuantum {
-    adapter quantumService;
-    config serviceProtocol = "LOGICAL_QSERVICE";
-    config namespace = "commerce";
-    config endpoint = "https://quantum.example.test";
-    config tlsKeyStore = "/etc/spp/client.p12";
-    config tlsKeyStorePasswordFile = "/etc/spp/client.password";
-    config tlsTrustStore = "/etc/spp/qservice-ca.p12";
-    config tlsTrustStorePasswordFile = "/etc/spp/qservice-ca.password";
-    config tokenFile = "/etc/spp/qservice.token";
-}
-```
-
-| Key | Meaning | Default |
-| --- | --- | --- |
-| `tlsKeyStore` | Client certificate and private key | None: no client certificate |
-| `tlsKeyStoreType` | Key store type | `PKCS12` |
-| `tlsKeyStorePasswordFile` | File holding the key store password; required with `tlsKeyStore` | None |
-| `tlsTrustStore` | Trust store holding the QService CA | The JVM default trust |
-| `tlsTrustStoreType` | Trust store type | `PKCS12` |
-| `tlsTrustStorePasswordFile` | File holding the trust store password; required with `tlsTrustStore` | None |
-| `tokenFile` | File holding the bearer token. It is read again for every request, so rotating the file needs no restart. The token is sent as `Authorization: Bearer` on command, query, capabilities and provisioning requests | None: no token |
-| `insecure` | `true` allows an `http://` endpoint for development and excludes every TLS key and `tokenFile` | `false` |
-
-The endpoint must be `https://` unless `insecure = true` is set. Both
-the compiler and the runtime reject the other combinations: a TLS key or
-`tokenFile` with `insecure = true`, a store or password file without its pair,
-and any of these keys on an `HTTP_JSON` store.
-
-Failures are classified for the settlement bridge. A TLS handshake failure (no
-client certificate, an untrusted CA, a distrusted server) is a transport failure:
-the outcome is `UNKNOWN` and the bridge resolves it with a query under the same
-key. HTTP 401 and 403, and a token file that cannot be read, raise
-`QServiceAuthenticationException`: the command was not processed and retrying
-cannot help, so it is never reported as `UNKNOWN`.
-
-Embedding code can build its own `java.net.http.HttpClient` and pass it, with a
-`QServiceClientSecurity`, to the public constructors of both clients. The security
-object then contributes the endpoint rule and the token only.
+A PHY `quantumStore` with `adapter quantumService` (remote QService, `UNIFIED_SERVICE`)
+compiles in S++ Community but runs only with S++ Enterprise, which documents its transport
+security (mutual TLS, bearer token). S++ Community settles quanta in the same process with
+the `jdbcQuantum` store.
 
 ## APP cross-domain role bindings
 
@@ -743,7 +798,7 @@ the role's read data. Switch the APP declaration to change providers between
 deployments.
 
 The consumer and providers must resolve every transfer endpoint to one quantum
-store: either one unified LOCAL JDBC store, or the same QService (`quantum {
+store: either one unified LOCAL JDBC store, or (S++ Enterprise) the same QService (`quantum {
 system: UNIFIED_SERVICE; resource: r; }` in every deploying environment, one
 `endpoint`, `namespace` and `serviceProtocol` in the PHY `quantumStore` of every
 domain that declares one). A consumer domain whose quantum roles are all played by

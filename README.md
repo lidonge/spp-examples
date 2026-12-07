@@ -4,7 +4,10 @@ S++ describes business systems through participants, roles, atomic services, sce
 
 **[Read the English book](https://servpp.com/book/)** · **[Browse demo source](https://servpp.com/sources/)** · **[Project website](https://servpp.com/)** · **[Report an issue](https://github.com/lidonge/spp-examples/issues)**
 
-Petstore and bank demos use the public basic compiler/runtime by default.
+Petstore and bank demos use the S++ Community compiler/runtime (the open-source
+edition, formerly called basic) by default. The Petstore `testing` environment
+deploys domains as separate processes, which needs S++ Enterprise; the `develop`
+environment runs in one process with S++ Community.
 Missing optional official enhancements produce compilation warnings rather than
 blocking generation. Ordinary full-field persistence and optimistic revision
 checks remain enabled; replay, duplicate suppression and other absent enhanced

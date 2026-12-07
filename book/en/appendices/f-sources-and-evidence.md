@@ -66,7 +66,7 @@ The [completion audit](https://github.com/lidonge/spp-examples/blob/93d4b68831f1
 
 The neighboring qservice repository's SPP boundary contract (maintainer reference: `../../../../qservice/docs/spp-qservice-boundary-contract.md`) and quantum design (maintainer reference: `../../../../qservice/docs/qservice-early-design.md`) describe commands, durable identities, lookup and recovery.
 
-It has separate artifacts and baselines. Verify the backend protocol actually integrated; independent-project tests do not extend to arbitrary deployments.
+QService is a closed-source S++ Enterprise module. It has separate artifacts and baselines. Verify the backend protocol actually integrated; independent-project tests do not extend to arbitrary deployments.
 
 ## F6 Using Evidence
 

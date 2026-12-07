@@ -1,5 +1,7 @@
 # Why Business Logic Should Not Depend on Database Design
 
+> **Edition note (2026-12-06):** the open-source edition of S++ is now called **S++ Community**; the commercial edition is **S++ Enterprise** (see [editions](/editions/)). The business modelling described here is the same in both editions; remote deployment of domains is an S++ Enterprise feature. The rest of this article is unchanged.
+
 A buyer pays for an order. The operation has a business meaning before anyone chooses a database table, a foreign key or a remote endpoint. **S++ (ServPP)** is an experimental business modeling language that makes those participants and operations explicit, while separate application and physical definitions select their implementation.
 
 The distinction becomes practical when a system changes. A product catalogue may move to a separate service. A customer deployment may need larger monetary values. An order must still retain the price accepted at checkout. Which of these changes should alter the business description?

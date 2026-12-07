@@ -59,7 +59,7 @@ if (p < bl.price) { market.cash -> bid.improvement : q * (bl.price - p); }
 
 For every offset pair the net change of `market.cash` is zero, and a cancellation moves the two entry legs back. Time-in-force rules are part of the same service: a fill-or-kill order that cannot be filled completely is reversed before any fill, and immediate-or-cancel remainders are reversed at the end of the round. The trading core with these services, its checks and its scenarios is one 429-line S++ file.
 
-The model is implemented in Basic and hosted in QService. Its parity is checked between the hosted group and Basic's local execution of the same S++: 32 cases and 129 checkpoints in four configurations (ring or default collections, binary or Protobuf encoding), and per-command conservation over a 23,266-command workload. The latest revision's replay against the pinned OPEX, with its classified differences, is still being closed.
+The model is implemented in S++ Community (formerly Basic) and hosted in QService (S++ Enterprise). Its parity is checked between the hosted group and Community's local execution of the same S++: 32 cases and 129 checkpoints in four configurations (ring or default collections, binary or Protobuf encoding), and per-command conservation over a 23,266-command workload. The latest revision's replay against the pinned OPEX, with its classified differences, is still being closed.
 
 ## Generated Matching Service and Measurements
 

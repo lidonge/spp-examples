@@ -68,7 +68,7 @@ testing 的分库证据不能直接扩大为真实网络分布式部署、XA、S
 
 相邻 qservice 仓库的 SPP 边界契约 (maintainer reference: `../../../qservice/docs/spp-qservice-boundary-contract.md`)与量子服务设计 (maintainer reference: `../../../qservice/docs/qservice-early-design.md`)描述逻辑命令、持久身份、状态查询和恢复。
 
-该项目的集成产物和测试路径有自己的基线。使用其中一种后端时，需要核对真正接入的协议与执行能力，不能把独立项目的全部验证结论直接扩展到任意部署。
+QService 是闭源的 S++ Enterprise 模块。该项目的集成产物和测试路径有自己的基线。使用其中一种后端时，需要核对真正接入的协议与执行能力，不能把独立项目的全部验证结论直接扩展到任意部署。
 
 ## F6 证据怎样使用
 

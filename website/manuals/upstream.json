@@ -1,21 +1,25 @@
 {
-  "revision": "5ee037c40308806eb49aec4eed0ec002354a2a40",
+  "revision": "f67d0a7263911e7adcc73355f85616afb7f083e5",
   "branch": "main",
   "license": "Apache-2.0",
   "files": [
     {
       "path": "docs/tutorial/spp-tutorial.md",
-      "sha256": "88dc9960bd4bffdc090d7929bf85810d2a903eae14a2b88f470af67e7a7544ab"
+      "sha256": "e0391e14d47da0a5e31180d8a64d7a90de1769c2b2a2756e123d10e133ef4a2f",
+      "upstreamSha256": "2cafa899f2adb8144f8406a7fe9c3ad36d114e38afd895c0ef05e597b7e4bee3",
+      "localPatch": "Edition statements follow the 26.12 split into S++ Community and S++ Enterprise (the upstream split change is not merged yet); links to SDK files this site does not publish became plain text, and the string-operator link points to the website reference."
     },
     {
       "path": "sdk-tools/docs/user-guide.md",
-      "sha256": "8c83155dfa8de1832d60f7f3a4a08ccc5eb9a898749d1f7e0e202c7403c63462",
-      "upstreamSha256": "1aeae605f18f257f59a53cbd5d13b655e6e8871b69548d4d1a9a21a5faf25203",
-      "localPatch": "The diagnostic reference link points into the SDK source tree, which this site does not publish; replaced by a plain-text path. One sentence about how legs are combined in a QService command is reworded neutrally until the bounds semantics are unified upstream."
+      "sha256": "05938565b9a2c63b82c4f561d4c28bba41fa2fb522e1430436062fee132be88b",
+      "upstreamSha256": "bfe09b28d6be0e3ecefaa73e5a3b67dd68d795a610f39a6745d3bfe12d9c671c",
+      "localPatch": "Edition statements follow the 26.12 split into S++ Community and S++ Enterprise (the upstream split change is not merged yet); the QService settlement section is replaced by an edition pointer; links to SDK files this site does not publish and to an unapproved third-party repository became plain text; one sentence about how legs are combined in a QService command is reworded neutrally."
     },
     {
       "path": "sdk-tools/docs/builtin-technical-services.md",
-      "sha256": "2abc92e70d82563b2cd515ec6b0f4df9f9837f0152f3ab3be465957fa580614a"
+      "sha256": "a7545262f2e6a1b87536d50027090c37cb07becee32afaedb9dc401480943bf3",
+      "upstreamSha256": "b06a9e29c0e30ce1bbf560f2dff947b25855b8944143eb696a260f25624b5572",
+      "localPatch": "Edition statements follow the 26.12 split into S++ Community and S++ Enterprise (the upstream split change is not merged yet)."
     },
     {
       "path": "sdk-tools/docs/tutorial-validation.md",
@@ -55,11 +59,27 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger-quantum.spp",
-      "sha256": "bec0e4c09e756d680619cf561548f4bb0e88bb0f9f70185e0e3d12ad5b80776e"
+      "sha256": "bea2866478af7e32e34df83675448ace2fe3c6ed2523e299f8e6bf5a36b90b8f"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/main/spp/ledger-tariffs-keys.app",
+      "sha256": "215dc6fe0e032eaac1abc1e0a408c441f49ae8b9a771450d7a21a818d13a2cb7"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/main/spp/ledger-tariffs-keys.spp",
+      "sha256": "57c909654e3bcf1cb994afad748729a668390e9ede2fe4f9bfeb5d61e4bbaa7c"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/main/spp/ledger-tariffs.app",
+      "sha256": "fcd68b0ce122e8406bfc1669c5820042afa47038b8ff6337313e658e84470b54"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/main/spp/ledger-tariffs.spp",
+      "sha256": "5c08c055f602380768b20254f7d86d30ed3ca1694c37f2b367c5a024708f3d55"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger.app",
-      "sha256": "525e4e3207c7aaab944883cf5b49199583c0a010dd946ade57f6736bdca38d70"
+      "sha256": "226602be5fbcc05ada0335acb7d67c11db0a3d63683eb1c20b42a79b17ec7174"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger.phy",
@@ -70,16 +90,20 @@
       "sha256": "10cb1bebfcb277fa7806271e5b80e307f15cce92b019e4e1d034e458d6cc4380"
     },
     {
+      "path": "sdk-tools/samples/custom-services/src/main/spp/positions-transfers.spp",
+      "sha256": "25fa63da185899dbfc5edcc886ec9da29321c1616c9fe6a67de6ee14c20cb385"
+    },
+    {
       "path": "sdk-tools/samples/custom-services/src/main/spp/positions.app",
-      "sha256": "d714661396d7572975bada6e7250eda9a53897030509702ad1d1fc611ad6da7e"
+      "sha256": "b20bb6f8d27c8bb584eb090eaf9ae659076ac7668c254c0eed3be9377ed70dd7"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/positions.phy",
-      "sha256": "9ac64cb04734915c15ebd924290c27ab5856971f22da13dab5bcb1ddbcdc7085"
+      "sha256": "9ae67181f90c630071241d8ca5f91504d56f9f80b1e781c50a3e8803f8323ccf"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/positions.spp",
-      "sha256": "8576ba93a96b20d34afe2b432f7b187fc624679244f7dfdbfa1995197df199f9"
+      "sha256": "081e9aa2f015a6681b5cde1d9ca87a1389ce307dfb2a035215d00465a6a9f439"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/reserves.app",
@@ -91,7 +115,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/reserves.spp",
-      "sha256": "8f76a2de9d91c11d217cafdb8f077586688e8a17d83f1e1c6cebef46f127de67"
+      "sha256": "c2f3e281dd655ea443671ad441376d76e804e49690ddb9b5e249c7f641f1355e"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/ComposeTest.java",
@@ -99,7 +123,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/flat/client.app",
-      "sha256": "fbcc243ec628dab290804e80c0d30b865f9a67d7bb5fc31359c02912f9aef8fd"
+      "sha256": "acb1052df637f63165d7766251d7f7e6710ae7e00a1f7910edb0914d0c11006f"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/flat/client.phy",
@@ -111,7 +135,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/flat/provider.app",
-      "sha256": "b3df81f70a0ebd9a3aa8c88b8e73dcb87d0f520b4e0bcb6172cebb0544e70006"
+      "sha256": "bb22de7e85a4582d4876fe368dcc0417648cd75198ab9d520dd32bc5f380b292"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/flat/provider.phy",
@@ -123,7 +147,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/interleaved/client.app",
-      "sha256": "fbcc243ec628dab290804e80c0d30b865f9a67d7bb5fc31359c02912f9aef8fd"
+      "sha256": "acb1052df637f63165d7766251d7f7e6710ae7e00a1f7910edb0914d0c11006f"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/interleaved/client.phy",
@@ -135,7 +159,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/interleaved/provider.app",
-      "sha256": "b3df81f70a0ebd9a3aa8c88b8e73dcb87d0f520b4e0bcb6172cebb0544e70006"
+      "sha256": "bb22de7e85a4582d4876fe368dcc0417648cd75198ab9d520dd32bc5f380b292"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/interleaved/provider.phy",
@@ -147,7 +171,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/nested/client.app",
-      "sha256": "fbcc243ec628dab290804e80c0d30b865f9a67d7bb5fc31359c02912f9aef8fd"
+      "sha256": "acb1052df637f63165d7766251d7f7e6710ae7e00a1f7910edb0914d0c11006f"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/nested/client.phy",
@@ -159,7 +183,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/nested/provider.app",
-      "sha256": "b3df81f70a0ebd9a3aa8c88b8e73dcb87d0f520b4e0bcb6172cebb0544e70006"
+      "sha256": "bb22de7e85a4582d4876fe368dcc0417648cd75198ab9d520dd32bc5f380b292"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/nested/provider.phy",
@@ -171,7 +195,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/serial/client.app",
-      "sha256": "323cf1a3dd4c699b90d6a1cc5432859ccea3303271f602ea73800ff6dbe561c5"
+      "sha256": "acdbb7548967112950cf816aca449e38f251353756b788724abf38c6b8c0eb5e"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/serial/client.phy",
@@ -183,7 +207,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/serial/provider.app",
-      "sha256": "b3df81f70a0ebd9a3aa8c88b8e73dcb87d0f520b4e0bcb6172cebb0544e70006"
+      "sha256": "bb22de7e85a4582d4876fe368dcc0417648cd75198ab9d520dd32bc5f380b292"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/serial/provider.phy",
@@ -198,8 +222,20 @@
       "sha256": "881edfebcf36c5a3fe8f7b10d11413fc5dff9d118c4c9200484e4597339866d7"
     },
     {
+      "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/AggregatedTransferTest.java",
+      "sha256": "25aa72cc9990977b03c3e9fb9cff2184e8fc246a29d8362a5f50fb17f23c6712"
+    },
+    {
       "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/BasicPersistenceTest.java",
       "sha256": "7a1d1995232235ccd284d48ef9a8342a5fbe33159af33d95bdcd3b94595d688a"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/BlankKeyTariffTest.java",
+      "sha256": "247176e8bd6526f512b4b9d7825ea8be295a75fee9a6accb62f950e0b8b4dfa3"
+    },
+    {
+      "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/BlankableKeyPartTest.java",
+      "sha256": "68c13281f35644d8a30a75be15b1d6ce7811c61e83ed1b977fa0e10961fa9b63"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/CrossDomainQuantumTest.java",

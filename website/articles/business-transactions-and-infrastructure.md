@@ -1,5 +1,7 @@
 # Business Transactions Without Infrastructure Details
 
+> **Edition note (2026-12-06):** the open-source edition of S++ is now called **S++ Community**; the commercial edition is **S++ Enterprise** (see [editions](/editions/)). The Petstore development environment, which deploys the domains together in one process, runs with S++ Community. The testing environment's remote domain routes (multi-process deployment) and distributed transaction coordination are S++ Enterprise features. The rest of this article is unchanged.
+
 A business transaction has an intended consistency boundary. A database transaction is one possible mechanism for implementing it. **S++ (ServPP)** keeps that distinction visible: SPP states the business boundary, while APP and PHY select how services and resources realize it.
 
 That separation is useful only if the model also explains failure. A local database rollback, a reverse financial transaction and a business compensation are different operations. Calling all of them “rollback” makes a distributed workflow harder to reason about.

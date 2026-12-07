@@ -1,5 +1,7 @@
 # What's New in S++: Pick, Explicit Bounds and Scope Rules
 
+> **Edition note (2026-12-06):** the open-source SDK called “basic” here is now **S++ Community**; the commercial edition is **S++ Enterprise** (see [editions](/editions/)). Everything described below, including plain JDBC local transactions, remains in S++ Community; distributed deployment is an S++ Enterprise feature. The rest of this article is unchanged.
+
 This note follows [the previous summary](/articles/whats-new-roles-short-names-transfers/) and covers the changes that reached the public basic SDK on 29 November 2026. It describes the SDK at the time of writing; the [tutorial](/tutorial/) and [SDK user guide](/sdk/user-guide/) remain the reference for exact behaviour.
 
 ## `pick`: choose one element by key

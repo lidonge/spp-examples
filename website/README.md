@@ -5,7 +5,8 @@ The production website is <https://servpp.com/>. Its public English pages includ
 ## Platform and public source entry points
 
 The main navigation links to <https://platform.servpp.top/login> and the independent
-Apache-2.0 basic SDK source at <https://github.com/lidonge/spp-basic>. The homepage
+Apache-2.0 S++ Community source (formerly the basic SDK) at <https://github.com/lidonge/spp-basic>.
+The repository keeps its current URL until the planned rename to spp-community. The homepage
 Source navigation links directly to <https://github.com/lidonge/spp-basic/tree/main/examples>.
 The existing `/sources/` browser and source-file URLs remain available for book
 references and direct links. Requirement HOME-SOURCE-20261023-v1 changes only
@@ -28,10 +29,16 @@ private compiler history and commercial repositories remain unpublished.
 The developer guide links to `/sdk/communication-services/`, the public integration
 manual for the separately distributed paid `appframe-channels` module. Its reviewed
 Markdown and digest are in `manuals/commercial/`, separate from the Apache-2.0
-Basic SDK import. Only user documentation is published; commercial implementation
+S++ Community SDK import. Only user documentation is published; commercial implementation
 and credentials are excluded. The page identifies the documentation's MIT license
 and the implementation's commercial terms. Update the digest whenever the reviewed
-manual changes. Commercial documents are excluded from the Basic sample download.
+manual changes. Commercial documents are excluded from the Community sample download.
+
+`/editions/` states which features are in S++ Community and which in S++ Enterprise
+(distributed deployment, transaction engines, QService and the high-performance
+central quantum store). `/releases/26.12/` holds the upcoming S++ 26.12 "Altair"
+release notes and `/reference/string-operators/` the text operator reference; all
+three are generated from `site_pages.py`.
 
 - `static/`: maintained HTML, CSS, JavaScript and icons for the public website.
 - `../book/en/`: the maintained English manuscript and translation order.

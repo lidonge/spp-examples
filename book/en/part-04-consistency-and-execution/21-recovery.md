@@ -56,7 +56,7 @@ Q1 + Q2 settled
 
 Rollback concerns the uncommitted phase; quantum inverse restores committed deltas; ordinary reversal restores qualifying versions. A later bank reversal is new business, not this automatic failure recovery.
 
-These capabilities need before facts, versions, records and backend protocols. Shared databases do not imply shared connections, and naming XA, Seata AT or Saga does not prove deployment guarantees. See [environments](../../references/deployment-environments-and-physical-defaults.md) and [storage contracts](../../references/transaction-storage-v1.md).
+These capabilities need before facts, versions, records and backend protocols. Shared databases do not imply shared connections, and naming XA, Seata AT or Saga does not prove deployment guarantees. Multi-process deployment and the distributed transaction engines (DTM, TCC, Seata) are S++ Enterprise modules; S++ Community runs in one process. See [environments](../../references/deployment-environments-and-physical-defaults.md) and [storage contracts](../../references/transaction-storage-v1.md).
 
 ## Local Rollback and Split-Storage Recovery in the Bank Case
 
