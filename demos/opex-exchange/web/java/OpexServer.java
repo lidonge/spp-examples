@@ -120,6 +120,19 @@ public final class OpexServer {
                 }
                 return;
             }
+            if (path.isEmpty() || path.equals("guide.css") || path.equals("guide.js")) { // the walkthrough landing page (the trading client opens from its button)
+                if (!(method.equals("GET") || method.equals("HEAD"))) { send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8)); return; }
+                String file = path.isEmpty() ? "index.html" : path;
+                try (InputStream in = OpexServer.class.getResourceAsStream("/guide/" + file)) {
+                    if (in == null) { send(ex, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8)); return; }
+                    ex.getResponseHeaders().set("Cache-Control", "no-cache");
+                    send(ex, 200, TYPES.get(file.substring(file.lastIndexOf('.') + 1)), in.readAllBytes());
+                }
+                return;
+            }
+            if (path.equals("app") || path.equals("app/")) { // stable entry for the trading client: its route is /panel (signed-out visitors go to the platform sign-in)
+                ex.getResponseHeaders().set("Location", base + "/panel"); ex.sendResponseHeaders(302, -1); ex.close(); return;
+            }
             if (WebApp.owns(path)) { // the official OPEX web client's backend calls
                 if (!allow(clientIp(ex))) { json(ex, 429, err("Rate limit exceeded; slow down.")); return; }
                 webApp.handle(ex, path);
@@ -176,7 +189,7 @@ public final class OpexServer {
                 + "if(!t){m.textContent='No sign-in token. Start from the site sign-in.';return}"
                 + "try{const r=await fetch('" + base + "/auth/realms/opex/protocol/openid-connect/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},"
                 + "body:new URLSearchParams({grant_type:'platform_token',platform_token:t,client_id:'web-app',client_secret:'demo'})});"
-                + "const j=await r.json();if(!r.ok||!j.refresh_token)throw 0;localStorage.setItem('refreshToken',j.refresh_token);location.replace('" + base + "/')}"
+                + "const j=await r.json();if(!r.ok||!j.refresh_token)throw 0;localStorage.setItem('refreshToken',j.refresh_token);location.replace('" + base + "/panel')}"
                 + "catch(e){m.textContent='Sign-in failed or expired. Please sign in again from the platform.'}})()</script>";
         webSend(ex, "text/html; charset=utf-8", html.getBytes(StandardCharsets.UTF_8), "no-store");
     }

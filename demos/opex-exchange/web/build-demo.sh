@@ -60,6 +60,8 @@ cp "$work/group.jar" "$out/qsvc/group.jar"; cp "$work/keys/public.der" "$out/qsv
 cp -r "$work/gen/src/main/resources/." "$work/classes/" 2>/dev/null || true
 mkdir -p "$work/classes/web" "$work/classes/spp"
 cp "$here"/static/* "$work/classes/web/"
+mkdir -p "$work/classes/guide"
+cp "$here"/guide/* "$work/classes/guide/"   # the walkthrough landing page at the exchange root
 if [[ -n "${WEBAPP_DIST:-}" ]]; then
     mkdir -p "$work/classes/webapp"
     cp -r "$WEBAPP_DIST/." "$work/classes/webapp/"

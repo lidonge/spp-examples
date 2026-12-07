@@ -6,6 +6,7 @@ A small spot exchange whose complete trading logic (admission checks, price-time
 | --- | --- |
 | S++ model, application and physical bindings | [`spp/opex.spp`](spp/opex.spp), [`spp/opex.app`](spp/opex.app), [`spp/opex.phy`](spp/opex.phy) |
 | Demo server and static page | [`web/`](web/) |
+| Walkthrough landing page (served at the exchange root; its button opens the trading client) | [`web/guide/`](web/guide/), checks in [`web/e2e/e2e-guide.js`](web/e2e/e2e-guide.js) |
 | Scenario files that drove the OPEX engine (17) | [`cases/`](cases/) |
 | Recorded traces of OPEX and of the S++ port for the same scenarios | [`evidence/`](evidence/) |
 | OPEX attribution (MIT, (c) 2021 OPEX) | [`NOTICE`](NOTICE) |
