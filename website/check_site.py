@@ -31,6 +31,14 @@ ALLOWED_GITHUB_PATHS = {
     # Upstream sources of the converted public samples (attribution).
     '/cicsdev/cics-genapp',
     '/opexdev/core',
+    # Upstream projects of the open-source slices on the performance and test data page (attribution).
+    '/apache/fineract',
+    '/killbill/killbill',
+    '/formancehq/ledger',
+    '/formancehq/numscript',
+    '/dotnet/eShop',
+    '/apache/ofbiz-framework',
+    '/solidusio/solidus',
 } | {
     '/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/' + document
     for document in ARCHIVED_DEMO_DOCUMENTS

@@ -1,0 +1,43 @@
+suite,checkpoints,exact,classified_departure,differ
+core trading scenarios s1-s5 + s9 identities (32 scenarios),32,29,3,0
+wallet s14 otc rates,56,56,0,0
+wallet s15 swap,44,44,0,0
+wallet s16 manual funds,29,29,0,0
+wallet s17 reads,33,33,0,0
+wallet s18 voucher reads,31,31,0,0
+wallet s19 terminals/localization,65,65,0,0
+wallet s20 consumers,26,24,2,0
+wallet s21 withdraw limits,20,20,0,0
+wallet s22 transitive swap,15,15,0,0
+wallet s23 history/summary/stats,83,83,0,0
+wallet s24 admin swap/trades/multi-status,37,31,6,0
+custody s6 fake custody,12,12,0,0
+custody s7 transfer,17,17,0,0
+custody s7 postings,22,22,0,0
+custody s7 withdrawal approval,9,9,0,0
+custody s7 withdrawal limit,8,8,0,0
+custody s7 withdrawal activation,6,6,0,0
+custody s7 wallet configuration,31,31,0,0
+custody s7 voucher,21,21,0,0
+accountant s8 fee configuration,11,10,1,0
+accountant s8 activity,20,17,3,0
+accountant s16 config + user data + api withdraw-limits,51,51,0,0
+bc-gateway s14 admin + api chains,92,82,10,0
+matching-gateway s15 pair-setting,29,25,4,0
+chain gateway s12,12,12,0,0
+prices s10,8,8,0,0
+profile risk s11,9,9,0,0
+public s9 controller klines,8,8,0,0
+public s9 market,24,24,0,0
+binance orders s9,40,40,0,0
+live candles s9,7,7,0,0
+live order reads s9,26,22,4,0
+market REST + api stats + api info s15,146,145,1,0
+ppa price,74,74,0,0
+ppa profile,73,73,0,0
+ppa admin,68,68,0,0
+ppa pf2,265,261,4,0
+wallet-rest s25 api OTC,86,86,0,0
+wallet-rest s26 api OTC price,50,50,0,0
+ppa profileapi (api address book + bank account),52,52,0,0
+TOTAL (sum of the rows above),1748,1710,38,0

@@ -1,0 +1,4 @@
+cases 69669  results 69669  fields compared 703447  differing cases 0  differing fields 0
+oracle: dotnet/eShop f75cb1d7, Ordering.Domain unmodified sources, 14523 sequences; rejected steps by code: INVALID_UNITS 6432, SHIP_NOT_PAID 2974, DISCOUNT_EXCEEDS_TOTAL 1491, BLANK_PAYMENT_TOKEN 1385, INVALID_UNITS_ADDED 544, INVALID_DISCOUNT 100, CANCEL_AFTER_PAYMENT 11, BLANK_BUYER_IDENTITY 5, BLANK_BUYER_NAME 3, TOTAL_OVERFLOW 1
+mutants caught: merge discount comparison reversed (2006 cases), INVALID_DISCOUNT bound (100), cancel allowed from SHIPPED (4)
+lint: no warnings from the Basic generator

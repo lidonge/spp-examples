@@ -22,6 +22,7 @@ EXCHANGE_SOURCE = GITHUB_EXAMPLES + '/tree/main/demos/opex-exchange'
 NAV = [
     ('product', '/product/', 'Product'),
     ('conversion', '/conversion/', 'Conversion'),
+    ('performance', '/performance/', 'Performance'),
     ('demos', '/demos/', 'Live demos'),
     ('pricing', '/pricing/', 'Pricing'),
     ('resources', '/resources/', 'Docs'),
@@ -50,7 +51,7 @@ def header(section=None):
 def footer():
     return f'''<footer class="site-footer"><div class="footer-grid">
 <div><a href="/" class="footer-logo" aria-label="S++ home">S++</a><p>S++ makes core business systems readable and reviewable by humans again.</p><p>Sales: <a href="mailto:{SALES_EMAIL}">{SALES_EMAIL}</a><br>Support: <a href="mailto:{SUPPORT_EMAIL}">{SUPPORT_EMAIL}</a></p></div>
-<div><h2>Product</h2><ul><li><a href="/product/">Language: SPP, APP, PHY</a></li><li><a href="/product/qservice/">QService</a></li><li><a href="/product/testing/">Testing and debugging</a></li><li><a href="/conversion/">Legacy conversion</a></li></ul></div>
+<div><h2>Product</h2><ul><li><a href="/product/">Language: SPP, APP, PHY</a></li><li><a href="/product/qservice/">QService</a></li><li><a href="/product/testing/">Testing and debugging</a></li><li><a href="/conversion/">Legacy conversion</a></li><li><a href="/performance/">Performance and test data</a></li></ul></div>
 <div><h2>Explore</h2><ul><li><a href="/demos/">Live demos</a></li><li><a href="/resources/">Documentation</a></li><li><a href="/book/">The book</a></li><li><a href="/articles/">Articles</a></li><li><a href="/pricing/">Pricing</a></li></ul></div>
 <div><h2>Company</h2><ul><li><a href="/investors/">Investors</a></li><li><a href="{GITHUB_BASIC}">Open-source SDK</a></li><li><a href="{GITHUB_EXAMPLES}">Examples repository</a></li><li><a href="https://platform.servpp.top/login">ServPP Platform</a></li></ul></div>
 </div><div class="footer-bottom"><span>&copy; <span id="year">2026</span> ServPP, operated by AetherHome LLC</span><span>Demo and website code: MIT. The book: all rights reserved.</span></div></footer>'''
@@ -298,7 +299,8 @@ def qservice():
 </ol></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Measured throughput</p><h2>QService, measured.</h2>
-{metrics_table()}</div></section>
+{metrics_table()}
+<p class="table-note">Order-book matching generated from S++, with per-path tables, hand-written floors and raw data: <a class="link-arrow" href="/performance/">Performance and test data</a>.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">See it</p><h2>Run it on one desktop.</h2><p class="section-intro">The OPEX exchange demo runs a working exchange on QService on a single desktop machine.</p><div class="btn-row"><a class="btn btn-dark" href="/demos/#exchange">Exchange demo</a><a class="btn btn-outline" href="/product/">Back to product</a></div></div></section>
 {cta_band()}'''
@@ -358,7 +360,8 @@ def conversion():
 <tr><th scope="row">OPEX open-source exchange</th><td>Kotlin / JVM</td><td>32 scenarios and 129 commands; 17 historical traces reproduced.</td></tr>
 <tr><th scope="row">AWS CardDemo (public sample, Apache-2.0)</th><td>COBOL (batch, CICS online, Db2)</td><td>34 programs converted (three IMS programs as specifications only); 2,693 difftest cases with 0 differences; 3,481 exported <code>.spptest</code> tests pass on S++.</td></tr>
 <tr><th scope="row">IBM GENAPP insurance sample</th><td>COBOL (CICS, Db2)</td><td>All 31 programs converted; 746 compared operations (714 cases and four 8-step lifecycles) with 0 differences; 842 exported <code>.spptest</code> tests pass on S++. <a href="/demos/#genapp">Live demo</a>.</td></tr>
-</tbody></table></div></div></section>
+</tbody></table></div>
+<p class="table-note">Per-program counts, the performance tables, methodology and downloadable data: <a class="link-arrow" href="/performance/">Performance and test data</a>.</p></div></section>
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Case study</p><h2>AWS CardDemo, converted from COBOL to S++.</h2>
 <div class="split"><div><p>CardDemo is a public credit-card sample from AWS (Apache-2.0) with batch jobs, CICS online transactions and Db2 data. We converted every program that can be converted, then compared each against the COBOL original on about 2,700 difftest cases. There were 0 differences. All cases were then replayed as <code>.spptest</code> tests on S++, so the converted system can be maintained without the COBOL.</p>
@@ -451,6 +454,155 @@ def resources():
     return document('Documentation | S++ (ServPP)', 'Documentation for S++ (ServPP): the book, tutorial, SDK manuals, articles, examples and source.', body, 'resources')
 
 
+PERF_HARDWARE = "2&times; AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz max), 128 threads, 128 GB RAM, JDK 25, Linux 6.8; numbers from fully generated code (SPP+APP+compiler), no hand-written server code."
+
+
+def perf_table(caption, head, rows, label):
+    cells = ''.join('<th scope="col"' + (' class="num"' if i else '') + '>' + h + '</th>' for i, h in enumerate(head))
+    body = ''.join('<tr><th scope="row">' + r[0] + '</th>' + ''.join(f'<td class="num">{c}</td>' for c in r[1:]) + '</tr>' for r in rows)
+    return (f'<div class="table-wrap" role="region" aria-label="{label}" tabindex="0"><table><thead><tr>{cells}</tr></thead>'
+            f'<tbody>{body}</tbody></table></div><p class="table-note">{caption}</p>')
+
+
+def performance():
+    paths = perf_table(
+        'Median of six independent JVM runs; the range over the six runs is in brackets. Hosted paths run in one process, without a network. '
+        'The coordinator row adds signed publish, request encoding, envelope, ordering and dispatch, decoding, execution, reply and the vote of one replica, still without a network.',
+        ['Path', 'Throughput', 'Average &micro;s / command', 'p50 / p99 &micro;s', 'Bytes allocated / command'],
+        [
+            ('Generated services, one space, one thread (raw)', '445,107 commands/s<br>(439,548&ndash;469,921)', '2.247<br>(2.128&ndash;2.275)', '1.71 / 7.28', '1,094'),
+            ('Hosted direct, 1 caller, one market', '198,794 orders entered/s<br>(119,720&ndash;209,169)<br>144,149 fills/s<br>(86,811&ndash;151,672)', '4.91 (from 203,723 offered commands/s)', '3.27 / 11.36', '1,467'),
+            ('Hosted direct, 32 callers, same market', '78,103 orders entered/s<br>(70,276&ndash;81,579)<br>56,629 fills/s<br>(50,951&ndash;59,157)', 'not meaningful (callers wait on one serial transaction)', '17.0 / 65.3<br>two of six runs had a millisecond p99 (1,833 and 7,097)', '1,472'),
+            ('Hosted push through the coordinator layer, 1 caller, 1 replica', '56,626 commands/s<br>(36,845&ndash;58,761)', '17.66<br>(17.02&ndash;27.14)', '11.96 / 57.9', '2,897'),
+        ], 'Throughput and latency by execution path')
+    stages = perf_table(
+        'Coordinator layer, 1 caller: average microseconds per command in each stage, median of six runs. Stage medians are taken separately and need not add up to the 17.66 total. '
+        'A hand-written program doing the same coordinator work takes 5.6&ndash;5.9 &micro;s per command in total.',
+        ['Stage', 'Average &micro;s / command'],
+        [('Request encoding', '1.79'), ('Envelope write and read', '2.54'), ('Ordering and dispatch', '1.48'), ('Decoding', '0.97'), ('Binding', '0.57'),
+         ('Business execution (generated matching)', '3.23'), ('Result construction', '1.49'), ('Finish', '0.44'), ('Retire to vote', '1.81'), ('Vote and return', '1.52'), ('Caller reads fills', '0.44')],
+        'Coordinator-layer stages')
+    diff = perf_table(
+        'Differential tests compare the S++ conversion with the original system on the same inputs. '
+        'Counts come from the evidence files published below; each file lists every program or suite.',
+        ['System', 'Original language', 'Compared', 'Differences', 'Exported .spptest tests'],
+        [
+            ('AWS CardDemo (public sample)', 'COBOL: batch, CICS online, Db2', '2,693 cases, 34 programs', '0', '3,481 pass, 0 fail, 0 skipped'),
+            ('IBM CICS GENAPP (public sample)', 'COBOL: CICS, Db2', '746 operations: 714 cases plus four 8-step lifecycles; 31 programs converted', '0', '842 pass, 0 fail, 0 skipped'),
+            ('OPEX exchange (open source)', 'Kotlin / JVM, PostgreSQL', '1,748 checkpoints in 41 suites', '0 unexplained; 38 classified departures (1,710 exact)', 'not exported'),
+        ], 'Differential test results')
+    oss = perf_table(
+        'One slice of each project, replayed against the unmodified upstream code at the pinned commit. Out-of-scope parts are listed in <code>oss-slices.csv</code>. Totals over the six slices: 106,266 cases, 1,534,305 compared fields, 0 differing cases.',
+        ['Slice (upstream, licence)', 'What was converted', 'Cases', 'Fields compared', 'Differences'],
+        [
+            ('<a class="link-arrow" href="https://github.com/apache/fineract">Apache Fineract</a> (Apache-2.0)', 'Loan repayment schedule generation', '2,880', '167,040', '0'),
+            ('<a class="link-arrow" href="https://github.com/killbill/killbill">Kill Bill</a> (Apache-2.0)', 'Recurring and fixed invoice item generation, proration, bill cycle day', '7,697', '229,330', '0'),
+            ('<a class="link-arrow" href="https://github.com/formancehq/ledger">Formance Ledger</a> and <a class="link-arrow" href="https://github.com/formancehq/numscript">Numscript</a> (MIT)', 'Numscript posting semantics: sources, destinations, allotments, overdraft', '7,620', '90,156', '0'),
+            ('<a class="link-arrow" href="https://github.com/dotnet/eShop">eShop Ordering.Domain</a> (MIT)', 'Order, order item and buyer aggregate logic; 14,523 command sequences replayed step by step', '69,669', '703,447', '0'),
+            ('<a class="link-arrow" href="https://github.com/apache/ofbiz-framework">Apache OFBiz</a> manufacturing (Apache-2.0)', 'Bill of materials explosion with virtual products and rules', '9,400', '335,332', '0 (9,235 exact, 165 classified departures)'),
+            ('<a class="link-arrow" href="https://github.com/solidusio/solidus">Solidus</a> (BSD-3-Clause)', 'Promotion calculators, default tax, promotion eligibility rules', '9,000', '9,000', '0'),
+        ], 'Open-source slice results')
+
+    def dl(name, text):
+        return f'<li><a href="/data/{name}"><code>{name}</code></a> &ndash; {text}</li>'
+    downloads = ''.join([
+        dl('README.md', 'what each file is, how the summaries are chosen, reproduce commands'),
+        dl('performance/performance-summary.json', 'medians, ranges, selection rules, workload checksum'),
+        dl('performance/opex-generated-raw-passes.csv', 'every pass of the raw runs'),
+        dl('performance/opex-hosted-direct-runs.csv', 'every run, 1 and 32 callers'),
+        dl('performance/opex-coordinator-passes.csv', 'every pass of the coordinator-layer runs, with stages'),
+        dl('performance/opex-hand-written-coordinator-floor.csv', 'the hand-written lower bound'),
+        dl('performance/extract-perf-csv.py', 'rebuilds the CSV files from the raw benchmark logs'),
+        dl('verification/carddemo-programs.csv', 'CardDemo cases and tests per program'),
+        dl('verification/genapp-programs.csv', 'GENAPP operations per program and lifecycle'),
+        dl('verification/opex-checkpoints.csv', 'OPEX checkpoints per suite'),
+        dl('verification/opex-coverage-summary.json', 'the OPEX coverage figure and checkpoint totals'),
+        dl('verification/oss-slices.csv', 'open-source slices: upstream, licence, pinned commit, scope, counts'),
+        dl('verification/oss/fineract-difftest-summary.txt', 'runner output for each slice (six files, same folder)'),
+        dl('NOTICE-third-party.md', 'upstream projects, licences, pinned commits'),
+    ])
+    body = f"""
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Evidence</p><h1>Performance and test data.</h1>
+<p class="lead">What we measured, what we compared against the original systems, how, and what is not covered. Raw files are published for download.</p></div></section>
+
+<section class="band"><div class="wrap">
+<div class="notice"><p><strong>Hardware for every performance number on this page:</strong> {PERF_HARDWARE} The server was shared with other jobs, so results carry noise; we list ranges and every individual run. Data as of 2026-12-07.</p></div>
+<ul class="toc-list" style="margin-top:24px"><li><a href="#performance">Performance</a></li><li><a href="#limits">Known limits</a></li><li><a href="#pending">In progress</a></li><li><a href="#correctness">Correctness data</a></li><li><a href="#method">Methodology</a></li><li><a href="#downloads">Downloads</a></li></ul>
+</div></section>
+
+<section class="band band-white" id="performance"><div class="wrap"><p class="kicker">Performance</p><h2>An exchange order book, generated from S++.</h2>
+<p class="section-intro">The workload is the matching core of the OPEX exchange translation: 23,266 commands from 150 seeds (19,427 limit orders and 3,839 cancellations) on one market, in memory. The business code is read-only S++ (not edited for speed), the APP file selects representations, and the compiler generates the services that QService hosts. There is no OPEX-specific optimisation in the runtime.</p>
+{paths}
+<h3 style="margin-top:36px">Where the coordinator layer spends its time</h3>
+{stages}
+<h3 style="margin-top:36px">Against hand-written floors</h3>
+<p>We also measure how fast a hand-written program could do the same work, to know how far the generated code is from the floor. These programs are baselines, not product code.</p>
+<ul>
+<li><strong>Matching, one thread:</strong> a hand-written prototype of the same order book took 0.571 &micro;s per command. The generated path takes 2.247 &micro;s, so the prototype is about 3.9 times faster. The prototype figure is a single recorded measurement from our research notes and is not in the data files.</li>
+<li><strong>Coordinator layer:</strong> the hand-written floor takes 5.6&ndash;5.9 &micro;s per command (171,000&ndash;180,000 commands/s, 2,221 bytes per command, <a href="/data/performance/opex-hand-written-coordinator-floor.csv">four passes</a>). The generated and generic framework path takes 17.66 &micro;s, about 3 times the floor. Business execution itself is 3.2 &micro;s of that; the rest is general multi-replica ordering, voting and recovery machinery that the floor leaves out.</li>
+</ul>
+<p class="table-note">Measured on the main branches of spp-basic and QService on 2026-12-06 and 2026-12-07, pinned to 8 hardware threads (4 for the coordinator-layer runs), median of six runs; the coordinator-layer numbers were taken after a round of optimisation of the framework path on 2026-12-07.</p>
+</div></section>
+
+<section class="band" id="limits"><div class="wrap"><p class="kicker">Known limits</p><h2>What these numbers do not show.</h2>
+<ul>
+<li><strong>One market does not scale with callers yet.</strong> 32 callers reach 78,103 orders/s, less than one caller (198,794). Entry, reconcile and reply encoding run in one serial transaction, so more callers only add waiting (average monitor wait about 200 &micro;s). Splitting entry from a continuous reconcile loop is work in progress. A hand-written prototype reached much higher multi-thread figures; those do not apply to generated code.</li>
+<li><strong>No network, no replicas beyond one.</strong> The raw path excludes the coordinator, voting, signing and network. The hosted rows are in-process calls. The coordinator row has one replica and no network or replication.</li>
+<li><strong>Noise.</strong> A shared server: one run of the 1-caller test dropped to 119,720 orders/s, and two of the 32-caller runs had millisecond tails.</li>
+<li><strong>Latency is per command inside the process.</strong> It is not an end-to-end client latency over a network.</li>
+<li><strong>One workload.</strong> All figures use the same single-market order trace. Other businesses will differ.</li>
+</ul></div></section>
+
+<section class="band band-white" id="pending"><div class="wrap"><p class="kicker">In progress</p><h2>Measurements still running.</h2>
+<div class="grid grid-2">
+<div class="card"><h3>Central quantum store <span class="badge">In progress</span></h3><p>Throughput and latency of scenarios on the shared quantum store of a centralized deployment. <strong>Measurement in progress.</strong> No figures are published yet.</p></div>
+<div class="card"><h3>Compiled scenarios <span class="badge">In progress</span></h3><p>Throughput of whole scenarios compiled to typed code, including calculations, checks and the single commit. <strong>Measurement in progress.</strong> No figures are published yet.</p></div>
+</div>
+<p class="table-note">Sections will be added here, with their raw files, when the runs are complete. For earlier batch-size measurements of QService on a CPU and an entry-level GPU, see <a href="/product/qservice/">QService</a>.</p>
+</div></section>
+
+<section class="band" id="correctness"><div class="wrap"><p class="kicker">Correctness data</p><h2>The original system is the answer key.</h2>
+{diff}
+<h3 style="margin-top:36px">OPEX exchange: checkpoints and coverage</h3>
+<p>The 1,748 checkpoints come from 41 suites replayed against the pinned original (<a class="link-arrow" href="https://github.com/opexdev/core">opexdev/core</a>, MIT) over a PostgreSQL 16 oracle: 1,710 are exact, 38 are classified departures, and none differs unexplained. The per-suite counts are in <a href="/data/verification/opex-checkpoints.csv"><code>opex-checkpoints.csv</code></a>. The 38 classified departures are: wallet consumers 2 (the oracle harness has no transaction proxy), wallet deposit multi-status 6 (the original fails with a database error for two or more statuses), core trading 3 (a rejected-row record differs for fill-or-kill, market GTC and unsupported constraints), fee configuration 1 (missing-row insert in the original), accountant activity 3 (the original cache ignores the reporting currency), blockchain gateway 10, pair settings 4, live order reads 4, market order-by-id 1 (null-pointer crash in the original without a status), profile pages 4 (crashes in the original answered as validation errors).</p>
+<div class="grid grid-3" style="margin-top:20px">
+<div class="card"><div class="stat">68.1%</div><p class="stat-label">of the business REST endpoints are verified directly against the original: 273 of 401, as of 2026-12-07</p></div>
+<div class="card"><div class="stat">476</div><p class="stat-label">REST endpoints in the original; 75 judged technical and replaced by open-source components, leaving a denominator of 401</p></div>
+<div class="card"><div class="stat">1,748</div><p class="stat-label">replay checkpoints in 41 suites: 1,710 exact, 38 classified, 0 differ</p></div>
+</div>
+<p class="table-note">An endpoint counts as verified only when its business logic was replayed against the original at that endpoint. The mapping from endpoint to checkpoint set is a judgement, not a machine proof, and the translation is not complete. Admin CRUD, support, content, storage, localisation and part of the proxy reads are not translated. This is the only OPEX coverage figure we publish.</p>
+<h3 style="margin-top:36px">Open-source slices</h3>
+{oss}
+</div></section>
+
+<section class="band band-white" id="method"><div class="wrap"><p class="kicker">Methodology</p><h2>How the oracles work.</h2>
+<div class="grid grid-2">
+<div class="card"><h3>COBOL: run the original</h3><p>CardDemo batch and online programs run under GnuCOBOL; Db2 programs run through an embedded-SQL layer over PostgreSQL. GENAPP's COBOL is converted to Java by an open-source converter and run, with H2 for storage. For each case we compare process status, abends, output file or screen bytes, database rows and checksums with the S++ side.</p></div>
+<div class="card"><h3>Open source: run the upstream code</h3><p>For Java, .NET, Ruby, Go and Kotlin projects the oracle is the upstream source, compiled unmodified at the pinned commit, driven with seeded input grids that include boundaries, rejections and unusual orders. Persistence and servers are replaced by fixtures where a slice excludes them.</p></div>
+<div class="card"><h3>What &ldquo;exact&rdquo; and &ldquo;classified&rdquo; mean</h3><p><strong>Exact:</strong> both sides agree, including defects of the original that the conversion reproduces on purpose. <strong>Classified departure:</strong> the S++ output differs on purpose, with a named reason, usually a crash or information loss in the original. A classified difference is never counted as a pass without being listed. <strong>Differ:</strong> an unexplained difference; every published table has none.</p></div>
+<div class="card"><h3>Then the tests are native</h3><p>Accepted comparisons are exported as <code>.spptest</code> suites that run on S++ alone, so the converted system is maintained without the original. The counts above are tests run by the stock S++ test command with no failures and no skips.</p></div>
+</div>
+<h3 style="margin-top:28px">What is not covered</h3>
+<ul>
+<li>The tests prove agreement on the cases we generated, not on all possible inputs. Seeded grids are broad but finite.</li>
+<li>A slice is a slice. Each open-source row lists what was left out (persistence, servers, plugins and more) in <code>oss-slices.csv</code>.</li>
+<li>CardDemo's three IMS programs are delivered as specifications only and are not compared. A small number of CardDemo cases (41) have no complete native test; the per-program file lists them.</li>
+<li>The OPEX translation is incomplete (see coverage above) and its full-stack Compose comparison is still open.</li>
+<li>Performance numbers are in-process, single-server and on one workload; see the limits above.</li>
+</ul>
+<p class="table-note">The converted S++ and oracle drivers for the open-source slices and the OPEX translation workspace are not yet public. CardDemo, GENAPP and the OPEX exchange demo are in the <a href="{GITHUB_EXAMPLES}">public examples repository</a>, with per-case reports and commands to re-run them.</p>
+</div></section>
+
+<section class="band" id="downloads"><div class="wrap"><p class="kicker">Downloads</p><h2>Raw data and summaries.</h2>
+<p class="section-intro">MIT-licensed, except where <code>NOTICE-third-party.md</code> says otherwise. We do not publish the order trace used as the workload (only its SHA-256, in the summary file), customer material, or the source of the proprietary QService edition.</p>
+<ul class="toc-list" style="display:block">{downloads}</ul>
+<p class="table-note">CardDemo, GENAPP and OPEX per-case evidence files are in the examples repository: <a href="{CARDDEMO_SOURCE}">CardDemo</a>, <a href="{GENAPP_SOURCE}">GENAPP</a>, <a href="{EXCHANGE_SOURCE}">OPEX exchange demo</a>.</p>
+</div></section>
+{cta_band('Want to see a measurement run?', 'Evaluators can ask us to run or witness any of these tests on their own workload.')}"""
+    return document('Performance and test data | S++ (ServPP)', 'Measured performance of S++ generated services, differential test counts against the original COBOL, Java, Kotlin and other systems, methodology, and downloadable raw data.', body, 'performance')
+
+
+
 PAGES = {
     '/': home,
     '/product/': product,
@@ -460,6 +612,7 @@ PAGES = {
     '/demos/': demos,
     '/investors/': investors,
     '/resources/': resources,
+    '/performance/': performance,
 }
 
 
