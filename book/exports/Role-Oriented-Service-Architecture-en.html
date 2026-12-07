@@ -214,8 +214,6 @@ html,body{overflow-x:hidden}
 <p>© 2026 S++ project contributors. All rights reserved. <a href="https://servpp.com/book/copyright/">Book copyright</a>.</p>
 </blockquote>
 <p>S++ (SPP): Modeling, Language Mechanisms and Engineering Practice</p>
-<p>English edition · October 15, 2026</p>
-<p>Monetary examples use US dollars (USD), with English participant names. Amounts are illustrative; no exchange-rate conversion is implied. The banking case retains its original currency-specific eligibility rules.</p>
 <h2 id="contents">Contents<a class="headerlink" href="#contents" title="Permanent link">¶</a></h2>
 <ul>
 <li><a href="#section-00">Part I — The Basic Model of Roles and Services</a></li>
@@ -1524,35 +1522,35 @@ intercept scenarios {
 <thead>
 <tr>
 <th>Content</th>
-<th style="text-align: right;">Files</th>
-<th style="text-align: right;">Code Lines</th>
+<th align="right">Files</th>
+<th align="right">Code Lines</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>SPP business models, services and scenarios</td>
-<td style="text-align: right;">63</td>
-<td style="text-align: right;">999</td>
+<td align="right">63</td>
+<td align="right">999</td>
 </tr>
 <tr>
 <td>Business enums</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">18</td>
+<td align="right">2</td>
+<td align="right">18</td>
 </tr>
 <tr>
 <td>APP and PHY configuration</td>
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">331</td>
+<td align="right">8</td>
+<td align="right">331</td>
 </tr>
 <tr>
 <td>Maintained S++ source total</td>
-<td style="text-align: right;">73</td>
-<td style="text-align: right;">1,348</td>
+<td align="right">73</td>
+<td align="right">1,348</td>
 </tr>
 <tr>
 <td>Tool-generated Java</td>
-<td style="text-align: right;">962</td>
-<td style="text-align: right;">100,151</td>
+<td align="right">962</td>
+<td align="right">100,151</td>
 </tr>
 </tbody>
 </table>
@@ -1562,17 +1560,17 @@ intercept scenarios {
 <thead>
 <tr>
 <th>Java Scope</th>
-<th style="text-align: right;">Maintained Code and Configuration</th>
+<th align="right">Maintained Code and Configuration</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Conventional monolith for 34 scenarios using local transactions</td>
-<td style="text-align: right;">About 6,000–10,000 lines</td>
+<td align="right">About 6,000–10,000 lines</td>
 </tr>
 <tr>
 <td>Including this example's domain calls, conserved transactions, durable idempotency and recovery responsibilities</td>
-<td style="text-align: right;">About 10,000–20,000 lines</td>
+<td align="right">About 10,000–20,000 lines</td>
 </tr>
 </tbody>
 </table>
@@ -1743,30 +1741,30 @@ transaction {
 <thead>
 <tr>
 <th>Fact</th>
-<th style="text-align: right;">After Opening</th>
-<th style="text-align: right;">After Funding and Receipt</th>
+<th align="right">After Opening</th>
+<th align="right">After Funding and Receipt</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Buyer wallet</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">500</td>
+<td align="right">0</td>
+<td align="right">500</td>
 </tr>
 <tr>
 <td>Settlement source</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">−500</td>
+<td align="right">0</td>
+<td align="right">−500</td>
 </tr>
 <tr>
 <td>Available / reserved / sold</td>
-<td style="text-align: right;">0 / 0 / 0</td>
-<td style="text-align: right;">10 / 0 / 0</td>
+<td align="right">0 / 0 / 0</td>
+<td align="right">10 / 0 / 0</td>
 </tr>
 <tr>
 <td>Supply source</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">−10</td>
+<td align="right">0</td>
+<td align="right">−10</td>
 </tr>
 </tbody>
 </table>
@@ -1813,8 +1811,8 @@ transaction {
 <thead>
 <tr>
 <th>Stage</th>
-<th style="text-align: right;">Wallet</th>
-<th style="text-align: right;">Merchant Delta</th>
+<th align="right">Wallet</th>
+<th align="right">Merchant Delta</th>
 <th>Available / Reserved / Sold</th>
 <th>Ordinary Facts</th>
 </tr>
@@ -1822,22 +1820,22 @@ transaction {
 <tbody>
 <tr>
 <td>Ordered</td>
-<td style="text-align: right;">500</td>
-<td style="text-align: right;">0</td>
+<td align="right">500</td>
+<td align="right">0</td>
 <td>8 / 2 / 0</td>
 <td>Lines, total 108, unpaid</td>
 </tr>
 <tr>
 <td>Paid</td>
-<td style="text-align: right;">392</td>
-<td style="text-align: right;">+108</td>
+<td align="right">392</td>
+<td align="right">+108</td>
 <td>8 / 2 / 0</td>
 <td>Paid state, receipt</td>
 </tr>
 <tr>
 <td>Shipped</td>
-<td style="text-align: right;">392</td>
-<td style="text-align: right;">+108</td>
+<td align="right">392</td>
+<td align="right">+108</td>
 <td>8 / 0 / 2</td>
 <td>Shipping state, tracking, receipt</td>
 </tr>
@@ -2264,30 +2262,30 @@ Scenario serial postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
 <thead>
 <tr>
 <th>Side</th>
-<th style="text-align: right;">Files</th>
-<th style="text-align: right;">Physical lines</th>
+<th align="right">Files</th>
+<th align="right">Physical lines</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>COBOL programs (34)</td>
-<td style="text-align: right;">34</td>
-<td style="text-align: right;">25,640</td>
+<td align="right">34</td>
+<td align="right">25,640</td>
 </tr>
 <tr>
 <td>Copybooks they use</td>
-<td style="text-align: right;">52</td>
-<td style="text-align: right;">9,315</td>
+<td align="right">52</td>
+<td align="right">9,315</td>
 </tr>
 <tr>
 <td>S++ business code</td>
-<td style="text-align: right;">32</td>
-<td style="text-align: right;">3,422: 2,219 logic (scenarios, calculations), 949 definitions (entities, roles, contracts, enums), 254 blank</td>
+<td align="right">32</td>
+<td align="right">3,422: 2,219 logic (scenarios, calculations), 949 definitions (entities, roles, contracts, enums), 254 blank</td>
 </tr>
 <tr>
 <td>APP/PHY platform configuration, counted separately</td>
-<td style="text-align: right;">11</td>
-<td style="text-align: right;">268</td>
+<td align="right">11</td>
+<td align="right">268</td>
 </tr>
 </tbody>
 </table>
@@ -2351,25 +2349,25 @@ Scenario serial postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
 <thead>
 <tr>
 <th>Side</th>
-<th style="text-align: right;">Physical lines</th>
+<th align="right">Physical lines</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>COBOL, 31 programs (whole files, including branches and terminal control outside the pilot)</td>
-<td style="text-align: right;">8,982</td>
+<td align="right">8,982</td>
 </tr>
 <tr>
 <td>S++ business code, one file per program</td>
-<td style="text-align: right;">850</td>
+<td align="right">850</td>
 </tr>
 <tr>
 <td>Shared S++</td>
-<td style="text-align: right;">73</td>
+<td align="right">73</td>
 </tr>
 <tr>
 <td>APP declarations, front-end locale resources, counter and statistics configuration, counted separately</td>
-<td style="text-align: right;">7, 58, 77</td>
+<td align="right">7, 58, 77</td>
 </tr>
 </tbody>
 </table>
@@ -2478,17 +2476,12 @@ bind MarketAccount.asks : ring;
 <td>2.247 µs per command on average, p50 1.71 µs, p99 7.28 µs; 445,107 commands/s (median of 6 runs, range 439,548–469,921); 1,094 bytes allocated per command</td>
 </tr>
 <tr>
-<td>Hosted direct path, one caller (window adds binary request decoding, binding and synchronous reply encoding; omits HTTP, sequencing and voting)</td>
+<td>Hosted direct path, one caller (window adds binary request decoding, binding and synchronous reply encoding; omits HTTP and voting)</td>
 <td>198,794 orders entered/s, 144,149 fills/s (median of 6 runs)</td>
-</tr>
-<tr>
-<td>Hosted direct path, 32 concurrent callers, same market</td>
-<td>78,103 orders entered/s, 56,629 fills/s; two of six runs had millisecond p99</td>
 </tr>
 </tbody>
 </table>
 <p>Measured 2026-12-06 on the merged main branches, pinned to 8 hardware threads, median of six independent runs. The server was shared; its load average was 20–42 during the runs, so the numbers carry noise. A hand-written single-thread prototype of the same order book is still about 3.9 times faster than the generated path.</p>
-<p>Concurrency on one market does not scale yet: entry, reconciliation and reply encoding run in one serial transaction, so additional callers wait. Separating entry from a continuous reconcile loop is open work. Matching without a queue, in which parallel spaces admit orders against escrowed shares and vote only near a limit, is a design direction that has not been implemented or benchmarked.</p>
 <h2 id="demo">Demo<a class="headerlink" href="#demo" title="Permanent link">¶</a></h2>
 <p>The public demo uses the official OPEX web client (MIT) as front end and the S++ exchange behind it, on one market between two demo assets. Since 2026-12-06 the public demo runs on the QService-hosted path (memory-mapped request log): it runs the trading core unchanged in an embedded QService host and adds a small S++ demo layer for credit custody: idempotent moves in and out by transfer id, a one-time grant and a net-out limit. After <code>kill -9</code> and restart, balances, open orders and order ids are identical. Fills shown in the page history are still kept in adapter memory and are lost on restart.</p>
 <hr />
@@ -2513,7 +2506,6 @@ bind MarketAccount.asks : ring;
 <h2 id="scenario-3-a-matching-engine-as-a-generated-pushdown-service">Scenario 3 — A Matching Engine as a Generated Pushdown Service<a class="headerlink" href="#scenario-3-a-matching-engine-as-a-generated-pushdown-service" title="Permanent link">¶</a></h2>
 <p><strong>Claim:</strong> rules such as matching and fees can execute inside QService next to the data; the published numbers come from generated code; deployment does not change semantics.</p>
 <p>The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated single-thread execution measured 445,107 commands/s (2.247 µs per command); the hosted direct path with one caller measured 198,794 orders entered/s and 144,149 fills/s, on 2× AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz max), 128 threads, 128 GB RAM, JDK 25, Linux 6.8, with no hand-written server code (Chapter 38 gives windows and percentiles).</p>
-<p><strong>Does not cover:</strong> concurrent scaling on one market, which falls with more callers in the current implementation, and the queue-free matching design, which is not implemented.</p>
 <h2 id="scenario-4-cobol-paragraphs-collapse-into-one-calculate">Scenario 4 — COBOL Paragraphs Collapse into One Calculate<a class="headerlink" href="#scenario-4-cobol-paragraphs-collapse-into-one-calculate" title="Permanent link">¶</a></h2>
 <p><strong>Claim:</strong> business rules live in one place, concise enough for reviewers to read line by line; redundancy is a defect.</p>
 <p>The CardDemo bill payment flow (572 COBOL lines) becomes 77 S++ lines; its decision chain is one calculate whose branch order is the original check order (Chapter 36). Field-by-field record moves, file-status handling and screen formatting leave the business code. Across the 34 published CardDemo programs, 25,640 COBOL lines and 9,315 copybook lines correspond to 2,219 lines of S++ logic and 949 lines of definitions; three listing programs share one 25-line file. In GENAPP, 8,982 COBOL lines correspond to 850 lines of per-program S++, with storage still in a migration adapter.</p>
@@ -2816,7 +2808,7 @@ B then A: line = 120, subtotal = 0
 <th>Time</th>
 <th>A</th>
 <th>B</th>
-<th style="text-align: right;">Balance</th>
+<th align="right">Balance</th>
 </tr>
 </thead>
 <tbody>
@@ -2824,25 +2816,25 @@ B then A: line = 120, subtotal = 0
 <td>1</td>
 <td>Read 100</td>
 <td></td>
-<td style="text-align: right;">100</td>
+<td align="right">100</td>
 </tr>
 <tr>
 <td>2</td>
 <td></td>
 <td>Read 100</td>
-<td style="text-align: right;">100</td>
+<td align="right">100</td>
 </tr>
 <tr>
 <td>3</td>
 <td>Write 110</td>
 <td></td>
-<td style="text-align: right;">110</td>
+<td align="right">110</td>
 </tr>
 <tr>
 <td>4</td>
 <td></td>
 <td>Write 120</td>
-<td style="text-align: right;">120</td>
+<td align="right">120</td>
 </tr>
 </tbody>
 </table>
@@ -3547,47 +3539,47 @@ export SPP_TESTING_LEDGER_JDBC_URL='jdbc:h2:file:/tmp/spp-book-testing-ledger'
 <thead>
 <tr>
 <th>Category</th>
-<th style="text-align: right;">Files</th>
-<th style="text-align: right;">Physical Lines Including Blanks/Comments</th>
-<th style="text-align: right;">Code Lines</th>
+<th align="right">Files</th>
+<th align="right">Physical Lines Including Blanks/Comments</th>
+<th align="right">Code Lines</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>SPP</td>
-<td style="text-align: right;">63</td>
-<td style="text-align: right;">1,104</td>
-<td style="text-align: right;">999</td>
+<td align="right">63</td>
+<td align="right">1,104</td>
+<td align="right">999</td>
 </tr>
 <tr>
 <td>Enums</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">25</td>
-<td style="text-align: right;">18</td>
+<td align="right">2</td>
+<td align="right">25</td>
+<td align="right">18</td>
 </tr>
 <tr>
 <td>APP</td>
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">126</td>
-<td style="text-align: right;">117</td>
+<td align="right">4</td>
+<td align="right">126</td>
+<td align="right">117</td>
 </tr>
 <tr>
 <td>PHY</td>
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">222</td>
-<td style="text-align: right;">214</td>
+<td align="right">4</td>
+<td align="right">222</td>
+<td align="right">214</td>
 </tr>
 <tr>
 <td>Inputs total</td>
-<td style="text-align: right;">73</td>
-<td style="text-align: right;">1,477</td>
-<td style="text-align: right;">1,348</td>
+<td align="right">73</td>
+<td align="right">1,477</td>
+<td align="right">1,348</td>
 </tr>
 <tr>
 <td>Generated Java</td>
-<td style="text-align: right;">962</td>
-<td style="text-align: right;">131,107</td>
-<td style="text-align: right;">100,151</td>
+<td align="right">962</td>
+<td align="right">131,107</td>
+<td align="right">100,151</td>
 </tr>
 </tbody>
 </table>
@@ -3626,44 +3618,44 @@ for suffix in (&quot;.spp&quot;, &quot;.enum&quot;, &quot;.app&quot;, &quot;.phy
 <thead>
 <tr>
 <th>Maintained Content</th>
-<th style="text-align: right;">Estimated Lines</th>
+<th align="right">Estimated Lines</th>
 <th>Basis</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Models, DTOs and enums</td>
-<td style="text-align: right;">1,000–2,000</td>
+<td align="right">1,000–2,000</td>
 <td>Four domains, reused models and Lombok</td>
 </tr>
 <tr>
 <td>Entries, conversion and mapping</td>
-<td style="text-align: right;">1,000–2,000</td>
+<td align="right">1,000–2,000</td>
 <td>34 scenario boundaries</td>
 </tr>
 <tr>
 <td>Orchestration, calculation and eligibility</td>
-<td style="text-align: right;">3,000–5,000</td>
+<td align="right">3,000–5,000</td>
 <td>Approximately 90–150 per scenario including shared rules</td>
 </tr>
 <tr>
 <td>Persistence, SQL, mappings and schema</td>
-<td style="text-align: right;">2,000–4,000</td>
+<td align="right">2,000–4,000</td>
 <td>Facts, snapshots, version conditions and associations</td>
 </tr>
 <tr>
 <td>Conservation, idempotency and recovery integration</td>
-<td style="text-align: right;">2,000–5,000</td>
+<td align="right">2,000–5,000</td>
 <td>Bilateral deltas, bounds, original confirmation and phase recovery</td>
 </tr>
 <tr>
 <td>Domain calls, environments and technical errors</td>
-<td style="text-align: right;">1,000–2,000</td>
+<td align="right">1,000–2,000</td>
 <td>Local/remote adaptation, resources and environment selection</td>
 </tr>
 <tr>
 <td>Total</td>
-<td style="text-align: right;">10,000–20,000</td>
+<td align="right">10,000–20,000</td>
 <td>Java, SQL/Mapper and necessary configuration</td>
 </tr>
 </tbody>
