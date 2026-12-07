@@ -618,8 +618,7 @@ def editions_table():
         ('QService, its remote client (<code>quantumService</code> store), hosted push groups, prefab deployment', '&ndash;', 'Yes'),
         ('High-performance central quantum store', '&ndash;', 'Yes'),
         ('Official enhanced components: request idempotency, duplicate-submission guard, change tracking, partial updates, invocation logging, MyBatis writes, communication and identity (appframe-channels)', 'Public SPIs; runs correctly without the components', 'Yes'),
-        # Pending user decision: the official parallel update scheduler may move to Community; edit only this row.
-        ('Automatic parallel update scheduling (official scheduler)', 'Public SPI <code>UpdateSchedulingProvider</code>; serial fallback without it', 'Yes'),
+        ('Automatic parallel update scheduling (official scheduler)', 'Yes (default, replaceable via the <code>UpdateSchedulingProvider</code> SPI)', 'Yes'),
         ('Licence', 'Apache-2.0, no licence checks', 'Commercial'),
     ]
     body = ''.join(f'<tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>' for a, b, c in rows)
