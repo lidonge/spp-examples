@@ -27,7 +27,7 @@ POLICY_PAGES = {
     'privacy': ('Privacy Policy', 'Learn how AetherHome LLC handles personal data for ServPP.'),
     'refund': ('Refund Policy', 'Check ServPP refund eligibility and how to request a refund.'),
 }
-SUPPORT_EMAIL = 'support@servpp.top'
+SUPPORT_EMAIL = 'support@servpp.com'
 
 
 def page_url(relative):
@@ -129,7 +129,7 @@ def build_articles(output):
 
 def article_page(output, url, title, body, sidebar, published=None):
     date = f'<time datetime="{published}">Published {published}</time>' if published else 'PRACTICAL INTRODUCTIONS'
-    document = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)} | S++ (ServPP)</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/pro.css"><link rel="stylesheet" href="/book.css"><script src="/site.js" defer></script></head><body class="book-page">{header('articles')}<div class="book-layout"><aside class="book-sidebar"><nav aria-label="Articles">{sidebar}</nav></aside><main id="main-content"><div class="book-meta"><span>S++ (SERVPP) · {date}</span><a href="/guide/">Language guide</a></div><article class="book-article">{body}</article><footer class="book-footer"><a href="/articles/">All articles</a><a href="/examples/">Working examples</a><a href="mailto:sales@servpp.top">Discuss an evaluation</a></footer></main></div></body></html>'''
+    document = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)} | S++ (ServPP)</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/pro.css"><link rel="stylesheet" href="/book.css"><script src="/site.js" defer></script></head><body class="book-page">{header('articles')}<div class="book-layout"><aside class="book-sidebar"><nav aria-label="Articles">{sidebar}</nav></aside><main id="main-content"><div class="book-meta"><span>S++ (SERVPP) · {date}</span><a href="/guide/">Language guide</a></div><article class="book-article">{body}</article><footer class="book-footer"><a href="/articles/">All articles</a><a href="/examples/">Working examples</a><a href="mailto:sales@servpp.com">Discuss an evaluation</a></footer></main></div></body></html>'''
     target = output / url.lstrip('/') / 'index.html'
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(document)
@@ -238,7 +238,7 @@ def build(source, output):
         quicklinks = '<a href="/book/">Contents</a><a href="/book/complete-manuscript/">Complete book</a>'
         document = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="{html.escape(title, quote=True)} — S++ modeling, language mechanisms and engineering practice."><title>{html.escape(title)} — S++</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/pro.css"><link rel="stylesheet" href="/book.css"><script src="/site.js" defer></script><script src="/book.js" defer></script></head>
-<body class="book-page">{header()}<div class="book-layout"><aside class="book-sidebar"><details class="book-toc" open><summary>Book contents</summary><nav aria-label="Book contents"><label class="toc-search">Find a chapter<input type="search" id="chapter-search" placeholder="Search chapter titles" autocomplete="off"></label>{nav}<p id="chapter-search-empty" hidden>No matching chapters.</p></nav></details></aside><main id="main-content"><div class="book-meta"><span>ENGLISH EDITION · OCTOBER 15, 2026</span><div>{quicklinks}</div></div><article class="book-article">{body}</article>{note}<footer class="book-footer"><a href="/book/">← Book contents</a><a href="/">S++ home</a><a href="mailto:support@servpp.top">Get in touch</a><a href="/book/copyright/">Book: all rights reserved</a></footer></main></div></body></html>'''
+<body class="book-page">{header()}<div class="book-layout"><aside class="book-sidebar"><details class="book-toc" open><summary>Book contents</summary><nav aria-label="Book contents"><label class="toc-search">Find a chapter<input type="search" id="chapter-search" placeholder="Search chapter titles" autocomplete="off"></label>{nav}<p id="chapter-search-empty" hidden>No matching chapters.</p></nav></details></aside><main id="main-content"><div class="book-meta"><span>ENGLISH EDITION · OCTOBER 15, 2026</span><div>{quicklinks}</div></div><article class="book-article">{body}</article>{note}<footer class="book-footer"><a href="/book/">← Book contents</a><a href="/">S++ home</a><a href="mailto:support@servpp.com">Get in touch</a><a href="/book/copyright/">Book: all rights reserved</a></footer></main></div></body></html>'''
         target = output / pages[path].lstrip('/') / 'index.html'
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(document)

@@ -10,9 +10,9 @@ import re
 
 BASE = Path(__file__).resolve().parent
 CONFIG = json.loads((BASE / 'site_config.json').read_text())
-SUPPORT_EMAIL = 'support@servpp.top'
-SALES_EMAIL = 'sales@servpp.top'
-INVESTORS_EMAIL = 'investors@servpp.top'
+SUPPORT_EMAIL = 'support@servpp.com'
+SALES_EMAIL = 'sales@servpp.com'
+INVESTORS_EMAIL = 'investors@servpp.com'
 GITHUB_BASIC = 'https://github.com/lidonge/spp-basic'
 GITHUB_EXAMPLES = 'https://github.com/lidonge/spp-examples'
 CARDDEMO_SOURCE = GITHUB_EXAMPLES + '/tree/main/demos/carddemo'
@@ -446,7 +446,7 @@ def investors():
 
 <h2>A language for business, not just finance</h2>
 <p>The opportunity spans new applications and existing systems in commerce, manufacturing, insurance, logistics, financial services and other industries with complex business rules. Eligibility, pricing, approvals, calculations and descriptive updates matter just as much as the movement of money or inventory.</p>
-<p>S++ organizes business behavior around five kinds of atomic transaction: query, validation, calculation, update and quantum transaction. Larger scenarios compose these operations into business processes. Quantum transactions give conserved quantities such as balances, inventory and points a dedicated representation; conservation is a distinctive capability, not a restriction on the language's market.</p>
+<p>S++ organizes business behavior around four kinds of atomic service: query, check, calculate and update, with the quantum update as the dedicated form of update for conserved quantities. Larger scenarios compose these operations into business processes. Quantum transactions give conserved quantities such as balances, inventory and points a dedicated representation; conservation is a distinctive capability, not a restriction on the language's market.</p>
 
 <h2>Why now</h2>
 <ul><li><strong>AI-assisted development:</strong> as code generation accelerates, explicit business semantics and repeatable verification become more valuable. We aim to make S++ accessible to existing coding agents rather than require developers to adopt a separate AI ecosystem.</li><li><strong>Long-lived business systems:</strong> organizations need to preserve and change rules across generations of technology and staff. A readable executable representation offers a different approach to modernization.</li><li><strong>Programmable economic activity:</strong> real-time settlement, inventory allocation, usage-based billing and emerging agent-to-agent commerce create demand for explicit consistency and conservation guarantees within defined boundaries.</li></ul>
@@ -457,7 +457,7 @@ def investors():
 
 <h2>Evidence today</h2>
 <p>Published examples span subscription billing, lending, ledgers, manufacturing bills of materials and digital-asset exchange. The public demonstrations and book show how business rules are expressed and composed. Conversion evidence illustrates comparisons against existing implementations within the tested scope; matching test results do not establish complete behavioral equivalence.</p>
-<p>QService demonstrates a specialized execution capability for conserved transactions. Published measurements exceed <a href="/#throughput">two million transactions per second</a> at large batch sizes. See the <a href="/product/qservice/#measured">measurement table and hardware configuration</a> for the workload, batch-size dependence and context. This is not a throughput claim for arbitrary business applications.</p>
+<p>QService demonstrates a specialized execution capability for conserved transactions. Published measurements exceed <a href="/#throughput">two million transactions per second</a> at large batch sizes on 2&times; AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz), one configuration adding an NVIDIA V100S. See the <a href="/product/qservice/#measured">measurement table and hardware configuration</a> for the workload, batch-size dependence and context. This is not a throughput claim for arbitrary business applications.</p>
 <p>We intend to evaluate AI-assisted S++ development with reproducible tasks and tests before making comparative productivity claims. The next milestones are independent developer use, repeatable onboarding, third-party applications and enterprise technical evaluations.</p>
 
 <h2>What investment would accelerate</h2>
