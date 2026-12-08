@@ -445,14 +445,18 @@ def investors():
 <p><strong>Across organisations, by construction.</strong> When companies settle with each other, move goods along a supply chain or share a market, conservation across domains replaces after-the-fact reconciliation.</p>
 <p><strong>Built for an economy of AI agents.</strong> As agents begin to buy, sell and settle with each other at machine speed, they need rules humans can audit and a runtime that conserves value at millions of transactions per second. QService is measured at over <a href="/#throughput">two million</a> per second at large batch sizes (see the <a href="/product/qservice/#measured">table and hardware line</a>).</p>
 <p><strong>Software that outlives its authors.</strong> Readable rules survive staff turnover, vendor changes and decades of maintenance.</p>
+<h2>Why now</h2>
+<ul><li><strong>AI writes code faster than anyone can trust it.</strong> The bottleneck moves from writing software to reviewing it. A language built for review is the missing half.</li><li><strong>The people who understand the old systems are retiring.</strong> Decades of business rules are about to become unreadable to the organisations that depend on them.</li><li><strong>Value is going programmable.</strong> Tokenised assets, real-time payments, energy and carbon markets, usage-based everything, and soon agents paying agents &mdash; all of it needs conservation that is proven, not hoped for.</li></ul>
+<h2>Where this goes</h2>
+<p>We see a world where the rules of a business are a document its people, its auditors and its regulators can read and sign off; where AI drafts and humans approve; where a change to how money, stock or energy moves is reviewed like a contract, verified by the machine and deployed the same day; and where two organisations settle by sharing conserved state instead of reconciling each other&rsquo;s books. S++ aims to be the language that world is written in.</p>
 <h2>Where we are today</h2>
 <p>We started where the stakes are highest: banking, payments and exchanges. Open-source demos already span subscription billing, lending, ledgers, manufacturing bills of materials and digital-asset exchange. For existing systems, COBOL, and per codebase RPG and C, can be converted and verified against the old system &mdash; one way in, not the destination.</p>
 <h2>Use of funds, by direction</h2>
 <ul><li><strong>The language and platform:</strong> S++ Community, tooling and libraries for new systems in more industries.</li><li><strong>S++ Enterprise: QService, distributed deployment and the high-performance central quantum store.</strong></li><li><strong>The specialised model and training data</strong> for drafting S++.</li><li><strong>Conversion delivery capacity:</strong> more legacy languages and runtimes.</li><li><strong>Go-to-market overseas.</strong></li></ul>
 <h2>Get in touch</h2>
 <p>Write to <a class="link-arrow" href="mailto:{INVESTORS_EMAIL}">{INVESTORS_EMAIL}</a>. Tell us who you are and what you would like to explore.</p>
-<div class="btn-row"><a class="btn btn-dark" href="mailto:{INVESTORS_EMAIL}?subject=S%2B%2B%20investment%20and%20partnership">Contact us</a><a class="btn btn-outline" href="/conversion/">Read the evidence</a></div></div></section>'''
-    return document('Investors | S++ (ServPP)', 'S++ is open to investment and strategic partnership. Directions for use of funds and how to contact us.', body, 'investors')
+<div class="btn-row"><a class="btn btn-dark" href="mailto:{INVESTORS_EMAIL}?subject=S%2B%2B%20investment%20and%20partnership">Contact us</a><a class="btn btn-outline" href="/demos/">See it running</a><a class="btn btn-outline" href="/conversion/">Conversion evidence</a></div></div></section>'''
+    return document('Investors | S++ (ServPP)', 'S++, the language of value: business systems people can read, AI can draft and machines prove conserving, for every industry. Investment and partnership.', body, 'investors')
 
 
 def resources():
