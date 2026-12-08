@@ -114,14 +114,14 @@ SNIPPET_QUERY = '''repository events
 
 persist balances insert keys (accountNumber, currencyCode) ...'''
 
-SNIPPET_ROLE = '''play Buyer by customer.Person {
-    customerNumber = customerNumber;
-    name = name;
-    email = email;
-    address = address;
+SNIPPET_ROLE = '''// SPP: business service
+atomic check checkOrderOwner(Buyer, ShopOrder) {
+    require(shopOrder.buyer == buyer,
+        RejectionCode.ORDER_NOT_FOUND);
 }
 
-play Merchant by customer.Person {
+// APP: bind the business role to an entity
+play Buyer by customer.Person {
     customerNumber = customerNumber;
     name = name;
     email = email;
@@ -183,7 +183,7 @@ def home():
 <h1>S++ makes core systems human-reviewable again.</h1>
 <p class="lead">Business rules live in one place, concise enough for people to review line by line. Machines verify that every unit of value is conserved. QService runs over <a href="#throughput">two million</a> conserving transactions per second at large batch sizes, and legacy COBOL moves over with every program checked against the original. Core systems for the AI era.</p>
 <div class="btn-row"><a class="btn btn-primary" href="/product/">Explore the product</a><a class="btn btn-secondary" href="/demos/">See live demos</a></div></div>
-<div>{code(SNIPPET_ROLE, 'APP: one entity, different business roles (Petstore)', 'The same Person entity type can play a Buyer or a Merchant. Each role declares how it uses the customer profile.')}</div>
+<div>{code(SNIPPET_ROLE, 'Petstore: business services use roles', 'The service checks order ownership using the Buyer role. The APP binds Buyer to a Person entity in the customer domain, separately from the business rule.')}</div>
 </div></section>
 
 <div class="strip"><div class="wrap"><ul><li>S++ Community: open source (Apache-2.0), full compiler</li><li>Write and run your own S++ for free</li><li>Legacy converted and compared case by case with the original</li></ul></div></div>
