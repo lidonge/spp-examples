@@ -51,7 +51,7 @@ def header(section=None):
 def footer():
     return f'''<footer class="site-footer"><div class="footer-grid">
 <div><a href="/" class="footer-logo" aria-label="S++ home">S++</a><p>S++ makes core business systems readable and reviewable by humans again.</p><p>Sales: <a href="mailto:{SALES_EMAIL}">{SALES_EMAIL}</a><br>Support: <a href="mailto:{SUPPORT_EMAIL}">{SUPPORT_EMAIL}</a></p></div>
-<div><h2>Product</h2><ul><li><a href="/product/">Language: SPP, APP, PHY</a></li><li><a href="/product/qservice/">QService</a></li><li><a href="/product/testing/">Testing and debugging</a></li><li><a href="/conversion/">Legacy conversion</a></li><li><a href="/performance/">Performance and test data</a></li><li><a href="/editions/">Community and Enterprise</a></li><li><a href="/releases/26.12/">Release notes: S++ 26.12</a></li></ul></div>
+<div><h2>Product</h2><ul><li><a href="/product/">Language: SPP, APP, PHY</a></li><li><a href="/product/qservice/">QService</a></li><li><a href="/product/testing/">Testing and debugging</a></li><li><a href="/conversion/">Legacy conversion</a></li><li><a href="/cobol-to-java/">COBOL to Java conversion tool</a></li><li><a href="/ai-legacy-migration/">Legacy code migration using AI</a></li><li><a href="/cics-db2-migration/">CICS to Java migration</a></li><li><a href="/performance/">Performance and test data</a></li><li><a href="/editions/">Community and Enterprise</a></li><li><a href="/releases/26.12/">Release notes: S++ 26.12</a></li></ul></div>
 <div><h2>Explore</h2><ul><li><a href="/demos/">Live demos</a></li><li><a href="/resources/">Documentation</a></li><li><a href="/book/">The book</a></li><li><a href="/articles/">Articles</a></li><li><a href="/pricing/">Pricing</a></li></ul></div>
 <div><h2>Company</h2><ul><li><a href="/investors/">Investors</a></li><li><a href="{GITHUB_BASIC}">S++ Community (open source)</a></li><li><a href="{GITHUB_EXAMPLES}">Examples repository</a></li><li><a href="https://platform.servpp.top/login">ServPP Platform</a></li></ul></div>
 </div><div class="footer-bottom"><span>&copy; <span id="year">2026</span> ServPP, operated by AetherHome LLC</span><span>Demo and website code: MIT. The book: all rights reserved.</span></div></footer>'''
@@ -329,7 +329,7 @@ def testing():
 <div>{code(SNIPPET_TEST, 'SPP test: .spptest')}</div></div></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Difftest</p><h2>The old system is the answer key.</h2>
-<p class="section-intro">Difftest runs the legacy program and the converted S++ on the same cases. Every difference is classified: intentional, converter defect, approved, or environment limit. Accepted difftests convert to <code>.spptest</code>, so a customer&rsquo;s tests no longer depend on the old system.</p></div></section>
+<p class="section-intro">Difftest runs the legacy program and the converted S++ on the same cases. Every difference is classified: intentional, converter defect, approved, or environment limit. Accepted difftests convert to <code>.spptest</code>, so a customer&rsquo;s tests no longer depend on the old system. See how it applies to a <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion tool</a> and to <a class="link-arrow" href="/ai-legacy-migration/">AI-assisted legacy code migration</a>.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Generated tests</p><h2>Coverage without writing every case.</h2>
 <div class="grid grid-3">
@@ -361,7 +361,7 @@ def conversion():
 <li><strong>Compile and difftest gate.</strong> Converted code must compile and agree with the original on the same cases.</li>
 <li><strong>Classified acceptance.</strong> Every difference is classified as intentional, converter defect, approved, or environment limit, and acceptance is by signed result.</li>
 </ol>
-<p class="section-intro" style="margin-top:24px">The deliverable is S++ code plus a <code>.spptest</code> suite, maintainable without the old system.</p></div></section>
+<p class="section-intro" style="margin-top:24px">The deliverable is S++ code plus a <code>.spptest</code> suite, maintainable without the old system. Read more: <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion tool</a>, <a class="link-arrow" href="/ai-legacy-migration/">legacy code migration using AI</a>, <a class="link-arrow" href="/cics-db2-migration/">CICS to Java migration</a>.</p></div></section>
 
 <section class="band band-white" id="toolkit"><div class="wrap"><p class="kicker">Toolkit</p><h2>The original runs as the answer key.</h2>
 <p class="section-intro">Every conversion project includes our legacy-to-Java toolkit. It is not sold separately. It turns the original programs into executable Java, so the old behaviour can be replayed case by case beside the new S++, and it supplies the structure the S++ drafting starts from.</p>
@@ -435,7 +435,7 @@ def demos():
 <div class="card"><h3>Why it matters</h3><ul><li>Matching, wallets and settlement on one machine</li><li>Business rules readable in S++</li><li>Conservation checked on every trade</li><li>Same SPP can scale out on QService</li></ul></div></div></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">More examples</p><h2>Petstore and deposit transactions.</h2>
-<p class="section-intro">The original examples remain available: an end-to-end commerce journey and bank-deposit transactions, with browsable source.</p>
+<p class="section-intro">Both COBOL demos come from <a class="link-arrow" href="/cics-db2-migration/">CICS to Java migration</a> work; the method is described in <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion</a>. The original examples remain available: an end-to-end commerce journey and bank-deposit transactions, with browsable source.</p>
 <div class="btn-row"><a class="btn btn-dark" href="/examples/">Examples</a><a class="btn btn-outline" href="/sources/">Browse demo source</a></div></div></section>
 {cta_band()}'''
     return document('Live demos | S++ (ServPP)', 'Try AWS CardDemo and IBM GENAPP converted from COBOL to S++, and an exchange that runs on a single desktop machine, built on QService.', body, 'demos')
@@ -808,6 +808,314 @@ def string_operators():
 
 
 
+# ---------------------------------------------------------------- SEO landing pages
+
+def faq_section(items):
+    """FAQ cards plus FAQPage structured data. Returns (body_html, head_html)."""
+    cards = ''.join(f'<div class="card"><h3>{q}</h3><p>{a}</p></div>' for q, a in items)
+    entities = [{'@type': 'Question', 'name': html.unescape(re.sub(r'<[^>]+>', '', q)),
+                 'acceptedAnswer': {'@type': 'Answer', 'text': html.unescape(re.sub(r'<[^>]+>', '', a))}} for q, a in items]
+    data = json.dumps({'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': entities},
+                      ensure_ascii=False).replace('<', '\\u003c')
+    # The extra attribute keeps the build's structured-data rewrite from stripping this block.
+    head = f'<script data-faq type="application/ld+json">{data}</script>'
+    body = f'<section class="band band-white" id="faq"><div class="wrap"><p class="kicker">FAQ</p><h2>Questions we are asked.</h2><div class="grid grid-2">{cards}</div></div></section>'
+    return body, head
+
+
+def related(current):
+    links = {
+        'cobol': ('/cobol-to-java/', 'COBOL to Java conversion tool'),
+        'ai': ('/ai-legacy-migration/', 'legacy code migration using AI'),
+        'cics': ('/cics-db2-migration/', 'CICS to Java migration'),
+    }
+    items = ''.join(f'<li><a class="link-arrow" href="{u}">{t}</a></li>' for k, (u, t) in links.items() if k != current)
+    items += '<li><a class="link-arrow" href="/conversion/">Legacy conversion method and evidence</a></li><li><a class="link-arrow" href="/product/testing/">Testing and difftest</a></li><li><a class="link-arrow" href="/demos/">Live COBOL conversion demos</a></li>'
+    return f'<section class="band"><div class="wrap"><p class="kicker">Related</p><h2>Keep reading.</h2><ul>{items}</ul></div></section>'
+
+
+SNIPPET_COBOL_LIMIT = '''COMPUTE WS-TEMP-BAL = ACCT-CURR-CYC-CREDIT
+                    - ACCT-CURR-CYC-DEBIT
+                    + DALYTRAN-AMT'''
+
+SNIPPET_SPP_LIMIT = '''long exposure = (PostingFacts.cycleCredit - PostingFacts.cycleDebit + PostingFacts.amount) % categoryModulus;
+if (PostingFacts.expired) {
+    PostingPlan.outcome = PostingOutcome.Expired;
+} else if (exposure > PostingFacts.creditLimit) {
+    PostingPlan.outcome = PostingOutcome.OverLimit;
+}'''
+
+SNIPPET_ROUNDING = '''Role AccrualBasis {
+    BigDecimal(15,2) amount;
+    BigDecimal(15,2) unit;
+}
+Role AccrualResult {
+    BigDecimal(15,0,DOWN) qualifiedUnits;
+}
+atomic calculate accrue(AccrualBasis, AccrualResult) {
+    AccrualResult.qualifiedUnits = AccrualBasis.amount / AccrualBasis.unit;
+}'''
+
+SNIPPET_ADMIN_MENU = '''atomic calculate assessAdminMenuOption(AdminMenuOption, MenuOptionResult) {
+    if (AdminMenuOption.option < 1 || AdminMenuOption.option > AdminMenuOptionCount) {
+        MenuOptionResult.outcome = MenuOptionOutcome.Invalid;
+    } else {
+        MenuOptionResult.outcome = MenuOptionOutcome.Accepted;
+    }
+}'''
+
+SNIPPET_PHY_JDBC = '''repository journalRecords {
+    adapter jdbcObjectRepository;
+    config appDdlTables = true;
+    config datasourceUrl = "jdbc:h2:mem:carddemo;DB_CLOSE_DELAY=-1";
+    config driverClassName = "org.h2.Driver";
+}'''
+
+
+def cobol_to_java():
+    faq_items = [
+        ('COBOL to Java conversion tool open source: is there one?',
+         'Not as a standalone COBOL converter. S++ Community is open source (Apache-2.0): the full compiler that generates Java from S++, the single-process runtime, <code>.spptest</code> tests and difftest, with no account and no licence checks. The COBOL conversion toolkit itself is part of conversion projects and is not published or sold separately. The converted CardDemo and GENAPP samples, with their source and difftest evidence, are public.'),
+        ('Is S++ a COBOL to Java converter, and how is it different from a line-by-line one?',
+         'It converts COBOL, but we do not translate line by line. The business rules of each COBOL program are rewritten as S++ business code, and the S++ compiler generates the Java. Technical access (files, SQL, CICS) is declared separately in APP and PHY files, so it does not clutter the business code.'),
+        ('What is the COBOL to Java migration approach?',
+         'Fix the interfaces first, draft the business rules of each section as S++ with the compiler as the first gate, then compare the result with the running COBOL in difftest and accept by classified result. The compiler generates the Java. See <a href="/conversion/">legacy conversion</a>.'),
+        ('How do you prove the Java behaves like the COBOL?',
+         'Difftest runs the original program and the converted code on the same cases and compares outputs, records, COMMAREA bytes and abend codes. Every difference is classified; nothing is accepted on an unclassified difference. For the public samples, 2,693 CardDemo cases and 746 GENAPP operations show 0 differences.'),
+        ('Does it handle COBOL decimal arithmetic and rounding?',
+         'Yes, by making the rule explicit: precision, scale and rounding mode are declared on the S++ result. Legacy width behaviour, such as truncation into a fixed-size field, is reproduced and checked by difftest rather than silently changed.'),
+        ('What happens to copybooks?',
+         'The conversion toolkit resolves copybooks, including <code>COPY REPLACING</code>, <code>REDEFINES</code>, <code>OCCURS</code> and level-88 conditions. Fixed-length record and COMMAREA layouts are kept at the technical boundary and compared byte for byte.'),
+        ('Does my COBOL source leave my machines?',
+         'No. Customer source stays on the customer&rsquo;s own machines.'),
+    ]
+    faq_body, faq_head = faq_section(faq_items)
+    body = f'''
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Conversion / COBOL to Java</p><h1>Convert COBOL to concise code, and prove it behaves the same.</h1>
+<p class="lead">S++ is a COBOL to Java conversion tool that works in two steps. The business rules become S++ code that people can read and review; the S++ compiler then generates the Java. Every converted program is compared with the running original, so equivalence is a test result, not a promise.</p></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">What this is</p><h2>A COBOL to Java converter that does not translate line by line.</h2>
+<p class="section-intro">The pipeline is COBOL, then S++ business code, then generated Java. It is not a direct COBOL-to-Java line translator, and that is the point. A line-by-line translation carries the structure of the original program into Java: working storage, paragraph flow, file handling. S++ keeps only what the business needs.</p>
+<ol class="flow">
+<li><strong>Business rules go into SPP.</strong> Validation order, lookups, calculations and outcomes are written once, in business terms.</li>
+<li><strong>Technical access goes into APP and PHY.</strong> Files, SQL, queues and runtime settings are declared in separate files, not mixed into the rules.</li>
+<li><strong>The compiler generates Java.</strong> The generated services are deterministic output of the S++ compiler, not hand-written.</li>
+<li><strong>The original is the answer key.</strong> The COBOL runs on the same cases and the results are compared. See <a class="link-arrow" href="/product/testing/">testing and difftest</a>.</li>
+</ol>
+<!-- src: website/site_pages.py conversion() (method and toolkit sections); carddemo2spp/README.md ("S++ is generated to Java by the Basic CLI") -->
+</div></section>
+
+<section class="band band-white"><div class="wrap"><p class="kicker">Output</p><h2>What the converted code looks like.</h2>
+<p class="section-intro">One statement from the public AWS CardDemo posting job. The COBOL computes the credit-limit basis in an 11-digit receiving field; the S++ states the receiving width explicitly and gives expiry priority when both checks fail.</p>
+<div class="split"><div>{code(SNIPPET_COBOL_LIMIT, 'COBOL: CBTRN02C')}</div><div>{code(SNIPPET_SPP_LIMIT, 'S++: SPP business code')}</div></div>
+<!-- src: carddemo2spp/DEMO.md (before-and-after, credit-limit validation) -->
+<div class="table-wrap" role="region" aria-label="COBOL and S++ line counts" tabindex="0"><table>
+<thead><tr><th scope="col">Public sample</th><th scope="col" class="num">COBOL lines</th><th scope="col" class="num">S++ lines</th></tr></thead>
+<tbody>
+<tr><th scope="row">CardDemo CBTRN02C (daily posting)</th><td class="num">731</td><td class="num">102</td></tr>
+<tr><th scope="row">CardDemo COADM01C (admin menu)</th><td class="num">288</td><td class="num">19</td></tr>
+<tr><th scope="row">GENAPP, all 31 programs</th><td class="num">8,982</td><td class="num">850</td></tr>
+</tbody></table></div>
+<!-- src: carddemo2spp/REPORT.md (differential table, round 2 tables); genapp2spp/DEMO.md (totals row) -->
+<p class="table-note">Physical lines, whole COBOL files against the corresponding S++ files. GENAPP also has 73 shared S++ lines, 7 APP lines, 58 lines of message resources and 77 lines of counter and queue configuration; the Java adapter and test harness used during migration are counted separately. Line counts describe these samples only.</p></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Proof</p><h2>Our COBOL to Java migration approach: how equivalence is shown.</h2>
+<p class="section-intro">Difftest runs the original COBOL and the converted S++ on the same cases. It compares outputs, records, COMMAREA bytes and abend codes, and every difference is classified as intentional, converter defect, approved, or environment limit. Accepted cases are exported as <code>.spptest</code> tests, so the converted system can be tested without the COBOL.</p>
+<div class="grid grid-2">
+<div class="card"><h3>AWS CardDemo (Apache-2.0)</h3><p>34 programs converted, three IMS programs as specifications only. 2,693 difftest cases against the COBOL original, 0 differences. 3,481 exported <code>.spptest</code> tests pass on S++. <a class="link-arrow" href="/conversion/#carddemo">Case study</a></p></div>
+<div class="card"><h3>IBM GENAPP (EPL-2.0)</h3><p>All 31 programs converted. 746 compared operations (714 cases and four 8-step lifecycles), 0 differences. Each comparison covers the full 32,500-byte COMMAREA, the abend code and the database tables. <a class="link-arrow" href="/demos/#genapp">Live demo</a></p></div>
+</div>
+<!-- src: website/site_pages.py conversion() and demos(); genapp2spp/REPORT.md (observation points); carddemo2spp/REPORT.md (Round 11) -->
+<p class="table-note">What is not yet shown: z/OS EBCDIC bytes, real Db2 locking behaviour, CICS region scheduling and performance are left to the target environment. IMS DL/I programs are delivered as rule specifications. Per-program data and downloads: <a class="link-arrow" href="/performance/">performance and test data</a>.</p>
+<!-- src: genapp2spp/evidence/toolchain.md (observation limits); website/site_pages.py conversion() (IMS) -->
+</div></section>
+
+<section class="band band-white"><div class="wrap"><p class="kicker">COBOL specifics</p><h2>Decimals, rounding and copybooks.</h2>
+<div class="grid grid-2">
+<div class="card"><h3>Decimals and rounding</h3><p>In S++ the precision, scale and rounding mode are declared on the result, and ordinary division is used in the calculation. If a calculation may lose digits and no mode is declared, the compiler warns and uses <code>DOWN</code>.</p>
+{code(SNIPPET_ROUNDING)}
+<!-- src: basic/docs/tutorial/spp-tutorial.md ("Declare decimal rounding") -->
+<p>Legacy width behaviour is kept and then tested: a COMPUTE into an 11-digit field, interest truncated to cents per category, and a value of 32,348 truncated to 2,348 in an S9(4) COMP field under IBM&rsquo;s default TRUNC(STD) are all reproduced and compared with the original.</p>
+<!-- src: carddemo2spp/DEMO.md; carddemo2spp/REPORT.md (amount compatibility); genapp2spp/REPORT.md (Endowment) -->
+</div>
+<div class="card"><h3>Copybooks and record layouts</h3><p>The conversion toolkit handles copybooks including <code>COPY REPLACING</code>, <code>REDEFINES</code>, <code>OCCURS</code> and level-88 conditions, in fixed and variable source formats, and follows <code>CALL</code> chains.</p>
+<!-- src: website/site_pages.py conversion() (toolkit card) -->
+<p>Fixed-length layouts stay at the technical boundary. CardDemo has 62 copybooks and its indexed files map to them record by record (for example the 300-byte account file to CVACT01Y); GENAPP has 13. The business layer works on roles and enums, and difftest compares the fixed-length bytes.</p>
+<!-- src: carddemo2spp/REPORT.md (inventory, file table); genapp2spp/REPORT.md (inventory) -->
+</div>
+</div></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Open edition</p><h2>COBOL to Java conversion tool open source: what is open and what is not.</h2>
+<p class="section-intro">S++ Community is Apache-2.0: the compiler that generates the Java, the runtime, <code>.spptest</code> and difftest tools. You can write, compile, test and run your own S++ in production with no metering. The COBOL conversion toolkit is part of conversion projects and is not published or sold separately. See <a class="link-arrow" href="/editions/">Community and Enterprise</a>.</p>
+<!-- src: website/site_pages.py editions_table() and conversion(); website/static/data/README.md (toolkit "part of conversion projects, not published") -->
+</div></section>
+
+<section class="band band-white"><div class="wrap"><p class="kicker">Try it</p><h2>Three ways to start.</h2>
+<ol class="flow">
+<li><strong>Run the demos.</strong> Open converted CardDemo or GENAPP and read the S++ beside the COBOL.</li>
+<li><strong>Read the evidence.</strong> Per-case reports, <code>.spptest</code> suites and the commands to re-run them are in the public repository.</li>
+<li><strong>Send us one program.</strong> Tell us language, size and constraints; the work runs on your machines.</li>
+</ol>
+<div class="btn-row">{demo_buttons('/demo/carddemo/', CARDDEMO_SOURCE, 'Try CardDemo', primary=False)}<a class="btn btn-dark" href="/conversion/">How conversion works</a></div></div></section>
+{faq_body}
+{related('cobol')}
+{cta_band('Have COBOL to convert?', 'Tell us the size and constraints. We will explain how verifiable conversion would run on your own machines.')}'''
+    return document('COBOL to Java Conversion Tool, Verified by Difftest | S++',
+                    'COBOL to Java conversion tool: a COBOL to Java converter that turns business rules into concise S++, generates Java and proves the same behaviour by difftest. Open source COBOL to Java conversion tool question answered: S++ Community.',
+                    body, 'conversion', faq_head)
+
+
+def ai_legacy_migration():
+    faq_items = [
+        ('Is legacy code migration using AI reliable, and can AI convert COBOL to Java?',
+         'Not on its own. In our CardDemo conversion, drafts often had the right validation order but mixed in Java, used the wrong code tables or misjudged key widths, and were corrected or rewritten before they passed difftest. An LLM is useful as a drafter when something else decides whether the draft is right.'),
+        ('What is COBOL to Java conversion using AI, and where is it deterministic?',
+         'AI drafts sections of business code; everything that decides acceptance is deterministic: the compiler that generates the Java, the tests and the comparison with the running original.'),
+        ('COBOL modernization AI: is it safe without tests against the original?',
+         'We would not accept it. COBOL modernization AI work needs the original program as the answer key, because the failures that matter are behavioural and often invisible in a code review.'),
+        ('What is an oracle in code migration?',
+         'The original program, running on the same inputs. Its outputs, records and abend codes are the expected result. Difftest compares the converted code with it case by case.'),
+        ('Why not ask an AI to translate and then write unit tests?',
+         'Tests written from the same reading of the code share its mistakes. Cases replayed against the original running program do not. Accepted difftest cases are afterwards exported as <code>.spptest</code> tests that no longer need the old system.'),
+        ('Which parts are AI and which are deterministic?',
+         'The compiler, the generated Java, the toolkit that parses COBOL, the gates and the comparison are deterministic. AI drafts sections of business code, and it passes the same compile, test and difftest gates as hand-written code.'),
+        ('How do you test a COBOL migration?',
+         'Run the original and the converted code on the same cases, compare outputs, records, COMMAREA bytes and database rows, classify every difference, and keep the accepted cases as regression tests.'),
+    ]
+    faq_body, faq_head = faq_section(faq_items)
+    body = f'''
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Conversion / AI migration</p><h1>AI migration needs an oracle.</h1>
+<p class="lead">Legacy code migration using AI is fast at drafting and weak at judging. Can AI convert COBOL? It can draft, but only the original program, running, can tell you whether the draft behaves like the system it replaces.</p></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Reliability</p><h2>Can AI convert COBOL? Legacy code migration using AI, tested.</h2>
+<p class="section-intro">Not by itself, and our own conversions show why. On the public AWS CardDemo, drafts from the specialised drafting model often adopted the right validation order and branches, but the final code needed correction by a lead: fixed-width amount rules, zero-interest journal entries and group accumulation in the posting and interest jobs. Some drafts were not usable. The draft for the account-update transaction mixed in Java, used the wrong state and area-code tables, and was rewritten. The drafts for the transaction-type maintenance and user-directory programs were also rewritten.</p>
+<!-- src: carddemo2spp/REPORT.md (Qwen column of pilot, round 2, CICS tables; "Qwen and delivery records") -->
+<p>A draft that compiles is not a draft that behaves. On the paragraph-translation measure we track, about 74% compile first time with best-of-N and gates. That number says nothing about behaviour, which is why the gates go further than compilation.</p>
+<!-- src: website/site_pages.py conversion() (specialised model table) -->
+</div></section>
+
+<section class="band band-white"><div class="wrap"><p class="kicker">What breaks</p><h2>The places an unchecked conversion goes wrong.</h2>
+<div class="table-wrap" role="region" aria-label="Where COBOL conversions break" tabindex="0"><table>
+<thead><tr><th scope="col">Area</th><th scope="col">What the original actually does (public samples)</th></tr></thead>
+<tbody>
+<tr><th scope="row">Decimal arithmetic</th><td>A COMPUTE lands in an 11-digit field before the limit comparison. A banking sample does S9(10)V99 arithmetic without ON SIZE ERROR, so a debit of 0.01 on -9,999,999,999.99 wraps to 0.00 and is accepted. A 32,348 result is cut to 2,348 in an S9(4) COMP field.</td></tr>
+<tr><th scope="row">State and control flow</th><td>At end of file, the interest job rewrites its loop marker, so the last account group is written but not carried forward. The daily report adds the last amount again on the EOF iteration. A menu program indexes its table with an invalid option after reporting it.</td></tr>
+<tr><th scope="row">File and database I/O</th><td>A failed duplicate write still leaves the earlier balance change in place. Db2 host values with no indicator, VARCHAR padding, cursor limits and SQLCODE values all change visible results. Record layouts are fixed-length bytes.</td></tr>
+<tr><th scope="row">CICS</th><td>COMMAREA contents, abend codes, RESP values and queue behaviour are part of the observable result, not just the screen text. Commands such as GET CONTAINER and WRITEQ NOSUSPEND needed converter work before they could be compared.</td></tr>
+</tbody></table></div>
+<!-- src: carddemo2spp/DEMO.md; carddemo2spp/REPORT.md (defects column, round 2 and CICS tables); oss-demos/cbsa/README.md (legacy behaviour kept); genapp2spp/REPORT.md (Endowment, converter); genapp2spp/evidence/toolchain.md (LGASTAT1, LGSETUP) -->
+<p class="table-note">An LLM reading this code tends to normalise exactly these behaviours, or to fix them. The conversion has to reproduce them, or classify the departure on purpose.</p></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Difftest</p><h2>How the oracle catches errors.</h2>
+<p class="section-intro">The original runs on the same synthetic cases as the converted code. For CardDemo the original COBOL runs under GnuCOBOL, and the Db2 programs run against PostgreSQL through an embedded-SQL precompiler. For GENAPP the original runs as Java generated by our conversion toolkit. The comparison covers outputs, records, COMMAREA, abend codes and database rows.</p>
+<ul>
+<li><strong>Differences are classified, not hidden.</strong> Each is intentional, a converter defect, approved, or an environment limit. In one case the original program crashes on an out-of-range menu index; the oracle copy guards it, and S++ returns an invalid-option result.</li>
+<li><strong>The oracle is checked too.</strong> On GENAPP the comparison exposed two converter defects: a ten-digit number overflowing a nine-digit COMP field, and a numeric status compared with the text 00. Both were fixed so the oracle follows COBOL semantics.</li>
+<li><strong>Early runs fail.</strong> The first round of the account-update transaction had three cases that differed on required diagnostics. Each was corrected one by one.</li>
+</ul>
+<!-- src: carddemo2spp/README.md, DEMO.md; carddemo2spp/REPORT.md (COMEN01C row, COACTUPC paragraph); genapp2spp/REPORT.md (converter bullet); website/site_pages.py conversion() (difftest) -->
+<p>Results on the two public samples: 2,693 CardDemo cases and 746 GENAPP operations with 0 differences, and 3,481 and 842 exported <code>.spptest</code> tests passing. Details: <a class="link-arrow" href="/performance/">test data</a>, <a class="link-arrow" href="/product/testing/">testing and debugging</a>.</p>
+<!-- src: website/site_pages.py performance() differential table -->
+</div></section>
+
+<section class="band band-white"><div class="wrap"><p class="kicker">Division of labour</p><h2>COBOL to Java conversion using AI: what is deterministic, what is AI-assisted.</h2>
+<div class="grid grid-2">
+<div class="card"><h3>Deterministic</h3><ul><li>The toolkit parses each COBOL program; its structure becomes a rule card and an S++ skeleton.</li><li>The S++ compiler and generator produce the Java.</li><li>Compile, difftest and <code>.spptest</code> gates, and the classification of differences.</li></ul></div>
+<div class="card"><h3>AI-assisted</h3><ul><li>Drafting the business code of one section at a time, after the interface has been fixed.</li><li>Your own agent or a specialised S++ drafting model can do it; the output passes the same gates.</li><li>Humans review business meaning.</li></ul></div>
+</div>
+<!-- src: website/site_pages.py conversion() (Method, Toolkit, AI and data) -->
+<p class="table-note">The specialised model is being trialled as a drafter. Nothing is accepted on the model&rsquo;s word.</p></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Limits</p><h2>COBOL modernization with AI: what we do not claim.</h2>
+<ul><li>The oracle is GnuCOBOL or toolkit-generated Java on Linux, not a z/OS system. EBCDIC bytes, real Db2 locking and CICS region scheduling are not covered by these results.</li>
+<li>One date-validation module is checked against a compatibility shim, not against IBM Language Environment.</li>
+<li>Three CardDemo IMS programs are delivered as specifications, not converted code.</li></ul>
+<!-- src: genapp2spp/evidence/toolchain.md; carddemo2spp/evidence/cics-oracle.md (COTRN02C fallback); carddemo2spp/REPORT.md (IMS) -->
+<div class="btn-row"><a class="btn btn-dark" href="/conversion/">Conversion method</a><a class="btn btn-outline" href="/demos/">Live demos</a></div></div></section>
+{faq_body}
+{related('ai')}
+{cta_band('Planning an AI-assisted migration?', 'Tell us the language, size and constraints, and we will explain how the oracle and gates would run on your own machines.')}'''
+    return document('Legacy Code Migration Using AI: Why It Needs an Oracle | S++',
+                    'Legacy code migration using AI: can AI convert COBOL? What breaks, how difftest against the running original catches it, and what stays deterministic in COBOL modernization.',
+                    body, 'conversion', faq_head)
+
+
+def cics_db2_migration():
+    faq_items = [
+        ('What does CICS to Java migration involve, and what happens to EXEC CICS commands in a CICS migration?',
+         'Business decisions around the commands, such as validation, lookups and updates, become S++ code. The commands themselves are mapped to runtime calls by the conversion toolkit, and file, queue and database access is declared in APP files. COMMAREA layouts are kept at the technical boundary and compared byte for byte.'),
+        ('Do I have to rewrite my BMS screens?',
+         'S++ does not convert BMS maps. Screen navigation and SEND/RECEIVE MAP belong to the original runtime, and the converted transactions take plain request and response fields. In the public demos the transactions run headless or behind a small web front end.'),
+        ('Is S++ a Db2 migration tool?',
+         'It migrates the program logic that uses Db2, not the data. The SQL access of each converted program is re-declared in APP and PHY files for a JDBC database; moving the Db2 tables and their data is a separate job we do not claim to automate.'),
+        ('Does S++ support Db2 to PostgreSQL migration?',
+         'Partly, and we say exactly which part. The Db2 programs of the public CardDemo were verified against a PostgreSQL oracle, and the generated query binding is tested against PostgreSQL 16. We do not publish a Db2-to-PostgreSQL data migration feature or a certified database list; tell us your target.'),
+        ('How do you verify CICS and Db2 behaviour?',
+         'The original runs on the same cases and the results are compared: business response, COMMAREA and the database rows after each run. CardDemo and GENAPP show 0 differences over 2,693 cases and 746 operations.'),
+        ('Is IMS supported?',
+         'Not yet. IMS DL/I programs are delivered as rule specifications, as with three CardDemo programs.'),
+    ]
+    faq_body, faq_head = faq_section(faq_items)
+    body = f'''
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Conversion / CICS and Db2</p><h1>Move CICS transactions and Db2 access to a modern stack.</h1>
+<p class="lead">CICS to Java migration with S++: in a CICS migration, business logic goes into S++, and the compiler generates the Java. Technical access to CICS resources and Db2 goes into APP and the platform. You do not rewrite the logic by hand, and you can compare the result with the original, transaction by transaction.</p></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Mapping</p><h2>CICS to Java migration: where each part of a CICS and Db2 program goes.</h2>
+<div class="table-wrap" role="region" aria-label="CICS and Db2 mapping" tabindex="0"><table>
+<thead><tr><th scope="col">In the COBOL program</th><th scope="col">In the converted system</th></tr></thead>
+<tbody>
+<tr><th scope="row">Validation, lookup order, calculations, outcomes</th><td>S++ scenarios and atomic services (SPP).</td></tr>
+<tr><th scope="row">EXEC SQL: queries, cursors, locks, writes</th><td>Queries and writes generated from APP declarations; SQL codes are mapped, for example a missing parent row becomes the Db2 constraint code.</td></tr>
+<tr><th scope="row">VSAM READ, WRITE, REWRITE, DELETE</th><td>Keyed repository operations in the same transaction as the SQL.</td></tr>
+<tr><th scope="row">COMMAREA</th><td>A fixed-length layout bound by the APP adapter and compared in full.</td></tr>
+<tr><th scope="row">SEND and RECEIVE MAP, BMS</th><td>Not converted. Transactions take plain request and response fields; message texts live in APP resource files.</td></tr>
+<tr><th scope="row">Money movement</th><td>Quantum transfers, so conservation is checked by the runtime.</td></tr>
+<tr><th scope="row">Rollback and abends</th><td>Transaction boundaries; a failed second write rolls back the first row.</td></tr>
+</tbody></table></div>
+<!-- src: carddemo2spp/REPORT.md (CICS section, COBIL00C, COACTUPC, COTRTLIC rows); genapp2spp/REPORT.md (H2 adapter bullet, README); genapp2spp/evidence/toolchain.md (VSAM KSDS operations) -->
+<p class="table-note">The conversion toolkit maps common CICS commands (SEND, RESP/RESP2, TS and TD queues, GETMAIN, INQUIRE) and embedded SQL (cursors, WHENEVER, SQLCODE, commit) to runtime calls. IMS DL/I is not covered. <a class="link-arrow" href="/conversion/#toolkit">Toolkit details</a></p>
+<!-- src: website/site_pages.py conversion() (toolkit card) -->
+</div></section>
+
+<section class="band band-white"><div class="wrap"><p class="kicker">What the S++ looks like</p><h2>Rules in SPP, access in APP and PHY.</h2>
+<div class="split"><div>{code(SNIPPET_ADMIN_MENU, 'SPP: CardDemo COADM01C (19 S++ lines, 288 COBOL lines)')}</div>
+<div>{code(SNIPPET_PHY_JDBC, 'PHY: the demo repository on JDBC')}</div></div>
+<!-- src: carddemo2spp/spp/COADM01C.spp; carddemo2spp/spp/carddemo.phy; carddemo2spp/REPORT.md (COADM01C row) -->
+<p class="table-note">The same SPP runs unchanged when the PHY changes. See the <a class="link-arrow" href="/product/">language overview</a>.</p></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Worked examples</p><h2>CardDemo and GENAPP.</h2>
+<div class="grid grid-2">
+<div class="card"><h3>AWS CardDemo (Apache-2.0)</h3><p>A public credit-card sample with batch jobs, CICS online transactions and Db2. 34 programs converted: 12 core batch and 22 online flows. Three Db2 programs (transaction-type browse and maintenance, and authorization fraud persistence) went through 108 cases and 354 program calls with 0 differences; for example the browse program is 2,098 COBOL lines and 382 S++ lines. 2,693 cases in all, 0 differences. <a class="link-arrow" href="/demos/#carddemo">Demo</a></p></div>
+<div class="card"><h3>IBM GENAPP (EPL-2.0)</h3><p>A public insurance sample over CICS, Db2 and VSAM: 31 COBOL programs, 8,982 lines, 500 EXEC CICS statements and 56 EXEC SQL statements. Customers and motor, house, endowment and commercial policies are converted, with 746 compared operations and 0 differences. <a class="link-arrow" href="/demos/#genapp">Demo</a></p></div>
+</div>
+<!-- src: website/site_pages.py demos(); carddemo2spp/REPORT.md (Round 10; COTRTLIC, COTRTUPC, COPAUS2C rows); genapp2spp/REPORT.md (scope and sources) -->
+</div></section>
+
+<section class="band band-white"><div class="wrap"><p class="kicker">Verification</p><h2>CICS migration: how CICS and Db2 behaviour is checked.</h2>
+<ul>
+<li><strong>Db2 programs:</strong> the original SQL runs under GnuCOBOL with an embedded-SQL precompiler against PostgreSQL. The comparison covers the business response, the COMMAREA and the table contents afterwards.</li>
+<li><strong>CICS programs:</strong> the toolkit is tried first on each online program. Where it stopped on a blocker, a GnuCOBOL fallback supplied the oracle. GENAPP ran on toolkit-generated Java.</li>
+<li><strong>GENAPP observation points:</strong> the full 32,500-byte COMMAREA, the abend code, seven business tables and two VSAM mirror tables, with each case in its own database schema.</li>
+<li><strong>Defects are reproduced, not fixed silently:</strong> for example a stale revision on a motor policy update leaves the Db2 row alone while the VSAM record is rewritten.</li>
+</ul>
+<!-- src: carddemo2spp/README.md (Db2 oracle probe); carddemo2spp/REPORT.md (CICS oracle route); genapp2spp/REPORT.md (observation, Handoff, source behaviour); website/site_pages.py conversion() -->
+<p class="table-note">Not covered: BMS screens, production Db2 concurrency and locking, z/OS EBCDIC bytes and CICS region scheduling. IMS DL/I programs are specifications only. See <a class="link-arrow" href="/product/testing/">testing and difftest</a> and <a class="link-arrow" href="/performance/">test data</a>.</p>
+<!-- src: genapp2spp/evidence/toolchain.md; carddemo2spp/REPORT.md -->
+</div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Targets</p><h2>Db2 migration tool or not? Db2 to PostgreSQL migration and other target databases.</h2>
+<p class="section-intro">Persistence is declared in APP and PHY, so the business code does not name a database. This is not a Db2 migration tool for tables and data; it re-declares each converted program&rsquo;s access. The demos run on H2. The generated query binding is also tested against PostgreSQL 16, and APP query providers can be plain JDBC, jOOQ, MyBatis or a non-SQL store. We have not published a certified database matrix; tell us the database you need. S++ Community, the Apache-2.0 compiler and runtime, is enough to run converted code in a single process; see <a class="link-arrow" href="/editions/">editions</a>.</p>
+<!-- src: carddemo2spp/spp/carddemo.phy; basic/docs/app-query-and-persist.md; website/site_pages.py editions_table() -->
+<div class="btn-row">{demo_buttons('/demo/genapp/', GENAPP_SOURCE, 'Try GENAPP', primary=False)}<a class="btn btn-dark" href="/conversion/">Conversion method</a></div></div></section>
+{faq_body}
+{related('cics')}
+{cta_band('Have CICS and Db2 estates?', 'Tell us the programs, volumes and constraints. We will explain how verification would run on your own machines.')}'''
+    return document('CICS to Java Migration and Db2 Access Without Rewriting Business Logic | S++',
+                    'CICS to Java migration without a rewrite: CICS commands and Db2 SQL map to S++ code and APP access; what a Db2 migration tool and Db2 to PostgreSQL migration mean here. CardDemo and GENAPP examples.',
+                    body, 'conversion', faq_head)
+
+
+
 PAGES = {
     '/': home,
     '/product/': product,
@@ -815,6 +1123,9 @@ PAGES = {
     '/product/testing/': testing,
     '/conversion/': conversion,
     '/demos/': demos,
+    '/cobol-to-java/': cobol_to_java,
+    '/ai-legacy-migration/': ai_legacy_migration,
+    '/cics-db2-migration/': cics_db2_migration,
     '/investors/': investors,
     '/resources/': resources,
     '/performance/': performance,
