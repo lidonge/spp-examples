@@ -2685,15 +2685,15 @@ Because storage is still performed by the migration adapter, this ratio compares
 
 # Chapter 38 — Case Study: OPEX Digital-Asset Exchange (Kotlin, Partial Conversion)
 
-OPEX is an open-source spot exchange written in Kotlin (MIT, (c) 2021 OPEX). Unlike the two COBOL cases, its conversion is **partial and in progress**. This chapter reports the verified part, the order-book model the conversion produced, and measurements of the generated matching service. The public demo is in the repository's [exchange directory](../../demos/opex-exchange/README.md).
+OPEX is an open-source spot exchange written in Kotlin (MIT, (c) 2021 OPEX). Unlike the two COBOL cases, its conversion is **partial**: release 26.12 (December 9, 2026) translates 373 of the 401 business REST endpoints. This chapter reports the verified part, the order-book model the conversion produced, and measurements of the generated matching service. The public demo is in the repository's [exchange directory](../../demos/opex-exchange/README.md).
 
 ## Source System and Scope
 
 The upstream [OPEX core](https://github.com/opexdev/core) is pinned at commit `c246a3cf`. Its business modules (API, wallet, accountant, market, profile, chain gateway, price management, matching engine and matching gateway) contain about 59.4k non-test Kotlin lines. Technical modules (authentication gateway, user management, OTP, device management, event log) are replaced by open-source components and are not translated.
 
-Coverage is counted per REST endpoint. The original has 476 REST endpoints; 75 are technical and replaced by open-source components, leaving 401 business endpoints. As of December 7, 2026, 291 of them (72.6%) are verified directly: their business logic was replayed against the pinned original at that endpoint. The mapping from endpoint to checkpoint set is a judgement, not a machine proof.
+Coverage is counted per REST endpoint. The original has 476 REST endpoints; 75 are technical and replaced by open-source components, leaving 401 business endpoints. In release 26.12 (December 9, 2026), 373 of them (93.0%) are verified directly: their business logic was replayed against the pinned original at that endpoint. Counting the REST endpoints, the Kafka handlers and the jobs together, 396 of 424 (93.4%) are verified directly. (The previous status, on December 7, 2026, was 291 of 401, 72.6%.) The mapping from endpoint to checkpoint set is a judgement, not a machine proof.
 
-The verified part is the money path: order placement and cancellation, matching, fees, holds and settlement, deposit, the withdrawal lifecycle and limits, internal transfers, vouchers, currency and gateway configuration, the chain deposit gateway, market data, order and trade history, and profile review; it also covers OTC and swap, wallet reads and statistics, the address book and bank accounts. Not yet translated: support tickets, page content, user and web configuration, user-level configuration, several administrative searches and analytics, part of the API proxy reads, some Kafka consumers and the price-synchronisation jobs. Because the S++ covers only part of the Kotlin scope, no line ratio is given here; it will be computed on the same scope once translation is complete.
+The verified part is the money path: order placement and cancellation, matching, fees, holds and settlement, deposit, the withdrawal lifecycle and limits, internal transfers, vouchers, currency and gateway configuration, the chain deposit gateway, market data, order and trade history, and profile review; it also covers OTC and swap, wallet reads and statistics, the address book and bank accounts. Not translated: 28 REST endpoints (15 configuration, content and user-level endpoints, 11 support endpoints, 1 support attachment endpoint, and the landing external-rate endpoint). Their handlers proxy to opex-config, opex-support and opex-storage, which are absent from the pinned open-source tree, and the route `/v1/rate/{base}/EXTERNAL` has no backend there either, so there is no behaviour to translate or replay. Because the S++ covers only part of the Kotlin scope, no line ratio is given here.
 
 ## Verification
 
@@ -2710,7 +2710,7 @@ The work was cut into slices. Each slice was replayed checkpoint by checkpoint a
 |Blockchain deposit gateway (12)|12 checkpoints|All exact|
 |Recovery and full-stack acceptance (13)|Process-halt tests; compact Compose replay of 5 engine steps|Passed; the full Compose comparison against the pinned stack is open|
 
-The table reports each slice at its acceptance. Re-run together on the integrated tree, the suites give 1,930 checkpoints in 45 suites: 1,885 exact, 45 classified departures and no unexplained difference (December 7, 2026). Slice acceptance is by feature and checkpoint, not by line coverage; the endpoint count above is the coverage measure.
+The table reports each slice at its acceptance. Release 26.12 re-ran every suite on one tree: 82 runs give 2,783 checkpoints, of which 2,728 are exact, 55 are classified departures and none differs unexplained (December 9, 2026; the December 7 run had 1,930 checkpoints in 45 suites). The classified departures are intentional and named, for example where the original crashes or loses information, or where a declared precision limit applies. The full-stack Docker Compose comparison was not part of this run and remains open. The figures were measured on 2× AMD EPYC 7571 (Zen 1, 2.2 GHz). Slice acceptance is by feature and checkpoint, not by line coverage; the endpoint count above is the coverage measure.
 
 ## Two Books and Reconciliation
 
@@ -2837,7 +2837,7 @@ OPEX slices 4 and 13 stop the writer JVM abruptly after committed trades. On reo
 
 **Claim:** legacy code is converted verifiably, every difference is classified, and the delivery includes an S++ test suite that no longer needs the old system.
 
-CardDemo: 2,693 differential cases, 0 differences, then 3,481 native `.spptest` tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. OPEX shows the classification at work: of 1,930 checkpoints, 45 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
+CardDemo: 2,693 differential cases, 0 differences, then 3,481 native `.spptest` tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. OPEX shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
 
 **Does not cover:** proof of equivalence. Fixtures are synthetic and finite, and IMS and real CICS behaviour are outside them.
 

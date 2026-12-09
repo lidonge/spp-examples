@@ -1,17 +1,22 @@
 {
-  "as_of": "2026-12-07",
-  "source": "OPEX translation inventory, commit 3acc6bc (suite table and endpoint inventory)",
+  "as_of": "2026-12-09",
+  "source": "OPEX2SPP release 26.12 (tag opex2spp-26.12, commit 6e2c0e2): RELEASE-26.12.md and coverage-inventory.md",
   "pinned_original": "opexdev/core commit c246a3cf6d1662a2e6048fc7a247add3a91c767e (MIT)",
   "rest_endpoints_total": 476,
   "business_denominator": 401,
-  "verified_direct": 291,
-  "verified_direct_percent": 72.6,
+  "verified_direct": 373,
+  "verified_direct_percent": 93.0,
   "denominator_note": "Business denominator excludes 75 REST endpoints judged technical and replaced by open-source components (authentication, OTP, device management, rate limit, event log). The mapping of endpoint to checkpoint set is a judgement, not a machine proof. This is the only coverage figure we publish.",
   "checkpoints": {
-    "suites": 45,
-    "total": 1930,
-    "exact": 1885,
-    "classified_departure": 45,
+    "suite_runs": 82,
+    "total": 2783,
+    "exact": 2728,
+    "classified_departure": 55,
     "differ": 0
-  }
+  },
+  "all_handlers_verified_direct": 396,
+  "all_handlers_total": 424,
+  "all_handlers_verified_direct_percent": 93.4,
+  "not_translated": 28,
+  "not_translated_note": "The handlers proxy to opex-config, opex-support and opex-storage, which are absent from the pinned open-source tree, plus /v1/rate/{base}/EXTERNAL."
 }

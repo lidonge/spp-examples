@@ -64,7 +64,7 @@ The business S++ and APP files were identical in every run and were not edited f
 | --- | --- |
 | `carddemo-programs.csv` | AWS CardDemo (COBOL): per program, differential cases against the COBOL original (0 differences) and native `.spptest` results. |
 | `genapp-programs.csv` | IBM CICS GENAPP: per program and per 8-step lifecycle, compared operations against the original (0 differences). |
-| `opex-checkpoints.csv` | OPEX exchange translation: replay checkpoints per suite against the pinned original, split into exact, classified departure and differ. |
+| `opex-checkpoints.csv` | OPEX exchange translation, release 26.12: replay checkpoints per suite run (82 runs) against the pinned original, split into exact, classified departure and differ. Regenerated from the release logs with `tally.py --json` (OPEX2SPP tag `opex2spp-26.12`). |
 | `opex-coverage-summary.json` | The one coverage figure we publish for OPEX (REST endpoints verified directly against the original), its denominator rule and the checkpoint total. |
 | `oss-slices.csv` | Six open-source slices converted to S++: upstream, licence, pinned commit, scope, cases, compared fields and differences. |
 | `oss/*-difftest-summary.txt` | The result line(s) printed by the difftest runner for each slice, unedited. |

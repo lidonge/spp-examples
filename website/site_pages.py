@@ -217,7 +217,7 @@ def home():
 <div class="grid grid-3">
 <div class="card"><div class="stat">~2,700</div><p class="stat-label">difftest cases on AWS CardDemo (COBOL to S++), with 0 differences</p></div>
 <div class="card"><div class="stat">746</div><p class="stat-label">operations on IBM GENAPP (COBOL, CICS, Db2 to S++), all 31 programs, with 0 differences</p></div>
-<div class="card"><div class="stat">72.6%</div><p class="stat-label">of the business REST endpoints of the open-source OPEX exchange verified directly against the original (291 of 401; translation in progress)</p></div>
+<div class="card"><div class="stat">93.0%</div><p class="stat-label">of the business REST endpoints of the open-source OPEX exchange verified directly against the original (373 of 401; release 26.12; the 28 remaining endpoints proxy to services absent from the open-source tree)</p></div>
 </div><p class="table-note"><a class="link-arrow" href="/conversion/">Method, evidence table and the CardDemo case study</a></p></div></section>
 
 <section class="band band-dark"><div class="wrap"><p class="kicker">Live demos</p><h2>Try it yourself.</h2>
@@ -376,7 +376,7 @@ def conversion():
 <div class="table-wrap" role="region" aria-label="Conversion evidence" tabindex="0"><table>
 <thead><tr><th scope="col">Source system</th><th scope="col">Language</th><th scope="col">Result</th></tr></thead>
 <tbody>
-<tr><th scope="row">OPEX open-source exchange</th><td>Kotlin / JVM</td><td>Translation in progress: 72.6% of the business REST endpoints (291 of 401) verified directly against the original; 1,930 replay checkpoints, 0 unexplained differences.</td></tr>
+<tr><th scope="row">OPEX open-source exchange</th><td>Kotlin / JVM</td><td>Release 26.12: 93.0% of the business REST endpoints (373 of 401) verified directly against the original; 2,783 replay checkpoints in 82 runs, 0 unexplained differences. The 28 remaining endpoints proxy to services absent from the open-source tree.</td></tr>
 <tr><th scope="row">AWS CardDemo (public sample, Apache-2.0)</th><td>COBOL (batch, CICS online, Db2)</td><td>34 programs converted (three IMS programs as specifications only); 2,693 difftest cases with 0 differences; 3,481 exported <code>.spptest</code> tests pass on S++.</td></tr>
 <tr><th scope="row">IBM GENAPP insurance sample</th><td>COBOL (CICS, Db2)</td><td>All 31 programs converted; 746 compared operations (714 cases and four 8-step lifecycles) with 0 differences; 842 exported <code>.spptest</code> tests pass on S++. <a href="/demos/#genapp">Live demo</a>.</td></tr>
 </tbody></table></div>
@@ -429,7 +429,7 @@ def demos():
 <div class="card"><h3>What you can check</h3><ul><li>Customer and four kinds of insurance policy</li><li>Add, inquire, update and delete in one system</li><li>COBOL and S++ side by side, program by program</li><li>The comparison results, in the repository</li></ul></div></div></div></section>
 
 <section class="band" id="exchange"><div class="wrap"><p class="kicker">Demo 3 {demo_badge()}</p><h2>A super exchange on your personal desktop</h2>
-<div class="split"><div><p>A working exchange, built on QService, runs on one desktop machine. It is based on the ongoing translation of the open-source OPEX exchange (Kotlin/JVM) into S++: the translation is in progress: 72.6% of the business REST endpoints (291 of 401) are verified directly against the original, and the rest is not translated yet.</p>
+<div class="split"><div><p>A working exchange, built on QService, runs on one desktop machine. It is based on the translation of the open-source OPEX exchange (Kotlin/JVM) into S++, release 26.12: 93.0% of the business REST endpoints (373 of 401) are verified directly against the original; the 28 remaining endpoints proxy to services absent from the open-source tree.</p>
 <p>QService has been measured at over two million conserving transactions per second at large batch sizes, on a 2018 server CPU and on a 2019 GPU (see the <a class="link-arrow" href="/product/qservice/#measured">measured numbers</a> and their hardware line).</p>
 <div class="btn-row">{demo_buttons('/demo/exchange/', EXCHANGE_SOURCE, 'Try the exchange')}</div></div>
 <div class="card"><h3>Why it matters</h3><ul><li>Matching, wallets and settlement on one machine</li><li>Business rules readable in S++</li><li>Conservation checked on every trade</li><li>Same SPP can scale out on QService</li></ul></div></div></div></section>
@@ -527,7 +527,7 @@ def performance():
         [
             ('AWS CardDemo (public sample)', 'COBOL: batch, CICS online, Db2', '2,693 cases, 34 programs', '0', '3,481 pass, 0 fail, 0 skipped'),
             ('IBM CICS GENAPP (public sample)', 'COBOL: CICS, Db2', '746 operations: 714 cases plus four 8-step lifecycles; 31 programs converted', '0', '842 pass, 0 fail, 0 skipped'),
-            ('OPEX exchange (open source)', 'Kotlin / JVM, PostgreSQL', '1,930 checkpoints in 45 suites', '0 unexplained; 45 classified departures (1,885 exact)', 'not exported'),
+            ('OPEX exchange (open source)', 'Kotlin / JVM, PostgreSQL', '2,783 checkpoints in 82 runs (release 26.12)', '0 unexplained; 55 classified departures (2,728 exact)', 'not exported'),
         ], 'Differential test results')
     oss = perf_table(
         'One slice of each project, replayed against the unmodified upstream code at the pinned commit. Out-of-scope parts are listed in <code>oss-slices.csv</code>. Totals over the six slices: 106,266 cases, 1,534,305 compared fields, 0 differing cases.',
@@ -623,13 +623,13 @@ def performance():
 <section class="band" id="correctness"><div class="wrap"><p class="kicker">Correctness data</p><h2>The original system is the answer key.</h2>
 {diff}
 <h3 style="margin-top:36px">OPEX exchange: checkpoints and coverage</h3>
-<p>The 1,930 checkpoints come from 45 suites replayed against the pinned original (<a class="link-arrow" href="https://github.com/opexdev/core">opexdev/core</a>, MIT) over a PostgreSQL 16 oracle: 1,885 are exact, 45 are classified departures, and none differs unexplained. The per-suite counts are in <a href="/data/verification/opex-checkpoints.csv"><code>opex-checkpoints.csv</code></a>. The 45 classified departures are: wallet consumers 2 (the oracle harness has no transaction proxy), wallet deposit multi-status 6 (the original fails with a database error for two or more statuses), core trading 3 (a rejected-row record differs for fill-or-kill, market GTC and unsupported constraints), fee configuration 1 (missing-row insert in the original), accountant activity 3 (the original cache ignores the reporting currency), blockchain gateway 10, pair settings 4, live order reads 4, market order-by-id 1 (null-pointer crash in the original without a status), profile pages 4 (crashes in the original answered as validation errors), market pair list 2 (the original keeps 18 fraction digits; the accepted S++ type keeps 12), wallet snapshot statistics 5 (two snapshot rows on the same day crash the original with HTTP 500).</p>
+<p>Release 26.12 (tag <code>opex2spp-26.12</code>, 2026-12-09) re-ran every suite on one tree: 82 runs give 2,783 checkpoints, replayed against the pinned original (<a class="link-arrow" href="https://github.com/opexdev/core">opexdev/core</a>, MIT) over a PostgreSQL 16 oracle. 2,728 are exact, 55 are classified departures, and none differs unexplained. The per-suite counts of this release are in <a href="/data/verification/opex-checkpoints.csv"><code>opex-checkpoints.csv</code></a>. Measured on 2&times; AMD EPYC 7571 (Zen 1, 2.2 GHz). The 55 classified departures, by suite: core trading 3 (a rejected-row record differs for fill-or-kill, market GTC and unsupported constraints); wallet consumers 2 (the oracle harness has no transaction proxy); wallet admin leftovers 6 (the original fails with a database error when two or more deposit statuses are given); fee configuration 1 (missing-row insert in the original); accountant activity 3 (the original cache ignores the reporting currency); blockchain gateway admin 10 (defects of the source); pair settings 4 (order types rendered in canonical form, and a duplicate-insert crash); live order reads 4; market REST 1 (null-pointer crash in the original when no status is given); profile pf2 4 and profile pf2 API 3 (page-request crashes in the original, answered as validation errors); price management API 2 (the S++ margin is declared with 10 digits, 6 of them fractional, and keeps six); market pair list 2 (the original keeps 18 fraction digits; the accepted S++ type keeps 12); wallet snapshot statistics 5 (two snapshot rows on the same day); on-chain localization API 4 (2 setup rows that the original cannot insert, and 2 surrogate-id gaps after a conflicting re-save; row content is identical); gateway API 1 (the original rejects the update body before the controller runs). The full-stack Docker Compose comparison was not part of this run and remains open. The 2026-12-07 run, before this release, had 1,930 checkpoints in 45 suites (1,885 exact, 45 classified).</p>
 <div class="grid grid-3" style="margin-top:20px">
-<div class="card"><div class="stat">72.6%</div><p class="stat-label">of the business REST endpoints are verified directly against the original: 291 of 401, as of 2026-12-07</p></div>
+<div class="card"><div class="stat">93.0%</div><p class="stat-label">of the business REST endpoints are verified directly against the original: 373 of 401 (release 26.12); counting REST endpoints, Kafka handlers and jobs together, 396 of 424 (93.4%)</p></div>
 <div class="card"><div class="stat">476</div><p class="stat-label">REST endpoints in the original; 75 judged technical and replaced by open-source components, leaving a denominator of 401</p></div>
-<div class="card"><div class="stat">1,930</div><p class="stat-label">replay checkpoints in 45 suites: 1,885 exact, 45 classified, 0 differ</p></div>
+<div class="card"><div class="stat">2,783</div><p class="stat-label">replay checkpoints in 82 runs: 2,728 exact, 55 classified, 0 differ</p></div>
 </div>
-<p class="table-note">An endpoint counts as verified only when its business logic was replayed against the original at that endpoint. The mapping from endpoint to checkpoint set is a judgement, not a machine proof, and the translation is not complete. Support tickets, page content, user and web configuration, user-level configuration, several admin searches and part of the proxy reads are not translated. This is the only OPEX coverage figure we publish.</p>
+<p class="table-note">An endpoint counts as verified only when its business logic was replayed against the original at that endpoint. The mapping from endpoint to checkpoint set is a judgement, not a machine proof, and the translation is not complete: 28 REST endpoints are not translated (configuration, content and user-level endpoints, support endpoints and the landing external-rate endpoint). Their handlers proxy to opex-config, opex-support and opex-storage, which are absent from the pinned open-source tree, and the route <code>/v1/rate/{{base}}/EXTERNAL</code> has no backend there either. This is the only OPEX coverage figure we publish, with the all-handlers figure of the same release.</p>
 <h3 style="margin-top:36px">Open-source slices</h3>
 {oss}
 </div></section>
@@ -646,7 +646,7 @@ def performance():
 <li>The tests prove agreement on the cases we generated, not on all possible inputs. Seeded grids are broad but finite.</li>
 <li>A slice is a slice. Each open-source row lists what was left out (persistence, servers, plugins and more) in <code>oss-slices.csv</code>.</li>
 <li>CardDemo's three IMS programs are delivered as specifications only and are not compared. A small number of CardDemo cases (41) have no complete native test; the per-program file lists them.</li>
-<li>The OPEX translation is incomplete (see coverage above) and its full-stack Compose comparison is still open.</li>
+<li>The OPEX translation covers 373 of 401 business REST endpoints (see coverage above) and its full-stack Compose comparison is still open.</li>
 <li>Performance numbers are in-process, single-server and on one workload; see the limits above.</li>
 </ul>
 <p class="table-note">The converted S++ and oracle drivers for the open-source slices and the OPEX translation workspace are not yet public. CardDemo, GENAPP and the OPEX exchange demo are in the <a href="{GITHUB_EXAMPLES}">public examples repository</a>, with per-case reports and commands to re-run them.</p>

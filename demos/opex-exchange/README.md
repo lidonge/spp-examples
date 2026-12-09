@@ -11,6 +11,10 @@ A small spot exchange whose complete trading logic (admission checks, price-time
 | Recorded traces of OPEX and of the S++ port for the same scenarios | [`evidence/`](evidence/) |
 | OPEX attribution (MIT, (c) 2021 OPEX) | [`NOTICE`](NOTICE) |
 
+## Release 26.12
+
+The full OPEX-to-S++ translation (release 26.12, tag `opex2spp-26.12`, 2026-12-09) is verified against the pinned OPEX at commit `c246a3cf`. Of the 401 business REST endpoints, 373 (93.0%) are verified directly; counting REST endpoints, Kafka handlers and jobs together, 396 of 424 (93.4%). The full regression ran 82 comparer runs: 2,783 checkpoints, 2,728 exact, 55 classified departures, 0 differ. The 28 REST endpoints that are not translated proxy to opex-config, opex-support and opex-storage, which are absent from the pinned open-source tree, plus `/v1/rate/{base}/EXTERNAL`. The full-stack Docker Compose comparison was not part of this run. Measured on 2× AMD EPYC 7571 (Zen 1, 2.2 GHz).
+
 ## The OPEX web client as front end
 
 The public demo at `/demo/exchange/` is the official [OPEX web client](https://github.com/opexdev/web-app) (MIT, React), built from a pinned commit by `web/build-webapp.sh`. The trading logic behind it is the S++ exchange in `spp/`. The earlier per-visitor BTC/USDT sandbox page is gone: `/demo/exchange/classic/` now redirects to the exchange page (only the bounded `classic/api/load` endpoint remains).
