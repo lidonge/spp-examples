@@ -1,0 +1,5 @@
+tools/mutants-session.sh (first 100 sessions of cases/sessions.jsonl, 2032 transactions; each mutant must produce differences)
+self-postings-not-journaled  sessions 100 txs 2032 committed 1089 failed 943 postings 2142 fields 6038 diffs 330 quantum_positions 1622 quantum_diffs 0 conservation_breaks 0 rejected_by_bounds 0
+overdraft-ignored-in-floor   sessions 100 txs 2032 committed 1089 failed 943 postings 2142 fields 6035 diffs 799 quantum_positions 1514 quantum_diffs 0 conservation_breaks 0 rejected_by_bounds 85
+meta-filter-key-only         sessions 100 txs 2032 committed 1089 failed 943 postings 2142 fields 6038 diffs 180 quantum_positions 1631 quantum_diffs 0 conservation_breaks 0 rejected_by_bounds 0
+group-any-match              sessions 100 txs 2032 committed 1089 failed 943 postings 2142 fields 6038 diffs 100 quantum_positions 1631 quantum_diffs 0 conservation_breaks 0 rejected_by_bounds 0

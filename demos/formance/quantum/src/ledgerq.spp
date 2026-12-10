@@ -1,0 +1,115 @@
+domain ledgerq;
+
+// a position of the ledger: the balance of one account in one asset, the conserved quantum
+Entity Account short account, accounts {
+    String(40) address;
+    String(16) asset;
+    quantum BigDecimal(60,0) balance;
+}
+// ordinary accounts: bounded below; the world account has no lower limit and gets its own role
+Role Ordinary short ordinary, ordinaries;
+Role Reserve short reserve, reserves;
+take Account as Ordinary;
+take Account as Reserve;
+
+const String WORLD = "world";
+
+// one posting produced by the Numscript engine
+Role Leg short leg, legs {
+    String(40) source;
+    String(40) destination;
+    String(16) asset;
+    BigDecimal(60,0) amount;
+}
+
+// the postings of one run, sorted by what they touch; floor is the lowest balance the program allows an ordinary account to reach (negative = overdraft)
+Contract Settlement short settlement {
+    BigDecimal(60,0) floor;
+    String(40) keyAddress;
+    String(16) keyAsset;
+    Leg[] between;
+    Leg[] issued;
+    Leg[] burned;
+}
+
+atomic query findOrdinaries(Ordinary[]);
+atomic query findReserves(Reserve[]);
+
+atomic calculate listOrdinary(Settlement, Ordinary[]) {
+    boolean listed = false;
+    for (Ordinary known : ordinaries) {
+        if (known.address == settlement.keyAddress && known.asset == settlement.keyAsset) {
+            listed = true;
+        }
+    }
+    if (!listed) {
+        ordinaries += {address: settlement.keyAddress, asset: settlement.keyAsset};
+    }
+}
+
+atomic calculate listReserve(Settlement, Reserve[]) {
+    boolean listed = false;
+    for (Reserve known : reserves) {
+        if (known.asset == settlement.keyAsset) {
+            listed = true;
+        }
+    }
+    if (!listed) {
+        reserves += {address: WORLD, asset: settlement.keyAsset};
+    }
+}
+
+atomic calculate keySettlement(Settlement, Ordinary[], Reserve[]) {
+    ordinaries = new Ordinary[] {};
+    reserves = new Reserve[] {};
+    for (Leg line : settlement.between) {
+        settlement.keyAsset = line.asset;
+        settlement.keyAddress = line.source;
+        listOrdinary;
+        settlement.keyAddress = line.destination;
+        listOrdinary;
+    }
+    for (Leg line : settlement.issued) {
+        settlement.keyAsset = line.asset;
+        settlement.keyAddress = line.destination;
+        listOrdinary;
+        listReserve;
+    }
+    for (Leg line : settlement.burned) {
+        settlement.keyAsset = line.asset;
+        settlement.keyAddress = line.source;
+        listOrdinary;
+        listReserve;
+    }
+}
+
+// pull -> posting: every posting is one transfer, several postings of one run are several transfers of one update
+quantum update settleLegs(Settlement, Ordinary[], Reserve[]) {
+    for (Leg line : settlement.between) {
+        Ordinary payer = pick ordinaries by address = line.source and asset = line.asset;
+        Ordinary payee = pick ordinaries by address = line.destination and asset = line.asset;
+        payer.balance -> payee.balance : line.amount;
+    }
+    for (Leg line : settlement.issued) {
+        Reserve source = pick reserves by address = WORLD and asset = line.asset;
+        Ordinary payee = pick ordinaries by address = line.destination and asset = line.asset;
+        source.balance -> payee.balance : line.amount;
+    }
+    for (Leg line : settlement.burned) {
+        Ordinary payer = pick ordinaries by address = line.source and asset = line.asset;
+        Reserve sink = pick reserves by address = WORLD and asset = line.asset;
+        payer.balance -> sink.balance : line.amount;
+    }
+}
+
+Scenario serial settlePostings(Settlement, Ordinary[], Reserve[]) {
+    transaction {
+        keySettlement(settlement, ordinaries, reserves);
+        findOrdinaries(ordinaries);
+        findReserves(reserves);
+        settleLegs(settlement, ordinaries, reserves) bounds {
+            ordinaries.balance: [settlement.floor, null];
+            reserves.balance: [null, null];
+        };
+    }
+}

@@ -1,0 +1,28 @@
+domain ledgerq;
+phy {
+    repository records {
+        adapter jdbcObjectRepository;
+        config default = true;
+        config appDdlTables = true;
+        config persistenceMode = LOCAL; config persistenceResource = records;
+        config datasourceUrl = "jdbc:h2:mem:ledgerq;DB_CLOSE_DELAY=-1";
+        config driverClassName = "org.h2.Driver";
+    }
+    backend database {
+        adapter localJdbc;
+        quantum movement;
+        repository records;
+        quantumStore values;
+        config datasourceUrl = "jdbc:h2:mem:ledgerq;DB_CLOSE_DELAY=-1";
+        config driverClassName = "org.h2.Driver";
+    }
+    quantumStore values {
+        adapter jdbcQuantum;
+        config datasourceUrl = "jdbc:h2:mem:ledgerq;DB_CLOSE_DELAY=-1";
+        config driverClassName = "org.h2.Driver";
+        config journalTable = "ledgerq_journal";
+        config decimalStorage = "text";
+        config valueTable = "ledgerq_value";
+        config journalStore = "com.servpp.service.transaction.JdbcQuantumJournalStore";
+    }
+}

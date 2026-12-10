@@ -1,0 +1,553 @@
+domain ledger;
+
+const int ROOT_PARENT = 0;
+const String WORLD = "world";
+
+// kind of a node of the flattened Numscript tree (source side SRC_*, destination side DST_*)
+Enum NodeKind { SRC_ACCOUNT, SRC_INORDER, SRC_ALLOT, SRC_CAPPED, DST_ACCOUNT, DST_KEPT, DST_ALLOT, DST_INORDER }
+Enum Overdraft { NO_OVERDRAFT, UNBOUNDED, UP_TO }
+Enum Failure { NONE, MISSING_FUNDS, INVALID_ALLOTMENT_SUM, INVALID_REMAINING }
+
+// one send statement of the parsed program; amount and asset are literals, srcRoot and dstRoot are node ids inside the statement
+Role Send {
+    int stmt;
+    String(16) asset;
+    BigDecimal(60,0,DOWN) amount;
+    int srcRoot;
+    int dstRoot;
+}
+
+// one node of the source or destination tree of a statement; id is unique inside the statement, parent 0 marks a root
+Role Node {
+    int stmt;
+    int nodeNo;
+    int parent;
+    int rank;                       // position among the siblings, from 0
+    int childCount;
+    NodeKind kind;
+    String(40) account;             // accounts: the account name
+    Overdraft overdraft;            // source accounts
+    BigDecimal(60,0,DOWN) limit;    // source account with overdraft UP_TO: the overdraft bound
+    BigDecimal(60,0,DOWN) cap;      // SRC_CAPPED: its cap; destination child of an inorder: the max of its clause
+    boolean isClause;               // destination child of an inorder: true for a max clause, false for the remaining clause
+    boolean isRemaining;            // item of an allotment written as remaining
+    BigDecimal(60,0,DOWN) portionNum;    // item of an allotment: portion as numerator / denominator
+    BigDecimal(60,0,DOWN) portionDen;
+    BigDecimal(60,0,DOWN) part;     // worked out: share of the allotment amount this item gets
+    BigDecimal(60,0,DOWN) arg;      // worked out: amount asked from (source) or sent to (destination) this node
+    BigDecimal(60,0,DOWN) left;     // worked out: inorder state, amount still to take or to send
+    int nextRank;                   // worked out: next child to run
+}
+
+// the balance of an account in an asset; the program runs on the balances of the accounts it mentions
+Role Balance {
+    String(40) account;
+    String(16) asset;
+    BigDecimal(60,0,DOWN) amount;
+}
+
+// first-in first-out queue of funds pulled from sources and not yet sent; rows are used in order, an emptied row has amount 0
+Role Fund {
+    String(40) account;
+    BigDecimal(60,0,DOWN) amount;
+}
+
+// a result posting; an unused row has an empty source
+Role Posting {
+    String(40) source;
+    String(40) destination;
+    String(16) asset;
+    BigDecimal(60,0,DOWN) amount;
+}
+
+// execution state of one program run
+Contract Run {
+    int stmtCount;
+    int stmt;
+    int cur;                        // node being run
+    boolean goingUp;                // false: entering cur with its arg; true: cur is finished and ret is its result
+    boolean done;                   // the tree walk of the current phase is finished
+    BigDecimal(60,0,DOWN) ret;
+    String(16) asset;
+    BigDecimal(60,0,DOWN) amount;   // amount of the current statement
+    Failure failure;
+    BigDecimal(60,0,DOWN) needed;
+    BigDecimal(60,0,DOWN) available;
+    int fundCount;
+    int postingCount;
+    // scratch of the helpers
+    int wantRank;
+    int childNode;
+    BigDecimal(60,0,DOWN) childCap;
+    BigDecimal(60,0,DOWN) childArg;
+    BigDecimal(60,0,DOWN) childPart;
+    boolean childIsClause;
+    boolean hasChild;
+    NodeKind curKind;
+    int curParent;
+    int curRank;
+    int curChildCount;
+    int curNextRank;
+    String(40) curAccount;
+    Overdraft curOverdraft;
+    BigDecimal(60,0,DOWN) curLimit;
+    BigDecimal(60,0,DOWN) curCap;
+    BigDecimal(60,0,DOWN) curArg;
+    BigDecimal(60,0,DOWN) curLeft;
+    BigDecimal(60,0,DOWN) sumNum;
+    BigDecimal(60,0,DOWN) sumDen;
+    BigDecimal(60,0,DOWN) allocated;
+    BigDecimal(60,0,DOWN) delta;
+    String(40) payer;
+    String(40) payee;
+    boolean kept;
+}
+
+atomic calculate advanceInorder(Run, Node[]) {
+    loadNode;
+    int lastRank = Run.curChildCount - 1;
+    BigDecimal(60,0,DOWN) slice = 0;
+    while (slice == 0 && Run.curNextRank < lastRank && Run.curLeft > 0) {
+        Run.wantRank = Run.curNextRank;
+        peekChild;
+        slice = max(0, min(Run.childCap, Run.curLeft));
+        if (slice == 0) {
+            Run.curNextRank = Run.curNextRank + 1;
+        }
+    }
+    if (slice > 0) {
+        storeNode;
+        Run.childArg = slice;
+        enterChild;
+    } else {
+        Run.curNextRank = lastRank;
+        storeNode;
+        if (Run.curLeft > 0) {
+            Run.wantRank = lastRank;
+            Run.childArg = Run.curLeft;
+            enterChild;
+        } else {
+            Run.goingUp = true;
+        }
+    }
+}
+
+atomic calculate allotCheck(Run, Node[]) {
+    Run.sumNum = 0;
+    Run.sumDen = 1;
+    int remainingSeen = 0;
+    for (Node row : Node[]) {
+        if (row.stmt == Run.stmt && row.parent == Run.cur) {
+            if (row.isRemaining) {
+                remainingSeen = remainingSeen + 1;
+                if (remainingSeen > 1 && Run.failure == Failure.NONE) {
+                    Run.failure = Failure.INVALID_REMAINING;
+                }
+            } else {
+                Run.sumNum = Run.sumNum * row.portionDen + row.portionNum * Run.sumDen;
+                Run.sumDen = Run.sumDen * row.portionDen;
+            }
+        }
+    }
+    if (Run.failure == Failure.NONE) {
+        if (remainingSeen > 0 && Run.sumNum > Run.sumDen) {
+            Run.failure = Failure.INVALID_ALLOTMENT_SUM;
+        }
+        if (remainingSeen == 0 && Run.sumNum != Run.sumDen) {
+            Run.failure = Failure.INVALID_ALLOTMENT_SUM;
+        }
+    }
+}
+
+atomic calculate allotFloors(Run, Node[]) {
+    Run.allocated = 0;
+    for (Node row : Node[]) {
+        if (row.stmt == Run.stmt && row.parent == Run.cur) {
+            BigDecimal(60,0,DOWN) num = row.portionNum;
+            BigDecimal(60,0,DOWN) den = row.portionDen;
+            if (row.isRemaining) {
+                num = Run.sumDen - Run.sumNum;
+                den = Run.sumDen;
+            }
+            BigDecimal(60,0,DOWN) product = num * Run.curArg;
+            BigDecimal(60,0,DOWN) rest = product % den;
+            row.part = (product - rest) / den;
+            Run.allocated = Run.allocated + row.part;
+        }
+    }
+}
+
+atomic calculate allotRemainder(Run, Node[]) {
+    for (Node row : Node[]) {
+        if (row.stmt == Run.stmt && row.parent == Run.cur) {
+            if (Run.allocated < Run.curArg) {
+                row.part = row.part + 1;
+                Run.allocated = Run.allocated + 1;
+            }
+        }
+    }
+}
+
+atomic calculate compactHead(Fund[]) {
+    int phase = 0;
+    String headAccount = BLANK;
+    BigDecimal(60,0,DOWN) merged = 0;
+    for (Fund row : Fund[]) {
+        if (phase == 0) {
+            if (row.amount > 0) {
+                headAccount = row.account;
+                merged = row.amount;
+                phase = 1;
+            }
+        } else if (phase == 1) {
+            if (row.amount > 0) {
+                if (row.account == headAccount) {
+                    merged = merged + row.amount;
+                    row.amount = 0;
+                } else {
+                    phase = 2;
+                }
+            }
+        }
+    }
+    int written = 0;
+    for (Fund row : Fund[]) {
+        if (written == 0 && row.amount > 0) {
+            row.amount = merged;
+            written = 1;
+        }
+    }
+}
+
+atomic calculate emitPosting(Run, Posting[]) {
+    Posting[] += {source: Run.payer, destination: Run.payee, asset: Run.asset, amount: Run.delta};
+    Run.postingCount = Run.postingCount + 1;
+}
+
+atomic calculate enqueueFund(Run, Fund[]) {
+    Fund[] += {account: Run.payer, amount: Run.delta};
+    Run.fundCount = Run.fundCount + 1;
+}
+
+atomic calculate enterChild(Run, Node[]) {
+    int target = Run.cur;
+    for (Node row : Node[]) {
+        if (row.stmt == Run.stmt && row.parent == target && row.rank == Run.wantRank) {
+            row.arg = Run.childArg;
+            Run.cur = row.nodeNo;
+        }
+    }
+    Run.goingUp = false;
+}
+
+atomic calculate executeProgram(Run, Send[], Node[], Balance[], Fund[], Posting[]) {
+    Run.stmt = 1;
+    while (Run.stmt <= Run.stmtCount && Run.failure == Failure.NONE) {
+        runStatement;
+        Run.stmt = Run.stmt + 1;
+    }
+}
+
+atomic calculate loadNode(Run, Node[]) {
+    for (Node row : nodes) {
+        if (row.stmt == Run.stmt && row.nodeNo == Run.cur) {
+            Run.curKind = row.kind;
+            Run.curParent = row.parent;
+            Run.curRank = row.rank;
+            Run.curChildCount = row.childCount;
+            Run.curNextRank = row.nextRank;
+            Run.curAccount = row.account;
+            Run.curOverdraft = row.overdraft;
+            Run.curLimit = row.limit;
+            Run.curCap = row.cap;
+            Run.curArg = row.arg;
+            Run.curLeft = row.left;
+        }
+    }
+}
+
+atomic calculate peekChild(Run, Node[]) {
+    Run.hasChild = false;
+    for (Node row : Node[]) {
+        if (row.stmt == Run.stmt && row.parent == Run.cur && row.rank == Run.wantRank) {
+            Run.hasChild = true;
+            Run.childNode = row.nodeNo;
+            Run.childCap = row.cap;
+            Run.childPart = row.part;
+            Run.childIsClause = row.isClause;
+        }
+    }
+}
+
+atomic calculate pullAccount(Run, Balance[], Fund[]) {
+    BigDecimal(60,0,DOWN) pulled = 0;
+    if (Run.curOverdraft == Overdraft.UNBOUNDED || Run.curAccount == WORLD) {
+        pulled = Run.curArg;
+    } else {
+        BigDecimal(60,0,DOWN) line = 0;
+        if (Run.curOverdraft == Overdraft.UP_TO) {
+            line = Run.curLimit;
+        }
+        for (Balance row : Balance[]) {
+            if (row.account == Run.curAccount && row.asset == Run.asset) {
+                pulled = min(Run.curArg, max(0, row.amount + line));
+            }
+        }
+    }
+    for (Balance row : Balance[]) {
+        if (row.account == Run.curAccount && row.asset == Run.asset) {
+            row.amount = row.amount - pulled;
+        }
+    }
+    if (pulled > 0) {
+        Run.payer = Run.curAccount;
+        Run.delta = pulled;
+        enqueueFund(Run, Fund[]);
+    }
+    Run.ret = pulled;
+}
+
+atomic calculate runSend(Run, Node[], Balance[], Fund[], Posting[]) {
+    Run.done = false;
+    while (!Run.done && Run.failure == Failure.NONE) {
+        if (Run.goingUp) {
+            sendUp;
+        } else {
+            sendDown;
+        }
+    }
+}
+
+atomic calculate runStatement(Run, Send[], Node[], Balance[], Fund[], Posting[]) {
+    int srcRoot = 0;
+    int dstRoot = 0;
+    for (Send row : Send[]) {
+        if (row.stmt == Run.stmt) {
+            Run.asset = row.asset;
+            Run.amount = row.amount;
+            srcRoot = row.srcRoot;
+            dstRoot = row.dstRoot;
+        }
+    }
+    Run.cur = srcRoot;
+    seedRoot;
+    Run.goingUp = false;
+    runTake;
+    if (Run.failure == Failure.NONE && Run.ret != Run.amount) {
+        Run.failure = Failure.MISSING_FUNDS;
+        Run.needed = Run.amount;
+        Run.available = Run.ret;
+    }
+    if (Run.failure == Failure.NONE) {
+        Run.cur = dstRoot;
+        seedRoot;
+        Run.goingUp = false;
+        runSend;
+    }
+}
+
+atomic calculate runTake(Run, Node[], Balance[], Fund[]) {
+    Run.done = false;
+    while (!Run.done && Run.failure == Failure.NONE) {
+        if (Run.goingUp) {
+            takeUp;
+        } else {
+            takeDown;
+        }
+    }
+}
+
+atomic calculate seedRoot(Run, Node[]) {
+    for (Node row : Node[]) {
+        if (row.stmt == Run.stmt && row.nodeNo == Run.cur) {
+            row.arg = Run.amount;
+        }
+    }
+}
+
+atomic calculate sendDown(Run, Node[], Balance[], Fund[], Posting[]) {
+    loadNode;
+    if (Run.curKind == NodeKind.DST_ACCOUNT) {
+        Run.payee = Run.curAccount;
+        Run.kept = false;
+        Run.delta = Run.curArg;
+        sendFunds;
+        Run.goingUp = true;
+    } else if (Run.curKind == NodeKind.DST_KEPT) {
+        Run.kept = true;
+        Run.delta = Run.curArg;
+        sendFunds;
+        Run.goingUp = true;
+    } else if (Run.curKind == NodeKind.DST_INORDER) {
+        Run.curLeft = Run.curArg;
+        Run.curNextRank = 0;
+        storeNode;
+        advanceInorder;
+    } else {
+        allotCheck;
+        if (Run.failure == Failure.NONE) {
+            allotFloors;
+            allotRemainder;
+            Run.curNextRank = 0;
+            storeNode;
+            Run.wantRank = 0;
+            peekChild;
+            Run.childArg = Run.childPart;
+            enterChild;
+        }
+    }
+}
+
+atomic calculate sendFunds(Run, Balance[], Fund[], Posting[]) {
+    BigDecimal(60,0,DOWN) wanted = Run.delta;
+    boolean moving = true;
+    while (wanted > 0 && moving) {
+        compactHead;
+        moving = false;
+        BigDecimal(60,0,DOWN) taken = 0;
+        String origin = BLANK;
+        for (Fund row : Fund[]) {
+            if (!moving && row.amount > 0) {
+                taken = min(wanted, row.amount);
+                origin = row.account;
+                row.amount = row.amount - taken;
+                moving = true;
+            }
+        }
+        if (moving) {
+            wanted = wanted - taken;
+            String credited = Run.payee;
+            if (Run.kept) {
+                credited = origin;
+            } else {
+                Run.payer = origin;
+                Run.delta = taken;
+                emitPosting;
+            }
+            for (Balance row : Balance[]) {
+                if (row.account == credited && row.asset == Run.asset) {
+                    row.amount = row.amount + taken;
+                }
+            }
+        }
+    }
+}
+
+atomic calculate sendUp(Run, Node[]) {
+    loadNode;
+    if (Run.curParent == ROOT_PARENT) {
+        Run.done = true;
+    } else {
+        BigDecimal(60,0,DOWN) finishedArg = Run.curArg;
+        int finishedRank = Run.curRank;
+        Run.cur = Run.curParent;
+        loadNode;
+        if (Run.curKind == NodeKind.DST_INORDER) {
+            if (finishedRank < Run.curChildCount - 1) {
+                Run.curLeft = Run.curLeft - finishedArg;
+                Run.curNextRank = finishedRank + 1;
+                storeNode;
+                advanceInorder;
+            } else {
+                Run.goingUp = true;
+            }
+        } else {
+            Run.curNextRank = finishedRank + 1;
+            storeNode;
+            if (Run.curNextRank < Run.curChildCount) {
+                Run.wantRank = Run.curNextRank;
+                peekChild;
+                Run.childArg = Run.childPart;
+                enterChild;
+            } else {
+                Run.goingUp = true;
+            }
+        }
+    }
+}
+
+atomic calculate storeNode(Run, Node[]) {
+    for (Node row : nodes) {
+        if (row.stmt == run.stmt && row.nodeNo == run.cur) {
+            row.nextRank = run.curNextRank;
+            row.left = run.curLeft;
+        }
+    }
+}
+
+atomic calculate takeDown(Run, Node[], Balance[], Fund[]) {
+    loadNode;
+    if (Run.curKind == NodeKind.SRC_ACCOUNT) {
+        pullAccount;
+        Run.goingUp = true;
+    } else if (Run.curKind == NodeKind.SRC_CAPPED) {
+        Run.wantRank = 0;
+        Run.childArg = max(0, min(Run.curArg, Run.curCap));
+        enterChild;
+    } else if (Run.curKind == NodeKind.SRC_INORDER) {
+        Run.curLeft = Run.curArg;
+        Run.curNextRank = 0;
+        storeNode;
+        Run.wantRank = 0;
+        Run.childArg = Run.curLeft;
+        enterChild;
+    } else {
+        allotCheck;
+        if (Run.failure == Failure.NONE) {
+            allotFloors;
+            allotRemainder;
+            Run.curNextRank = 0;
+            storeNode;
+            Run.wantRank = 0;
+            peekChild;
+            Run.childArg = Run.childPart;
+            enterChild;
+        }
+    }
+}
+
+atomic calculate takeUp(Run, Node[]) {
+    loadNode;
+    if (Run.curParent == ROOT_PARENT) {
+        Run.done = true;
+    } else {
+        BigDecimal(60,0,DOWN) finishedArg = Run.curArg;
+        Run.cur = Run.curParent;
+        loadNode;
+        if (Run.curKind == NodeKind.SRC_CAPPED) {
+            Run.goingUp = true;
+        } else if (Run.curKind == NodeKind.SRC_INORDER) {
+            Run.curLeft = Run.curLeft - Run.ret;
+            Run.curNextRank = Run.curNextRank + 1;
+            storeNode;
+            if (Run.curNextRank < Run.curChildCount) {
+                Run.wantRank = Run.curNextRank;
+                Run.childArg = Run.curLeft;
+                enterChild;
+            } else {
+                Run.ret = Run.curArg - Run.curLeft;
+                Run.goingUp = true;
+            }
+        } else if (Run.ret != finishedArg) {
+            Run.failure = Failure.MISSING_FUNDS;
+            Run.needed = finishedArg;
+            Run.available = Run.ret;
+        } else {
+            Run.curNextRank = Run.curNextRank + 1;
+            storeNode;
+            if (Run.curNextRank < Run.curChildCount) {
+                Run.wantRank = Run.curNextRank;
+                peekChild;
+                Run.childArg = Run.childPart;
+                enterChild;
+            } else {
+                Run.ret = Run.curArg;
+                Run.goingUp = true;
+            }
+        }
+    }
+}
+
+readonly Scenario serial executeNumscript(Run, Send[], Node[], Balance[], Fund[], Posting[]) {
+    executeProgram;
+}

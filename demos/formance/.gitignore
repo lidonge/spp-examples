@@ -1,0 +1,4 @@
+.scratch/
+oracle/ns-oracle
+cases/*.jsonl
+expected/*.jsonl
