@@ -4,7 +4,7 @@
 
 | What | Where |
 | --- | --- |
-| S++ source, assembled (one file, 137 code lines) | [`spp/loan.spp`](spp/loan.spp), APP declaration [`spp/loan.app`](spp/loan.app) |
+| S++ source, assembled (one file, 113 code lines) | [`spp/loan.spp`](spp/loan.spp), APP declaration [`spp/loan.app`](spp/loan.app) |
 | The same source in parts: declarations, 2 prefab functions, 3 calculates, the scenario | [`parts/`](parts/), [`frag/`](frag/) (`tools/assemble.sh` joins them) |
 | Case grid and the original code's results | [`cases/grid.tsv`](cases/grid.tsv), [`expected/grid.tsv`](expected/grid.tsv) |
 | Oracle driver that runs the original Java generators | [`oracle/driver/Oracle.java`](oracle/driver/Oracle.java) |
@@ -46,7 +46,7 @@ Out of scope: grace periods, interest recalculation, term variations, multiple d
   | declining interest on the original principal | 864 |
 
   The guard that caps a principal larger than the remaining balance (Fineract's overpayment adjustment) is kept but never triggers on this grid, so no mutant targets it.
-* **Size: 137 lines of S++ against 573 lines of Java, counted by the same rule.** `tools/loc-slice.txt` lists, method by method, the Java line ranges the S++ translates: the schedule loop, the interest and principal of a period, the rate, EMI, flat-interest and last-instalment methods of `LoanApplicationTerms`, the due-date generator and the month-end clamp. Branches that are out of scope (grace, recalculation, charges, holidays and the rest) are not counted. Logic: 104 S++ lines against 529 Java lines (0.20); declarations: 33 against 44 (0.75); total 0.24. The 19-significant-digit rounding that Java gets from `java.math.MathContext` is spelled out in S++ as two prefab functions (6 lines) and is not counted on the Java side. See [`evidence/loc.txt`](evidence/loc.txt).
+* **Size: 113 lines of S++ against 385 lines of Java, counted by the same layout-neutral rule.** `tools/loc-slice.txt` lists, method by method, the Java line ranges the S++ translates: the schedule loop, the interest and principal of a period, the rate, EMI, flat-interest and last-instalment methods of `LoanApplicationTerms`, the due-date generator and the month-end clamp. Branches that are out of scope (grace, recalculation, charges, holidays and the rest) are not counted. Logic: 83 S++ lines against 341 Java lines (0.24); declarations: 30 against 44 (0.68); total 0.29. The 19-significant-digit rounding that Java gets from `java.math.MathContext` is spelled out in S++ as two prefab functions and is not counted on the Java side. Counting rule (since 2026-12-10, layout-neutral, identical on both sides and in every language): blank lines, comment lines, imports and lines that hold only delimiters (`{`, `}`, `)`, `];`, `});`, Ruby `end`) are not counted, and a statement or declaration wrapped over several lines counts as one line, so line breaks and brace placement do not change the numbers. The rule is written at the top of [`tools/loc.py`](tools/loc.py). See [`evidence/loc.txt`](evidence/loc.txt).
 * The comparison covers the synthetic grid. It is evidence, not a proof of equivalence.
 
 The grid is the full product of three principals, four rates (0 to 24 percent), five numbers of repayments (1 to 36), monthly and 2-weekly repayments, both amortizations, both interest methods, both calculation periods and three day-count conventions.
