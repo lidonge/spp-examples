@@ -1,0 +1,406 @@
+domain medusa;
+
+const int PERCENT = 100;
+const int DIVISION_PLACES = 20;      // a quotient is rounded half up to 20 places, like BigNumber.js
+const decimal EPSILON = 0.0001;
+
+// the currencies whose minor unit is not 1/100; any other code is OTHER
+Enum Currency { AFN, ALL, AMD, BIF, CLP, COP, CRC, DJF, GNF, HUF, IDR, IQD, IRR, IRT, ISK, JPY, KMF, KRW, LBP, MGA, MMK, MNT, MUR, PKR, PYG, RSD, RWF, SOS, SYP, TZS, UGX, UZS, VND, XAF, XOF, XPF, YER, ZMK, ZWL, BHD, JOD, KWD, LYD, OMR, TND, OTHER: other }
+Enum TaxMode { DEFAULT, INCLUSIVE, EXCLUSIVE }
+Enum DetailKind { FULFILLED, SHIPPED, RETURN_REQUESTED, RETURN_RECEIVED, RETURN_DISMISSED, WRITTEN_OFF }
+Enum PromoType { PERCENTAGE, FIXED }
+Enum Allocation { EACH, ACROSS, ONCE }
+Enum BudgetType { NONE, USAGE, SPEND, USE_BY_ATTRIBUTE, SPEND_BY_ATTRIBUTE }
+Enum ActionKind { ADD_ITEM_ADJUSTMENT, ADD_SHIPPING_METHOD_ADJUSTMENT, CAMPAIGN_BUDGET_EXCEEDED }
+
+Role TaxLine {
+    decimal(100,60,HALF_UP) rate;
+    decimal(100,60,HALF_UP) fraction;
+    decimal(100,60,HALF_UP) total;
+    decimal(100,60,HALF_UP) subtotal;
+}
+
+Role Adjustment {
+    decimal(100,60,HALF_UP) amount;
+    boolean inclusive;
+    decimal(100,60,HALF_UP) subtotal;
+    decimal(100,60,HALF_UP) total;
+}
+
+// a detail quantity of a line item (fulfilled, returned, ...) and the total it is worth
+Role Detail {
+    DetailKind kind;
+    decimal(100,60,HALF_UP) quantity;
+    decimal(100,60,HALF_UP) total;
+}
+
+Role CreditLine {
+    decimal(100,60,HALF_UP) amount;
+}
+
+Role Item {
+    TaxMode taxMode;
+    decimal(100,60,HALF_UP) unitPrice;
+    decimal(100,60,HALF_UP) quantity;
+    TaxLine[] taxLines;
+    Adjustment[] adjustments;
+    Detail[] details;
+    decimal(100,60,HALF_UP) subtotal;
+    decimal(100,60,HALF_UP) total;
+    decimal(100,60,HALF_UP) originalSubtotal;
+    decimal(100,60,HALF_UP) originalTotal;
+    decimal(100,60,HALF_UP) discountSubtotal;
+    decimal(100,60,HALF_UP) discountTaxTotal;
+    decimal(100,60,HALF_UP) discountTotal;
+    decimal(100,60,HALF_UP) taxTotal;
+    decimal(100,60,HALF_UP) originalTaxTotal;
+    decimal(100,60,HALF_UP) refundableTotal;
+    decimal(100,60,HALF_UP) refundableTotalPerUnit;
+}
+
+Role ShippingLine {
+    TaxMode taxMode;
+    decimal(100,60,HALF_UP) amount;
+    TaxLine[] taxLines;
+    Adjustment[] adjustments;
+    decimal(100,60,HALF_UP) subtotal;
+    decimal(100,60,HALF_UP) total;
+    decimal(100,60,HALF_UP) originalSubtotal;
+    decimal(100,60,HALF_UP) originalTotal;
+    decimal(100,60,HALF_UP) discountSubtotal;
+    decimal(100,60,HALF_UP) discountTaxTotal;
+    decimal(100,60,HALF_UP) discountTotal;
+    decimal(100,60,HALF_UP) taxTotal;
+    decimal(100,60,HALF_UP) originalTaxTotal;
+}
+
+// currency is upper case; transactionTotal is the cart summary (no value = no summary)
+Role Cart {
+    Currency currency;
+    boolean includeTaxes;
+    boolean automaticTaxes;
+    decimal(100,60,HALF_UP) transactionTotal;
+    Item[] items;
+    ShippingLine[] shippingLines;
+    CreditLine[] creditLines;
+    decimal(100,60,HALF_UP) total;
+    decimal(100,60,HALF_UP) subtotal;
+    decimal(100,60,HALF_UP) taxTotal;
+    decimal(100,60,HALF_UP) discountTotal;
+    decimal(100,60,HALF_UP) discountSubtotal;
+    decimal(100,60,HALF_UP) discountTaxTotal;
+    decimal(100,60,HALF_UP) creditLineTotal;
+    decimal(100,60,HALF_UP) creditLineSubtotal;
+    decimal(100,60,HALF_UP) creditLineTaxTotal;
+    decimal(100,60,HALF_UP) originalTotal;
+    decimal(100,60,HALF_UP) originalSubtotal;
+    decimal(100,60,HALF_UP) originalTaxTotal;
+    decimal(100,60,HALF_UP) itemTotal;
+    decimal(100,60,HALF_UP) itemSubtotal;
+    decimal(100,60,HALF_UP) itemTaxTotal;
+    decimal(100,60,HALF_UP) itemDiscountTotal;
+    decimal(100,60,HALF_UP) originalItemTotal;
+    decimal(100,60,HALF_UP) originalItemSubtotal;
+    decimal(100,60,HALF_UP) originalItemTaxTotal;
+    decimal(100,60,HALF_UP) fulfilledTotal;
+    decimal(100,60,HALF_UP) shippedTotal;
+    decimal(100,60,HALF_UP) returnRequestedTotal;
+    decimal(100,60,HALF_UP) returnReceivedTotal;
+    decimal(100,60,HALF_UP) returnDismissedTotal;
+    decimal(100,60,HALF_UP) writeOffTotal;
+    decimal(100,60,HALF_UP) shippingTotal;
+    decimal(100,60,HALF_UP) shippingSubtotal;
+    decimal(100,60,HALF_UP) shippingTaxTotal;
+    decimal(100,60,HALF_UP) shippingDiscountTotal;
+    decimal(100,60,HALF_UP) originalShippingTotal;
+    decimal(100,60,HALF_UP) originalShippingSubtotal;
+    decimal(100,60,HALF_UP) originalShippingTaxTotal;
+    decimal(100,60,HALF_UP) pendingDifference;
+}
+
+// a line item of the promotion context; applied = amount already applied to it (in and out); undiscountable = is_discountable is false
+Role PromoItem {
+    business("Line item id") String id;
+    decimal(100,60,HALF_UP) subtotal;
+    decimal(100,60,HALF_UP) originalTotal;
+    decimal(100,60,HALF_UP) quantity;
+    boolean undiscountable;
+    decimal(100,60,HALF_UP) applied;
+    boolean done;
+    decimal(100,60,HALF_UP) price;
+    decimal(100,60,HALF_UP) base;
+    decimal(100,60,HALF_UP) appliedBase;
+}
+
+// a shipping method of the promotion context; no subtotal = subtotal undefined
+Role PromoShipping {
+    business("Shipping method id") String id;
+    decimal(100,60,HALF_UP) subtotal;
+    decimal(100,60,HALF_UP) applied;
+    boolean done;
+    decimal(100,60,HALF_UP) price;
+}
+
+Role Action {
+    ActionKind kind;
+    String target;
+    decimal(100,60,HALF_UP) amount;
+}
+
+// application method of a standard promotion with its campaign budget (budgetType NONE = no budget);
+// no maxQuantity / limit / attributeUsed = undefined; allotted = amount already given out under the budget (in and out)
+Role Promotion {
+    PromoType type;
+    Allocation allocation;
+    decimal(100,60,HALF_UP) value;
+    decimal(100,60,HALF_UP) maxQuantity;
+    boolean taxInclusive;
+    BudgetType budgetType;
+    decimal(100,60,HALF_UP) limit;
+    decimal(100,60,HALF_UP) used;
+    decimal(100,60,HALF_UP) attributeUsed;
+    decimal(100,60,HALF_UP) allotted;
+    PromoItem[] items;
+    PromoShipping[] methods;
+    Action[] actions;
+    decimal(100,60,HALF_UP) amount;
+    boolean exceeded;
+}
+
+atomic calculate cartTotals(Cart) {
+    boolean taxed = cart.includeTaxes || cart.automaticTaxes;
+    cart.fulfilledTotal = 0;
+    cart.shippedTotal = 0;
+    cart.returnRequestedTotal = 0;
+    cart.returnReceivedTotal = 0;
+    cart.returnDismissedTotal = 0;
+    cart.writeOffTotal = 0;
+    for (Item item : cart.items) {
+        boolean incl = item.taxMode == TaxMode.DEFAULT ? taxed : item.taxMode == TaxMode.INCLUSIVE;
+        decimal(100,20,HALF_UP) rate = item.taxLines.rate.sum / PERCENT;
+        decimal(100,60,HALF_UP) gross = item.unitPrice * item.quantity;
+        decimal(100,60,HALF_UP) full = incl ? roundHalfUp(gross / (1 + rate), DIVISION_PLACES) : gross;
+        for (Adjustment adj : item.adjustments) {
+            if (adj.amount != null) {
+                adj.subtotal = adj.inclusive ? roundHalfUp(adj.amount / (1 + rate), DIVISION_PLACES) : adj.amount;
+                adj.total = adj.subtotal * (1 + rate);
+            }
+        }
+        decimal(100,60,HALF_UP) discount = item.adjustments.subtotal.sum;
+        decimal(100,20,HALF_UP) discountPerUnit = item.quantity == 0 ? 0 : discount / item.quantity;
+        decimal(100,60,HALF_UP) current = item.quantity - item.details[kind in {DetailKind.RETURN_RECEIVED, DetailKind.RETURN_DISMISSED}].quantity.sum;
+        decimal(100,60,HALF_UP) currentGross = item.unitPrice * current;
+        decimal(100,60,HALF_UP) currentSubtotal = incl ? roundHalfUp(currentGross / (1 + rate), DIVISION_PLACES) : currentGross;
+        decimal(100,60,HALF_UP) currentDiscount = discountPerUnit * current;
+        for (TaxLine taxLine : item.taxLines) {
+            taxLine.fraction = roundHalfUp(taxLine.rate / PERCENT, DIVISION_PLACES);
+            taxLine.total = (currentSubtotal - currentDiscount) * taxLine.fraction;
+            taxLine.subtotal = currentSubtotal * taxLine.fraction;
+        }
+        decimal(100,60,HALF_UP) taxSum = item.taxLines.total.sum;
+        decimal(100,60,HALF_UP) originalTaxSum = item.taxLines.subtotal.sum;
+        item.subtotal = currentSubtotal;
+        item.total = currentSubtotal - currentDiscount + taxSum;
+        item.originalTotal = incl ? currentGross : currentSubtotal + originalTaxSum;
+        item.originalSubtotal = item.originalTotal - originalTaxSum;
+        item.discountSubtotal = currentDiscount;
+        item.discountTaxTotal = originalTaxSum - taxSum;
+        item.discountTotal = currentDiscount + originalTaxSum - taxSum;
+        item.taxTotal = taxSum;
+        item.originalTaxTotal = originalTaxSum;
+        item.refundableTotal = 0;
+        item.refundableTotalPerUnit = 0;
+        if (item.details[kind in {DetailKind.RETURN_REQUESTED, DetailKind.RETURN_RECEIVED, DetailKind.RETURN_DISMISSED}].exists) {
+            decimal(100,60,HALF_UP) left = item.quantity - item.details[kind in {DetailKind.RETURN_REQUESTED, DetailKind.RETURN_RECEIVED, DetailKind.RETURN_DISMISSED}].quantity.sum;
+            decimal(100,20,HALF_UP) perUnit = (item.taxMode == TaxMode.INCLUSIVE ? item.adjustments.total.sum : discount) / item.quantity;
+            decimal(100,60,HALF_UP) refundableSubtotal = left * item.unitPrice - left * perUnit;
+            item.refundableTotal = refundableSubtotal + (item.taxMode == TaxMode.INCLUSIVE ? 0 : refundableSubtotal * item.taxLines.fraction.sum);
+            item.refundableTotalPerUnit = left == 0 ? 0 : roundHalfUp(item.refundableTotal / left, DIVISION_PLACES);
+        }
+        decimal(100,60,HALF_UP) fullNet = (full - discount) * (1 + item.taxLines.fraction.sum);
+        decimal(100,20,HALF_UP) totalPerUnit = fullNet / (item.quantity == 0 ? 1 : item.quantity);
+        for (Detail detail : item.details) {
+            detail.total = totalPerUnit * detail.quantity;
+        }
+        cart.fulfilledTotal += item.details[kind == DetailKind.FULFILLED].total.sum;
+        cart.shippedTotal += item.details[kind == DetailKind.SHIPPED].total.sum;
+        cart.returnRequestedTotal += item.details[kind == DetailKind.RETURN_REQUESTED].total.sum;
+        cart.returnReceivedTotal += item.details[kind == DetailKind.RETURN_RECEIVED].total.sum;
+        cart.returnDismissedTotal += item.details[kind == DetailKind.RETURN_DISMISSED].total.sum;
+        cart.writeOffTotal += item.details[kind == DetailKind.WRITTEN_OFF].total.sum;
+    }
+    for (ShippingLine line : cart.shippingLines) {
+        boolean incl = line.taxMode == TaxMode.DEFAULT ? taxed : line.taxMode == TaxMode.INCLUSIVE;
+        decimal(100,20,HALF_UP) rate = line.taxLines.rate.sum / PERCENT;
+        decimal(100,60,HALF_UP) subtotal = incl ? roundHalfUp(line.amount / (1 + rate), DIVISION_PLACES) : line.amount;
+        for (Adjustment adj : line.adjustments) {
+            if (adj.amount != null) {
+                adj.subtotal = adj.inclusive ? roundHalfUp(adj.amount / (1 + rate), DIVISION_PLACES) : adj.amount;
+                adj.total = adj.subtotal * (1 + rate);
+            }
+        }
+        decimal(100,60,HALF_UP) discount = line.adjustments.subtotal.sum;
+        for (TaxLine taxLine : line.taxLines) {
+            taxLine.fraction = roundHalfUp(taxLine.rate / PERCENT, DIVISION_PLACES);
+            taxLine.total = (subtotal - discount) * taxLine.fraction;
+            taxLine.subtotal = subtotal * taxLine.fraction;
+        }
+        decimal(100,60,HALF_UP) taxSum = line.taxLines.total.sum;
+        decimal(100,60,HALF_UP) originalTaxSum = line.taxLines.subtotal.sum;
+        line.subtotal = subtotal;
+        line.total = subtotal - discount + taxSum;
+        line.originalTotal = incl ? line.amount : subtotal + originalTaxSum;
+        line.originalSubtotal = line.originalTotal - originalTaxSum;
+        line.discountSubtotal = discount;
+        line.discountTotal = line.adjustments.total.sum;
+        line.discountTaxTotal = line.discountTotal - discount;
+        line.taxTotal = taxSum;
+        line.originalTaxTotal = originalTaxSum;
+    }
+    decimal(100,60,HALF_UP) epsilon = cart.currency in {Currency.AFN, Currency.ALL, Currency.AMD, Currency.BIF, Currency.CLP, Currency.COP, Currency.CRC, Currency.DJF, Currency.GNF, Currency.HUF, Currency.IDR, Currency.IQD, Currency.IRR, Currency.IRT, Currency.ISK, Currency.JPY, Currency.KMF, Currency.KRW, Currency.LBP, Currency.MGA, Currency.MMK, Currency.MNT, Currency.MUR, Currency.PKR, Currency.PYG, Currency.RSD, Currency.RWF, Currency.SOS, Currency.SYP, Currency.TZS, Currency.UGX, Currency.UZS, Currency.VND, Currency.XAF, Currency.XOF, Currency.XPF, Currency.YER, Currency.ZMK, Currency.ZWL} ? 1
+        : cart.currency in {Currency.BHD, Currency.JOD, Currency.KWD, Currency.LYD, Currency.OMR, Currency.TND} ? 0.001 : 0.01;
+    decimal(100,60,HALF_UP) credit = cart.creditLines.amount.sum;
+    boolean negligible = credit.abs <= epsilon;
+    cart.creditLineTotal = negligible ? 0 : credit;
+    cart.creditLineSubtotal = cart.creditLineTotal;
+    cart.creditLineTaxTotal = 0;
+    cart.itemTotal = cart.items.total.sum;
+    cart.itemSubtotal = cart.items.subtotal.sum;
+    cart.itemTaxTotal = cart.items.taxTotal.sum;
+    cart.itemDiscountTotal = cart.items.discountTotal.sum;
+    cart.originalItemTotal = cart.items.originalTotal.sum;
+    cart.originalItemSubtotal = cart.itemSubtotal;
+    cart.originalItemTaxTotal = cart.items.originalTaxTotal.sum;
+    cart.shippingTotal = cart.shippingLines.total.sum;
+    cart.shippingSubtotal = cart.shippingLines.subtotal.sum;
+    cart.shippingTaxTotal = cart.shippingLines.taxTotal.sum;
+    cart.shippingDiscountTotal = cart.shippingLines.discountTotal.sum;
+    cart.originalShippingTotal = cart.shippingLines.originalTotal.sum;
+    cart.originalShippingSubtotal = cart.shippingSubtotal;
+    cart.originalShippingTaxTotal = cart.shippingLines.originalTaxTotal.sum;
+    cart.subtotal = cart.itemSubtotal + cart.shippingSubtotal;
+    cart.taxTotal = cart.itemTaxTotal + cart.shippingTaxTotal;
+    cart.discountTotal = cart.itemDiscountTotal + cart.shippingDiscountTotal;
+    cart.discountSubtotal = cart.items.discountSubtotal.sum + cart.shippingLines.discountSubtotal.sum;
+    cart.discountTaxTotal = cart.items.discountTaxTotal.sum + cart.shippingLines.discountTaxTotal.sum;
+    cart.originalTotal = cart.originalItemTotal + cart.originalShippingTotal;
+    cart.originalSubtotal = cart.originalItemSubtotal + cart.originalShippingSubtotal;
+    cart.originalTaxTotal = cart.originalItemTaxTotal + cart.originalShippingTaxTotal;
+    cart.total = cart.subtotal + cart.taxTotal - cart.discountSubtotal - cart.creditLineTotal;
+    cart.pendingDifference = 0;
+    if (cart.transactionTotal != null) {
+        decimal(100,60,HALF_UP) pending = cart.total - cart.returnRequestedTotal - cart.transactionTotal;
+        if (pending.abs > epsilon) {
+            cart.pendingDifference = pending;
+        }
+    }
+}
+
+// the campaign budget of the promotion: promotion.amount is the discount about to be given; sets promotion.exceeded, and books a spend budget
+atomic calculate budgetExceeded(Promotion) {
+    promotion.exceeded = false;
+    if (promotion.budgetType != BudgetType.NONE && (promotion.budgetType != BudgetType.USE_BY_ATTRIBUTE || promotion.attributeUsed != null)) {
+        boolean spend = promotion.budgetType in {BudgetType.SPEND, BudgetType.SPEND_BY_ATTRIBUTE};
+        decimal(100,60,HALF_UP) used = promotion.attributeUsed != null ? promotion.attributeUsed : promotion.budgetType == BudgetType.SPEND_BY_ATTRIBUTE ? 0 : promotion.used;
+        decimal(100,60,HALF_UP) totalUsed = spend ? used + promotion.allotted + promotion.amount : used + 1;
+        promotion.exceeded = promotion.limit != null && promotion.limit != 0 && totalUsed > promotion.limit;
+        if (spend && !promotion.exceeded) {
+            promotion.allotted += promotion.amount;
+        }
+    }
+}
+
+atomic calculate itemActions(Promotion) {
+    boolean across = promotion.allocation == Allocation.ACROSS;
+    boolean once = promotion.allocation == Allocation.ONCE;
+    decimal(100,60,HALF_UP) quota = promotion.maxQuantity != null ? promotion.maxQuantity : 0;
+    decimal(100,60,HALF_UP) pool = 0;
+    for (PromoItem item : promotion.items) {
+        item.done = item.undiscountable || item.subtotal <= 0;
+        if (!item.done) {
+            item.price = roundHalfUp(item.subtotal / item.quantity, DIVISION_PLACES);
+            item.base = promotion.taxInclusive ? item.originalTotal : item.subtotal;
+            item.appliedBase = promotion.taxInclusive ? item.applied * roundHalfUp(item.originalTotal / item.subtotal, DIVISION_PLACES) : item.applied;
+            pool += item.base - item.appliedBase;
+        }
+    }
+    for (PromoItem round : promotion.items) {
+        PromoItem item = once ? promotion.items[!done && price == promotion.items[!done].price.min].first : promotion.items[!done].first;
+        if (item == null || across && pool <= 0 || once && quota <= 0) {
+            break;
+        }
+        item.done = true;
+        if (item.base > 0) {
+            decimal(100,60,HALF_UP) cap = promotion.maxQuantity;
+            if (once) {
+                cap = min(quota, item.quantity);
+            }
+            decimal(100,60,HALF_UP) capQuantity = cap != null ? cap : 1;
+            decimal(100,20,HALF_UP) unit = item.base / item.quantity;
+            decimal(100,60,HALF_UP) applicable = across ? unit * (cap != null && cap != 0 ? min(item.quantity, cap) : item.quantity) - item.appliedBase : min(item.base - item.appliedBase, unit * capQuantity);
+            decimal(100,60,HALF_UP) value = promotion.value;
+            if (promotion.type == PromoType.PERCENTAGE) {
+                value = roundHalfUp(promotion.value / PERCENT, DIVISION_PLACES) * applicable;
+            } else if (across) {
+                value = roundHalfUp(applicable / pool, DIVISION_PLACES) * promotion.value;
+                if (value > applicable) {
+                    value *= roundHalfUp(roundHalfUp(applicable * PERCENT / value, DIVISION_PLACES) / PERCENT, DIVISION_PLACES);
+                }
+            } else {
+                value = min(promotion.value * min(item.quantity, capQuantity), applicable);
+            }
+            promotion.amount = applicable > EPSILON && min(value, applicable) > EPSILON ? min(value, applicable) : 0;
+            if (promotion.amount > 0) {
+                budgetExceeded;
+                if (promotion.exceeded) {
+                    promotion.actions += {kind: ActionKind.CAMPAIGN_BUDGET_EXCEEDED};
+                } else {
+                    item.applied += promotion.taxInclusive ? promotion.amount * roundHalfUp(item.subtotal / item.originalTotal, DIVISION_PLACES) : promotion.amount;
+                    quota -= once ? cap : 0;
+                    promotion.actions += {kind: ActionKind.ADD_ITEM_ADJUSTMENT, target: item.id, amount: promotion.amount};
+                }
+            }
+        }
+    }
+}
+
+atomic calculate shippingActions(Promotion) {
+    boolean across = promotion.allocation == Allocation.ACROSS;
+    boolean once = promotion.allocation == Allocation.ONCE;
+    decimal(100,60,HALF_UP) quota = promotion.maxQuantity != null ? promotion.maxQuantity : 0;
+    decimal(100,60,HALF_UP) pool = promotion.methods.subtotal.sum - promotion.methods.applied.sum;
+    for (PromoShipping method : promotion.methods) {
+        method.price = method.subtotal != null ? method.subtotal : 0;
+    }
+    for (PromoShipping round : promotion.methods) {
+        PromoShipping method = once ? promotion.methods[!done && price == promotion.methods[!done].price.min].first : promotion.methods[!done].first;
+        if (method == null || across && pool <= 0 || once && quota <= 0) {
+            break;
+        }
+        method.done = true;
+        if (method.subtotal != null) {
+            decimal(100,60,HALF_UP) room = method.subtotal - method.applied;
+            decimal(100,60,HALF_UP) value = promotion.value;
+            if (promotion.type == PromoType.PERCENTAGE) {
+                value = roundHalfUp(promotion.value / PERCENT, DIVISION_PLACES) * room;
+            } else if (across) {
+                value = roundHalfUp(room / pool, DIVISION_PLACES) * promotion.value;
+            }
+            promotion.amount = min(value, room) > 0 ? min(value, room) : 0;
+            if (promotion.amount > 0) {
+                budgetExceeded;
+                if (promotion.exceeded) {
+                    promotion.actions += {kind: ActionKind.CAMPAIGN_BUDGET_EXCEEDED};
+                } else {
+                    method.applied += promotion.amount;
+                    quota -= once ? 1 : 0;
+                    promotion.actions += {kind: ActionKind.ADD_SHIPPING_METHOD_ADJUSTMENT, target: method.id, amount: promotion.amount};
+                }
+            }
+        }
+    }
+}
+
+readonly Scenario computeCartTotals(Cart) { cartTotals; }
+readonly Scenario computeItemPromotion(Promotion) { itemActions; }
+readonly Scenario computeShippingPromotion(Promotion) { shippingActions; }
