@@ -1,3 +1,41 @@
+LAYOUT-NEUTRAL COUNT (2026-12-10, tools/loc.py)
+Counting rule (since 2026-12-10, layout-neutral, same on both sides and in every language): blank and comment-only lines, imports and
+lines holding only delimiters ({ } ) ]; }); and Ruby end) are not counted; a statement or declaration wrapped over several physical lines
+counts as ONE line (open brackets, trailing operator or dot, leading dot-chain). Full text: header of tools/loc.py.
+
+                    decl   logic   total
+  original           77      93     170
+  S++                50     113     163
+  S++ / original   0.65    1.22    0.96
+  (earlier physical-line count: original 130/161/291, S++ 59/151/210, ratios 0.45/0.94/0.72)
+
+Tool output, original side then (after ---) the S++ files:
+    7 decl  src/Ordering.Domain/AggregatesModel/OrderAggregate/Order.cs:5-7,14-14,18-20,31-35,181-181
+   57 logic src/Ordering.Domain/AggregatesModel/OrderAggregate/Order.cs:52-180
+    7 decl  src/Ordering.Domain/AggregatesModel/OrderAggregate/OrderItem.cs:5-9,13-19,63-63
+   19 logic src/Ordering.Domain/AggregatesModel/OrderAggregate/OrderItem.cs:23-62
+    9 decl  src/Ordering.Domain/AggregatesModel/OrderAggregate/OrderStatus.cs
+    6 decl  src/Ordering.Domain/AggregatesModel/BuyerAggregate/Buyer.cs:5-15,49-49
+   12 logic src/Ordering.Domain/AggregatesModel/BuyerAggregate/Buyer.cs:23-48
+    5 decl  src/Ordering.Domain/AggregatesModel/BuyerAggregate/PaymentMethod.cs:5-10,24-24
+    5 logic src/Ordering.Domain/AggregatesModel/BuyerAggregate/PaymentMethod.cs:14-23
+    9 decl  src/Ordering.Domain/Events/BuyerPaymentMethodVerifiedDomainEvent.cs
+    5 decl  src/Ordering.Domain/Events/OrderCancelledDomainEvent.cs
+    5 decl  src/Ordering.Domain/Events/OrderShippedDomainEvent.cs
+    2 decl  src/Ordering.Domain/Events/OrderStartedDomainEvent.cs
+    7 decl  src/Ordering.Domain/Events/OrderStatusChangedToAwaitingValidationDomainEvent.cs
+    6 decl  src/Ordering.Domain/Events/OrderStatusChangedToPaidDomainEvent.cs
+    4 decl  src/Ordering.Domain/Events/OrderStatusChangedToStockConfirmedDomainEvent.cs
+    5 decl  src/Ordering.Domain/Exceptions/OrderingDomainException.cs
+   77 decl    93 logic   170 TOTAL
+---
+   50 decl   113 logic  spp/ordering.spp
+   50 decl   113 logic   163 TOTAL
+
+The per-class and per-part line numbers in the text below come from the earlier physical-line count (every wrapped line and
+brace-only line counted); only the new totals above and the tool output are current.
+--------------------------------------------------------------------------------
+
 Fair line count: one rule for both sides (tools/loc.py). Code lines only (no blank lines, no comment lines, no
 using/namespace lines), split into declarations (data: types, fields, properties, enums, events, exceptions) and
 logic (the methods that carry the translated behaviour). Out-of-scope code is not counted on either side.
