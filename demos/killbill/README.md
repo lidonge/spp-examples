@@ -4,7 +4,7 @@
 
 | What | Where |
 | --- | --- |
-| S++ source, assembled (one file, 190 code lines) | [`spp/billing.spp`](spp/billing.spp), APP declaration [`spp/billing.app`](spp/billing.app) |
+| S++ source, assembled (one file, 146 code lines) | [`spp/billing.spp`](spp/billing.spp), APP declaration [`spp/billing.app`](spp/billing.app) |
 | The same source in parts: declarations, 7 calculates, the scenario | [`parts/`](parts/), [`frag/`](frag/) (`tools/assemble.sh` joins them) |
 | Case grid and the original program's results | [`cases/grid.tsv`](cases/grid.tsv), [`expected/grid.tsv`](expected/grid.tsv) |
 | Oracle driver that runs the original Java | [`oracle/driver/Oracle.java`](oracle/driver/Oracle.java) |
@@ -31,7 +31,7 @@ The Java it replaces is `FixedAndRecurringInvoiceItemGenerator` (recurring and f
 
 * **7,697 cases, 192,241 compared fields, 0 differences.** Each case runs the original generator classes and the generated S++ service on the same billing events and compares every proposed item: kind, start date, end date (null when the item has no end), amount, and the rate of recurring items; a check after the last item makes sure no extra item is proposed. There are no departures from the original and no classified differences. See [`evidence/difftest.txt`](evidence/difftest.txt).
 * **The grid catches deliberate bugs.** 16 one-line mutants were put into the S++ one at a time, each a plausible billing bug (proration, bill cycle day alignment, in-advance and in-arrear end dates, greedy mode, rounding, fixed items). Every one is caught: each changes between 2 and 3,848 cases. See [`evidence/mutants.txt`](evidence/mutants.txt).
-* **Size: the S++ is less than half the Java, on every axis.** Counted by one rule for both sides ([`tools/loc.py`](tools/loc.py), code lines only, split into data declarations and logic): the Java this slice translates is 92 declaration lines and 404 logic lines (496), including the data types it uses from the killbill-api jar; the S++ is 49 declaration lines and 141 logic lines in 7 calculates and a 5-line scenario (190). Logic 0.35, declarations 0.53, total 0.38 of the Java. See [`evidence/loc.txt`](evidence/loc.txt).
+* **Size: the S++ is less than half the Java in logic and in total.** Counted by one layout-neutral rule for both sides ([`tools/loc.py`](tools/loc.py), code lines only, split into data declarations and logic): the Java this slice translates is 77 declaration lines and 283 logic lines (360), including the data types it uses from the killbill-api jar; the S++ is 44 declaration lines and 102 logic lines in 7 calculates and a scenario (146). Logic 0.36, declarations 0.57, total 0.41 of the Java. Counting rule (since 2026-12-10, layout-neutral, identical on both sides and in every language): blank lines, comment lines, imports and lines that hold only delimiters (`{`, `}`, `)`, `];`, `});`, Ruby `end`) are not counted, and a statement or declaration wrapped over several lines counts as one line, so line breaks and brace placement do not change the numbers. The rule is written at the top of [`tools/loc.py`](tools/loc.py). See [`evidence/loc.txt`](evidence/loc.txt).
 * Behaviour of the original is kept on purpose, including two quirks: leading proration measures the billing period backwards from the next bill cycle date, and fixed-30-day proration compares only the month numbers of the start and end dates.
 * The comparison covers the synthetic grid. It is evidence, not a proof of equivalence.
 
