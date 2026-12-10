@@ -178,6 +178,48 @@ adapter with that output's classpath: it must fail with `Business check rejected
 preview`. Restore `14` afterwards. The message string is just a business rejection
 code/message; changing it does not change the condition.
 
+
+## Sets, filters and aggregates over arrays
+
+`x in {A, B, C}` and `x not in {A, B, C}` test a scalar against a set of
+constants. The elements are enum values, literals or named constants of the
+type of `x`; a mixed set (`s in {"a", 1}`) or a non-constant element is a
+compile error. The compiler emits the same equality chain you would write by
+hand, so there is no run-time set object:
+
+```spp
+if (order.phase in {Phase.Saved, Phase.Deleted}) { reset; }
+order.known = order.kind not in {"retail", "wholesale"};
+```
+
+`a[cond]` filters an array of participants. Inside the brackets a bare name is
+a field of the element, `==` is equality, and the condition must be boolean (an
+index `a[i]` is not supported). If the bare name is also a local variable of the
+calculation, the compiler reports an error: rename the local. A chain of
+`a[cond]` and the members below compiles to **one loop with no intermediate
+array**:
+
+| Form | Result |
+| --- | --- |
+| `lines[status == OPEN]` | the matching elements, in order |
+| `lines[status == OPEN].first` / `.last` | one element, or no value (null) when nothing matches |
+| `lines[status == OPEN].first.code` | the field of the first match, or no value |
+| `lines[status == OPEN].exists` / `.empty` | boolean |
+| `lines[status == OPEN].length` | number of matches |
+| `lines.amount` or `lines[status == OPEN].amount` | projection: the field values as an array |
+| `lines[status == OPEN].amount.sum` | exact decimal sum; 0 when nothing matches; a null field counts as 0 |
+| `.min` / `.max` on a numeric projection | smallest or largest value; no value (null) when nothing matches, like `.first` |
+
+An array member (`length`, `first`, `last`, `exists`, `empty`, `sum`, `min`,
+`max`) wins over an element field of the same name. Assigning "no value" to a
+number is a business rejection, so guard `.min`/`.max`/`.first.field` with
+`.exists`:
+
+```spp
+if (lines[status == OPEN].exists) { order.biggest = lines[status == OPEN].amount.max; }
+order.openTotal = lines[status == OPEN].amount.sum;
+```
+
 ## 6. Add identity, queries and persistence
 
 Continue with the complete
@@ -457,6 +499,38 @@ If a calculation may lose fractional digits at a target with a scale and
 no rounding mode, the compiler warns and uses `DOWN`. Choose the mode in
 SPP so the same business rule applies across PHY representations.
 
+### Numeric operators and properties
+
+Use `^` for powers in SPP business expressions. It binds more tightly than
+`*`, `/`, `%`, and unary minus, and associates to the right.
+`2 ^ 3 ^ 2` is `512`, `-2 ^ 2` is `-4`, and `10 ^ -3` is `0.001`.
+Integer powers are exact for nonnegative exponents. A negative exponent takes
+the reciprocal, using the same 34-significant-digit, half-even decimal context
+as non-integer powers and logarithms. Zero to a negative power and a negative
+base with a non-integer exponent reject with `QUANTUM_AMOUNT_ARITHMETIC`.
+The literal fraction in `x ^ (1/12)` requests a twelfth root directly.
+`x ^ 0.5` requests a square root.
+
+Use `e` for Euler's number and `x.ln` for the natural logarithm of a positive
+number. A nonpositive logarithm argument uses the same rejection code.
+`x.abs` returns the absolute value, `x.sign` returns `-1`, `0` or `1`,
+`x.round(scale)` rounds half-even at the specified decimal scale, and
+`x.clamp(lo, hi)` bounds a value to an inclusive interval with `lo <= hi`.
+These operators and properties take scalar numbers. Use them directly on
+numeric literals or parenthesised expressions, as in `3.ln`, `2.5.round(0)`,
+`(a + 5).ln` and `(1 + r).ln * n`. A dot followed by a letter starts a
+member access after digits. `3.5` and `3.` are both decimal literals.
+
+Write `|a - b|` for the same absolute value as `(a - b).abs`. Bars group
+their contents, so `-|x|` negates the absolute value. Separate adjacent
+bars when nesting, as in `| |x| - |y| |`, or use `.abs`. The token `||`
+means logical OR, as in `|a| > 0 || flag`. SPP business expressions use a
+single `|` only as an absolute-value delimiter.
+
+The existing rounding functions are also available. Use `min(a, b)` and
+`max(a, b)` to choose a bound, and `%` to compute a remainder. The power
+operator replaces the former XOR syntax in business expressions.
+
 ### Work with text
 
 SPP has no string functions. Text is handled with a few operators:
@@ -486,6 +560,24 @@ atomic calculate applyPercentage(Pct) { Pct.amount = ceil(Pct.base * #Pct.text /
 
 See the [string operators reference](https://servpp.com/reference/string-operators/) for the
 exact rules.
+
+### Work with dates, negative numbers and object literals
+
+- `Date` fields use operators: `due = start + 30 days`, `start + 2 months`,
+  `(end - start) / 1 day`, `a < b`, `d in [a, b]` (inclusive) and the read-only
+  properties `d.year`, `d.dayOfWeek`, `d.monthEnd` and so on. Adding months
+  clamps to the end of the month.
+  `(end - start) / 1 month` counts whole calendar months like java.time
+  `ChronoUnit.MONTHS.between` (31 Jan to 29 Feb is 0, not 1); if you need
+  clipped, end-of-month aware counting (Joda style), compute it from
+  `.year`, `.month`, `.day` and `.daysInMonth`.
+- A constant may be negative (`const int NOT_FOUND = -1;`) and `-x` works
+  everywhere.
+- `lines += {amount: fee};` appends a new element with the listed fields set.
+- On a collection, a call bound may read each member's own field:
+  `bounds { accounts.balance: [accounts.floor, null]; }`.
+
+The dates, bounds and negatives rules are summarised above and in the book.
 
 ### Move a variable number of lines in one transaction
 

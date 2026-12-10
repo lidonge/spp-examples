@@ -62,11 +62,42 @@ Role BookQueue {
 |`xs += x`, `xs -= x`|Append (an ordered array inserts by key; `unique` rejects a duplicate key); remove by element identity|
 |`xs += {amount: fee}`|Append a new element with the listed fields set; unlisted fields keep their defaults and quantum fields start at zero; field names and types are checked at compile time|
 |`xs.first`, `xs.last`, `xs.length`|End elements (null when empty) and length|
-|`xs[price <= limit]`|Filtered sub-array in the original order; elements are references|
+|`xs[price <= limit]`|Filtered sub-array in the original order; elements are references (see "Set Membership, Filters and Aggregates" below)|
 |`for (X x : xs)`, `for (X x : -xs)`|Forward and reverse traversal|
 |`retire when ...`|Elements that satisfy the condition at the end of the service are removed; their quantum fields must be zero|
 
-The language offers no sum or average functions; aggregation is an explicit loop. A new element's quantum fields start at zero and change only through transfers in the same service, and an array being traversed cannot be appended to or removed from. Iteration order is deterministic, so replicas that execute the same command reach the same result. APP may bind an array to a physical structure (Chapter 24) without changing these semantics.
+Sums, minima and maxima are operators on a filtered projection (next section); other aggregation is an explicit loop. A new element's quantum fields start at zero and change only through transfers in the same service, and an array being traversed cannot be appended to or removed from. Iteration order is deterministic, so replicas that execute the same command reach the same result. APP may bind an array to a physical structure (Chapter 24) without changing these semantics.
+
+## Set Membership, Filters and Aggregates
+
+`x in {A, B, C}` and `x not in {A, B, C}` test a scalar against constants. The elements are enum values, literals or named constants of the type of `x`; a mixed set or a non-constant element is a compile error. The compiler emits the equality chain a person would write by hand, on every target, so there is no run-time set object:
+
+```spp
+if (order.phase in {Phase.Saved, Phase.Deleted}) { reset; }
+order.known = order.kind not in {"retail", "wholesale"};
+```
+
+`a[cond]` filters an array of participants. Inside the brackets a bare name is a field of the element, `==` is the only equality, and the condition must be boolean (`a[i]` positional access is not supported). A local variable that has the same name as an element field is a compile error; rename the local. A chain of `a[cond]` and the members below compiles to one loop with no intermediate array:
+
+|Form|Result|
+|---|---|
+|`lines[status == OPEN]`|The matching elements, in order|
+|`lines[status == OPEN].first`, `.last`|One element, or no value (null) when nothing matches|
+|`lines[status == OPEN].first.code`|The field of the first match, or no value|
+|`lines[status == OPEN].exists`, `.empty`|Boolean|
+|`lines[status == OPEN].length`|The number of matches|
+|`lines.amount`, `lines[status == OPEN].amount`|Projection: the field values as an array|
+|`lines[status == OPEN].amount.sum`|Exact decimal sum; 0 when nothing matches; a null field counts as 0|
+|`.min`, `.max` on a numeric projection|Smallest or largest value; no value when nothing matches|
+
+An array member (`length`, `first`, `last`, `exists`, `empty`, `sum`, `min`, `max`) wins over an element field of the same name. Assigning no value to a number is a business rejection, so guard `.min`, `.max` and `.first.field` with `.exists`:
+
+```spp
+if (lines[status == Status.OPEN].exists) { order.biggest = lines[status == Status.OPEN].amount.max; }
+order.openTotal = lines[status == Status.OPEN].amount.sum;
+```
+
+These replace the `||` chains and search loops that a membership test or a total used to need.
 
 ## Appending an Object Literal
 
@@ -83,6 +114,28 @@ The fields not listed keep their defaults, and quantum fields of the new element
 ## Negative Numbers
 
 A constant or an expression can be negative: `const int NOT_FOUND = -1;`, `x = -amount;`, `balance > -100`. The unary minus applies to any number, including a constant, a field or a parenthesised expression. A sign before a text or boolean is a compile error. A constant takes one optional sign followed by a numeric literal.
+
+## Numeric Operators and Properties
+
+Powers, roots and logarithms are operators, not library calls:
+
+```spp
+atomic calculate monthlyRate(Offer) {
+    offer.monthly = (1 + offer.annual) ^ (1 / 12) - 1;
+    offer.spread = |offer.bid - offer.ask|;
+    offer.growth = (1 + offer.monthly).ln * offer.months;
+    offer.shown = offer.growth.round(2).clamp(0, 100);
+}
+```
+
+|Form|Meaning|
+|---|---|
+|`x ^ n`|Power. It binds tighter than `*`, `/`, `%` and unary minus and associates to the right: `2 ^ 3 ^ 2` is 512 and `-2 ^ 2` is -4. A literal fraction such as `x ^ (1/12)` is a direct twelfth root; `x ^ 0.5` is a square root|
+|`e`, `x.ln`|Euler's number and the natural logarithm of a positive number|
+|`x.abs`, `\|a - b\|`, `x.sign`|Absolute value (the bars group their contents; nest as `\| \|x\| - \|y\| \|` with spaces, and `\|\|` is always logical OR), and -1, 0 or 1|
+|`x.round(scale)`, `x.clamp(lo, hi)`|Half-even rounding at a decimal scale; bounding to an inclusive interval with `lo <= hi`|
+
+The properties also apply to literals and parenthesised expressions (`3.ln`, `(1 + r).ln * n`). Arithmetic uses a decimal context of 34 significant digits with half-even rounding, so results do not depend on the platform. A zero to a negative power, a negative base with a fractional exponent and the logarithm of a non-positive number are business rejections.
 
 ## Dates by Operators
 
