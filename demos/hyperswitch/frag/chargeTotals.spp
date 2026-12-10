@@ -1,5 +1,7 @@
-atomic calculate chargeTotals(Charge) {
-    Charge.totalSurcharge = Charge.surcharge + Charge.taxOnSurcharge;
-    Charge.netTotal = Charge.order + Charge.shipping + Charge.orderTax + Charge.totalSurcharge + Charge.interest - Charge.offer;
-    Charge.additional = Charge.netTotal - Charge.order;
+// set_surcharge_details, then NetAmount::get_total_amount and get_additional_amount
+atomic calculate chargeTotals(Charge, Surcharge, SurchargeTax) {
+    charge.taxOnSurcharge = surcharge.hasTax ? tax.amount : 0;
+    charge.totalSurcharge = charge.surcharge + charge.taxOnSurcharge;
+    charge.netTotal = charge.order + charge.shipping + charge.orderTax + charge.totalSurcharge + charge.interest - charge.offer;
+    charge.additional = charge.netTotal - charge.order;
 }

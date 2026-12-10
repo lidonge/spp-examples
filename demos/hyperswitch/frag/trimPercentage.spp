@@ -1,0 +1,6 @@
+// the f64 parsing of Percentage::from_string accepts a trailing decimal point: "5." reads as "5"
+atomic calculate trimPercentage(Pct) {
+    if (pct.text.length > 1 && pct.text<pct.text.length - 1> == DECIMAL_POINT) {
+        pct.text = pct.text<:pct.text.length - 1>;
+    }
+}

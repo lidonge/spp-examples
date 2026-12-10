@@ -20,52 +20,56 @@ readonly Scenario serial minorFromMajor(Money) {
 }
 
 readonly Scenario serial percentageValid(Pct) {
-    percentageDigits;
+    trimPercentage;
     checkPercentage;
 }
 
 readonly Scenario serial applyPercentage(Pct) {
-    percentageDigits;
+    trimPercentage;
     checkPercentage;
     checkApplicable;
-    percentageValue;
     ceilPercentage;
 }
 
-readonly Scenario serial surchargeDetails(Charge, Surcharge, Pct) {
-    surchargeDigits;
-    checkSurchargeRates;
-    surchargeValues;
+readonly Scenario serial surchargeDetails(Charge, Surcharge, SurchargeRate, SurchargeTax) {
+    if (surcharge.isRate) {
+        trimPercentage(rate);
+        checkPercentage(rate);
+    }
+    if (surcharge.hasTax) {
+        trimPercentage(tax);
+        checkPercentage(tax);
+    }
     chargeBase;
-    rateSurcharge;
-    checkApplicable;
-    taxOnSurcharge;
-    checkApplicable;
+    if (surcharge.isRate) {
+        checkApplicable(rate);
+        ceilPercentage(rate);
+    }
+    surchargeAmount;
+    if (surcharge.hasTax) {
+        checkApplicable(tax);
+        ceilPercentage(tax);
+    }
     chargeTotals;
 }
 
-readonly Scenario serial attemptStatusFacts(AttemptState) {
-    attemptIntent;
+readonly Scenario serial attemptStatusFacts(Attempt) {
     attemptFlags;
-    attemptSuccessFlags;
-    attemptPaymentMethod;
-    relayVoidStatus;
+    attemptIntent;
 }
 
-readonly Scenario serial intentStatusFacts(IntentState) {
-    intentFlags;
+readonly Scenario serial intentStatusFacts(Intent) {
+    intentFacts;
 }
 
-readonly Scenario serial paymentMethodTransition(PaymentMethodMove) {
-    pmCanTransition;
+readonly Scenario serial paymentMethodTransition(MethodMove) {
+    canTransition;
 }
 
-readonly Scenario serial payoutStatusFacts(PayoutState) {
-    payoutFlags;
+readonly Scenario serial payoutStatusFacts(Payout) {
+    payoutFacts;
 }
 
-readonly Scenario serial gateAction(PaymentGate) {
-    gateDenyList;
-    gateAllowList;
+readonly Scenario serial gateAction(Gate) {
     checkGate;
 }

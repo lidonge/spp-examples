@@ -1,8 +1,0 @@
-atomic calculate pmCanTransition(PaymentMethodMove) {
-    PaymentMethodMove.allowed = false;
-    if (PaymentMethodMove.fromStatus == PaymentMethodStatus.INACTIVE) {
-        PaymentMethodMove.allowed = PaymentMethodMove.toStatus == PaymentMethodStatus.ACTIVE || PaymentMethodMove.toStatus == PaymentMethodStatus.NEW;
-    } else if (PaymentMethodMove.fromStatus == PaymentMethodStatus.NEW) {
-        PaymentMethodMove.allowed = PaymentMethodMove.toStatus == PaymentMethodStatus.ACTIVE || PaymentMethodMove.toStatus == PaymentMethodStatus.INACTIVE;
-    }
-}

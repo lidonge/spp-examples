@@ -1,10 +1,5 @@
+// MinorUnit::to_major_unit_as_string: the exact major amount, shown with the currency's decimals
 atomic calculate majorFromMinor(Money) {
-    Money.scale = Money.digits;
-    if (Money.digits == 0) {
-        Money.major = Money.minor;
-    } else if (Money.digits == TWO_DECIMALS) {
-        Money.major = roundHalfUp(Money.minor / UNITS_PER_100, 2);
-    } else if (Money.digits == THREE_DECIMALS) {
-        Money.major = roundHalfUp(Money.minor / UNITS_PER_1000, 3);
-    }
+    money.major = money.minor / DECIMAL_BASE ^ money.digits;
+    money.scale = money.digits;
 }

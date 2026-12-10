@@ -4,8 +4,8 @@
 
 | What | Where |
 | --- | --- |
-| S++ source, assembled (one file, 422 code lines) | [`spp/payments.spp`](spp/payments.spp), APP declaration [`spp/payments.app`](spp/payments.app) |
-| The same source in parts: declarations, checks, text helpers, 19 calculates, 12 scenarios | [`parts/`](parts/), [`frag/`](frag/) (`tools/assemble.sh` joins them) |
+| S++ source, assembled (one file, 308 code lines) | [`spp/payments.spp`](spp/payments.spp), APP declaration [`spp/payments.app`](spp/payments.app) |
+| The same source in parts: declarations, 5 checks, 14 calculates, 12 scenarios | [`parts/`](parts/), [`frag/`](frag/) (`tools/assemble.sh` joins them) |
 | Case grid and the original code's results | [`cases/grid.jsonl`](cases/grid.jsonl), [`expected/grid.jsonl`](expected/grid.jsonl) |
 | Oracle driver: a small Rust crate that calls the original functions | [`oracle/driver/`](oracle/driver/) |
 | Comparison, mutation check and line counts | [`evidence/`](evidence/) |
@@ -24,8 +24,8 @@ The Rust it replaces lives in `common_enums`, `common_utils`, `hyperswitch_domai
 ## Results
 
 * **29,041 cases, 85,207 compared fields, 0 unexplained differences.** 28,417 cases match the original exactly. In the other 624 the original computes money through floating point (`f64`) and gets a wrong result; there the comparison expects the exact decimal value, which the S++ produces in every case. See [`evidence/difftest.txt`](evidence/difftest.txt).
-* **The grid catches deliberate bugs.** 15 one-line mutants were put into the S++ one at a time, and every one changes at least one case (up to 5,797). The status grids list each status once, so a mutant of one status changes only a few cases. See [`evidence/mutants.txt`](evidence/mutants.txt).
-* **Size: 843 lines of Rust become 422 lines of S++.** Two of the Rust functions are tables that list every currency with its decimal class (324 lines); the S++ names the exceptional currencies in one 11-line calculate. Without those tables the comparison is 519 lines of Rust against 411 lines of S++. See [`evidence/loc.txt`](evidence/loc.txt).
+* **The grid catches deliberate bugs.** 28 one-line mutants were put into the S++ one at a time, and every one changes at least one case (up to 5,797). The status grids list each status once, so a mutant of one status changes only a few cases. See [`evidence/mutants.txt`](evidence/mutants.txt).
+* **Size: 1,253 lines of Rust become 308 lines of S++**, counted by one rule on both sides (code lines only, declarations and logic apart, [`tools/loc.py`](tools/loc.py)): declarations 293 against 82 (S++/Rust 0.28), logic 960 against 226 (0.24), total 0.25. The Rust side is the slice in [`tools/loc-slice.txt`](tools/loc-slice.txt), including the status lists at the call sites of the payment operations. Two Rust functions list every currency with its decimal class (324 logic lines) and the `Currency` enum takes 163 lines; S++ declares the enum in one line and names the 24 exceptional currencies in one 11-line calculate. Without those two tables the logic is 636 Rust lines against 215 S++ lines (0.34). See [`evidence/loc.txt`](evidence/loc.txt).
 * The comparison covers the synthetic grid. It is evidence, not a proof of equivalence.
 
 ### The 624 floating point cases
@@ -43,22 +43,19 @@ Behaviour of the original is otherwise kept on purpose, including its quirks: CL
 ## What the S++ looks like
 
 ```spp
-atomic calculate rateSurcharge(Charge, Surcharge, Pct) {
-    Pct.base = 0;
-    Pct.percentage = 0;
-    Charge.surcharge = Surcharge.fixedAmount;
-    if (Surcharge.isRate) {
-        Pct.base = Charge.base;
-        Pct.percentage = Surcharge.ratePercentage;
-        ceilPercentage;
-        Charge.surcharge = Pct.amount;
-    }
+// get_surcharge_details_from_surcharge_output: the fixed amount or the rate applied to the base; the tax rate applies to it
+atomic calculate surchargeAmount(Charge, Surcharge, SurchargeRate, SurchargeTax) {
+    charge.surcharge = surcharge.isRate ? rate.amount : surcharge.fixedAmount;
+    tax.base = charge.surcharge;
 }
 
+// Percentage::apply_and_ceil_result, in exact decimals
 atomic calculate ceilPercentage(Pct) {
-    Pct.amount = ceil(Pct.base * Pct.percentage / PERCENT_MAX);
+    pct.amount = ceil(pct.base * #pct.text / 100);
 }
 ```
+
+The surcharge rate and the tax rate are two roles of one `Pct` type (`take Pct as SurchargeRate;`), so one check and one calculate validate and apply both. The scenario calls them per role: `checkPercentage(rate); ... checkApplicable(tax); ceilPercentage(tax);`.
 
 Operation preconditions are S++ checks that reject with a business code; the user-facing message ("You cannot confirm this payment because it has status succeeded") is a text template on the APP side, and the comparison asserts it equals the original's message.
 
@@ -66,10 +63,12 @@ Operation preconditions are S++ checks that reject with a business code; the use
 
 1. `tools/build-oracle.sh` downloads the pinned source and builds `oracle/driver`, a Rust crate with path dependencies on the original `common_enums` and `common_utils` crates. It reads cases as JSON lines and calls the original functions. Three pieces whose crates are not built (the surcharge glue, `NetAmount` totals and the operation status lists) are copied verbatim into the driver and run over the original `MinorUnit` and `Percentage` types.
 2. `tools/gen-cases.py` writes the seeded grid: every currency, ties at the rounding digit, the 32-bit and 64-bit bounds, percentage texts, surcharge combinations, and every status of every state machine. `tools/run-oracle.sh` writes `expected/grid.jsonl`. Both regenerate byte-identical.
-3. `tools/build-spp.sh` generates Java from `spp/` with the S++ Community CLI and compiles it. `tools/hs_cases.py` turns the grid into service requests and expected values; it only changes representation (amount texts as decimal plus scale, the message template).
+3. `tools/build-spp.sh` generates Java from `spp/` with the S++ Community CLI and compiles it. `tools/hs_cases.py` turns the grid into service requests and expected values; it only changes representation (amount texts as decimal plus scale, the message template, the surcharge rate and tax rate as two percentage participants).
 4. `tools/difftest.py` runs every request through the generated scenarios with `tools/runner/SppJsonlRunner.java` and compares each field, including the rejection code.
 
-The first drafts of the 19 calculates came from a local code model trained on S++, working from one rule card per Rust function, with up to two repair rounds against the full grid. 16 of the 19 were kept as drafted; the surcharge rate branch and the two operation status lists were written by the lead model.
+The first drafts of the calculates came from a local code model trained on S++, working from one rule card per Rust function, with up to two repair rounds against the full grid. The lead model then rewrote the S++ for idiom and size (422 to 308 lines): one check for all operation status lists instead of two calculates and a check, the percentage rules shared by the rate and the tax roles instead of written twice, derived flags reused (`authorizationSuccess = success || ...`), and no fields, constants or calculates that only carried values between steps.
+
+Where the S++ is still longer than it needs to be: S++ has no enum set test (`status in {A, B}`) or mapping expression yet, so status lists are written as `==` comparisons and the attempt-to-intent mapping as an if/else chain (35 lines).
 
 ## Run it
 
@@ -87,9 +86,10 @@ python3 tools/difftest.py
 # Optional: rebuild the original's results (downloads Hyperswitch from GitHub and crates from crates.io)
 tools/build-oracle.sh && python3 tools/gen-cases.py && tools/run-oracle.sh cases/grid.jsonl expected/grid.jsonl
 
-# Optional: mutation check and line counts
+# Optional: mutation check and line counts (tools/fetch-upstream.sh puts the source in .upstream/hyperswitch)
 tools/mutants.sh
-python3 tools/rust-loc.py
+python3 tools/loc.py .upstream/hyperswitch < tools/loc-slice.txt
+python3 tools/loc.py --spp spp/payments.spp
 ```
 
 `HS_URL` selects another download location for the source.

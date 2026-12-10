@@ -1,11 +1,21 @@
-atomic calculate attemptFlags(AttemptState) {
-    AttemptState.terminal = AttemptState.status == AttemptStatus.ROUTER_DECLINED || AttemptState.status == AttemptStatus.CHARGED
-        || AttemptState.status == AttemptStatus.AUTO_REFUNDED || AttemptState.status == AttemptStatus.VOIDED
-        || AttemptState.status == AttemptStatus.VOID_FAILED || AttemptState.status == AttemptStatus.CAPTURE_FAILED
-        || AttemptState.status == AttemptStatus.FAILURE || AttemptState.status == AttemptStatus.PARTIAL_CHARGED
-        || AttemptState.status == AttemptStatus.EXPIRED;
-    AttemptState.terminalFailure = AttemptState.status == AttemptStatus.ROUTER_DECLINED || AttemptState.status == AttemptStatus.FAILURE
-        || AttemptState.status == AttemptStatus.EXPIRED || AttemptState.status == AttemptStatus.VOID_FAILED
-        || AttemptState.status == AttemptStatus.CAPTURE_FAILED || AttemptState.status == AttemptStatus.AUTHENTICATION_FAILED
-        || AttemptState.status == AttemptStatus.AUTHORIZATION_FAILED;
+// AttemptStatus: is_terminal_status, is_payment_terminal_failure, is_success, is_authorization_success, should_update_payment_method,
+// From<AttemptStatus> for PaymentMethodStatus, RelayStatus::get_void_status
+atomic calculate attemptFlags(Attempt) {
+    AttemptStatus s = attempt.status;
+    attempt.terminal = s == AttemptStatus.ROUTER_DECLINED || s == AttemptStatus.CHARGED || s == AttemptStatus.AUTO_REFUNDED || s == AttemptStatus.VOIDED
+        || s == AttemptStatus.VOID_FAILED || s == AttemptStatus.CAPTURE_FAILED || s == AttemptStatus.FAILURE || s == AttemptStatus.PARTIAL_CHARGED
+        || s == AttemptStatus.EXPIRED;
+    attempt.terminalFailure = s == AttemptStatus.ROUTER_DECLINED || s == AttemptStatus.FAILURE || s == AttemptStatus.EXPIRED || s == AttemptStatus.VOID_FAILED
+        || s == AttemptStatus.CAPTURE_FAILED || s == AttemptStatus.AUTHENTICATION_FAILED || s == AttemptStatus.AUTHORIZATION_FAILED;
+    attempt.success = s == AttemptStatus.CHARGED || s == AttemptStatus.PARTIAL_CHARGED;
+    attempt.authorizationSuccess = attempt.success || s == AttemptStatus.AUTHORIZED || s == AttemptStatus.PARTIALLY_AUTHORIZED
+        || s == AttemptStatus.PARTIAL_CHARGED_AND_CHARGEABLE;
+    attempt.updatePaymentMethod = attempt.authorizationSuccess || s == AttemptStatus.AUTHENTICATION_SUCCESSFUL;
+    attempt.paymentMethod = s == AttemptStatus.CHARGED || s == AttemptStatus.AUTHORIZED ? PaymentMethodStatus.ACTIVE : PaymentMethodStatus.INACTIVE;
+    attempt.relayVoid = RelayStatus.PENDING;
+    if (s == AttemptStatus.VOIDED || s == AttemptStatus.VOIDED_POST_CHARGE) {
+        attempt.relayVoid = RelayStatus.SUCCESS;
+    } else if (attempt.terminalFailure || s == AttemptStatus.INTEGRITY_FAILURE || s == AttemptStatus.AUTO_REFUNDED) {
+        attempt.relayVoid = RelayStatus.FAILURE;
+    }
 }

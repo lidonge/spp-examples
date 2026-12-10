@@ -1,9 +1,4 @@
+// StringMajorUnit::to_minor_unit_as_i64: truncated toward zero (the DOWN rounding of minor)
 atomic calculate minorOfMajor(Money) {
-    if (Money.digits == 0) {
-        Money.minor = roundDown(Money.major, 0);
-    } else if (Money.digits == TWO_DECIMALS) {
-        Money.minor = roundDown(Money.major * UNITS_PER_100, 0);
-    } else {
-        Money.minor = roundDown(Money.major * UNITS_PER_1000, 0);
-    }
+    money.minor = money.major * DECIMAL_BASE ^ money.digits;
 }

@@ -1,12 +1,12 @@
+// is_zero_decimal_currency and is_three_decimal_currency; every other currency (CLF included) has two decimals
 atomic calculate currencyDigits(Money) {
-    Money.digits = TWO_DECIMALS;
-    if (Money.currency == Currency.BIF || Money.currency == Currency.CLP || Money.currency == Currency.DJF || Money.currency == Currency.GNF || Money.currency == Currency.IRR
-        || Money.currency == Currency.JPY || Money.currency == Currency.KMF || Money.currency == Currency.KRW || Money.currency == Currency.MGA || Money.currency == Currency.PYG
-        || Money.currency == Currency.RWF || Money.currency == Currency.UGX || Money.currency == Currency.VND || Money.currency == Currency.VUV || Money.currency == Currency.XAF
-        || Money.currency == Currency.XOF || Money.currency == Currency.XPF) {
-        Money.digits = 0;
-    } else if (Money.currency == Currency.BHD || Money.currency == Currency.IQD || Money.currency == Currency.JOD || Money.currency == Currency.KWD
-        || Money.currency == Currency.LYD || Money.currency == Currency.OMR || Money.currency == Currency.TND) {
-        Money.digits = THREE_DECIMALS;
+    Currency c = money.currency;
+    money.digits = TWO_DECIMALS;
+    if (c == Currency.BIF || c == Currency.CLP || c == Currency.DJF || c == Currency.GNF || c == Currency.IRR || c == Currency.JPY || c == Currency.KMF
+        || c == Currency.KRW || c == Currency.MGA || c == Currency.PYG || c == Currency.RWF || c == Currency.UGX || c == Currency.VND || c == Currency.VUV
+        || c == Currency.XAF || c == Currency.XOF || c == Currency.XPF) {
+        money.digits = 0;
+    } else if (c == Currency.BHD || c == Currency.IQD || c == Currency.JOD || c == Currency.KWD || c == Currency.LYD || c == Currency.OMR || c == Currency.TND) {
+        money.digits = 3;
     }
 }

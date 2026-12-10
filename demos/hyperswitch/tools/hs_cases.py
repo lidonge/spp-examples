@@ -2,7 +2,8 @@
 """Adapter: cases/NAME.jsonl + expected/NAME.jsonl (oracle) -> .scratch/cases.jsonl + .scratch/expected.jsonl for tools/difftest.py.
 Representation only: enums are upper snake case; percentages arrive as the original text (S++ validates and converts it with #text);
 the amount texts of the original (e.g. "123.45") are the decimal value plus the scale (display digits). The message of a rejected precondition is an APP template,
-asserted here against the oracle text.
+asserted here against the oracle text. The rate and the tax rate of a surcharge are two Pct participants (rate, tax), empty when the surcharge has none.
+Participant names are the S++ short names: money, pct, charge, surcharge, rate, tax, attempt, intent, methodMove, payout, gate.
 Float artefact (departure D1): where the original computes with f64 and its result differs from the exact decimal (large amounts, ties of a 3 decimal currency formatted
 with 2 decimals, ceil of a product just above an integer), the expectation is the exact value; those cases are listed in .scratch/artefacts.txt."""
 import json, sys, os
@@ -57,10 +58,9 @@ for l in open("cases/%s.jsonl" % name):
     elif op == "surcharge_details":
         g = lambda k: c.get(k, 0)
         ch = {"order": g("order"), "shipping": g("shipping"), "orderTax": g("order_tax"), "prevSurcharge": g("prev_surcharge"), "prevTaxOnSurcharge": g("prev_tax_on_surcharge"), "interest": g("installment_interest"), "offer": g("offer")}
-        sr = {"isRate": "rate" in c, "fixedAmount": g("fixed")}
-        if "rate" in c: sr["rateText"] = c["rate"]
-        if "tax_pct" in c: sr.update({"hasTax": True, "taxText": c["tax_pct"]})
-        req = {"charge": ch, "surcharge": sr, "pct": {}}
+        req = {"charge": ch, "surcharge": {"isRate": "rate" in c, "fixedAmount": g("fixed"), "hasTax": "tax_pct" in c}}
+        req["rate"] = pct(c["rate"]) if "rate" in c else {}
+        req["tax"] = pct(c["tax_pct"]) if "tax_pct" in c else {}
         if not r["valid"]: emit(cid, "surchargeDetails", req, {}, "INVALID_PERCENTAGE")
         elif not r["ok"]: emit(cid, "surchargeDetails", req, {}, "UNABLE_TO_APPLY_PERCENTAGE")
         else:
@@ -68,18 +68,18 @@ for l in open("cases/%s.jsonl" % name):
             emit(cid, "surchargeDetails", req, {"charge.base": r["base"], "charge.surcharge": r["exact_surcharge"], "charge.taxOnSurcharge": r["exact_tax_on_surcharge"],
                  "charge.totalSurcharge": r["exact_total_surcharge"], "charge.netTotal": r["exact_net_total"], "charge.additional": r["exact_additional"]}, None)
     elif op == "attempt_facts":
-        emit(cid, "attemptStatusFacts", {"attemptState": {"status": up(c["status"])}}, {"attemptState.intent": up(r["intent"]), "attemptState.terminal": r["terminal"], "attemptState.terminalFailure": r["terminal_failure"],
-             "attemptState.success": r["success"], "attemptState.authorizationSuccess": r["auth_success"], "attemptState.updatePaymentMethod": r["update_pm"],
-             "attemptState.paymentMethod": up(r["pm_status"]), "attemptState.relayVoid": up(r["relay_void"])}, None)
+        emit(cid, "attemptStatusFacts", {"attempt": {"status": up(c["status"])}}, {"attempt.intent": up(r["intent"]), "attempt.terminal": r["terminal"], "attempt.terminalFailure": r["terminal_failure"],
+             "attempt.success": r["success"], "attempt.authorizationSuccess": r["auth_success"], "attempt.updatePaymentMethod": r["update_pm"],
+             "attempt.paymentMethod": up(r["pm_status"]), "attempt.relayVoid": up(r["relay_void"])}, None)
     elif op == "intent_facts":
-        emit(cid, "intentStatusFacts", {"intentState": {"status": up(c["status"])}}, {"intentState.terminal": r["terminal"], "intentState.manualRetry": r["manual_retry"], "intentState.forceSync": r["force_sync"]}, None)
+        emit(cid, "intentStatusFacts", {"intent": {"status": up(c["status"])}}, {"intent.terminal": r["terminal"], "intent.manualRetry": r["manual_retry"], "intent.forceSync": r["force_sync"]}, None)
     elif op == "pm_transition":
-        emit(cid, "paymentMethodTransition", {"paymentMethodMove": {"fromStatus": up(c["from"]), "toStatus": up(c["to"])}}, {"paymentMethodMove.allowed": r["allowed"]}, None)
+        emit(cid, "paymentMethodTransition", {"methodMove": {"fromStatus": up(c["from"]), "toStatus": up(c["to"])}}, {"methodMove.allowed": r["allowed"]}, None)
     elif op == "payout_facts":
-        emit(cid, "payoutStatusFacts", {"payoutState": {"status": up(c["status"])}}, {"payoutState.failure": r["failure"], "payoutState.terminal": r["terminal"], "payoutState.nonTerminal": r["non_terminal"]}, None)
+        emit(cid, "payoutStatusFacts", {"payout": {"status": up(c["status"])}}, {"payout.failure": r["failure"], "payout.terminal": r["terminal"], "payout.nonTerminal": r["non_terminal"]}, None)
     elif op == "action_gate":
         a = c["action"].replace(" ", "_")
-        req = {"paymentGate": {"action": up(a), "status": up(c["status"]), "processingVoid": c.get("processing_void", False)}}
+        req = {"gate": {"action": up(a), "status": up(c["status"]), "processingVoid": c.get("processing_void", False)}}
         if r["allowed"]: emit(cid, "gateAction", req, {}, None)
         else:
             text = "You cannot %s this payment because it has status %s" % ("confirm" if a == "confirm_customer" else c["action"], c["status"])   # APP template

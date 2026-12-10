@@ -12,16 +12,12 @@ Enum RelayStatus { CREATED, PENDING, SUCCESS, FAILURE }
 Enum PaymentAction { CONFIRM, CONFIRM_CUSTOMER, CANCEL, REJECT, APPROVE, CANCEL_POST_CAPTURE, EXTEND_AUTHORIZATION, INCREMENT_AUTHORIZATION, UPDATE_METADATA, UPDATE, RECURRENCE }
 Enum RejectionCode { AMOUNT_NOT_U32, DECIMAL_TO_I64_FAILED, INVALID_PERCENTAGE, UNABLE_TO_APPLY_PERCENTAGE, PRECONDITION_FAILED }
 
+const int DECIMAL_BASE = 10;
 const int TWO_DECIMALS = 2;
-const int THREE_DECIMALS = 3;
-const int UNITS_PER_100 = 100;
-const int UNITS_PER_1000 = 1000;
-const int PERCENT_MAX = 100;
-const int PERCENT_DECIMALS = 2;
 const String DECIMAL_POINT = ".";
 
-// An amount in minor units (i64 in the original) and the same amount in the major unit of its currency. digits is the exponent of the currency (0, 2 or 3), scale the number of decimals the
-// connector text shows; the text itself is APP display. zeroCheck selects to_currency_base_unit_with_zero_decimal_check (no decimals for a zero decimal currency).
+// An amount in minor units (i64 in the original) and the same amount in the major unit of its currency. digits is the exponent of the currency (0, 2 or 3),
+// scale the number of decimals the connector text shows; the text itself is APP display. zeroCheck selects to_currency_base_unit_with_zero_decimal_check.
 Role Money {
     Currency currency;
     boolean zeroCheck;
@@ -31,30 +27,25 @@ Role Money {
     BigDecimal(70,28,DOWN) major;
 }
 
-// A percentage with at most two significant decimals (Percentage<2>) applied to an amount. text = the Percentage::from_string input as received,
-// digits = the text without a trailing decimal point (f32 parsing accepts "5."), percentage = its value once the text is valid.
+// A percentage with at most two significant decimals (Percentage<2>), given as the text received, applied to an amount (base)
 Role Pct {
     String text;
-    String digits;
-    BigDecimal(12,6,DOWN) percentage;
     BigDecimal(40,0,DOWN) base;
     BigDecimal(40,0,DOWN) amount;
 }
 
-// the surcharge decided for a payment: a fixed amount or a rate, and an optional rate for the tax on the surcharge
+// the surcharge decided for a payment: a fixed amount or a rate, and an optional tax rate on the surcharge
 Role Surcharge {
     boolean isRate;
     BigDecimal(40,0,DOWN) fixedAmount;
-    String rateText;
-    String rateDigits;
-    BigDecimal(12,6,DOWN) ratePercentage;
     boolean hasTax;
-    String taxText;
-    String taxDigits;
-    BigDecimal(12,6,DOWN) taxPercentage;
 }
+Role SurchargeRate short rate;
+Role SurchargeTax short tax;
+take Pct as SurchargeRate;
+take Pct as SurchargeTax;
 
-// the amounts of a payment attempt (NetAmount) before the surcharge decision (previous surcharge and its tax may already be on it) and the outcome of the decision
+// the amounts of a payment attempt (NetAmount) before the surcharge decision (an earlier surcharge and its tax may be on it) and the outcome
 Role Charge {
     BigDecimal(40,0,DOWN) order;
     BigDecimal(40,0,DOWN) shipping;
@@ -72,7 +63,7 @@ Role Charge {
 }
 
 // facts derived from the status of a payment attempt
-Role AttemptState {
+Role Attempt {
     AttemptStatus status;
     IntentStatus intent;
     boolean terminal;
@@ -84,30 +75,30 @@ Role AttemptState {
     RelayStatus relayVoid;
 }
 
-Role IntentState {
+Role Intent {
     IntentStatus status;
     boolean terminal;
     boolean manualRetry;
     boolean forceSync;
 }
 
-Role PaymentMethodMove {
+// a requested move of a stored payment method from one status to another
+Role MethodMove {
     PaymentMethodStatus fromStatus;
     PaymentMethodStatus toStatus;
     boolean allowed;
 }
 
-Role PayoutState {
+Role Payout {
     PayoutStatus status;
     boolean failure;
     boolean terminal;
     boolean nonTerminal;
 }
 
-// an operation on a payment and the status of its intent; allowed is the outcome of the precondition (processingVoid: the connector supports voiding a processing payment)
-Role PaymentGate {
+// an operation on a payment and the status of its intent (processingVoid: the connector supports voiding a processing payment)
+Role Gate {
     PaymentAction action;
     IntentStatus status;
     boolean processingVoid;
-    boolean allowed;
 }

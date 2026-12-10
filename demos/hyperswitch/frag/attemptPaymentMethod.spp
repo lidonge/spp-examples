@@ -1,7 +1,0 @@
-atomic calculate attemptPaymentMethod(AttemptState) {
-    if (AttemptState.status == AttemptStatus.CHARGED || AttemptState.status == AttemptStatus.AUTHORIZED) {
-        AttemptState.paymentMethod = PaymentMethodStatus.ACTIVE;
-    } else {
-        AttemptState.paymentMethod = PaymentMethodStatus.INACTIVE;
-    }
-}
