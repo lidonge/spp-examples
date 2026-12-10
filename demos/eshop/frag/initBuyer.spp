@@ -1,0 +1,3 @@
+atomic calculate initBuyer(Buyer) {
+    Buyer.methodCount = 0;
+}

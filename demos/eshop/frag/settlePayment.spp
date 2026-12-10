@@ -1,0 +1,9 @@
+atomic calculate settlePayment(Order, DomainEvent) {
+    if (Order.status == OrderStatus.STOCK_CONFIRMED) {
+        DomainEvent.kind = EventKind.PAID;
+        DomainEvent.orderNumber = Order.orderNumber;
+        DomainEvent.itemCount = Order.itemCount;
+        Order.status = OrderStatus.PAID;
+        Order.descriptionKind = DescriptionKind.PAID;
+    }
+}

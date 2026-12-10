@@ -1,0 +1,7 @@
+atomic calculate cancelRejectedStock(Order, OrderLine[], RejectedProduct[]) {
+    if (Order.status == OrderStatus.AWAITING_VALIDATION) {
+        Order.status = OrderStatus.CANCELLED;
+        Order.descriptionKind = DescriptionKind.STOCK_REJECTED;
+        flagRejectedLines;
+    }
+}

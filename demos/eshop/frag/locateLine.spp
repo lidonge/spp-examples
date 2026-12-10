@@ -1,0 +1,28 @@
+atomic calculate locateLine(OrderLine[], Order, LineSearch) {
+    LineSearch.found = false;
+    LineSearch.row = 0;
+    LineSearch.existingDiscount = 0;
+    LineSearch.newUnits = 0;
+    LineSearch.newDiscount = 0;
+    LineSearch.newTotal = 0;
+    int pendingProduct = 0;
+    int k = 0;
+    for (OrderLine row : OrderLine[]) {
+        if (k == Order.itemCount) {
+            LineSearch.newUnits = row.units;
+            LineSearch.newDiscount = row.discount;
+            LineSearch.newTotal = row.unitPrice * row.units;
+            pendingProduct = row.productNumber;
+        }
+        k = k + 1;
+    }
+    int j = 0;
+    for (OrderLine row : OrderLine[]) {
+        if (j < Order.itemCount && row.productNumber == pendingProduct) {
+            LineSearch.found = true;
+            LineSearch.row = j;
+            LineSearch.existingDiscount = row.discount;
+        }
+        j = j + 1;
+    }
+}

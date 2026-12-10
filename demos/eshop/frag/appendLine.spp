@@ -1,0 +1,5 @@
+atomic calculate appendLine(Order, LineSearch) {
+    if (!LineSearch.found) {
+        Order.itemCount = Order.itemCount + 1;
+    }
+}

@@ -1,0 +1,11 @@
+atomic calculate computeTotal(Order, OrderLine[]) {
+    BigDecimal(40,8,HALF_UP) total = 0;
+    int k = 0;
+    for (OrderLine row : OrderLine[]) {
+        if (k < Order.itemCount) {
+            total = total + row.units * row.unitPrice;
+        }
+        k = k + 1;
+    }
+    Order.total = total;
+}

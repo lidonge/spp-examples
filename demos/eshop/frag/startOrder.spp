@@ -1,0 +1,18 @@
+atomic calculate startOrder(NewOrder, Order, DomainEvent) {
+    Order.orderNumber = NewOrder.orderNumber;
+    Order.status = OrderStatus.SUBMITTED;
+    Order.itemCount = 0;
+    Order.total = 0;
+    Order.descriptionKind = DescriptionKind.NONE;
+    Order.hasBuyer = NewOrder.hasBuyer;
+    Order.buyerNumber = NewOrder.buyerNumber;
+    Order.hasPayment = NewOrder.hasPayment;
+    Order.paymentNumber = NewOrder.paymentMethodNumber;
+    DomainEvent.kind = EventKind.ORDER_STARTED;
+    DomainEvent.orderNumber = Order.orderNumber;
+    DomainEvent.itemCount = 0;
+    DomainEvent.paymentIndex = 0;
+    DomainEvent.userCode = NewOrder.userCode;
+    DomainEvent.userName = NewOrder.userName;
+    DomainEvent.paymentToken = NewOrder.paymentToken;
+}

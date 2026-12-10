@@ -1,0 +1,14 @@
+atomic calculate flagRejectedLines(Order, OrderLine[], RejectedProduct[]) {
+    int k = 0;
+    for (OrderLine line : OrderLine[]) {
+        if (k < Order.itemCount) {
+            line.stockRejected = false;
+            for (RejectedProduct product : RejectedProduct[]) {
+                if (product.listed && product.productNumber == line.productNumber) {
+                    line.stockRejected = true;
+                }
+            }
+        }
+        k = k + 1;
+    }
+}

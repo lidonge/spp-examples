@@ -1,0 +1,15 @@
+eShop
+Copyright (c) .NET Foundation and Contributors
+Original source: https://github.com/dotnet/eShop
+Pinned version: commit f75cb1d7f56b6a65dbe0eb578a3e8317a542d6bd (main, 2026-11-30)
+
+The S++ translation (spp/, parts/, frag/), the case grid (cases/), the
+results of the original code on that grid (expected/), the oracle driver
+(oracle/), the scripts (tools/) and the comparison results (evidence/) are
+derived from the eShop sources and are supplied under the MIT License of the
+original (see LICENSE). Where this directory is distributed, keep this NOTICE
+and the LICENSE.
+
+The original C# is not stored in this repository. tools/fetch-upstream.sh
+downloads it from the URL above at the pinned commit. The oracle build also
+downloads MediatR 13.1.0 from nuget.org.

@@ -1,0 +1,14 @@
+atomic calculate mergeLine(OrderLine[], LineSearch) {
+    if (LineSearch.found) {
+        int k = 0;
+        for (OrderLine row : OrderLine[]) {
+            if (k == LineSearch.row) {
+                if (LineSearch.newDiscount > row.discount) {
+                    row.discount = LineSearch.newDiscount;
+                }
+                row.units = row.units + LineSearch.newUnits;
+            }
+            k = k + 1;
+        }
+    }
+}

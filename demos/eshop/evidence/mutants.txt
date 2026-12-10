@@ -1,0 +1,8 @@
+merge-discount-reversed: cases 69669  results 69669  fields compared 703447  differing cases 2006  differing fields 2006
+invalid-discount-bound: cases 69669  results 69669  fields compared 703447  differing cases 100  differing fields 240
+cancel-after-shipped: cases 69669  results 69669  fields compared 703447  differing cases 4  differing fields 16
+ship-from-any-state: cases 69669  results 69669  fields compared 703447  differing cases 2280  differing fields 9108
+total-ignores-units: cases 69669  results 69669  fields compared 703447  differing cases 429  differing fields 429
+discount-bound-strict: cases 69669  results 69669  fields compared 703447  differing cases 283  differing fields 566
+zero-units-allowed: cases 69669  results 69669  fields compared 703447  differing cases 3216  differing fields 4374
+payment-match-by-alias: cases 69669  results 69669  fields compared 703447  differing cases 324  differing fields 972

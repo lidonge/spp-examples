@@ -1,0 +1,27 @@
+atomic calculate verifyOrAddMethod(Buyer, PaymentMethod[], PaymentRequest, DomainEvent) {
+    int index = Buyer.methodCount;
+    boolean found = false;
+    int k = 0;
+    for (PaymentMethod method : PaymentMethod[]) {
+        if (k < Buyer.methodCount && !found && method.token == PaymentRequest.token) {
+            index = k;
+            found = true;
+        }
+        k = k + 1;
+    }
+    if (!found) {
+        int j = 0;
+        for (PaymentMethod method : PaymentMethod[]) {
+            if (j == Buyer.methodCount) {
+                method.alias = PaymentRequest.alias;
+                method.token = PaymentRequest.token;
+            }
+            j = j + 1;
+        }
+        Buyer.methodCount = Buyer.methodCount + 1;
+    }
+    PaymentRequest.resultIndex = index;
+    DomainEvent.kind = EventKind.BUYER_AND_PAYMENT_METHOD_VERIFIED;
+    DomainEvent.orderNumber = PaymentRequest.orderNumber;
+    DomainEvent.paymentIndex = index;
+}

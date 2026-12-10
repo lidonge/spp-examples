@@ -1,0 +1,369 @@
+domain ordering;
+
+
+Enum OrderStatus { SUBMITTED, AWAITING_VALIDATION, STOCK_CONFIRMED, PAID, SHIPPED, CANCELLED }
+// the status description is display text: APP formats it from the kind (and the stock rejected lines)
+Enum DescriptionKind { NONE, STOCK_CONFIRMED, PAID, SHIPPED, CANCELLED, STOCK_REJECTED }
+Enum EventKind { NONE, ORDER_STARTED, AWAITING_VALIDATION, STOCK_CONFIRMED, PAID, SHIPPED, CANCELLED, BUYER_AND_PAYMENT_METHOD_VERIFIED }
+Enum RejectionCode { INVALID_UNITS, DISCOUNT_EXCEEDS_TOTAL, INVALID_DISCOUNT, INVALID_UNITS_ADDED, SHIP_NOT_PAID, CANCEL_AFTER_PAYMENT, BLANK_PAYMENT_TOKEN, BLANK_BUYER_IDENTITY, BLANK_BUYER_NAME, TOTAL_OVERFLOW }
+
+// the Order aggregate root; its lines are the used rows of OrderLine[] in insertion order, itemCount is the number of used rows
+Role Order {
+    int orderNumber;
+    OrderStatus status;
+    DescriptionKind descriptionKind;
+    boolean hasBuyer;
+    int buyerNumber;
+    boolean hasPayment;
+    int paymentNumber;
+    int itemCount;
+    BigDecimal(40,8,HALF_UP) total;
+}
+
+// one row of the order lines; rows at index >= Order.itemCount are unused
+Role OrderLine {
+    int productNumber;
+    String productName;
+    BigDecimal(40,8,HALF_UP) unitPrice;
+    BigDecimal(40,8,HALF_UP) discount;
+    int units;
+    boolean stockRejected;
+}
+
+// the domain event raised by the command (kind NONE = nothing raised)
+Role DomainEvent {
+    EventKind kind;
+    int orderNumber;
+    int itemCount;
+    int paymentIndex;
+    String userCode;
+    String userName;
+    String paymentToken;
+}
+
+// order construction arguments
+Role NewOrder {
+    int orderNumber;
+    String userCode;
+    String userName;
+    String paymentToken;
+    boolean hasBuyer;
+    int buyerNumber;
+    boolean hasPayment;
+    int paymentMethodNumber;
+}
+
+// SetPaymentMethodVerified arguments
+Role PaymentVerification {
+    int buyerNumber;
+    int paymentNumber;
+}
+
+// product ids reported without stock; unused rows have listed = false
+Role RejectedProduct {
+    boolean listed;
+    int productNumber;
+}
+
+Role Buyer {
+    String identity;
+    String name;
+    boolean identityBlank;
+    boolean nameBlank;
+    int methodCount;
+}
+
+Role PaymentMethod {
+    String alias;
+    String token;
+}
+
+// VerifyOrAddPaymentMethod arguments and result
+Role PaymentRequest {
+    String alias;
+    String token;
+    boolean tokenBlank;
+    int orderNumber;
+    int resultIndex;
+}
+
+// AddOrderItem: the new item is the pending row of OrderLine[] (index Order.itemCount, not yet counted); LineSearch is the scratch of the command
+Contract LineSearch {
+    boolean found;
+    int row;
+    BigDecimal(40,8,HALF_UP) existingDiscount;
+    int newUnits;
+    BigDecimal(40,8,HALF_UP) newDiscount;
+    BigDecimal(40,8,HALF_UP) newTotal;
+}
+
+
+// AddOrderItem: a new line is validated by the OrderItem constructor, a merged line by SetNewDiscount and AddUnits (in this order)
+atomic check checkLineAddition(LineSearch) {
+    require(LineSearch.found || LineSearch.newUnits > 0, RejectionCode.INVALID_UNITS);
+    require(LineSearch.found || LineSearch.newTotal >= LineSearch.newDiscount, RejectionCode.DISCOUNT_EXCEEDS_TOTAL);
+    require(!LineSearch.found || LineSearch.newDiscount <= LineSearch.existingDiscount || LineSearch.newDiscount >= 0, RejectionCode.INVALID_DISCOUNT);
+    require(!LineSearch.found || LineSearch.newUnits >= 0, RejectionCode.INVALID_UNITS_ADDED);
+}
+
+atomic check checkShippable(Order) {
+    require(Order.status == OrderStatus.PAID, RejectionCode.SHIP_NOT_PAID);
+}
+
+atomic check checkCancellable(Order) {
+    require(Order.status != OrderStatus.PAID && Order.status != OrderStatus.SHIPPED, RejectionCode.CANCEL_AFTER_PAYMENT);
+}
+
+atomic check checkTotalRange(Order) {
+    require(Order.total <= 79228162514264337593543950335, RejectionCode.TOTAL_OVERFLOW);
+}
+
+atomic check checkBuyerArguments(Buyer) {
+    require(!Buyer.identityBlank, RejectionCode.BLANK_BUYER_IDENTITY);
+    require(!Buyer.nameBlank, RejectionCode.BLANK_BUYER_NAME);
+}
+
+atomic check checkPaymentToken(PaymentRequest) {
+    require(!PaymentRequest.tokenBlank, RejectionCode.BLANK_PAYMENT_TOKEN);
+}
+
+atomic calculate appendLine(Order, LineSearch) {
+    if (!LineSearch.found) {
+        Order.itemCount = Order.itemCount + 1;
+    }
+}
+
+atomic calculate awaitValidation(Order, DomainEvent) {
+    if (Order.status == OrderStatus.SUBMITTED) {
+        DomainEvent.kind = EventKind.AWAITING_VALIDATION;
+        DomainEvent.orderNumber = Order.orderNumber;
+        DomainEvent.itemCount = Order.itemCount;
+        Order.status = OrderStatus.AWAITING_VALIDATION;
+    }
+}
+
+atomic calculate cancelOrder(Order, DomainEvent) {
+    Order.status = OrderStatus.CANCELLED;
+    Order.descriptionKind = DescriptionKind.CANCELLED;
+    DomainEvent.kind = EventKind.CANCELLED;
+    DomainEvent.orderNumber = Order.orderNumber;
+}
+
+atomic calculate cancelRejectedStock(Order, OrderLine[], RejectedProduct[]) {
+    if (Order.status == OrderStatus.AWAITING_VALIDATION) {
+        Order.status = OrderStatus.CANCELLED;
+        Order.descriptionKind = DescriptionKind.STOCK_REJECTED;
+        flagRejectedLines;
+    }
+}
+
+atomic calculate computeTotal(Order, OrderLine[]) {
+    BigDecimal(40,8,HALF_UP) total = 0;
+    int k = 0;
+    for (OrderLine row : OrderLine[]) {
+        if (k < Order.itemCount) {
+            total = total + row.units * row.unitPrice;
+        }
+        k = k + 1;
+    }
+    Order.total = total;
+}
+
+atomic calculate confirmStock(Order, DomainEvent) {
+    if (Order.status == OrderStatus.AWAITING_VALIDATION) {
+        Order.descriptionKind = DescriptionKind.STOCK_CONFIRMED;
+        Order.status = OrderStatus.STOCK_CONFIRMED;
+        DomainEvent.kind = EventKind.STOCK_CONFIRMED;
+        DomainEvent.orderNumber = Order.orderNumber;
+    }
+}
+
+atomic calculate dispatchOrder(Order, DomainEvent) {
+    Order.status = OrderStatus.SHIPPED;
+    Order.descriptionKind = DescriptionKind.SHIPPED;
+    DomainEvent.kind = EventKind.SHIPPED;
+    DomainEvent.orderNumber = Order.orderNumber;
+}
+
+atomic calculate flagRejectedLines(Order, OrderLine[], RejectedProduct[]) {
+    int k = 0;
+    for (OrderLine line : OrderLine[]) {
+        if (k < Order.itemCount) {
+            line.stockRejected = false;
+            for (RejectedProduct product : RejectedProduct[]) {
+                if (product.listed && product.productNumber == line.productNumber) {
+                    line.stockRejected = true;
+                }
+            }
+        }
+        k = k + 1;
+    }
+}
+
+atomic calculate initBuyer(Buyer) {
+    Buyer.methodCount = 0;
+}
+
+atomic calculate locateLine(OrderLine[], Order, LineSearch) {
+    LineSearch.found = false;
+    LineSearch.row = 0;
+    LineSearch.existingDiscount = 0;
+    LineSearch.newUnits = 0;
+    LineSearch.newDiscount = 0;
+    LineSearch.newTotal = 0;
+    int pendingProduct = 0;
+    int k = 0;
+    for (OrderLine row : OrderLine[]) {
+        if (k == Order.itemCount) {
+            LineSearch.newUnits = row.units;
+            LineSearch.newDiscount = row.discount;
+            LineSearch.newTotal = row.unitPrice * row.units;
+            pendingProduct = row.productNumber;
+        }
+        k = k + 1;
+    }
+    int j = 0;
+    for (OrderLine row : OrderLine[]) {
+        if (j < Order.itemCount && row.productNumber == pendingProduct) {
+            LineSearch.found = true;
+            LineSearch.row = j;
+            LineSearch.existingDiscount = row.discount;
+        }
+        j = j + 1;
+    }
+}
+
+atomic calculate mergeLine(OrderLine[], LineSearch) {
+    if (LineSearch.found) {
+        int k = 0;
+        for (OrderLine row : OrderLine[]) {
+            if (k == LineSearch.row) {
+                if (LineSearch.newDiscount > row.discount) {
+                    row.discount = LineSearch.newDiscount;
+                }
+                row.units = row.units + LineSearch.newUnits;
+            }
+            k = k + 1;
+        }
+    }
+}
+
+atomic calculate setPaymentVerified(Order, PaymentVerification) {
+    Order.hasBuyer = true;
+    Order.buyerNumber = PaymentVerification.buyerNumber;
+    Order.hasPayment = true;
+    Order.paymentNumber = PaymentVerification.paymentNumber;
+}
+
+atomic calculate settlePayment(Order, DomainEvent) {
+    if (Order.status == OrderStatus.STOCK_CONFIRMED) {
+        DomainEvent.kind = EventKind.PAID;
+        DomainEvent.orderNumber = Order.orderNumber;
+        DomainEvent.itemCount = Order.itemCount;
+        Order.status = OrderStatus.PAID;
+        Order.descriptionKind = DescriptionKind.PAID;
+    }
+}
+
+atomic calculate startOrder(NewOrder, Order, DomainEvent) {
+    Order.orderNumber = NewOrder.orderNumber;
+    Order.status = OrderStatus.SUBMITTED;
+    Order.itemCount = 0;
+    Order.total = 0;
+    Order.descriptionKind = DescriptionKind.NONE;
+    Order.hasBuyer = NewOrder.hasBuyer;
+    Order.buyerNumber = NewOrder.buyerNumber;
+    Order.hasPayment = NewOrder.hasPayment;
+    Order.paymentNumber = NewOrder.paymentMethodNumber;
+    DomainEvent.kind = EventKind.ORDER_STARTED;
+    DomainEvent.orderNumber = Order.orderNumber;
+    DomainEvent.itemCount = 0;
+    DomainEvent.paymentIndex = 0;
+    DomainEvent.userCode = NewOrder.userCode;
+    DomainEvent.userName = NewOrder.userName;
+    DomainEvent.paymentToken = NewOrder.paymentToken;
+}
+
+atomic calculate verifyOrAddMethod(Buyer, PaymentMethod[], PaymentRequest, DomainEvent) {
+    int index = Buyer.methodCount;
+    boolean found = false;
+    int k = 0;
+    for (PaymentMethod method : PaymentMethod[]) {
+        if (k < Buyer.methodCount && !found && method.token == PaymentRequest.token) {
+            index = k;
+            found = true;
+        }
+        k = k + 1;
+    }
+    if (!found) {
+        int j = 0;
+        for (PaymentMethod method : PaymentMethod[]) {
+            if (j == Buyer.methodCount) {
+                method.alias = PaymentRequest.alias;
+                method.token = PaymentRequest.token;
+            }
+            j = j + 1;
+        }
+        Buyer.methodCount = Buyer.methodCount + 1;
+    }
+    PaymentRequest.resultIndex = index;
+    DomainEvent.kind = EventKind.BUYER_AND_PAYMENT_METHOD_VERIFIED;
+    DomainEvent.orderNumber = PaymentRequest.orderNumber;
+    DomainEvent.paymentIndex = index;
+}
+
+readonly Scenario serial createOrder(NewOrder, Order, DomainEvent) {
+    startOrder;
+}
+
+readonly Scenario serial addOrderItem(Order, OrderLine[], LineSearch) {
+    locateLine;
+    checkLineAddition;
+    mergeLine;
+    appendLine;
+}
+
+readonly Scenario serial setPaymentMethodVerified(Order, PaymentVerification) {
+    setPaymentVerified;
+}
+
+readonly Scenario serial setAwaitingValidationStatus(Order, DomainEvent) {
+    awaitValidation;
+}
+
+readonly Scenario serial setStockConfirmedStatus(Order, DomainEvent) {
+    confirmStock;
+}
+
+readonly Scenario serial setPaidStatus(Order, DomainEvent) {
+    settlePayment;
+}
+
+readonly Scenario serial setShippedStatus(Order, DomainEvent) {
+    checkShippable;
+    dispatchOrder;
+}
+
+readonly Scenario serial setCancelledStatus(Order, DomainEvent) {
+    checkCancellable;
+    cancelOrder;
+}
+
+readonly Scenario serial setCancelledStatusWhenStockIsRejected(Order, OrderLine[], RejectedProduct[]) {
+    cancelRejectedStock;
+}
+
+readonly Scenario serial getTotal(Order, OrderLine[]) {
+    computeTotal;
+    checkTotalRange;
+}
+
+readonly Scenario serial createBuyer(Buyer) {
+    checkBuyerArguments;
+    initBuyer;
+}
+
+readonly Scenario serial verifyOrAddPaymentMethod(Buyer, PaymentMethod[], PaymentRequest, DomainEvent) {
+    checkPaymentToken;
+    verifyOrAddMethod;
+}

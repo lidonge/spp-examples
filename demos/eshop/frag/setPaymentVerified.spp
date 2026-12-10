@@ -1,0 +1,6 @@
+atomic calculate setPaymentVerified(Order, PaymentVerification) {
+    Order.hasBuyer = true;
+    Order.buyerNumber = PaymentVerification.buyerNumber;
+    Order.hasPayment = true;
+    Order.paymentNumber = PaymentVerification.paymentNumber;
+}

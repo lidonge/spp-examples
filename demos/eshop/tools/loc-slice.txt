@@ -1,0 +1,5 @@
+# C# files of the slice (relative to the pinned eShop source)
+src/Ordering.Domain/AggregatesModel/OrderAggregate/Order.cs
+src/Ordering.Domain/AggregatesModel/OrderAggregate/OrderItem.cs
+src/Ordering.Domain/AggregatesModel/BuyerAggregate/Buyer.cs
+src/Ordering.Domain/AggregatesModel/BuyerAggregate/PaymentMethod.cs
