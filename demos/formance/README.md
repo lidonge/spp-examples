@@ -54,8 +54,8 @@ The comparison covers the generated cases. It is evidence, not a proof of equiva
 
 ## Lines of code
 
-One rule for both sides ([`tools/loc.py`](tools/loc.py)): code lines only (no blank or comment lines, no imports), split into
-declarations and logic. S++: every service (check, calculate, query, update, scenario) is logic, `Enum`, `Entity`, `Role`,
+One layout-neutral rule for both sides ([`tools/loc.py`](tools/loc.py)): code lines only (no blank or comment lines, no imports), split into
+declarations and logic. Blank and comment lines, imports and lines that hold only delimiters (`{`, `}`, `)`, `];`, `});`, Ruby `end`) are not counted, and a statement or declaration wrapped over several lines counts as one line, so line breaks and brace placement do not change the numbers. The rule is written at the top of [`tools/loc.py`](tools/loc.py). S++: every service (check, calculate, query, update, scenario) is logic, `Enum`, `Entity`, `Role`,
 `Contract`, `const` and `domain` lines are declarations; APP and PHY files are not counted. Original: the ranges listed in
 [`tools/loc-slice.txt`](tools/loc-slice.txt), with the AST, funds and error types the S++ declares as declarations and the
 functions carrying the translated behaviour as logic. Behaviour not translated (colours, scaling, `oneof`, send-all,
@@ -63,17 +63,16 @@ references, typed metadata, overflow checks, Raft, storage, HTTP) is not listed.
 
 | Part | Original (Go) decl / logic / total | S++ decl / logic / total |
 | --- | --- | --- |
-| Numscript posting engine | 153 / 407 / 560 (numscript v0.1.3 `interpreter.go`, `funds/funds.go`, AST and error types) | 53 / 121 / 174 (`spp/ledger.spp`) |
-| Posting service: compile check, transaction, journal, volumes, metadata | 14 / 171 / 185 (numscript `analysis/check.go`, ledger v3 `processor_transaction*.go`, `processor_posting.go`) | 64 / 114 / 178 (`session/src/ledger-postings.spp`) |
-| **Total** | **167 / 578 / 745** | **117 / 235 / 352** |
+| Numscript posting engine | 118 / 309 / 427 (numscript v0.1.3 `interpreter.go`, `funds/funds.go`, AST and error types) | 47 / 96 / 143 (`spp/ledger.spp`) |
+| Posting service: compile check, transaction, journal, volumes, metadata | 11 / 133 / 144 (numscript `analysis/check.go`, ledger v3 `processor_transaction*.go`, `processor_posting.go`) | 56 / 87 / 143 (`session/src/ledger-postings.spp`) |
+| **Total** | **129 / 442 / 571** | **103 / 183 / 286** |
 
-S++ / original: logic 0.41, declarations 0.70, total 0.47. Before the 2026-12-10 rewrite the same S++ counted
-162 / 598 / 760, longer than the original; the engine then kept a copy of the current node in 25 scratch fields and
+S++ / original: logic 0.41, declarations 0.80, total 0.50. (The earlier physical-line count gave 0.41 / 0.70 / 0.47.) Before the 2026-12-10 rewrite the same S++ was longer than the original; the engine then kept a copy of the current node in 25 scratch fields and
 walked it with index bookkeeping. Now it reads and updates nodes in place through filters (`nodes[parent == node.nodeNo && rank == 0].first`).
 
 Where S++ is still longer than it should be:
 
-* The posting service has more declarations than the Go slice (64 against 14): it declares its own entities, roles and the
+* The posting service has more declarations than the Go slice (56 against 11): it declares its own entities, roles and the
   read-side filters and rows, while the Go side uses generated protobuf types that are not counted. Its read side
   (`query/aggregate.go` in the ledger) is left out of both columns: in S++ it is four query declarations (counted) plus
   SQL in the APP mapper (not counted).
