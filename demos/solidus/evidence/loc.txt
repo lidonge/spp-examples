@@ -1,3 +1,62 @@
+LAYOUT-NEUTRAL COUNT (2026-12-10, tools/loc.py)
+Counting rule (since 2026-12-10, layout-neutral, same on both sides and in every language): blank and comment-only lines, imports and
+lines holding only delimiters ({ } ) ]; }); and Ruby end) are not counted; a statement or declaration wrapped over several physical lines
+counts as ONE line (open brackets, trailing operator or dot, leading dot-chain). Full text: header of tools/loc.py.
+
+                    decl   logic   total
+  original           55     141     196
+  S++                75     115     190
+  S++ / original   1.36    0.82    0.97
+  (earlier physical-line count: original 62/204/266, S++ 91/161/252, ratios 1.47/0.79/0.95)
+
+Tool output, original side then (after ---) the S++ files:
+    4 decl  legacy_promotions/app/models/spree/promotion/rules/item_total.rb:11-14
+   13 logic legacy_promotions/app/models/spree/promotion/rules/item_total.rb:17-22,34-42,46-59
+    2 decl  legacy_promotions/app/models/spree/promotion/rules/minimum_quantity.rb:13-13,16-16
+    6 logic legacy_promotions/app/models/spree/promotion/rules/minimum_quantity.rb:41-55
+    3 decl  legacy_promotions/app/models/spree/calculator/distributed_amount.rb:9-11
+    8 logic legacy_promotions/app/models/spree/calculator/distributed_amount.rb:13-21,25-29
+    2 decl  legacy_promotions/app/models/spree/calculator/flat_percent_item_total.rb:4-5
+    9 logic legacy_promotions/app/models/spree/calculator/flat_percent_item_total.rb:7-19
+    4 decl  legacy_promotions/app/models/spree/calculator/tiered_percent.rb:4-7
+    9 logic legacy_promotions/app/models/spree/calculator/tiered_percent.rb:24-37
+    4 decl  legacy_promotions/app/models/spree/calculator/tiered_flat_rate.rb:4-7
+    7 logic legacy_promotions/app/models/spree/calculator/tiered_flat_rate.rb:20-30
+    5 decl  legacy_promotions/app/models/spree/calculator/flexi_rate.rb:4-8
+    6 logic legacy_promotions/app/models/spree/calculator/flexi_rate.rb:10-18
+    2 decl  legacy_promotions/app/models/spree/calculator/percent_on_line_item.rb:4-5
+    2 logic legacy_promotions/app/models/spree/calculator/percent_on_line_item.rb:7-9
+    2 decl  core/app/models/spree/distributed_amounts_handler.rb:4-5
+   13 logic core/app/models/spree/distributed_amounts_handler.rb:7-10,14-16,23-33,39-41
+    5 logic core/app/models/spree/tax/tax_helpers.rb:15-25
+    3 decl  core/app/models/spree/calculator/flat_rate.rb:4-6
+    5 logic core/app/models/spree/calculator/flat_rate.rb:8-14
+    1 decl  core/app/models/spree/calculator/default_tax.rb:4-4
+   26 logic core/app/models/spree/calculator/default_tax.rb:10-36,40-56
+   11 decl  core/db/migrate/20160101010000_solidus_one_four.rb:120-121,124-124,202-204,209-209,271-271,286-286,831-831,834-834
+    2 decl  core/db/migrate/20170522143442_add_time_range_to_tax_rate.rb:5-6
+    1 decl  core/db/migrate/20170412103617_transform_tax_rate_category_relation.rb:22-23
+    2 decl  legacy_promotions/db/migrate/20160101010001_solidus_one_four_promotions.rb:76-76,82-82
+    2 decl  core/app/models/spree/line_item.rb:15-15,17-17
+    1 decl  core/app/models/spree/order.rb:93-93
+    2 decl  core/app/models/spree/tax_rate.rb:21-28
+    1 decl  core/app/models/spree/calculator.rb:7-7
+    1 decl  legacy_promotions/app/models/spree/promotion_rule.rb:8-8
+   55 decl   109 logic   164 TOTAL
+---
+   75 decl   115 logic  spp/solidus.spp
+   75 decl   115 logic   190 TOTAL
+
+Money gem methods (python3 tools/loc.py /path/to/gems/money-6.19.0 < tools/loc-slice-money.txt):
+    3 logic lib/money/money.rb:595-598
+   22 logic lib/money/money/allocation.rb:16-48
+    7 logic lib/money/currency.rb:61-66,425-427
+    0 decl    32 logic    32 TOTAL
+
+The per-class and per-part line numbers in the text below come from the earlier physical-line count (every wrapped line and
+brace-only line counted); only the new totals above and the tool output are current.
+--------------------------------------------------------------------------------
+
 Line counts, one rule for both sides (tools/loc.py): code lines only (no blank, comment or require lines), split into
 DECL (data declarations) and LOGIC (the translated behaviour).
   Ruby: tools/loc-slice.txt lists the ranges. DECL = class headers and preference lines of the translated classes, the
