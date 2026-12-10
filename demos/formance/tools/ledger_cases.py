@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Adapter: cases/NAME.jsonl + expected/NAME.jsonl (oracle: original numscript interpreter + its parsed AST) -> .scratch/cases.jsonl + .scratch/expected.jsonl for tools/difftest.py.
 Representation only: the parsed program arrives as flat node rows (from the Go parser), the balance rows are those of the accounts the program mentions (and of the starting balances),
-queue / posting rows are fixed blocks with a sentinel "-" for unused rows. Compared: failure code (+ needed/available for MISSING_FUNDS) or every posting row and every balance row."""
+queue / posting rows are fixed blocks with a sentinel "-" for unused rows. Compared: failure code (+ needed/available for MISSING_FUNDS) or every posting row and every balance row.
+2026-12-10 rewrite of the S++: the request carries less engine state (Run: stmt, cur, asset, amount, failure, needed, available;
+Node: no childCount, part, nextRank), because the S++ finds children and siblings with filters. The compared fields are unchanged."""
 import json, sys, os
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(root)
 name = sys.argv[1] if len(sys.argv) > 1 else "grid"
@@ -11,10 +13,7 @@ cases = {}
 for l in open("cases/%s.jsonl" % name):
     d = json.loads(l); cases[d["id"]] = d
 cj, ej = open(".scratch/cases.jsonl", "w"), open(".scratch/expected.jsonl", "w")
-RUN0 = {"stmtCount": 0, "stmt": 0, "cur": 0, "goingUp": False, "done": False, "ret": "0", "asset": EMPTY, "amount": "0", "failure": "NONE", "needed": "0", "available": "0",
-        "fundCount": 0, "postingCount": 0, "wantRank": 0, "childNode": 0, "childCap": "0", "childArg": "0", "childPart": "0", "childIsClause": False, "hasChild": False,
-        "curKind": "SRC_ACCOUNT", "curParent": 0, "curRank": 0, "curChildCount": 0, "curNextRank": 0, "curAccount": EMPTY, "curOverdraft": "NO_OVERDRAFT",
-        "curLimit": "0", "curCap": "0", "curArg": "0", "curLeft": "0", "sumNum": "0", "sumDen": "1", "allocated": "0", "delta": "0", "payer": EMPTY, "payee": EMPTY, "kept": False}
+RUN0 = {"stmt": 0, "cur": 0, "asset": EMPTY, "amount": "0", "failure": "NONE", "needed": "0", "available": "0"}
 n = 0
 for l in open("expected/%s.jsonl" % name):
     r = json.loads(l); c = cases[r["id"]]
@@ -24,10 +23,10 @@ for l in open("expected/%s.jsonl" % name):
     ast = r["ast"]; sends = ast["sends"]
     nodes = []
     for nd in ast["nodes"]:
-        nodes.append({"stmt": nd["stmt"], "nodeNo": nd["id"], "parent": nd["parent"], "rank": nd["rank"], "childCount": nd["childCount"], "kind": nd["kind"],
+        nodes.append({"stmt": nd["stmt"], "nodeNo": nd["id"], "parent": nd["parent"], "rank": nd["rank"], "kind": nd["kind"],
                       "account": nd["account"] or EMPTY, "overdraft": {"NONE": "NO_OVERDRAFT", "UPTO": "UP_TO"}.get(nd["od"], nd["od"]), "limit": nd["limit"], "cap": nd["cap"],
                       "isClause": bool(nd.get("isClause", False)), "isRemaining": nd["isRemaining"], "portionNum": nd["pnum"], "portionDen": nd["pden"],
-                      "part": "0", "arg": "0", "left": "0", "nextRank": 0})
+                      "arg": "0", "left": "0"})
     srows = [{"stmt": i + 1, "asset": s["asset"], "amount": s["amount"], "srcRoot": s["srcRoot"], "dstRoot": s["dstRoot"]} for i, s in enumerate(sends)]
     keys = set((b["account"], b["asset"]) for b in (c["balances"] or []))
     for s in sends:
@@ -40,7 +39,7 @@ for l in open("expected/%s.jsonl" % name):
     pulls = sum(1 for nd in ast["nodes"] if nd["kind"] == "SRC_ACCOUNT") + 2
     funds = []
     postings = []
-    run = dict(RUN0); run["stmtCount"] = len(sends)
+    run = dict(RUN0)
     cj.write(json.dumps({"id": r["id"], "scenario": "executeNumscript", "request": {"run": run, "sends": srows, "nodes": nodes, "balances": brows, "funds": funds, "postings": postings}}) + "\n")
     e = {}
     if "error" in r:

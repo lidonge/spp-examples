@@ -1,4 +1,2 @@
-Basic CLI f654187 (main 8001bd6 + A-241 performance fixes), 2026-12-10
+Basic CLI f654187 (main 8001bd6 + A-241 performance fixes), 2026-12-10, S++ after the concise rewrite
 cases 7620  results 7620  fields compared 90156  differing cases 0  differing fields 0
-cases 7620  results 7620  fields compared 90156  differing cases 0  differing fields 0
-(first line: 2026-12-07 run with Basic 051f15f; second line: 2026-12-10 rerun)

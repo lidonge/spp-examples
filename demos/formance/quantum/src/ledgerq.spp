@@ -25,8 +25,6 @@ Role Leg short leg, legs {
 // the postings of one run, sorted by what they touch; floor is the lowest balance the program allows an ordinary account to reach (negative = overdraft)
 Contract Settlement short settlement {
     BigDecimal(60,0) floor;
-    String(40) keyAddress;
-    String(16) keyAsset;
     Leg[] between;
     Leg[] issued;
     Leg[] burned;
@@ -35,70 +33,50 @@ Contract Settlement short settlement {
 atomic query findOrdinaries(Ordinary[]);
 atomic query findReserves(Reserve[]);
 
-atomic calculate listOrdinary(Settlement, Ordinary[]) {
-    boolean listed = false;
-    for (Ordinary known : ordinaries) {
-        if (known.address == settlement.keyAddress && known.asset == settlement.keyAsset) {
-            listed = true;
-        }
-    }
-    if (!listed) {
-        ordinaries += {address: settlement.keyAddress, asset: settlement.keyAsset};
-    }
-}
-
-atomic calculate listReserve(Settlement, Reserve[]) {
-    boolean listed = false;
-    for (Reserve known : reserves) {
-        if (known.asset == settlement.keyAsset) {
-            listed = true;
-        }
-    }
-    if (!listed) {
-        reserves += {address: WORLD, asset: settlement.keyAsset};
-    }
-}
-
+// every position the legs touch, listed once (world is the reserve of each asset)
 atomic calculate keySettlement(Settlement, Ordinary[], Reserve[]) {
-    ordinaries = new Ordinary[] {};
-    reserves = new Reserve[] {};
-    for (Leg line : settlement.between) {
-        settlement.keyAsset = line.asset;
-        settlement.keyAddress = line.source;
-        listOrdinary;
-        settlement.keyAddress = line.destination;
-        listOrdinary;
+    for (Leg leg : settlement.between) {
+        if (ordinaries[address == leg.source && asset == leg.asset].length == 0) {
+            ordinaries += {address: leg.source, asset: leg.asset};
+        }
+        if (ordinaries[address == leg.destination && asset == leg.asset].length == 0) {
+            ordinaries += {address: leg.destination, asset: leg.asset};
+        }
     }
-    for (Leg line : settlement.issued) {
-        settlement.keyAsset = line.asset;
-        settlement.keyAddress = line.destination;
-        listOrdinary;
-        listReserve;
+    for (Leg leg : settlement.issued) {
+        if (ordinaries[address == leg.destination && asset == leg.asset].length == 0) {
+            ordinaries += {address: leg.destination, asset: leg.asset};
+        }
+        if (reserves[asset == leg.asset].length == 0) {
+            reserves += {address: WORLD, asset: leg.asset};
+        }
     }
-    for (Leg line : settlement.burned) {
-        settlement.keyAsset = line.asset;
-        settlement.keyAddress = line.source;
-        listOrdinary;
-        listReserve;
+    for (Leg leg : settlement.burned) {
+        if (ordinaries[address == leg.source && asset == leg.asset].length == 0) {
+            ordinaries += {address: leg.source, asset: leg.asset};
+        }
+        if (reserves[asset == leg.asset].length == 0) {
+            reserves += {address: WORLD, asset: leg.asset};
+        }
     }
 }
 
 // pull -> posting: every posting is one transfer, several postings of one run are several transfers of one update
 quantum update settleLegs(Settlement, Ordinary[], Reserve[]) {
-    for (Leg line : settlement.between) {
-        Ordinary payer = pick ordinaries by address = line.source and asset = line.asset;
-        Ordinary payee = pick ordinaries by address = line.destination and asset = line.asset;
-        payer.balance -> payee.balance : line.amount;
+    for (Leg leg : settlement.between) {
+        Ordinary payer = pick ordinaries by address = leg.source and asset = leg.asset;
+        Ordinary payee = pick ordinaries by address = leg.destination and asset = leg.asset;
+        payer.balance -> payee.balance : leg.amount;
     }
-    for (Leg line : settlement.issued) {
-        Reserve source = pick reserves by address = WORLD and asset = line.asset;
-        Ordinary payee = pick ordinaries by address = line.destination and asset = line.asset;
-        source.balance -> payee.balance : line.amount;
+    for (Leg leg : settlement.issued) {
+        Reserve source = pick reserves by address = WORLD and asset = leg.asset;
+        Ordinary payee = pick ordinaries by address = leg.destination and asset = leg.asset;
+        source.balance -> payee.balance : leg.amount;
     }
-    for (Leg line : settlement.burned) {
-        Ordinary payer = pick ordinaries by address = line.source and asset = line.asset;
-        Reserve sink = pick reserves by address = WORLD and asset = line.asset;
-        payer.balance -> sink.balance : line.amount;
+    for (Leg leg : settlement.burned) {
+        Ordinary payer = pick ordinaries by address = leg.source and asset = leg.asset;
+        Reserve sink = pick reserves by address = WORLD and asset = leg.asset;
+        payer.balance -> sink.balance : leg.amount;
     }
 }
 

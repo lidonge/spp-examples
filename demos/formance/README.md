@@ -39,11 +39,14 @@ Both are MIT. See [`NOTICE`](NOTICE) and [`licenses/`](licenses/).
 * **Quantum store against the journal:** on the S++ side the balance of every position read back from the quantum store
   equals input minus output from the journal, and every asset sums to zero over all accounts, `world` included.
 * **Numscript engine against the original interpreter, 7,620 cases, 90,156 fields, 0 differences**
-  ([`evidence/grid-difftest.txt`](evidence/grid-difftest.txt)), with mutants caught.
-* **Mutants are caught by the session test:** journal without self postings (330 differing fields in 100 sessions),
-  overdraft ignored in the settlement floor (799, 85 transactions rejected by the quantum bounds), metadata filter that
-  ignores the value (180), prefix grouping that keeps unmatched accounts (100). See
-  [`evidence/mutants.txt`](evidence/mutants.txt).
+  ([`evidence/grid-difftest.txt`](evidence/grid-difftest.txt)).
+* **Mutants: 15 of 15 caught.** Engine (`tools/mutants-engine.sh`, all 7,620 grid cases, 11 mutants): overdraft ignored,
+  world limited by its balance, `max` cap ignored, destination clause `max` ignored, zero clause not skipped, short
+  allotment item not failed, allotment summing below 1 accepted, duplicate `remaining` accepted, rounding remainder not
+  handed out, postings of one drain not merged, `kept` making a posting; each changes 210 to 40,955 fields.
+  Session (`tools/mutants-session.sh`, first 100 sessions, 4 mutants): journal without self postings (330 differing
+  fields), overdraft ignored in the settlement floor (656, 64 transactions rejected by the quantum bounds), metadata
+  filter that ignores the value (180), prefix grouping that keeps unmatched accounts (100). See [`evidence/mutants.txt`](evidence/mutants.txt).
 * **Bounds:** a set of postings that would take an account below its floor is rejected as a whole and the journal stays
   empty, also when only the last of three transfers violates it ([`evidence/quantum-settlement.txt`](evidence/quantum-settlement.txt)).
 
@@ -51,18 +54,33 @@ The comparison covers the generated cases. It is evidence, not a proof of equiva
 
 ## Lines of code
 
-Counted as code lines (not blank, not comment-only) with [`tools/loc`](tools/loc/main.go) for Go and
-[`tools/spploc.py`](tools/spploc.py) for S++.
+One rule for both sides ([`tools/loc.py`](tools/loc.py)): code lines only (no blank or comment lines, no imports), split into
+declarations and logic. S++: every service (check, calculate, query, update, scenario) is logic, `Enum`, `Entity`, `Role`,
+`Contract`, `const` and `domain` lines are declarations; APP and PHY files are not counted. Original: the ranges listed in
+[`tools/loc-slice.txt`](tools/loc-slice.txt), with the AST, funds and error types the S++ declares as declarations and the
+functions carrying the translated behaviour as logic. Behaviour not translated (colours, scaling, `oneof`, send-all,
+references, typed metadata, overflow checks, Raft, storage, HTTP) is not listed. Details: [`evidence/loc.txt`](evidence/loc.txt).
 
-| Part | Original (Go) | S++ |
+| Part | Original (Go) decl / logic / total | S++ decl / logic / total |
 | --- | --- | --- |
-| Numscript posting semantics | 529 (numscript v0.1.3: 8 functions of `interpreter.go`, 344; 15 functions of `funds/funds.go`, 185) | 514 (`spp/ledger.spp`: 88 declarations, 426 logic) |
-| Posting service: transfers, journal, volumes, metadata, aggregates, validation | Ledger v3 spreads this over `processor_posting.go`, `processor_volumes.go`, `processor_transaction.go`, `processor_metadata.go` and `query/aggregate.go`, 997 lines in all, which also cover colours, asset precision and typed metadata | 246 (`session/src/ledger-postings.spp`: 85 declarations, 161 logic) |
+| Numscript posting engine | 153 / 407 / 560 (numscript v0.1.3 `interpreter.go`, `funds/funds.go`, AST and error types) | 53 / 121 / 174 (`spp/ledger.spp`) |
+| Posting service: compile check, transaction, journal, volumes, metadata | 14 / 171 / 185 (numscript `analysis/check.go`, ledger v3 `processor_transaction*.go`, `processor_posting.go`) | 64 / 114 / 178 (`session/src/ledger-postings.spp`) |
+| **Total** | **167 / 578 / 745** | **117 / 235 / 352** |
 
-The engine is about one to one. Numscript is a small language and its interpreter walks the program tree recursively.
-S++ has no recursion, so the walk is written as an explicit state machine over flat node rows. The posting service is where
-S++ is short. Conservation, bounds and atomicity of several postings are the quantum update and its `bounds` clause, and
-the aggregate read side is four query declarations whose SQL lives in the APP mapper.
+S++ / original: logic 0.41, declarations 0.70, total 0.47. Before the 2026-12-10 rewrite the same S++ counted
+162 / 598 / 760, longer than the original; the engine then kept a copy of the current node in 25 scratch fields and
+walked it with index bookkeeping. Now it reads and updates nodes in place through filters (`nodes[parent == node.nodeNo && rank == 0].first`).
+
+Where S++ is still longer than it should be:
+
+* The posting service has more declarations than the Go slice (64 against 14): it declares its own entities, roles and the
+  read-side filters and rows, while the Go side uses generated protobuf types that are not counted. Its read side
+  (`query/aggregate.go` in the ledger) is left out of both columns: in S++ it is four query declarations (counted) plus
+  SQL in the APP mapper (not counted).
+* S++ has no recursion, so the tree walk of `tryTakingUpTo` and `sendTo` is one explicit loop (`walk`); calculations
+  cannot pass a node to another calculation, so `pull`, `drain` and `allot` look it up again; and an empty quantum update
+  is an error, so `postTransaction` repeats its transaction block for transactions with self postings only. These are
+  language gaps, reported to the language owner.
 
 ## How the ledger maps onto S++ quantum conservation
 
@@ -84,7 +102,8 @@ The scenario `postTransaction` does in S++ what the ledger does when it creates 
 1. `validateProgram` rejects an allotment with two `remaining` items (the ledger's compile check).
 2. `accountVolumes` and `loadBalances` read the current balances of the accounts the program mentions.
 3. `settlementFloor` and `executeProgram` run the program. Insufficient funds and invalid allotments end here and nothing is written.
-4. `journalPostings` turns postings into journal rows and transfers. `requirePostings` rejects an empty transaction.
+4. `requirePostings` rejects an empty transaction. `journalPostings` turns postings into journal rows and transfers and
+   lists the positions they touch.
 5. One transaction opens new positions, writes the journal, transaction metadata and account metadata, and runs the
    transfers under their bounds.
 
@@ -128,6 +147,10 @@ tools/mutants-session.sh
 # engine against the original interpreter
 tools/build-oracle.sh && tools/run-oracle.sh cases/grid.jsonl expected/grid.jsonl
 tools/build-spp.sh && python3 tools/ledger_cases.py grid && tools/difftest.py --cases .scratch/cases.jsonl --expected .scratch/expected.jsonl
+tools/mutants-engine.sh
+
+# line count (UPSTREAM_DIR from tools/env.sh, after tools/fetch-upstream.sh)
+python3 tools/loc.py $UPSTREAM_DIR < tools/loc-slice.txt && python3 tools/loc.py --spp spp/ledger.spp session/src/ledger-postings.spp
 
 # settlement layer and bounds tests
 tools/build-spp.sh && tools/run-quantum.sh grid

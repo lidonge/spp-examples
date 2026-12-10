@@ -1,5 +1,19 @@
+Basic CLI f654187 (main 8001bd6 + A-241 performance fixes), 2026-12-10, S++ after the concise rewrite
+tools/mutants-engine.sh (all 7620 cases of cases/grid.jsonl; each mutant of spp/ledger.spp must produce differences)
+overdraft-ignored          cases 7620  results 7620  fields compared 90156  differing cases 495  differing fields 2732
+world-limited              cases 7620  results 7620  fields compared 90156  differing cases 4227  differing fields 40955
+cap-ignored                cases 7620  results 7620  fields compared 90156  differing cases 856  differing fields 2416
+clause-max-ignored         cases 7620  results 7620  fields compared 90156  differing cases 626  differing fields 8455
+zero-clause-not-skipped    cases 7620  results 7620  fields compared 90156  differing cases 47  differing fields 246
+allot-short-not-failed     cases 7620  results 7620  fields compared 90156  differing cases 828  differing fields 1665
+allot-sum-below-one-ok     cases 7620  results 7620  fields compared 90156  differing cases 210  differing fields 210
+duplicate-remaining-ok     cases 7620  results 7620  fields compared 90156  differing cases 226  differing fields 226
+no-rounding-remainder      cases 7620  results 7620  fields compared 90156  differing cases 2836  differing fields 17868
+postings-not-merged        cases 7620  results 7620  fields compared 90156  differing cases 152  differing fields 542
+kept-makes-posting         cases 7620  results 7620  fields compared 90156  differing cases 1741  differing fields 7530
+
 tools/mutants-session.sh (first 100 sessions of cases/sessions.jsonl, 2032 transactions; each mutant must produce differences)
 self-postings-not-journaled  sessions 100 txs 2032 committed 1089 failed 943 postings 2142 fields 6038 diffs 330 quantum_positions 1622 quantum_diffs 0 conservation_breaks 0 rejected_by_bounds 0
-overdraft-ignored-in-floor   sessions 100 txs 2032 committed 1089 failed 943 postings 2142 fields 6035 diffs 799 quantum_positions 1514 quantum_diffs 0 conservation_breaks 0 rejected_by_bounds 85
+overdraft-ignored-in-floor   sessions 100 txs 2032 committed 1089 failed 943 postings 2142 fields 6035 diffs 656 quantum_positions 1548 quantum_diffs 0 conservation_breaks 0 rejected_by_bounds 64
 meta-filter-key-only         sessions 100 txs 2032 committed 1089 failed 943 postings 2142 fields 6038 diffs 180 quantum_positions 1631 quantum_diffs 0 conservation_breaks 0 rejected_by_bounds 0
 group-any-match              sessions 100 txs 2032 committed 1089 failed 943 postings 2142 fields 6038 diffs 100 quantum_positions 1631 quantum_diffs 0 conservation_breaks 0 rejected_by_bounds 0
