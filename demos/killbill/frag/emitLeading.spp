@@ -1,0 +1,26 @@
+atomic calculate emitLeading(Interval, Proration, Cursor, InvoiceItem[], BillingContext) {
+    if (Interval.hasEnd && Interval.endDay <= Interval.firstBcd) {
+        Proration.fromDay = Interval.startDay;
+        Proration.toDay = Interval.endDay;
+        Proration.fixedDays = BillingContext.prorationFixedDays;
+        prorateBeforeFirst;
+        Cursor.fromDay = Proration.fromDay;
+        Cursor.hasToDay = true;
+        Cursor.toDay = Proration.toDay;
+        Cursor.cycles = Proration.ratio;
+        emitItem;
+        Interval.hasSomethingToBill = false;
+    } else if (Interval.firstBcd > Interval.startDay) {
+        Proration.fromDay = Interval.startDay;
+        Proration.toDay = Interval.firstBcd;
+        Proration.fixedDays = BillingContext.prorationFixedDays;
+        prorateBeforeFirst;
+        if (Proration.ratio > 0) {
+            Cursor.fromDay = Proration.fromDay;
+            Cursor.hasToDay = true;
+            Cursor.toDay = Proration.toDay;
+            Cursor.cycles = Proration.ratio;
+            emitItem;
+        }
+    }
+}

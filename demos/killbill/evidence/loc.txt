@@ -1,0 +1,31 @@
+Line counts: code lines only (no blank lines, no comment lines, no import/package lines).
+
+Original Java (pinned Kill Bill 66ad031, the methods this slice translates; tools/loc.py with tools/loc-slice.txt):
+   24  FixedAndRecurringInvoiceItemGenerator.java  processRecurringBillingEvents
+   29  FixedAndRecurringInvoiceItemGenerator.java  processFixedBillingEvents
+   10  FixedAndRecurringInvoiceItemGenerator.java  isSameDayAndSameSubscription
+   58  FixedAndRecurringInvoiceItemGenerator.java  processRecurringEvent
+   57  FixedAndRecurringInvoiceItemGenerator.java  generateInvoiceItemData
+   39  FixedAndRecurringInvoiceItemGenerator.java  generateFixedPriceItem
+  156  invoice/src/main/java/org/killbill/billing/invoice/generator/BillingIntervalDetail.java  (whole file)
+   18  InvoiceDateUtils.java  calculateNumberOfWholeBillingPeriods
+    5  InvoiceDateUtils.java  calculateProRationBeforeFirstBillingPeriod
+    5  InvoiceDateUtils.java  calculateProRationAfterLastBillingCycleDate
+   12  InvoiceDateUtils.java  calculateProrationBetweenDates (2 overloads)
+    8  InvoiceDateUtils.java  daysBetweenWithFixedDaysInMonth
+    7  InvoiceDateUtils.java  advanceByNPeriods
+   19  BillCycleDayCalculator.java  alignProposedBillCycleDate (2 overloads)
+  447  TOTAL
+
+S++ (spp/billing.spp = parts/decls.spp + frag/*.spp + parts/scenarios.spp):
+   80  declarations (6 enums, 3 roles, 3 contracts, 1 constant)
+  305  19 calculates
+    6  1 scenario
+  391  TOTAL
+
+S++ / Java = 391 / 447 = 0.87.
+
+Context (tokei 12.1.2, code lines, whole files): the four Java files above hold 753 code lines;
+the whole Kill Bill repository holds 199,352 Java code lines. The data types the Java code
+uses (BillingEvent, Plan, PlanPhase, InvoiceItem, ...) come from the separate killbill-api
+jar and are not counted; their S++ counterparts are part of the 80 declaration lines.

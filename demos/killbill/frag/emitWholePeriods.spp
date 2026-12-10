@@ -1,0 +1,18 @@
+atomic calculate emitWholePeriods(Interval, Cursor, InvoiceItem[], BillingContext) {
+    if (Interval.hasSomethingToBill && Interval.hasLastBcd) {
+        wholePeriods;
+        for (int i = 0; i < Interval.wholePeriods; i++) {
+            if (Cursor.count > Cursor.firstRow) {
+                Cursor.fromDay = Cursor.toDay;
+            } else {
+                Cursor.fromDay = Interval.startDay;
+            }
+            Interval.nth = i + 1;
+            futureBillingDate;
+            Cursor.toDay = Interval.futureDate;
+            Cursor.hasToDay = true;
+            Cursor.cycles = 1;
+            emitItem;
+        }
+    }
+}

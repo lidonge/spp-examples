@@ -1,0 +1,16 @@
+atomic calculate prorate(Proration) {
+    int daysInPeriod = (Proration.nextCycleDay - Proration.previousCycleDay) / 1 day;
+    if (Proration.fixedDays != 0) {
+        daysInPeriod = Proration.fixedDays;
+    }
+    if (daysInPeriod <= 0) {
+        Proration.ratio = 0;
+    } else {
+        int days = (Proration.toDay - Proration.fromDay) / 1 day;
+        if (Proration.fixedDays != 0 && Proration.toDay.month != Proration.fromDay.month) {
+            days = days - (Proration.fromDay.daysInMonth - Proration.fixedDays);
+        }
+        BigDecimal(30,9,HALF_UP) ratio = days / daysInPeriod;
+        Proration.ratio = ratio;
+    }
+}

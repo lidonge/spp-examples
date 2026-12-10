@@ -1,0 +1,19 @@
+atomic calculate linkEvents(BillingEvent[]) {
+    int k = 0;
+    for (BillingEvent event : BillingEvent[]) {
+        event.ordinal = k;
+        event.hasNext = false;
+        event.nextDay = null;
+        event.nextIsPhase = false;
+        k = k + 1;
+    }
+    for (BillingEvent event : BillingEvent[]) {
+        for (BillingEvent following : BillingEvent[]) {
+            if (following.ordinal == event.ordinal + 1) {
+                event.hasNext = true;
+                event.nextDay = following.effectiveDay;
+                event.nextIsPhase = following.transition == TransitionType.PHASE;
+            }
+        }
+    }
+}

@@ -1,0 +1,12 @@
+atomic calculate firstBillingCycleDate(Interval) {
+    if (Interval.periodMonths == 0) {
+        Interval.billCycleDay = Interval.startDay.day;
+    }
+    Interval.firstBcd = Interval.startDay.monthStart + (min(Interval.billCycleDay, Interval.startDay.daysInMonth) - 1) days;
+    while (Interval.firstBcd < Interval.startDay) {
+        Interval.firstBcd = Interval.firstBcd + Interval.periodMonths months + Interval.periodDays days;
+    }
+    if (Interval.periodMonths > 0) {
+        Interval.firstBcd = Interval.firstBcd.monthStart + (min(Interval.billCycleDay, Interval.firstBcd.daysInMonth) - 1) days;
+    }
+}

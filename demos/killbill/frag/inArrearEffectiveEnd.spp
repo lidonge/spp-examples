@@ -1,0 +1,30 @@
+atomic calculate inArrearEffectiveEnd(Interval) {
+    if (Interval.hasEnd && Interval.targetDay == Interval.endDay) {
+        Interval.hasEffectiveEnd = true;
+        Interval.effectiveEnd = Interval.targetDay;
+    } else if ((Interval.greedy && Interval.targetDay < Interval.startDay) || (!Interval.greedy && Interval.targetDay < Interval.firstBcd)) {
+        Interval.hasEffectiveEnd = false;
+    } else if (Interval.hasEnd && Interval.endDay < Interval.firstBcd) {
+        Interval.hasEffectiveEnd = true;
+        Interval.effectiveEnd = Interval.endDay;
+    } else {
+        int numberOfPeriods = 0;
+        Interval.effectiveEnd = Interval.firstBcd;
+        Interval.nth = 0;
+        futureBillingDate;
+        while (Interval.futureDate <= Interval.targetDay) {
+            Interval.effectiveEnd = Interval.futureDate;
+            numberOfPeriods = numberOfPeriods + 1;
+            Interval.nth = numberOfPeriods;
+            futureBillingDate;
+        }
+        Interval.hasEffectiveEnd = true;
+        boolean capped = Interval.hasEnd && ((Interval.greedy && Interval.endDay <= Interval.futureDate) || (!Interval.greedy && Interval.endDay <= Interval.targetDay));
+        if (Interval.greedy && Interval.effectiveEnd != Interval.targetDay) {
+            Interval.effectiveEnd = Interval.futureDate;
+        }
+        if (capped) {
+            Interval.effectiveEnd = Interval.endDay;
+        }
+    }
+}

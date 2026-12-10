@@ -1,0 +1,19 @@
+atomic calculate recurringPass(BillingEvent[], Interval, Proration, Cursor, InvoiceItem[], BillingContext) {
+    Cursor.count = 0;
+    for (BillingEvent event : BillingEvent[]) {
+        if (event.effectiveDay <= BillingContext.targetDay && event.period != BillingPeriod.NO_BILLING_PERIOD && event.hasRecurring) {
+            Interval.startDay = event.effectiveDay;
+            Interval.hasEnd = event.hasNext;
+            Interval.endDay = event.nextDay;
+            Interval.targetDay = BillingContext.targetDay;
+            Interval.billCycleDay = event.billCycleDay;
+            Interval.periodMonths = event.periodMonths;
+            Interval.periodDays = event.periodDays;
+            Interval.mode = event.mode;
+            Interval.greedy = BillingContext.arrearMode == ArrearMode.GREEDY;
+            Cursor.itemKind = ItemKind.RECURRING;
+            Cursor.price = event.recurringPrice * BillingContext.quantity;
+            generateItemData;
+        }
+    }
+}

@@ -1,0 +1,10 @@
+atomic calculate intervalDetail(Interval) {
+    firstBillingCycleDate;
+    if (Interval.mode == BillingMode.IN_ADVANCE) {
+        inAdvanceEffectiveEnd;
+    } else {
+        inArrearEffectiveEnd;
+    }
+    lastBillingCycleDate;
+    Interval.hasSomethingToBill = Interval.hasEffectiveEnd && (!Interval.hasEnd || Interval.endDay > Interval.startDay);
+}

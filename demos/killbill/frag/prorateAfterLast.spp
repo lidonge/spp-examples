@@ -1,0 +1,5 @@
+atomic calculate prorateAfterLast(Proration, Interval) {
+    Proration.previousCycleDay = Proration.fromDay;
+    Proration.nextCycleDay = Proration.fromDay + Interval.periodMonths months + Interval.periodDays days;
+    prorate;
+}

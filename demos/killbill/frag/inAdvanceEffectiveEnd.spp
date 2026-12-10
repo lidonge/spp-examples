@@ -1,0 +1,20 @@
+atomic calculate inAdvanceEffectiveEnd(Interval) {
+    Interval.hasEffectiveEnd = true;
+    if (Interval.hasEnd && Interval.targetDay >= Interval.endDay) {
+        Interval.effectiveEnd = Interval.endDay;
+    } else if (Interval.targetDay < Interval.firstBcd) {
+        Interval.effectiveEnd = Interval.firstBcd;
+    } else {
+        Interval.effectiveEnd = Interval.firstBcd;
+        int numberOfPeriods = 0;
+        while (Interval.effectiveEnd <= Interval.targetDay) {
+            Interval.nth = numberOfPeriods;
+            futureBillingDate;
+            Interval.effectiveEnd = Interval.futureDate;
+            numberOfPeriods = numberOfPeriods + 1;
+        }
+        if (Interval.hasEnd && Interval.endDay < Interval.effectiveEnd) {
+            Interval.effectiveEnd = Interval.endDay;
+        }
+    }
+}

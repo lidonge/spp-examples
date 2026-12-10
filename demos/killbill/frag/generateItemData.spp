@@ -1,0 +1,9 @@
+atomic calculate generateItemData(Interval, Proration, Cursor, InvoiceItem[], BillingContext) {
+    Cursor.firstRow = Cursor.count;
+    intervalDetail;
+    if (Interval.hasSomethingToBill) {
+        emitLeading;
+        emitWholePeriods;
+        emitTrailing;
+    }
+}

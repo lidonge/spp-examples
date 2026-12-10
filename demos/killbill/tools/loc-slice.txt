@@ -1,0 +1,5 @@
+# Java methods of the pinned Kill Bill source that this slice translates
+invoice/src/main/java/org/killbill/billing/invoice/generator/FixedAndRecurringInvoiceItemGenerator.java processRecurringBillingEvents processFixedBillingEvents isSameDayAndSameSubscription processRecurringEvent generateInvoiceItemData generateFixedPriceItem
+invoice/src/main/java/org/killbill/billing/invoice/generator/BillingIntervalDetail.java
+invoice/src/main/java/org/killbill/billing/invoice/generator/InvoiceDateUtils.java calculateNumberOfWholeBillingPeriods calculateProRationBeforeFirstBillingPeriod calculateProRationAfterLastBillingCycleDate calculateProrationBetweenDates daysBetweenWithFixedDaysInMonth advanceByNPeriods
+util/src/main/java/org/killbill/billing/util/bcd/BillCycleDayCalculator.java alignProposedBillCycleDate
