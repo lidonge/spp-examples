@@ -4,8 +4,8 @@
 
 | What | Where |
 | --- | --- |
-| S++ source, assembled (one file, 267 code lines) | [`spp/loan.spp`](spp/loan.spp), APP declaration [`spp/loan.app`](spp/loan.app) |
-| The same source in parts: declarations, 8 calculates, the scenario | [`parts/`](parts/), [`frag/`](frag/) (`tools/assemble.sh` joins them) |
+| S++ source, assembled (one file, 137 code lines) | [`spp/loan.spp`](spp/loan.spp), APP declaration [`spp/loan.app`](spp/loan.app) |
+| The same source in parts: declarations, 2 prefab functions, 3 calculates, the scenario | [`parts/`](parts/), [`frag/`](frag/) (`tools/assemble.sh` joins them) |
 | Case grid and the original code's results | [`cases/grid.tsv`](cases/grid.tsv), [`expected/grid.tsv`](expected/grid.tsv) |
 | Oracle driver that runs the original Java generators | [`oracle/driver/Oracle.java`](oracle/driver/Oracle.java) |
 | Comparison, mutation check and line counts | [`evidence/`](evidence/) |
@@ -27,33 +27,47 @@ Out of scope: grace periods, interest recalculation, term variations, multiple d
 
 ## Results
 
-* **2,880 cases, 33,408 schedule rows, 167,040 compared fields, 0 differences.** Each case runs the original schedule generators and the generated S++ service on the same loan terms and compares the due date, principal, interest and balance of every instalment. There are no departures from the original and no classified differences. See [`evidence/difftest.txt`](evidence/difftest.txt).
-* **The grid catches deliberate bugs.** Eight one-line mutants were put into the S++ one at a time. See [`evidence/mutants.txt`](evidence/mutants.txt).
-* **Size: 267 lines of S++ against about 2,800 lines of Java, but the scope is not the same.** The four generator classes of the original, with the abstract base class that holds the schedule loop, have 2,784 code lines; they also handle grace, recalculation, charges and the other features that are out of scope here, so this is not a like-for-like ratio and none is claimed. The three small classes that hold the interest and instalment arithmetic and the day-count calculator (`CumulativeDecliningBalanceInterestLoanScheduleGenerator`, `CumulativeFlatInterestLoanScheduleGenerator`, `DefaultPaymentPeriodsInOneYearCalculator`) have 207 code lines, fewer than the 267 of S++, which also contains the due-date and schedule loop. See [`evidence/loc.txt`](evidence/loc.txt).
+* **2,880 cases, 33,408 schedule rows, 169,920 compared fields, 0 differences.** Each case runs the original schedule generators and the generated S++ service on the same loan terms and compares the number, due date, principal, interest and balance of every instalment, and checks that no row follows the last one. There are no departures from the original and no classified differences. See [`evidence/difftest.txt`](evidence/difftest.txt).
+* **The grid catches deliberate bugs.** Twelve one-line mutants were put into the S++ one at a time, and every one was caught. See [`evidence/mutants.txt`](evidence/mutants.txt).
+
+  | Mutant | Differing cases |
+  | --- | --- |
+  | rounding to 18 significant digits instead of 19 | 3 |
+  | leap-year days at 1/365 | 98 |
+  | leap-year split by the year a part starts in | 42 |
+  | weekly due dates 6 days apart | 1,440 |
+  | monthly due dates chained from the previous date (no month-end anchor) | 61 |
+  | 31-day months for daily interest | 90 |
+  | last instalment one period early | 2,315 |
+  | daily interest with a 360-day year at 365 | 360 |
+  | flat interest for one period more | 1,080 |
+  | EMI grown over one period more | 432 |
+  | zero-rate EMI over one repayment more | 144 |
+  | declining interest on the original principal | 864 |
+
+  The guard that caps a principal larger than the remaining balance (Fineract's overpayment adjustment) is kept but never triggers on this grid, so no mutant targets it.
+* **Size: 137 lines of S++ against 573 lines of Java, counted by the same rule.** `tools/loc-slice.txt` lists, method by method, the Java line ranges the S++ translates: the schedule loop, the interest and principal of a period, the rate, EMI, flat-interest and last-instalment methods of `LoanApplicationTerms`, the due-date generator and the month-end clamp. Branches that are out of scope (grace, recalculation, charges, holidays and the rest) are not counted. Logic: 104 S++ lines against 529 Java lines (0.20); declarations: 33 against 44 (0.75); total 0.24. The 19-significant-digit rounding that Java gets from `java.math.MathContext` is spelled out in S++ as two prefab functions (6 lines) and is not counted on the Java side. See [`evidence/loc.txt`](evidence/loc.txt).
 * The comparison covers the synthetic grid. It is evidence, not a proof of equivalence.
 
 The grid is the full product of three principals, four rates (0 to 24 percent), five numbers of repayments (1 to 36), monthly and 2-weekly repayments, both amortizations, both interest methods, both calculation periods and three day-count conventions.
 
 ## Differences in how it is written
 
-* **Significant-digit rounding.** Fineract computes with a `MathContext` of 19 significant digits, which rounds quotients and products to a number of decimals that depends on their size. An S++ decimal has a fixed scale, so `roundSignificant19` rounds by magnitude branches, with a typed local for each scale. All rate, interest and flat computations call it. Without it exact ties differ (6 cases, for example 666.64 / 208 = 3.205). A language-level significant-digit rounding would remove this calculate.
-* **No floating point.** S++ has no double. The instalment formula is written as a loop of multiplications in decimal.
-* **Dates are a built-in type.** Due dates are `disbursement + n months` or `+ n days`, the leap-year split uses `.dayOfYear` and `.isLeapYear`, and day counts are `(b - a) / 1 day`.
-* The schedule rows are pre-allocated by the caller, one per repayment.
+* **Significant-digit rounding.** Fineract computes with a `MathContext` of 19 significant digits. S++ has no such context, so `mul19(a, b)` and `div19(a, b)` (prefab functions in [`frag/mathContext19.spp`](frag/mathContext19.spp)) round a product or quotient to 19 significant digits. Without them exact ties differ (for example 666.64 / 208 = 3.205). A prefab result first goes into a local, so a rounded value assigned to a field takes two lines.
+* **No floating point.** S++ has no double. The EMI is the `pmt` formula in decimal, `(1 + r) ^ n`.
+* **Dates are a built-in type.** Due dates are `disbursement + n months` (which keeps the anchor day, clamped to the month end) or `+ 7n days`; the leap-year split walks the period year by year with `.yearEnd` and `.isLeapYear`, and day counts are `(b - a) / 1 day`.
+* The service appends the schedule rows (`scheduleRows += {...}`); the caller passes an empty list.
 
 ```spp
 atomic calculate generateDueDates(LoanTerms, ScheduleRow[]) {
-    int k = 0;
-    for (ScheduleRow row : ScheduleRow[]) {
-        k = k + 1;
-        row.number = k;
-        if (LoanTerms.freq == PeriodFreq.WEEKS) {
-            row.startDay = LoanTerms.disbursementDate + (DAYS_PER_WEEK * LoanTerms.repaymentEvery * (k - 1)) days;
-            row.dueDay = LoanTerms.disbursementDate + (DAYS_PER_WEEK * LoanTerms.repaymentEvery * k) days;
-        } else {
-            row.startDay = LoanTerms.disbursementDate + (LoanTerms.repaymentEvery * (k - 1)) months;
-            row.dueDay = LoanTerms.disbursementDate + (LoanTerms.repaymentEvery * k) months;
+    Date startDay = loanTerms.disbursementDate;
+    for (int k = 1; k <= loanTerms.numberOfRepayments; k++) {
+        Date dueDay = loanTerms.disbursementDate + (k * loanTerms.repaymentEvery) months;
+        if (loanTerms.freq == PeriodFreq.WEEKS) {
+            dueDay = loanTerms.disbursementDate + (7 * k * loanTerms.repaymentEvery) days;
         }
+        scheduleRows += {number: k, startDay: startDay, dueDay: dueDay};
+        startDay = dueDay;
     }
 }
 ```
@@ -62,10 +76,10 @@ atomic calculate generateDueDates(LoanTerms, ScheduleRow[]) {
 
 1. `tools/gen-cases.py > cases/grid.tsv` writes the case grid (a product of the parameters above, no randomness).
 2. `tools/build-oracle.sh` downloads the pinned source, resolves its external jars with Gradle, and compiles the closure of the generator classes straight from source with `javac` (Lombok and MapStruct run). No Fineract server, database or Gradle build of the Fineract modules is involved. `oracle/driver/Oracle.java` calls the original `CumulativeDecliningBalanceInterestLoanScheduleGenerator` and `CumulativeFlatInterestLoanScheduleGenerator` with Mockito stubs for the repository, and prints the schedule rows. `tools/run-oracle.sh` writes `expected/grid.tsv`; regenerating it gives a byte-identical file.
-3. `tools/build-spp.sh` generates Java from `spp/` with the S++ Community CLI and compiles it. `tools/fineract_cases.py` turns the grid into service requests and expected values (dates as ISO text, one pre-allocated row per repayment).
+3. `tools/build-spp.sh` generates Java from `spp/` with the S++ Community CLI and compiles it. `tools/fineract_cases.py` turns the grid into service requests and expected values (dates as ISO text; the schedule list starts empty, and one expected entry past the last row checks that no extra row is generated).
 4. `tools/difftest.py` runs every request through the generated `generateSchedule` scenario and compares each field.
 
-The first drafts of the calculates came from a local code model trained on S++, working from one rule card per Java method; none was accepted as drafted, 5 were edited and 4 were rewritten by the lead model. The S++ was later cleaned to pass the current generator lint: the long period-rate calculate is split in two (`deriveDailyRates`) and the repeated literals 100, 365 and 7 are named constants; the 2,880-case comparison was unchanged.
+The first drafts of the calculates came from a local code model trained on S++, working from one rule card per Java method; none was accepted as drafted, 5 were edited and 4 were rewritten by the lead model. The S++ was later cleaned to pass the current generator lint: the long period-rate calculate was split in two and repeated literals were named. It was then rewritten for conciseness (267 to 137 lines): the scratch rounding role and its three-line calls became two prefab functions, the 8 calculates became 3, the pre-allocated rows and their manual counter became appended rows, and the leap-year split follows Fineract's year-by-year walk; the 2,880-case comparison stayed at 0 differences.
 
 ## Run it
 

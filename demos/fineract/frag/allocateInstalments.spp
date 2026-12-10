@@ -1,44 +1,43 @@
-atomic calculate allocateInstalments(LoanTerms, InstalmentPlan, ScheduleRow[], Sig19) {
-    BigDecimal(15,2,HALF_EVEN) cumulativePrincipal = 0;
-    BigDecimal(15,2,HALF_EVEN) cumulativeInterest = 0;
-    BigDecimal(15,2,HALF_EVEN) balanceBefore = LoanTerms.principal;
-    Sig19.raw = LoanTerms.principal / LoanTerms.numberOfRepayments;
-    roundSignificant19;
-    BigDecimal(15,2,HALF_EVEN) equalPrincipal = Sig19.value;
-    for (ScheduleRow row : ScheduleRow[]) {
-        if (LoanTerms.interestMethod == InterestMethod.DECLINING_BALANCE) {
-            Sig19.raw = balanceBefore * row.periodRate;
-            roundSignificant19;
-            row.interest = Sig19.value;
-            if (LoanTerms.amortization == Amortization.EQUAL_INSTALLMENTS) {
-                row.principal = InstalmentPlan.emi - row.interest;
-            } else {
-                row.principal = equalPrincipal;
+// interest on the balance (declining) or spread evenly (flat); the principal is an equal share or the EMI less
+// the interest, and the last instalment, or one that would overpay, settles the rest
+atomic calculate allocateInstalments(LoanTerms, Rates, ScheduleRow[]) {
+    int n = loanTerms.numberOfRepayments;
+    BigDecimal(15,2,HALF_EVEN) equalPrincipal = div19(loanTerms.principal, n);
+    // EMI (pmt) over a nominal period: 30 days a month and 7 a week for daily interest
+    BigDecimal(38,30,HALF_EVEN) r = rates.periodic * loanTerms.repaymentEvery;
+    if (loanTerms.calcPeriod == CalcPeriod.DAILY) {
+        BigDecimal(38,30,HALF_EVEN) nominal = mul19(rates.periodic, (loanTerms.freq == PeriodFreq.MONTHS ? 30 : 7) * loanTerms.repaymentEvery);
+        r = nominal;
+    }
+    BigDecimal(38,24,HALF_EVEN) growth = (1 + r) ^ n;
+    BigDecimal(15,2,HALF_EVEN) emi = r == 0 ? loanTerms.principal / n : loanTerms.principal * growth * r / (growth - 1);
+    // flat interest: the rate of the whole term, in periods or in days to the last due date
+    int termPeriods = n * loanTerms.repaymentEvery;
+    if (loanTerms.calcPeriod == CalcPeriod.DAILY) {
+        ScheduleRow lastRow = scheduleRows[number = n].first;
+        termPeriods = (lastRow.dueDay - loanTerms.disbursementDate) / 1 day;
+    }
+    BigDecimal(38,30,HALF_EVEN) termRate = mul19(rates.periodic, termPeriods);
+    BigDecimal(15,2,HALF_EVEN) interestLeft = mul19(loanTerms.principal, termRate);
+    BigDecimal(15,2,HALF_EVEN) flatInterest = div19(interestLeft, n);
+    BigDecimal(15,2,HALF_EVEN) balance = loanTerms.principal;
+    for (ScheduleRow row : scheduleRows) {
+        row.principal = equalPrincipal;
+        row.interest = flatInterest;
+        if (loanTerms.interestMethod == InterestMethod.DECLINING_BALANCE) {
+            BigDecimal(15,2,HALF_EVEN) interest = mul19(balance, row.periodRate);
+            row.interest = interest;
+            if (loanTerms.amortization == Amortization.EQUAL_INSTALLMENTS) {
+                row.principal = emi - interest;
             }
-        } else {
-            row.interest = InstalmentPlan.flatInterestPerInstallment;
-            row.principal = equalPrincipal;
+        } else if (row.interest > interestLeft || row.number == n) {
+            row.interest = interestLeft;
         }
-        BigDecimal(15,2,HALF_EVEN) principalRemaining = LoanTerms.principal - (cumulativePrincipal + row.principal);
-        if (principalRemaining < 0) {
-            row.principal = row.principal + principalRemaining;
-        } else if (row.number == LoanTerms.numberOfRepayments) {
-            row.principal = row.principal + principalRemaining;
+        if (row.principal > balance || row.number == n) {
+            row.principal = balance;
         }
-        if (LoanTerms.interestMethod == InterestMethod.FLAT) {
-            BigDecimal(15,2,HALF_EVEN) interestRemaining = InstalmentPlan.totalFlatInterest - (cumulativeInterest + row.interest);
-            if (interestRemaining < 0) {
-                row.interest = row.interest + interestRemaining;
-            } else if (row.number == LoanTerms.numberOfRepayments) {
-                row.interest = row.interest + interestRemaining;
-            }
-            if (row.interest < 0) {
-                row.interest = row.interest + row.interest;
-            }
-        }
-        row.balance = balanceBefore - row.principal;
-        balanceBefore = row.balance;
-        cumulativePrincipal = cumulativePrincipal + row.principal;
-        cumulativeInterest = cumulativeInterest + row.interest;
+        balance -= row.principal;
+        interestLeft -= row.interest;
+        row.balance = balance;
     }
 }

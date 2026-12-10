@@ -8,11 +8,15 @@ run() { name=$1; sedexp=$2; d=.scratch/mut-$name; rm -rf $d; mkdir -p $d; cp spp
   SRC=$d GEN=.scratch/gen-mut-$name tools/build-spp.sh > /dev/null 2>&1 || { echo "$name: build failed"; return; }
   echo -n "$name: "; python3 tools/difftest.py --cases .scratch/cases.jsonl --expected .scratch/expected.jsonl --classpath .scratch/gen-mut-$name/classpath --show 0 | tail -1
   rm -rf .scratch/gen-mut-$name .scratch/gen-mut-$name.generate.log; }
-run significant-digits-down "s/(BigDecimal\(38,[0-9]+,)HALF_EVEN(\) x = raw)/\1DOWN\2/"
-run leap-year-365 "s/if \(leap\) \{ lastDay = 366; \}/if (leap) { lastDay = 365; }/"
-run weekly-due-date-6-days "s/\(DAYS_PER_WEEK \* LoanTerms.repaymentEvery \* k\)/(6 * LoanTerms.repaymentEvery * k)/"
-run last-instalment-closes-early "s/row.number == LoanTerms.numberOfRepayments\)/row.number == LoanTerms.numberOfRepayments - 1)/"
-run daily-360-basis-365 "s/periodsInYear = 360;/periodsInYear = 365;/"
-run flat-term-one-period-more "s/Sig19.value \/ PERCENT_BASE \* termPeriods/Sig19.value \/ PERCENT_BASE * (termPeriods + 1)/"
-run emi-growth-one-more-period "s/i < LoanTerms.numberOfRepayments/i <= LoanTerms.numberOfRepayments/"
-run interest-on-original-principal "s/Sig19.raw = balanceBefore \* row.periodRate/Sig19.raw = LoanTerms.principal * row.periodRate/"
+run significant-digits-18 "s/18 - floor/17 - floor/g"
+run leap-year-365 "s/366 \* PERCENT/365 * PERCENT/"
+run leap-split-by-start-year "s/if \(partEnd.isLeapYear\)/if (partStart.isLeapYear)/"
+run weekly-due-date-6-days "s/\(7 \* k \*/(6 * k */"
+run monthly-due-date-chained "s/dueDay = loanTerms.disbursementDate \+ \(k \* loanTerms.repaymentEvery\) months/dueDay = startDay + (loanTerms.repaymentEvery) months/"
+run daily-30-day-month-31 "s/days = 30 \* loanTerms.repaymentEvery/days = 31 * loanTerms.repaymentEvery/"
+run last-instalment-closes-early "s/row.number == n\)/row.number == n - 1)/"
+run daily-360-basis-365 "s/DAYS_360 \? 360 :/DAYS_360 ? 365 :/"
+run flat-term-one-period-more "s/mul19\(rates.periodic, termPeriods\)/mul19(rates.periodic, termPeriods + 1)/"
+run emi-growth-one-more-period "s/\^ n;/^ (n + 1);/"
+run emi-zero-rate-one-more-period "s/loanTerms.principal \/ n :/loanTerms.principal \/ (n + 1) :/"
+run interest-on-original-principal "s/mul19\(balance, row.periodRate\)/mul19(loanTerms.principal, row.periodRate)/"

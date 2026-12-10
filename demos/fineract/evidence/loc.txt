@@ -1,24 +1,33 @@
-Line counts: code lines only (no blank lines, no comment lines, no import lines; tools/loc.py).
+Line counts: one rule for both sides (tools/loc.py). Code lines only: no blank lines, no comment lines, no
+import/package lines. DECL = data declarations, LOGIC = behaviour.
+  Java: tools/loc-slice.txt lists, method by method, the line ranges of exactly the code the S++ translates:
+        the schedule loop (generate) and its helpers, the per-period interest/principal of the two cumulative
+        generators, the rate, EMI (pmt), flat-interest and last-instalment methods of LoanApplicationTerms, the
+        due-date generator and the month-end clamp. Branches that are not translated (grace, recalculation,
+        compounding, term variations, multi-disbursement, down payment, charges, holidays, fixed EMI/principal
+        overrides, instalment multiples, DAYS/YEARS/SEMI_MONTHLY frequencies, empty INVALID cases) are left out.
+        DECL = the loan-term fields the slice reads, the schedule-period fields it writes, the enum constants it uses.
+  S++:  every check/calculate/Scenario and prefab function is LOGIC; domain, const, Enum, Role, Contract are DECL.
 
-Original Java (Fineract cb93c40; tools/loc.py UPSTREAM < tools/loc-slice.txt):
-  113    CumulativeDecliningBalanceInterestLoanScheduleGenerator.java
-  43    CumulativeFlatInterestLoanScheduleGenerator.java
-  51    DefaultPaymentPeriodsInOneYearCalculator.java
-  207  TOTAL
-  2220  ...loanschedule/domain/AbstractCumulativeLoanScheduleGenerator.java (the schedule loop; not in the list above)
-   357  ...loanschedule/domain/DefaultScheduledDateGenerator.java (due dates; not in the list above)
+Original Java (Fineract cb93c40; python3 tools/loc.py UPSTREAM < tools/loc-slice.txt):
+     76 logic  AbstractCumulativeLoanScheduleGenerator.java (generate loop, balance, EMI/principal setup)
+     45 logic  CumulativeDecliningBalance/CumulativeFlat...LoanScheduleGenerator.java (interest and principal of a period)
+    347 logic  LoanApplicationTerms.java (rates, leap-year split, EMI, flat interest, last-instalment adjustments)
+     20 logic  FinanicalFunctions.pmt, DefaultPaymentPeriodsInOneYearCalculator.calculate
+     41 logic  DefaultScheduledDateGenerator.java, MonthlyDueDateResolver.adjustDate (due dates)
+     44 decl   LoanApplicationTerms fields, LoanScheduleModelRepaymentPeriod fields, 6 enums (constants used)
+    573 TOTAL  (44 decl, 529 logic)
 
-S++ (spp/loan.spp = parts/decls.spp + frag/*.spp + parts/scenarios.spp):
-   49  declarations
-  209  8 calculates
-    9  1 scenario
-  267  TOTAL
+S++ (spp/loan.spp = parts/decls.spp + frag/*.spp + parts/scenarios.spp; python3 tools/loc.py --spp spp/loan.spp):
+     33 decl   domain, 1 const, 6 enums, LoanTerms, Rates, ScheduleRow
+    104 logic  2 prefab functions, 3 calculates, 1 scenario
+    137 TOTAL
 
-Not a like-for-like ratio. The generator classes the S++ replaces also implement grace periods, interest
-recalculation, term variations, charges and holidays, which are out of scope and not translated:
-  - the three small classes with the interest, instalment and day-count arithmetic: 207 code lines (S++: 267,
-    which also contains due dates and the schedule loop);
-  - those three plus the abstract schedule loop (2,220) and the due-date generator (357): 2,784 code lines.
-No size ratio is claimed.
+S++ / Java:  logic 104 / 529 = 0.20   decl 33 / 44 = 0.75   total 137 / 573 = 0.24
+
+Before this rewrite the S++ had 267 lines (49 decl, 218 logic: 8 calculates and a scratch Sig19 role that every
+19-digit rounding went through in 3 lines). Still spelled out in S++ (see the language-gap notes): significant-digit
+rounding (java.math.MathContext, not counted on the Java side) is 2 prefab functions, a prefab result must first go
+into a local, a date min() takes 4 lines and the last row needs a filter.
 
 Context: the whole fineract-loan module has about 86,900 Java lines (wc -l, all of src/main).

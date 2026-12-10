@@ -1,8 +1,6 @@
 domain loan;
 
-const int PERCENT_BASE = 100;
-const int DAYS_PER_YEAR = 365;
-const int DAYS_PER_WEEK = 7;
+const int PERCENT = 100;
 
 Enum PeriodFreq { MONTHS, WEEKS }
 Enum Amortization { EQUAL_INSTALLMENTS, EQUAL_PRINCIPAL }
@@ -26,23 +24,9 @@ Role LoanTerms {
     Date disbursementDate;
 }
 
-// instalment periods per year and the day count behind a daily rate
-Contract RateBasis {
-    int periodsInYear;
-}
-
-// daily rates of the loan: one day, and a day of a common and of a leap year
-Contract DailyRates {
-    BigDecimal(38,30,HALF_EVEN) oneDay;
-    BigDecimal(38,30,HALF_EVEN) common;
-    BigDecimal(38,30,HALF_EVEN) leap;
-}
-
-// loan level amounts: equal instalment, flat interest
-Contract InstalmentPlan {
-    BigDecimal(15,2,HALF_EVEN) emi;
-    BigDecimal(15,2,HALF_EVEN) totalFlatInterest;
-    BigDecimal(15,2,HALF_EVEN) flatInterestPerInstallment;
+// the annual rate as a fraction per period of the year: per repayment period, or per day for daily interest
+Contract Rates {
+    BigDecimal(38,30,HALF_EVEN) periodic;
 }
 
 // one repayment period
@@ -54,10 +38,4 @@ Role ScheduleRow {
     BigDecimal(15,2,HALF_EVEN) principal;
     BigDecimal(15,2,HALF_EVEN) interest;
     BigDecimal(15,2,HALF_EVEN) balance;
-}
-
-// value rounded to 19 significant digits, half-even (Fineract MathContext of 19 digits)
-Role Sig19 {
-    BigDecimal(38,30,HALF_EVEN) raw;
-    BigDecimal(38,30,HALF_EVEN) value;
 }

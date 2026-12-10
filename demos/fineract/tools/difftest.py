@@ -23,7 +23,7 @@ p = subprocess.run([os.path.join(os.environ["JAVA_HOME"], "bin", "java"), "-cp",
 results = [json.loads(l[8:]) for l in p.stdout.splitlines() if l.startswith("@RESULT ")]
 def get(o, path):
     for k in path.split("."):
-        o = o[int(k)] if isinstance(o, list) else o.get(k) if isinstance(o, dict) else None
+        o = (o[int(k)] if int(k) < len(o) else None) if isinstance(o, list) else o.get(k) if isinstance(o, dict) else None
         if o is None: return None
     return o
 def same(x, y):

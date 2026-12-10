@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Adapter: cases/*.tsv + expected/*.tsv (Fineract oracle) -> .scratch/cases.jsonl + .scratch/expected.jsonl for difftest.py.
-Representation only: due dates are passed and compared as ISO dates (S++ Date), rows are pre-allocated (one per repayment)."""
+Representation only: due dates are passed and compared as ISO dates (S++ Date); the schedule starts as an empty list that the
+service appends to, and "scheduleRows.N.number": None (one row beyond the last) checks that no extra row is generated."""
 import json, sys, datetime, os
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(root)
 name = sys.argv[1] if len(sys.argv) > 1 else "grid"
@@ -14,9 +15,9 @@ for l in open("cases/%s.tsv" % name):
     req = {"loanTerms": {"principal": c[1], "annualRate": c[2], "numberOfRepayments": n, "repaymentEvery": int(c[4]), "freq": c[5], "amortization": c[6],
                          "interestMethod": c[7], "calcPeriod": c[8], "daysInMonth": c[9], "daysInYear": c[10],
                          "disbursementDate": d.isoformat()},
-           "rateBasis": {}, "dailyRates": {}, "instalmentPlan": {}, "sig19": {}, "scheduleRows": [{} for _ in range(n)]}
+           "rates": {}, "scheduleRows": []}
     cj.write(json.dumps({"id": c[0], "scenario": "generateSchedule", "request": req}) + "\n")
-    e = {}
+    e = {"scheduleRows.%d.number" % len(exp[c[0]]): None}   # no row beyond the last
     for r in exp[c[0]]:
         i = int(r[1]) - 1
         e["scheduleRows.%d.number" % i] = r[1]
