@@ -1,8 +1,0 @@
-atomic calculate emitLine(Run, Line[]) {
-    String substitute = BLANK;
-    if (Run.chHasSubst) {
-        substitute = Run.chSubstPart;
-    }
-    Line[] += {partNo: Run.chPart, depth: Run.level, quantity: Run.chQty, multiplier: Run.chMult, scrap: Run.chScrap, subst: substitute, rule: Run.chRule};
-    Run.lineCount = Run.lineCount + 1;
-}

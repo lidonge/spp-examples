@@ -1,22 +1,33 @@
-Line counts: code lines only (no blank lines, no comment lines, no import lines; tools/loc.py).
+Line counts, one rule for both sides (tools/loc.py): code lines only (no blank lines, no comment lines, no import or
+package lines), split into DECL (data declarations) and LOGIC (behaviour). The original side counts only the methods
+and fields this slice translates, listed line by line in tools/loc-slice.txt; S++ counts every service as LOGIC and
+every Enum, Role, Contract, const and domain line as DECL.
 
-Original Java (OFBiz 60ca334, the two classes this slice translates; tools/loc.py UPSTREAM < tools/loc-slice.txt):
-    177  applications/manufacturing/src/main/java/org/apache/ofbiz/manufacturing/bom/BOMTree.java
-    609  applications/manufacturing/src/main/java/org/apache/ofbiz/manufacturing/bom/BOMNode.java
-    786  TOTAL
+Original (OFBiz 60ca334; python3 tools/loc.py .upstream/ofbiz < tools/loc-slice.txt):
+   decl  logic  total
+      7     57     64  BOMTree.java   (constructor root resolution, manufacturedAsProduct, hasBom, isConfigured, print, sumQuantities)
+     14    211    225  BOMNode.java   (constructors, loadChildren, substituteNode, configurator, getRootNode, print, sumQuantity,
+                                       isVirtual, isConfigured, the two null-ignoring setters)
+     26      0     26  entity model   (Product, ProductAssoc, ProductFeatureAppl, ProductManufacturingRule: the columns read)
+     47    268    315  TOTAL
+  Not counted: implosion, EXPLOSION_MANUFACTURING and isWarehouseManaged, the getProductVariant service path, the
+  estimate service of print, production orders, start dates, packages, the dead link-rule stage, the loading of the
+  selected features, wiring, logging and the plain getters and setters.
 
-S++ (spp/bom.spp = parts/decls.spp + frag/*.spp + parts/scenarios.spp):
-  125  declarations
-  335  21 calculates
-    3  1 scenario
-  463  TOTAL
+S++ (python3 tools/loc.py --spp spp/bom.spp; spp/bom.spp = parts/decls.spp + frag/*.spp + parts/scenarios.spp):
+   decl  logic  total
+     77    107    184  5 calculates, 1 scenario, 8 roles/contract, 1 enum, 4 consts
 
-S++ / Java = 463 / 786 = 0.59, but the Java figure is for the whole of BOMTree and BOMNode. Both classes hold
-more than the slice: implosion (loadParents), isWarehouseManaged, the manufacturing order helpers and the
-start date. These parts are out of scope and not translated, so the real ratio of the translated code is
-higher than 0.59. A method-level count was not made.
+S++ / original:  logic 107 / 268 = 0.40   decl 77 / 47 = 1.64   total 184 / 315 = 0.58
 
-The tree walk of the Java is recursive; S++ has no recursion, so it is a state machine over frame rows, which
-costs lines.
+Before this rewrite the S++ was 463 lines by the same rule (126 decl, 337 logic, 21 calculates).
 
-Context (tokei 12.1.2, code lines): the whole manufacturing bom package is 4 Java files with 1,596 code lines.
+Why the declarations are larger: the Java recursion keeps the walk on the call stack, the S++ keeps it in the Node rows
+(done flag and the cursor of the last child taken: sequenceNum, productIdTo tie, row; 5 lines), the row number and
+the effective-on-the-day flags are fields (3 lines), the Java reuses BOMNode for the printed list and the sum map where
+the S++ declares Line and Sum (13 lines), the method parameters become the Run contract (11 lines), and the Java has
+no outcome type where the S++ names the crashes (Failure). S++ has no recursion, no ordering of a collection and no
+effective-date range test; these are the language gaps that cost lines here.
+
+Context (tokei 12.1.2, code lines): the whole manufacturing bom package is 4 Java files with 1,596 code lines;
+BOMTree and BOMNode together are 786 code lines.

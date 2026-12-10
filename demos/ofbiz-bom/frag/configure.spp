@@ -1,0 +1,35 @@
+// configurator: a virtual component takes the first usable rule among the part rules for the line's parent product, then for the
+// open node's substituted product, then the node rules (the link-rule stage of the original is overwritten, dead code);
+// below depth 1 the product for rules is null (getRootNode() returns the parent)
+atomic calculate configure(Run, Part[], Assoc[], MfgRule[], Node[], Line[], Sum[]) {
+    Node child = nodes.last;
+    Node parent = nodes[depth = child.depth - 1].last;
+    Assoc line = assocs[row = parent.lastRow].first;
+    Part part = parts[partNo = child.partNo].first;
+    if (part != null && part.isVirtual) {
+        String forRules = parent.depth <= 1 ? run.rootForRules : "";
+        MfgRule rule = mfgRules[usable && productIdIn == child.partNo && partNo == forRules && productIdFor == line.partNo].first;
+        if (rule == null && parent.subst != BLANK) {
+            rule = mfgRules[usable && productIdIn == child.partNo && partNo == forRules && productIdFor == parent.subst].first;
+        }
+        if (rule == null) {
+            rule = mfgRules[usable && productIdIn == child.partNo].first;
+        }
+        if (rule != null && rule.productIdInSubst == BLANK) {
+            run.failure = Failure.RULE_DISCARD;
+        } else if (rule != null) {
+            child.subst = child.partNo;
+            child.partNo = rule.productIdInSubst;
+            child.rule = rule.ruleSeq;
+            child.multiplier = rule.quantity > 0 ? rule.quantity : child.multiplier;
+        }
+        part = parts[partNo = child.partNo].first;
+    }
+    if (part == null) {
+        run.failure = Failure.DANGLING_COMPONENT;
+    } else if (run.failure == Failure.NONE) {
+        child.printed = parent.printed && !(run.excludeWips && part.partType == TYPE_WIP);
+        child.quantity = child.printed ? parent.quantity * child.multiplier * child.scrap : 0;
+        visit;
+    }
+}

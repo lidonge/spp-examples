@@ -13,7 +13,7 @@ Command:
        --classified .scratch/classified.txt
 
 Result:
-  cases 9800  results 9800  fields compared 352807  differing cases 0  differing fields 0
+  cases 9800  results 9800  fields compared 343270  differing cases 0  differing fields 0
   exact cases 9635 (differ 0)  classified departures 165 (differ 0)
 
 Classified departures (README): 165 cases in which the original throws a NullPointerException and the S++ returns a
@@ -21,4 +21,8 @@ named outcome: DANGLING_COMPONENT 162 (component product missing from the produc
 constructor), RULE_DISCARD 3 (a rule with an empty substitute discards a virtual component). The oracle records the
 throwing frame and tools/bom_cases.py maps it to the outcome.
 
-The generator reports no lint warnings (only the four notices that optional enhancements are unavailable in Community).
+Compared per OK case: run.failure, run.virtualSeen, every field of every printed line and every sum in order, and
+"no row beyond the last" for lines and sums (the earlier separate line counter is gone; the list itself is compared).
+
+The generator reports no lint warnings except five SPP_UNUSED_PARTICIPANT notices for collections that are used only
+inside a filter (xs[k = v]); they are false (a known generator defect) and the generated Java is correct.

@@ -1,8 +1,5 @@
 domain bom;
 
-const int MIN_SEQ = 0;
-const int MAX_SEQ = 1000000;
-const int PERCENT = 100;
 const String TYPE_MANUFACTURED = "PRODUCT_MANUFACTURED";
 const String TYPE_VARIANT = "PRODUCT_VARIANT";
 const String TYPE_WIP = "WIP";
@@ -12,8 +9,6 @@ const String OP_OR = "OR";
 // DANGLING_COMPONENT: a component's product is not in the product table (the original throws a NullPointerException in the BOMNode constructor).
 // RULE_DISCARD: a manufacturing rule discards a virtual component (empty substitute part; the original throws a NullPointerException after the rule loop).
 Enum Failure { NONE, NO_ROOT, DANGLING_COMPONENT, RULE_DISCARD }
-Enum RuleStage { PART, NODE }
-Enum RuleResult { NOTHING, NEW, DISCARD }
 
 // Product entity; an empty id never occurs
 Role Part {
@@ -22,7 +17,8 @@ Role Part {
     String(20) partType;
 }
 
-// ProductAssoc entity: a BOM line (type = BOM type) or a PRODUCT_MANUFACTURED / PRODUCT_VARIANT link; a null fromDay / thruDay means no limit; equal seq values of one partNo are ordered by productIdTo (own lines) or by row order (substituted node's lines)
+// ProductAssoc entity: a BOM line (type = BOM type) or a PRODUCT_MANUFACTURED / PRODUCT_VARIANT link; a null fromDay / thruDay means no limit,
+// a null quantity means 1, a null scrap is 0; row and live are set by explode
 Role Assoc {
     String(20) partNo;
     String(20) productIdTo;
@@ -30,13 +26,13 @@ Role Assoc {
     Date fromDay;
     Date thruDay;
     int seq;
-    boolean hasQuantity;
     BigDecimal(60,40,DOWN) quantity;
-    boolean hasScrap;
     BigDecimal(60,40,DOWN) scrap;
+    int row;                        // position in the table
+    boolean live;                   // effective on the run day
 }
 
-// ProductManufacturingRule entity; empty strings stand for null
+// ProductManufacturingRule entity; empty strings stand for null, a null quantity is 0 (the original treats both alike); usable is set by explode
 Role MfgRule {
     String(20) partNo;
     String(20) productIdFor;
@@ -44,11 +40,11 @@ Role MfgRule {
     String(20) productFeature;
     String(10) ruleOperator;
     String(20) productIdInSubst;
-    boolean hasQuantity;
     BigDecimal(60,40,DOWN) quantity;
     String(10) ruleSeq;
     Date fromDay;
     Date thruDay;
+    boolean usable;                 // effective, operator OR and its feature condition met
 }
 
 // the selected (standard) features of the queried product
@@ -56,21 +52,23 @@ Role Feature {
     String(20) feature;
 }
 
-// walk state of one tree level (row number = level)
-Role Frame {
-    int level;
+// BOMNode, in visiting order; the open nodes (not done) are the path from the root to the node being explored
+Role Node {
     String(20) partNo;
-    String(20) substPart;
-    boolean hasSubst;
-    String(20) owner;               // product whose BOM lines are this node's children
-    int lastSeq;                    // cursor = the last child taken: (sequenceNum, productIdTo tie text, row number)
+    int depth;
+    String(20) subst;           // the substituted node's product, empty if none
+    String(10) rule;                // the applied rule, empty if none
+    BigDecimal(60,40,DOWN) multiplier;
+    BigDecimal(60,40,DOWN) scrap;
+    BigDecimal(60,40,DOWN) quantity;
+    boolean printed;
+    boolean done;
+    int lastSeq;                    // the child line taken last: sequenceNum, productIdTo tie text, row
     String(20) lastTie;
     int lastRow;
-    BigDecimal(60,40,DOWN) qty;
-    boolean printed;
 }
 
-// one printed node of the breakdown; an unused row has an empty partNo
+// one printed node of the breakdown
 Role Line {
     String(20) partNo;
     int depth;
@@ -81,7 +79,7 @@ Role Line {
     String(10) rule;
 }
 
-// summarised quantity of a product over the whole tree (first-visit order); an unused row has an empty partNo
+// summarised quantity of a product over the whole tree (first-visit order)
 Role Sum {
     String(20) partNo;
     BigDecimal(60,40,DOWN) quantity;
@@ -96,416 +94,127 @@ Contract Run {
     int mode;                       // 0 explosion, 1 single level
     Failure failure;
     boolean virtualSeen;
-    int lineCount;
-    int level;
-    String(20) rootPart;
-    String(20) origPart;
-    String(20) rootForRules;
-    String(20) lookupPart;
-    boolean prFound;
-    boolean prVirtual;
-    String(20) prKind;
-    boolean maFound;
-    String(20) maTo;
-    int bomCount;
-    boolean vpFound;
-    String(20) variantOf;
-    boolean nxFound;
-    String(20) nxFrom;
-    String(20) nxTo;
-    boolean nxHasQty;
-    BigDecimal(60,40,DOWN) nxQty;
-    boolean nxHasScrap;
-    BigDecimal(60,40,DOWN) nxScrap;
-    String(20) frPart;
-    String(20) frSubstPart;
-    boolean frHasSubst;
-    BigDecimal(60,40,DOWN) frQty;
-    boolean frPrinted;
-    String(20) chPart;
-    boolean chVirtual;
-    String(20) chKind;
-    String(20) chSubstPart;
-    boolean chHasSubst;
-    String(10) chRule;
-    BigDecimal(60,40,DOWN) chMult;
-    BigDecimal(60,40,DOWN) chScrap;
-    BigDecimal(60,40,DOWN) chQty;
-    boolean chPrinted;
-    RuleStage ruStage;
-    String(20) ruFor;
-    RuleResult ruResult;
-    String(20) ruSubstPart;
-    boolean ruHasQty;
-    BigDecimal(60,40,DOWN) ruQty;
-    String(10) ruSeq;
-    String(20) forRules;
-    String(20) condition;
-    boolean featHit;
+    String(20) rootForRules;        // productForRules of the root node
 }
 
-atomic calculate addSum(Run, Sum[]) {
-    boolean found = false;
-    for (Sum row : Sum[]) {
-        if (row.partNo == Run.chPart) {
-            row.quantity = row.quantity + Run.chQty;
-            found = true;
+// configurator: a virtual component takes the first usable rule among the part rules for the line's parent product, then for the
+// open node's substituted product, then the node rules (the link-rule stage of the original is overwritten, dead code);
+// below depth 1 the product for rules is null (getRootNode() returns the parent)
+atomic calculate configure(Run, Part[], Assoc[], MfgRule[], Node[], Line[], Sum[]) {
+    Node child = nodes.last;
+    Node parent = nodes[depth = child.depth - 1].last;
+    Assoc line = assocs[row = parent.lastRow].first;
+    Part part = parts[partNo = child.partNo].first;
+    if (part != null && part.isVirtual) {
+        String forRules = parent.depth <= 1 ? run.rootForRules : "";
+        MfgRule rule = mfgRules[usable && productIdIn == child.partNo && partNo == forRules && productIdFor == line.partNo].first;
+        if (rule == null && parent.subst != BLANK) {
+            rule = mfgRules[usable && productIdIn == child.partNo && partNo == forRules && productIdFor == parent.subst].first;
         }
-    }
-    if (!found) {
-        for (Sum row : Sum[]) {
-            if (row.partNo == "") {
-                row.partNo = Run.chPart;
-                row.quantity = Run.chQty;
-                break;
-            }
+        if (rule == null) {
+            rule = mfgRules[usable && productIdIn == child.partNo].first;
         }
-    }
-}
-
-atomic calculate applySubstitute(Run, Part[]) {
-    Run.lookupPart = Run.ruSubstPart;
-    findPart;
-    if (!Run.prFound) {
-        Run.failure = Failure.NO_ROOT;
-    } else {
-        Run.chSubstPart = Run.chPart;
-        Run.chHasSubst = true;
-        Run.chPart = Run.ruSubstPart;
-        Run.chVirtual = Run.prVirtual;
-        Run.chKind = Run.prKind;
-        Run.chRule = Run.ruSeq;
-        if (Run.ruHasQty && Run.ruQty > 0) {
-            Run.chMult = Run.ruQty;
+        if (rule != null && rule.productIdInSubst == BLANK) {
+            run.failure = Failure.RULE_DISCARD;
+        } else if (rule != null) {
+            child.subst = child.partNo;
+            child.partNo = rule.productIdInSubst;
+            child.rule = rule.ruleSeq;
+            child.multiplier = rule.quantity > 0 ? rule.quantity : child.multiplier;
         }
+        part = parts[partNo = child.partNo].first;
+    }
+    if (part == null) {
+        run.failure = Failure.DANGLING_COMPONENT;
+    } else if (run.failure == Failure.NONE) {
+        child.printed = parent.printed && !(run.excludeWips && part.partType == TYPE_WIP);
+        child.quantity = child.printed ? parent.quantity * child.multiplier * child.scrap : 0;
+        visit;
     }
 }
 
-atomic calculate childFactors(Run) {
-    Run.chMult = 1;
-    if (Run.nxHasQty) { Run.chMult = Run.nxQty; }
-    Run.chScrap = 1;
-    if (Run.nxHasScrap && Run.nxScrap + PERCENT > 0 && Run.nxScrap < PERCENT) {
-        Run.chScrap = 1 + Run.nxScrap / PERCENT;
+// filterByDate (fromDate inclusive, thruDate exclusive) once per row, then the walk: each step either opens the next child of the open node or closes it
+atomic calculate explode(Run, Part[], Assoc[], MfgRule[], Feature[], Node[], Line[], Sum[]) {
+    int row = 0;
+    for (Assoc assoc : assocs) {
+        assoc.row = row;
+        assoc.live = (assoc.fromDay == null || assoc.fromDay <= run.day) && (assoc.thruDay == null || assoc.thruDay > run.day);
+        row++;
     }
-}
-
-
-atomic calculate configureChild(Run, Part[], MfgRule[], Feature[], Frame[]) {
-    Run.lookupPart = Run.nxTo;
-    findPart;
-    if (!Run.prFound) {
-        Run.failure = Failure.DANGLING_COMPONENT;
-    } else {
-        childFactors;
-        Run.chPart = Run.nxTo;
-        Run.chVirtual = Run.prVirtual;
-        Run.chKind = Run.prKind;
-        Run.chSubstPart = BLANK;
-        Run.chHasSubst = false;
-        Run.chRule = BLANK;
-        if (Run.chVirtual) {
-            substituteVirtual;
-        }
+    for (MfgRule rule : mfgRules) {
+        rule.usable = (rule.fromDay == null || rule.fromDay <= run.day) && (rule.thruDay == null || rule.thruDay > run.day)
+            && rule.ruleOperator == OP_OR && (rule.productFeature == BLANK || features[feature = rule.productFeature].length > 0);
     }
-}
-
-atomic calculate countBom(Run, Assoc[]) {
-    Run.bomCount = 0;
-    for (Assoc row : Assoc[]) {
-        if (row.partNo == Run.lookupPart && row.assocType == Run.bomType
-                && (row.fromDay == null || row.fromDay <= Run.day) && (row.thruDay == null || row.thruDay > Run.day)) {
-            Run.bomCount = (Run.bomCount + 1) % (MAX_SEQ + 1);
-        }
-    }
-}
-
-atomic calculate emitLine(Run, Line[]) {
-    String substitute = BLANK;
-    if (Run.chHasSubst) {
-        substitute = Run.chSubstPart;
-    }
-    Line[] += {partNo: Run.chPart, depth: Run.level, quantity: Run.chQty, multiplier: Run.chMult, scrap: Run.chScrap, subst: substitute, rule: Run.chRule};
-    Run.lineCount = Run.lineCount + 1;
-}
-
-atomic calculate emitNode(Run, Line[], Sum[]) {
-    if (Run.chPrinted) {
-        emitLine;
-    }
-    addSum;
-    if (Run.chVirtual) {
-        Run.virtualSeen = true;
-    }
-}
-
-
-atomic calculate explode(Run, Part[], Assoc[], MfgRule[], Feature[], Frame[], Line[], Sum[]) {
     resolveRoot;
-    if (Run.failure == Failure.NONE) {
-        openRoot;
-        walk;
-    }
-}
-
-atomic calculate featureHas(Run, Feature[]) {
-    Run.featHit = false;
-    for (Feature row : Feature[]) {
-        if (row.feature == Run.condition) { Run.featHit = true; }
-    }
-}
-
-atomic calculate findPart(Run, Part[]) {
-    Run.prFound = false;
-    Run.prVirtual = false;
-    Run.prKind = BLANK;
-    for (Part row : Part[]) {
-        if (row.partNo == Run.lookupPart) {
-            Run.prFound = true;
-            Run.prVirtual = row.isVirtual;
-            Run.prKind = row.partType;
-        }
-    }
-}
-
-atomic calculate firstVariantParent(Run, Assoc[]) {
-    Run.vpFound = false;
-    Run.variantOf = BLANK;
-    for (Assoc row : Assoc[]) {
-        if (!Run.vpFound && row.productIdTo == Run.lookupPart && row.assocType == TYPE_VARIANT
-            && (row.fromDay == null || row.fromDay <= Run.day) && (row.thruDay == null || row.thruDay > Run.day)) {
-            Run.vpFound = true;
-            Run.variantOf = row.partNo;
-        }
-    }
-}
-
-atomic calculate loadFrame(Run, Frame[]) {
-    for (Frame row : Frame[]) {
-        if (row.level == Run.level) {
-            Run.frPart = row.partNo;
-            Run.frSubstPart = row.substPart;
-            Run.frHasSubst = row.hasSubst;
-            Run.frQty = row.qty;
-            Run.frPrinted = row.printed;
-        }
-    }
-}
-
-atomic calculate manufacturedAs(Run, Assoc[]) {
-    Run.maFound = false;
-    Run.maTo = BLANK;
-    for (Assoc row : Assoc[]) {
-        if (!Run.maFound && row.partNo == Run.lookupPart && row.assocType == TYPE_MANUFACTURED
-                && (row.fromDay == null || row.fromDay <= Run.day) && (row.thruDay == null || row.thruDay > Run.day)) {
-            Run.maFound = true;
-            Run.maTo = row.productIdTo;
-        }
-    }
-}
-
-atomic calculate newFrame(Run, Assoc[], Frame[]) {
-    Run.lookupPart = Run.chPart;
-    countBom;
-    String owner = Run.chPart;
-    if (Run.bomCount == 0 && Run.chHasSubst) {
-        owner = Run.chSubstPart;
-    }
-    for (Frame row : Frame[]) {
-        if (row.level == Run.level) {
-            row.partNo = Run.chPart;
-            row.substPart = Run.chSubstPart;
-            row.hasSubst = Run.chHasSubst;
-            row.owner = owner;
-            row.lastSeq = MIN_SEQ;
-            row.lastTie = BLANK;
-            row.lastRow = MIN_SEQ - 1;
-            row.qty = Run.chQty;
-            row.printed = Run.chPrinted;
-        }
-    }
-}
-
-atomic calculate nextChild(Run, Assoc[], Frame[]) {
-    Run.nxFound = false;
-    String owner = BLANK;
-    boolean ownLines = true;
-    int last = MIN_SEQ;
-    String lastTie = BLANK;
-    int lastRow = MIN_SEQ - 1;
-    for (Frame row : Frame[]) {
-        if (row.level == Run.level) {
-            owner = row.owner;
-            ownLines = row.owner == row.partNo;
-            last = row.lastSeq;
-            lastTie = row.lastTie;
-            lastRow = row.lastRow;
-        }
-    }
-    // own lines: orderBy("sequenceNum", "productIdTo"); the substituted node's lines: orderBy("sequenceNum"), ties in row order
-    int best = MAX_SEQ;
-    String bestTie = BLANK;
-    int bestRow = MAX_SEQ;
-    int at = 0;
-    for (Assoc row : Assoc[]) {
-        String tie = BLANK;
-        if (ownLines) { tie = row.productIdTo; }
-        if (row.partNo == owner && row.assocType == Run.bomType
-                && (row.seq > last || row.seq == last && (tie > lastTie || tie == lastTie && at > lastRow))
-                && (row.seq < best || row.seq == best && (tie < bestTie || tie == bestTie && at < bestRow))
-                && (row.fromDay == null || row.fromDay <= Run.day) && (row.thruDay == null || row.thruDay > Run.day)) {
-            best = row.seq;
-            bestTie = tie;
-            bestRow = at;
-            Run.nxFound = true;
-            Run.nxFrom = row.partNo;
-            Run.nxTo = row.productIdTo;
-            Run.nxHasQty = row.hasQuantity;
-            Run.nxQty = row.quantity;
-            Run.nxHasScrap = row.hasScrap;
-            Run.nxScrap = row.scrap;
-        }
-        at = at + 1;
-    }
-    if (Run.nxFound) {
-        for (Frame row : Frame[]) {
-            if (row.level == Run.level) {
-                row.lastSeq = best;
-                row.lastTie = bestTie;
-                row.lastRow = bestRow;
-            }
-        }
-    }
-}
-
-atomic calculate openRoot(Run, Assoc[], Frame[], Line[], Sum[]) {
-    Run.level = 0;
-    Run.chPart = Run.rootPart;
-    Run.chVirtual = Run.prVirtual;
-    Run.chKind = Run.prKind;
-    Run.chSubstPart = Run.origPart;
-    Run.chHasSubst = true;
-    Run.chRule = BLANK;
-    Run.chMult = 1;
-    Run.chScrap = 1;
-    Run.chQty = Run.rootQuantity;
-    Run.chPrinted = true;
-    newFrame;
-    emitNode;
-}
-
-atomic calculate pushChild(Run, Assoc[], Frame[], Line[], Sum[]) {
-    loadFrame;
-    Run.chPrinted = Run.frPrinted && !(Run.excludeWips && Run.chKind == TYPE_WIP);
-    Run.chQty = 0;
-    if (Run.chPrinted) { Run.chQty = Run.frQty * Run.chMult * Run.chScrap; }
-    Run.level = Run.level + 1;
-    newFrame;
-    emitNode;
-    if (Run.mode != 0) {
-        Run.level = Run.level - 1;
-    }
-}
-
-atomic calculate resolveRoot(Run, Part[], Assoc[]) {
-    Run.lookupPart = Run.partNo;
-    manufacturedAs;
-    Run.rootPart = Run.maFound ? Run.maTo : Run.partNo;
-    findPart;
-    if (!Run.prFound) {
-        Run.failure = Failure.NO_ROOT;
-    } else {
-        Run.origPart = Run.rootPart;
-        Run.rootForRules = Run.partNo;
-        countBom;
-        if (Run.bomCount == 0) {
-            firstVariantParent;
-            if (Run.vpFound) {
-                Run.rootForRules = Run.variantOf;
-                Run.lookupPart = Run.variantOf;
-                manufacturedAs;
-                Run.rootPart = Run.maFound ? Run.maTo : Run.variantOf;
-                findPart;
-                if (!Run.prFound) {
-                    Run.failure = Failure.NO_ROOT;
-                }
-            }
-        }
-    }
-}
-
-atomic calculate ruleScan(Run, MfgRule[], Feature[]) {
-    for (MfgRule row : MfgRule[]) {
-        if (Run.ruResult == RuleResult.NOTHING && row.productIdIn == Run.nxTo
-                && (row.fromDay == null || row.fromDay <= Run.day) && (row.thruDay == null || row.thruDay > Run.day)
-                && (Run.ruStage == RuleStage.NODE || (row.partNo == Run.forRules && row.productIdFor == Run.ruFor))) {
-            boolean satisfied = false;
-            if (row.productFeature == BLANK) {
-                satisfied = true;
-            } else {
-                Run.condition = row.productFeature;
-                featureHas;
-                satisfied = Run.featHit;
-            }
-            if (satisfied && row.ruleOperator == OP_OR) {
-                Run.ruResult = RuleResult.NEW;
-                if (row.productIdInSubst == BLANK) {
-                    Run.ruResult = RuleResult.DISCARD;
-                }
-                Run.ruSubstPart = row.productIdInSubst;
-                Run.ruHasQty = row.hasQuantity;
-                Run.ruQty = row.quantity;
-                Run.ruSeq = row.ruleSeq;
-            }
-        }
-    }
-}
-
-const int LEVEL_ONE = 1;
-
- 
-atomic calculate substituteVirtual(Run, Part[], MfgRule[], Feature[], Frame[]) {
-    Run.forRules = BLANK;
-    if (Run.level <= LEVEL_ONE) {
-        Run.forRules = Run.rootForRules;
-    }
-    loadFrame;
-    Run.ruResult = RuleResult.NOTHING;
-    if (Run.ruResult == RuleResult.NOTHING) {
-        Run.ruStage = RuleStage.PART;
-        Run.ruFor = Run.nxFrom;
-        ruleScan;
-        if (Run.ruResult == RuleResult.NOTHING && Run.frHasSubst) {
-            Run.ruFor = Run.frSubstPart;
-            ruleScan;
-        }
-    }
-    if (Run.ruResult == RuleResult.NOTHING) {
-        Run.ruStage = RuleStage.NODE;
-        ruleScan;
-    }
-    if (Run.ruResult == RuleResult.DISCARD) {
-        Run.failure = Failure.RULE_DISCARD;
-    } else if (Run.ruResult == RuleResult.NEW) {
-        applySubstitute;
-    }
-}
-
-
-atomic calculate walk(Run, Part[], Assoc[], MfgRule[], Feature[], Frame[], Line[], Sum[]) {
-    while (Run.level >= 0 && Run.failure == Failure.NONE) {
+    while (run.failure == Failure.NONE && nodes[done = false].length > 0) {
         nextChild;
-        if (!Run.nxFound) {
-            Run.level = Run.level - 1;
-        } else {
-            configureChild;
-            if (Run.failure == Failure.NONE) {
-                pushChild;
-            }
-        }
     }
 }
 
-readonly Scenario serial explodeBom(Run, Part[], Assoc[], MfgRule[], Feature[], Frame[], Line[], Sum[]) {
+// the open node takes its next BOM line: its own lines ordered by (sequenceNum, productIdTo), without own lines those of its substituted node ordered by sequenceNum (ties in table order)
+atomic calculate nextChild(Run, Part[], Assoc[], MfgRule[], Node[], Line[], Sum[]) {
+    Node parent = nodes[done = false].last;
+    boolean ownLines = parent.subst == BLANK || assocs[partNo == parent.partNo && assocType == run.bomType && live].length > 0;
+    String owner = ownLines ? parent.partNo : parent.subst;
+    Assoc next = null;
+    for (Assoc line : assocs[partNo == owner && assocType == run.bomType && live]) {
+        String tie = ownLines ? line.productIdTo : "";
+        if ((line.seq > parent.lastSeq || line.seq == parent.lastSeq && (tie > parent.lastTie || tie == parent.lastTie && line.row > parent.lastRow))
+                && (next == null || line.seq < next.seq || line.seq == next.seq && ownLines && line.productIdTo < next.productIdTo)) {
+            next = line;
+        }
+    }
+    if (next == null) {
+        parent.done = true;
+    } else {
+        parent.lastSeq = next.seq;
+        parent.lastTie = ownLines ? next.productIdTo : "";
+        parent.lastRow = next.row;
+        // a scrap factor outside (-100, 100) is ignored, a negative one is salvage; single level: the child is not explored
+        nodes += {partNo: next.productIdTo, depth: parent.depth + 1, subst: BLANK, rule: BLANK, done: run.mode != 0,
+                  lastSeq: 0, lastTie: BLANK, lastRow: 0,
+                  multiplier: next.quantity == null ? 1 : next.quantity,
+                  scrap: next.scrap > -100 && next.scrap < 100 ? 1 + next.scrap / 100 : 1};
+        configure;
+    }
+}
+
+// the root: the product, or the product it is manufactured as; a root without BOM lines that is a variant takes the (manufactured-as)
+// product of its virtual product, which becomes the product for rules; the first product is kept as the substituted node
+atomic calculate resolveRoot(Run, Part[], Assoc[], Node[], Line[], Sum[]) {
+    Assoc made = assocs[partNo == run.partNo && assocType == TYPE_MANUFACTURED && live].first;
+    String original = made == null ? run.partNo : made.productIdTo;
+    Assoc variant = assocs[productIdTo == original && assocType == TYPE_VARIANT && live].first;
+    boolean hasBom = assocs[partNo == original && assocType == run.bomType && live].length > 0;
+    run.rootForRules = variant == null || hasBom ? run.partNo : variant.partNo;
+    Assoc rootMade = assocs[partNo == run.rootForRules && assocType == TYPE_MANUFACTURED && live].first;
+    String rootNo = rootMade == null ? run.rootForRules : rootMade.productIdTo;
+    if (parts[partNo = original].length == 0 || parts[partNo = rootNo].length == 0) {
+        run.failure = Failure.NO_ROOT;
+    } else {
+        nodes += {partNo: rootNo, subst: original, rule: BLANK, multiplier: 1, scrap: 1, quantity: run.rootQuantity, printed: true,
+                  depth: 0, lastSeq: 0, lastTie: BLANK, lastRow: 0};
+        visit;
+    }
+}
+
+// print (pre-order, when printed), sumQuantity (per product) and isConfigured (no virtual product in the tree) of the node just created
+atomic calculate visit(Run, Part[], Node[], Line[], Sum[]) {
+    Node node = nodes.last;
+    if (node.printed) {
+        lines += {partNo: node.partNo, depth: node.depth, quantity: node.quantity, multiplier: node.multiplier, scrap: node.scrap,
+                  subst: node.subst, rule: node.rule};
+    }
+    Sum sum = sums[partNo = node.partNo].first;
+    if (sum == null) {
+        sums += {partNo: node.partNo, quantity: node.quantity};
+    } else {
+        sum.quantity += node.quantity;
+    }
+    Part part = parts[partNo = node.partNo].first;
+    run.virtualSeen = run.virtualSeen || part.isVirtual;
+}
+
+readonly Scenario serial explodeBom(Run, Part[], Assoc[], MfgRule[], Feature[], Node[], Line[], Sum[]) {
     explode;
 }

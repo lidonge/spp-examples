@@ -1,51 +1,27 @@
-atomic calculate nextChild(Run, Assoc[], Frame[]) {
-    Run.nxFound = false;
-    String owner = BLANK;
-    boolean ownLines = true;
-    int last = MIN_SEQ;
-    String lastTie = BLANK;
-    int lastRow = MIN_SEQ - 1;
-    for (Frame row : Frame[]) {
-        if (row.level == Run.level) {
-            owner = row.owner;
-            ownLines = row.owner == row.partNo;
-            last = row.lastSeq;
-            lastTie = row.lastTie;
-            lastRow = row.lastRow;
+// the open node takes its next BOM line: its own lines ordered by (sequenceNum, productIdTo), without own lines those of its substituted node ordered by sequenceNum (ties in table order)
+atomic calculate nextChild(Run, Part[], Assoc[], MfgRule[], Node[], Line[], Sum[]) {
+    Node parent = nodes[done = false].last;
+    boolean ownLines = parent.subst == BLANK || assocs[partNo == parent.partNo && assocType == run.bomType && live].length > 0;
+    String owner = ownLines ? parent.partNo : parent.subst;
+    Assoc next = null;
+    for (Assoc line : assocs[partNo == owner && assocType == run.bomType && live]) {
+        String tie = ownLines ? line.productIdTo : "";
+        if ((line.seq > parent.lastSeq || line.seq == parent.lastSeq && (tie > parent.lastTie || tie == parent.lastTie && line.row > parent.lastRow))
+                && (next == null || line.seq < next.seq || line.seq == next.seq && ownLines && line.productIdTo < next.productIdTo)) {
+            next = line;
         }
     }
-    // own lines: orderBy("sequenceNum", "productIdTo"); the substituted node's lines: orderBy("sequenceNum"), ties in row order
-    int best = MAX_SEQ;
-    String bestTie = BLANK;
-    int bestRow = MAX_SEQ;
-    int at = 0;
-    for (Assoc row : Assoc[]) {
-        String tie = BLANK;
-        if (ownLines) { tie = row.productIdTo; }
-        if (row.partNo == owner && row.assocType == Run.bomType
-                && (row.seq > last || row.seq == last && (tie > lastTie || tie == lastTie && at > lastRow))
-                && (row.seq < best || row.seq == best && (tie < bestTie || tie == bestTie && at < bestRow))
-                && (row.fromDay == null || row.fromDay <= Run.day) && (row.thruDay == null || row.thruDay > Run.day)) {
-            best = row.seq;
-            bestTie = tie;
-            bestRow = at;
-            Run.nxFound = true;
-            Run.nxFrom = row.partNo;
-            Run.nxTo = row.productIdTo;
-            Run.nxHasQty = row.hasQuantity;
-            Run.nxQty = row.quantity;
-            Run.nxHasScrap = row.hasScrap;
-            Run.nxScrap = row.scrap;
-        }
-        at = at + 1;
-    }
-    if (Run.nxFound) {
-        for (Frame row : Frame[]) {
-            if (row.level == Run.level) {
-                row.lastSeq = best;
-                row.lastTie = bestTie;
-                row.lastRow = bestRow;
-            }
-        }
+    if (next == null) {
+        parent.done = true;
+    } else {
+        parent.lastSeq = next.seq;
+        parent.lastTie = ownLines ? next.productIdTo : "";
+        parent.lastRow = next.row;
+        // a scrap factor outside (-100, 100) is ignored, a negative one is salvage; single level: the child is not explored
+        nodes += {partNo: next.productIdTo, depth: parent.depth + 1, subst: BLANK, rule: BLANK, done: run.mode != 0,
+                  lastSeq: 0, lastTie: BLANK, lastRow: 0,
+                  multiplier: next.quantity == null ? 1 : next.quantity,
+                  scrap: next.scrap > -100 && next.scrap < 100 ? 1 + next.scrap / 100 : 1};
+        configure;
     }
 }

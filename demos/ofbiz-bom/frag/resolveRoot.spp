@@ -1,26 +1,18 @@
-atomic calculate resolveRoot(Run, Part[], Assoc[]) {
-    Run.lookupPart = Run.partNo;
-    manufacturedAs;
-    Run.rootPart = Run.maFound ? Run.maTo : Run.partNo;
-    findPart;
-    if (!Run.prFound) {
-        Run.failure = Failure.NO_ROOT;
+// the root: the product, or the product it is manufactured as; a root without BOM lines that is a variant takes the (manufactured-as)
+// product of its virtual product, which becomes the product for rules; the first product is kept as the substituted node
+atomic calculate resolveRoot(Run, Part[], Assoc[], Node[], Line[], Sum[]) {
+    Assoc made = assocs[partNo == run.partNo && assocType == TYPE_MANUFACTURED && live].first;
+    String original = made == null ? run.partNo : made.productIdTo;
+    Assoc variant = assocs[productIdTo == original && assocType == TYPE_VARIANT && live].first;
+    boolean hasBom = assocs[partNo == original && assocType == run.bomType && live].length > 0;
+    run.rootForRules = variant == null || hasBom ? run.partNo : variant.partNo;
+    Assoc rootMade = assocs[partNo == run.rootForRules && assocType == TYPE_MANUFACTURED && live].first;
+    String rootNo = rootMade == null ? run.rootForRules : rootMade.productIdTo;
+    if (parts[partNo = original].length == 0 || parts[partNo = rootNo].length == 0) {
+        run.failure = Failure.NO_ROOT;
     } else {
-        Run.origPart = Run.rootPart;
-        Run.rootForRules = Run.partNo;
-        countBom;
-        if (Run.bomCount == 0) {
-            firstVariantParent;
-            if (Run.vpFound) {
-                Run.rootForRules = Run.variantOf;
-                Run.lookupPart = Run.variantOf;
-                manufacturedAs;
-                Run.rootPart = Run.maFound ? Run.maTo : Run.variantOf;
-                findPart;
-                if (!Run.prFound) {
-                    Run.failure = Failure.NO_ROOT;
-                }
-            }
-        }
+        nodes += {partNo: rootNo, subst: original, rule: BLANK, multiplier: 1, scrap: 1, quantity: run.rootQuantity, printed: true,
+                  depth: 0, lastSeq: 0, lastTie: BLANK, lastRow: 0};
+        visit;
     }
 }

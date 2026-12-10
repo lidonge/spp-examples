@@ -1,3 +1,18 @@
-# Java files of the slice (relative to the pinned OFBiz source)
-applications/manufacturing/src/main/java/org/apache/ofbiz/manufacturing/bom/BOMTree.java
-applications/manufacturing/src/main/java/org/apache/ofbiz/manufacturing/bom/BOMNode.java
+# Fair count of the Java this slice translates (pinned OFBiz source; tools/loc.py UPSTREAM < tools/loc-slice.txt).
+# KIND decl = data declarations, KIND logic = the translated behaviour (rule in tools/loc.py). Line ranges are inclusive.
+# Not counted: implosion (loadParents), EXPLOSION_MANUFACTURING / isWarehouseManaged, the getProductVariant service path and
+# the estimate (custom method) service of print, getProductsInPackages, createManufacturingOrder(s), getStartDate,
+# isManufactured, the StringBuffer print, the dead link-rule stage of the configurator, the loading of the selected
+# features (an input of the S++), the delegator/dispatcher wiring, logging, and the plain getters and setters.
+# BOMTree: class, the two explosion types, the fields of the explosion
+decl  applications/manufacturing/src/main/java/org/apache/ofbiz/manufacturing/bom/BOMTree.java:42-44,50-51,53-54
+# BOMTree: constructor (root resolution, loadChildren), manufacturedAsProduct, hasBom, isConfigured, print, sumQuantities
+logic applications/manufacturing/src/main/java/org/apache/ofbiz/manufacturing/bom/BOMTree.java:86-87,98,110-143,147,156,166-171,173-178,185-189,267-271,296-300
+# BOMNode: class and the node fields
+decl  applications/manufacturing/src/main/java/org/apache/ofbiz/manufacturing/bom/BOMNode.java:48,55-68
+# BOMNode: constructors, loadChildren (explosion and single level), substituteNode, configurator (part and node rules),
+# getRootNode, print (quantity, pre-order, excluded WIPs), sumQuantity, isVirtual, isConfigured, the null-ignoring setters
+logic applications/manufacturing/src/main/java/org/apache/ofbiz/manufacturing/bom/BOMNode.java:70-89,99-133,141-145,147-202,204-249,263-268,318-321,379-381,424-427,465,467-481,517-535,740-742,748-761,847-851,877-881
+# entity model: the entity lines and the columns the slice reads (Product, ProductAssoc, ProductFeatureAppl, ProductManufacturingRule)
+decl  applications/datamodel/entitydef/product-entitymodel.xml:1672,1676,2802,2805-2806,2857,2938,2941-2946,2948-2949
+decl  applications/datamodel/entitydef/manufacturing-entitymodel.xml:43,47-55,57
