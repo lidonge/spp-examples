@@ -1,0 +1,3 @@
+atomic calculate chargeBase(Charge) {
+    Charge.base = Charge.order + Charge.shipping + Charge.orderTax + Charge.prevSurcharge + Charge.prevTaxOnSurcharge + Charge.interest - Charge.offer;
+}

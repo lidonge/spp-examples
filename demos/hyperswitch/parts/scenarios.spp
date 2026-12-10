@@ -1,0 +1,71 @@
+readonly Scenario serial currencyExponent(Money) {
+    currencyDigits;
+}
+
+readonly Scenario serial majorString(Money) {
+    currencyDigits;
+    majorFromMinor;
+}
+
+readonly Scenario serial baseUnit(Money) {
+    checkU32Range;
+    currencyDigits;
+    baseUnitFromMinor;
+}
+
+readonly Scenario serial minorFromMajor(Money) {
+    currencyDigits;
+    minorOfMajor;
+    checkI64Range;
+}
+
+readonly Scenario serial percentageValid(Pct) {
+    percentageDigits;
+    checkPercentage;
+}
+
+readonly Scenario serial applyPercentage(Pct) {
+    percentageDigits;
+    checkPercentage;
+    checkApplicable;
+    percentageValue;
+    ceilPercentage;
+}
+
+readonly Scenario serial surchargeDetails(Charge, Surcharge, Pct) {
+    surchargeDigits;
+    checkSurchargeRates;
+    surchargeValues;
+    chargeBase;
+    rateSurcharge;
+    checkApplicable;
+    taxOnSurcharge;
+    checkApplicable;
+    chargeTotals;
+}
+
+readonly Scenario serial attemptStatusFacts(AttemptState) {
+    attemptIntent;
+    attemptFlags;
+    attemptSuccessFlags;
+    attemptPaymentMethod;
+    relayVoidStatus;
+}
+
+readonly Scenario serial intentStatusFacts(IntentState) {
+    intentFlags;
+}
+
+readonly Scenario serial paymentMethodTransition(PaymentMethodMove) {
+    pmCanTransition;
+}
+
+readonly Scenario serial payoutStatusFacts(PayoutState) {
+    payoutFlags;
+}
+
+readonly Scenario serial gateAction(PaymentGate) {
+    gateDenyList;
+    gateAllowList;
+    checkGate;
+}

@@ -1,0 +1,27 @@
+// Percentage texts (Percentage::from_string). f32 parsing accepts a trailing decimal point, so "5." reads as "5".
+atomic calculate percentageDigits(Pct) {
+    Pct.digits = Pct.text;
+    if (Pct.text.length > 1 && Pct.text<Pct.text.length - 1> == DECIMAL_POINT) { Pct.digits = Pct.text<:Pct.text.length - 1>; }
+}
+
+atomic calculate percentageValue(Pct) {
+    Pct.percentage = #Pct.digits;
+}
+
+atomic calculate surchargeDigits(Surcharge) {
+    Surcharge.rateDigits = Surcharge.rateText;
+    if (Surcharge.rateText.length > 1 && Surcharge.rateText<Surcharge.rateText.length - 1> == DECIMAL_POINT) {
+        Surcharge.rateDigits = Surcharge.rateText<:Surcharge.rateText.length - 1>;
+    }
+    Surcharge.taxDigits = Surcharge.taxText;
+    if (Surcharge.taxText.length > 1 && Surcharge.taxText<Surcharge.taxText.length - 1> == DECIMAL_POINT) {
+        Surcharge.taxDigits = Surcharge.taxText<:Surcharge.taxText.length - 1>;
+    }
+}
+
+atomic calculate surchargeValues(Surcharge) {
+    Surcharge.ratePercentage = 0;
+    Surcharge.taxPercentage = 0;
+    if (Surcharge.isRate) { Surcharge.ratePercentage = #Surcharge.rateDigits; }
+    if (Surcharge.hasTax) { Surcharge.taxPercentage = #Surcharge.taxDigits; }
+}

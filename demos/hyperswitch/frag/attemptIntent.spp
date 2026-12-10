@@ -1,0 +1,39 @@
+atomic calculate attemptIntent(AttemptState) {
+    AttemptState.intent = IntentStatus.PROCESSING;
+    if (AttemptState.status == AttemptStatus.CHARGED || AttemptState.status == AttemptStatus.AUTO_REFUNDED) {
+        AttemptState.intent = IntentStatus.SUCCEEDED;
+    } else if (AttemptState.status == AttemptStatus.CONFIRMATION_AWAITED) {
+        AttemptState.intent = IntentStatus.REQUIRES_CONFIRMATION;
+    } else if (AttemptState.status == AttemptStatus.PAYMENT_METHOD_AWAITED) {
+        AttemptState.intent = IntentStatus.REQUIRES_PAYMENT_METHOD;
+    } else if (AttemptState.status == AttemptStatus.AUTHORIZED) {
+        AttemptState.intent = IntentStatus.REQUIRES_CAPTURE;
+    } else if (AttemptState.status == AttemptStatus.AUTHENTICATION_PENDING || AttemptState.status == AttemptStatus.DEVICE_DATA_COLLECTION_PENDING) {
+        AttemptState.intent = IntentStatus.REQUIRES_CUSTOMER_ACTION;
+    } else if (AttemptState.status == AttemptStatus.UNRESOLVED) {
+        AttemptState.intent = IntentStatus.REQUIRES_MERCHANT_ACTION;
+    } else if (AttemptState.status == AttemptStatus.INTEGRITY_FAILURE) {
+        AttemptState.intent = IntentStatus.CONFLICTED;
+    } else if (AttemptState.status == AttemptStatus.PARTIAL_CHARGED) {
+        AttemptState.intent = IntentStatus.PARTIALLY_CAPTURED;
+    } else if (AttemptState.status == AttemptStatus.PARTIAL_CHARGED_AND_CHARGEABLE) {
+        AttemptState.intent = IntentStatus.PARTIALLY_CAPTURED_AND_CAPTURABLE;
+    } else if (AttemptState.status == AttemptStatus.AUTHORIZED || AttemptState.status == AttemptStatus.AUTHENTICATION_SUCCESSFUL || AttemptState.status == AttemptStatus.AUTHORIZING
+            || AttemptState.status == AttemptStatus.COD_INITIATED || AttemptState.status == AttemptStatus.VOID_INITIATED || AttemptState.status == AttemptStatus.CAPTURE_INITIATED
+            || AttemptState.status == AttemptStatus.PENDING) {
+        AttemptState.intent = IntentStatus.PROCESSING;
+    } else if (AttemptState.status == AttemptStatus.AUTHENTICATION_FAILED || AttemptState.status == AttemptStatus.AUTHORIZATION_FAILED || AttemptState.status == AttemptStatus.VOID_FAILED
+            || AttemptState.status == AttemptStatus.ROUTER_DECLINED || AttemptState.status == AttemptStatus.CAPTURE_FAILED || AttemptState.status == AttemptStatus.FAILURE) {
+        AttemptState.intent = IntentStatus.FAILED;
+    } else if (AttemptState.status == AttemptStatus.VOIDED) {
+        AttemptState.intent = IntentStatus.CANCELLED;
+    } else if (AttemptState.status == AttemptStatus.VOIDED_POST_CHARGE) {
+        AttemptState.intent = IntentStatus.CANCELLED_POST_CAPTURE;
+    } else if (AttemptState.status == AttemptStatus.EXPIRED) {
+        AttemptState.intent = IntentStatus.EXPIRED;
+    } else if (AttemptState.status == AttemptStatus.PARTIALLY_AUTHORIZED) {
+        AttemptState.intent = IntentStatus.PARTIALLY_AUTHORIZED_AND_REQUIRES_CAPTURE;
+    } else if (AttemptState.status == AttemptStatus.CAPTURE_REVIEW) {
+        AttemptState.intent = IntentStatus.REVIEW;
+    }
+}

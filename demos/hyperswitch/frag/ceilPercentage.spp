@@ -1,0 +1,3 @@
+atomic calculate ceilPercentage(Pct) {
+    Pct.amount = ceil(Pct.base * Pct.percentage / PERCENT_MAX);
+}

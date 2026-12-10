@@ -1,0 +1,113 @@
+domain payments;
+
+// ISO 4217 currency of the payment amount (hyperswitch common_enums::Currency)
+Enum Currency { AED, AFN, ALL, AMD, ANG, AOA, ARS, AUD, AWG, AZN, BAM, BBD, BDT, BGN, BHD, BIF, BMD, BND, BOB, BRL, BSD, BTN, BWP, BYN, BZD, CAD, CDF, CHF, CLF, CLP, CNY, COP, CRC, CUC, CUP, CVE, CZK, DJF, DKK, DOP, DZD, EGP, ERN, ETB, EUR, FJD, FKP, GBP, GEL, GHS, GIP, GMD, GNF, GTQ, GYD, HKD, HNL, HRK, HTG, HUF, IDR, ILS, INR, IQD, IRR, ISK, JMD, JOD, JPY, KES, KGS, KHR, KMF, KPW, KRW, KWD, KYD, KZT, LAK, LBP, LKR, LRD, LSL, LYD, MAD, MDL, MGA, MKD, MMK, MNT, MOP, MRU, MUR, MVR, MWK, MXN, MYR, MZN, NAD, NGN, NIO, NOK, NPR, NZD, OMR, PAB, PEN, PGK, PHP, PKR, PLN, PYG, QAR, RON, RSD, RUB, RWF, SAR, SBD, SCR, SDG, SEK, SGD, SHP, SLE, SLL, SOS, SRD, SSP, STD, STN, SVC, SYP, SZL, THB, TJS, TMT, TND, TOP, TRY, TTD, TWD, TZS, UAH, UGX, USD, UYU, UZS, VES, VND, VUV, WST, XAF, XCD, XOF, XPF, YER, ZAR, ZMW, ZWL }
+// the status of a payment attempt, of the payment intent, of a stored payment method, of a payout, of a relay
+Enum AttemptStatus { STARTED, AUTHENTICATION_FAILED, ROUTER_DECLINED, AUTHENTICATION_PENDING, AUTHENTICATION_SUCCESSFUL, AUTHORIZED, AUTHORIZATION_FAILED, CHARGED, AUTHORIZING, COD_INITIATED, VOIDED, VOIDED_POST_CHARGE, VOID_INITIATED, CAPTURE_INITIATED, CAPTURE_FAILED, VOID_FAILED, AUTO_REFUNDED, PARTIAL_CHARGED, PARTIALLY_AUTHORIZED, PARTIAL_CHARGED_AND_CHARGEABLE, UNRESOLVED, PENDING, FAILURE, PAYMENT_METHOD_AWAITED, CONFIRMATION_AWAITED, DEVICE_DATA_COLLECTION_PENDING, INTEGRITY_FAILURE, EXPIRED, CAPTURE_REVIEW }
+Enum IntentStatus { SUCCEEDED, FAILED, CANCELLED, CANCELLED_POST_CAPTURE, PROCESSING, REQUIRES_CUSTOMER_ACTION, REQUIRES_MERCHANT_ACTION, REQUIRES_PAYMENT_METHOD, REQUIRES_CONFIRMATION, REQUIRES_CAPTURE, PARTIALLY_CAPTURED, PARTIALLY_CAPTURED_AND_CAPTURABLE, PARTIALLY_AUTHORIZED_AND_REQUIRES_CAPTURE, PARTIALLY_CAPTURED_AND_PROCESSING, CONFLICTED, EXPIRED, REVIEW }
+Enum PaymentMethodStatus { ACTIVE, INACTIVE, PROCESSING, AWAITING_DATA, NEW, REDACTED }
+Enum PayoutStatus { SUCCESS, FAILED, CANCELLED, INITIATED, EXPIRED, REVERSED, PENDING, INELIGIBLE, REQUIRES_CREATION, REQUIRES_CONFIRMATION, REQUIRES_PAYOUT_METHOD_DATA, REQUIRES_FULFILLMENT, REQUIRES_REVIEW, REQUIRES_VENDOR_ACCOUNT_CREATION, NOT_PERMITTED }
+Enum RelayStatus { CREATED, PENDING, SUCCESS, FAILURE }
+// the payment operations whose precondition checks the intent status (confirm_customer = confirm from a customer facing call, which also refuses REQUIRES_CUSTOMER_ACTION)
+Enum PaymentAction { CONFIRM, CONFIRM_CUSTOMER, CANCEL, REJECT, APPROVE, CANCEL_POST_CAPTURE, EXTEND_AUTHORIZATION, INCREMENT_AUTHORIZATION, UPDATE_METADATA, UPDATE, RECURRENCE }
+Enum RejectionCode { AMOUNT_NOT_U32, DECIMAL_TO_I64_FAILED, INVALID_PERCENTAGE, UNABLE_TO_APPLY_PERCENTAGE, PRECONDITION_FAILED }
+
+const int TWO_DECIMALS = 2;
+const int THREE_DECIMALS = 3;
+const int UNITS_PER_100 = 100;
+const int UNITS_PER_1000 = 1000;
+const int PERCENT_MAX = 100;
+const int PERCENT_DECIMALS = 2;
+const String DECIMAL_POINT = ".";
+
+// An amount in minor units (i64 in the original) and the same amount in the major unit of its currency. digits is the exponent of the currency (0, 2 or 3), scale the number of decimals the
+// connector text shows; the text itself is APP display. zeroCheck selects to_currency_base_unit_with_zero_decimal_check (no decimals for a zero decimal currency).
+Role Money {
+    Currency currency;
+    boolean zeroCheck;
+    int digits;
+    int scale;
+    BigDecimal(40,0,DOWN) minor;
+    BigDecimal(70,28,DOWN) major;
+}
+
+// A percentage with at most two significant decimals (Percentage<2>) applied to an amount. text = the Percentage::from_string input as received,
+// digits = the text without a trailing decimal point (f32 parsing accepts "5."), percentage = its value once the text is valid.
+Role Pct {
+    String text;
+    String digits;
+    BigDecimal(12,6,DOWN) percentage;
+    BigDecimal(40,0,DOWN) base;
+    BigDecimal(40,0,DOWN) amount;
+}
+
+// the surcharge decided for a payment: a fixed amount or a rate, and an optional rate for the tax on the surcharge
+Role Surcharge {
+    boolean isRate;
+    BigDecimal(40,0,DOWN) fixedAmount;
+    String rateText;
+    String rateDigits;
+    BigDecimal(12,6,DOWN) ratePercentage;
+    boolean hasTax;
+    String taxText;
+    String taxDigits;
+    BigDecimal(12,6,DOWN) taxPercentage;
+}
+
+// the amounts of a payment attempt (NetAmount) before the surcharge decision (previous surcharge and its tax may already be on it) and the outcome of the decision
+Role Charge {
+    BigDecimal(40,0,DOWN) order;
+    BigDecimal(40,0,DOWN) shipping;
+    BigDecimal(40,0,DOWN) orderTax;
+    BigDecimal(40,0,DOWN) prevSurcharge;
+    BigDecimal(40,0,DOWN) prevTaxOnSurcharge;
+    BigDecimal(40,0,DOWN) interest;
+    BigDecimal(40,0,DOWN) offer;
+    BigDecimal(40,0,DOWN) base;
+    BigDecimal(40,0,DOWN) surcharge;
+    BigDecimal(40,0,DOWN) taxOnSurcharge;
+    BigDecimal(40,0,DOWN) totalSurcharge;
+    BigDecimal(40,0,DOWN) netTotal;
+    BigDecimal(40,0,DOWN) additional;
+}
+
+// facts derived from the status of a payment attempt
+Role AttemptState {
+    AttemptStatus status;
+    IntentStatus intent;
+    boolean terminal;
+    boolean terminalFailure;
+    boolean success;
+    boolean authorizationSuccess;
+    boolean updatePaymentMethod;
+    PaymentMethodStatus paymentMethod;
+    RelayStatus relayVoid;
+}
+
+Role IntentState {
+    IntentStatus status;
+    boolean terminal;
+    boolean manualRetry;
+    boolean forceSync;
+}
+
+Role PaymentMethodMove {
+    PaymentMethodStatus fromStatus;
+    PaymentMethodStatus toStatus;
+    boolean allowed;
+}
+
+Role PayoutState {
+    PayoutStatus status;
+    boolean failure;
+    boolean terminal;
+    boolean nonTerminal;
+}
+
+// an operation on a payment and the status of its intent; allowed is the outcome of the precondition (processingVoid: the connector supports voiding a processing payment)
+Role PaymentGate {
+    PaymentAction action;
+    IntentStatus status;
+    boolean processingVoid;
+    boolean allowed;
+}

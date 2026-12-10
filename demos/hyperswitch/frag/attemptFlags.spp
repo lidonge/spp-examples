@@ -1,0 +1,11 @@
+atomic calculate attemptFlags(AttemptState) {
+    AttemptState.terminal = AttemptState.status == AttemptStatus.ROUTER_DECLINED || AttemptState.status == AttemptStatus.CHARGED
+        || AttemptState.status == AttemptStatus.AUTO_REFUNDED || AttemptState.status == AttemptStatus.VOIDED
+        || AttemptState.status == AttemptStatus.VOID_FAILED || AttemptState.status == AttemptStatus.CAPTURE_FAILED
+        || AttemptState.status == AttemptStatus.FAILURE || AttemptState.status == AttemptStatus.PARTIAL_CHARGED
+        || AttemptState.status == AttemptStatus.EXPIRED;
+    AttemptState.terminalFailure = AttemptState.status == AttemptStatus.ROUTER_DECLINED || AttemptState.status == AttemptStatus.FAILURE
+        || AttemptState.status == AttemptStatus.EXPIRED || AttemptState.status == AttemptStatus.VOID_FAILED
+        || AttemptState.status == AttemptStatus.CAPTURE_FAILED || AttemptState.status == AttemptStatus.AUTHENTICATION_FAILED
+        || AttemptState.status == AttemptStatus.AUTHORIZATION_FAILED;
+}

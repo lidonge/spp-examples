@@ -1,0 +1,10 @@
+atomic calculate attemptSuccessFlags(AttemptState) {
+    AttemptState.success = AttemptState.status == AttemptStatus.CHARGED || AttemptState.status == AttemptStatus.PARTIAL_CHARGED;
+    AttemptState.authorizationSuccess = AttemptState.status == AttemptStatus.AUTHORIZED ||
+        AttemptState.status == AttemptStatus.PARTIALLY_AUTHORIZED || AttemptState.status == AttemptStatus.CHARGED ||
+        AttemptState.status == AttemptStatus.PARTIAL_CHARGED || AttemptState.status == AttemptStatus.PARTIAL_CHARGED_AND_CHARGEABLE;
+    AttemptState.updatePaymentMethod = AttemptState.status == AttemptStatus.CHARGED ||
+        AttemptState.status == AttemptStatus.PARTIAL_CHARGED || AttemptState.status == AttemptStatus.AUTHORIZED ||
+        AttemptState.status == AttemptStatus.PARTIALLY_AUTHORIZED || AttemptState.status == AttemptStatus.AUTHENTICATION_SUCCESSFUL ||
+        AttemptState.status == AttemptStatus.PARTIAL_CHARGED_AND_CHARGEABLE;
+}

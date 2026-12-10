@@ -1,0 +1,492 @@
+domain payments;
+
+// ISO 4217 currency of the payment amount (hyperswitch common_enums::Currency)
+Enum Currency { AED, AFN, ALL, AMD, ANG, AOA, ARS, AUD, AWG, AZN, BAM, BBD, BDT, BGN, BHD, BIF, BMD, BND, BOB, BRL, BSD, BTN, BWP, BYN, BZD, CAD, CDF, CHF, CLF, CLP, CNY, COP, CRC, CUC, CUP, CVE, CZK, DJF, DKK, DOP, DZD, EGP, ERN, ETB, EUR, FJD, FKP, GBP, GEL, GHS, GIP, GMD, GNF, GTQ, GYD, HKD, HNL, HRK, HTG, HUF, IDR, ILS, INR, IQD, IRR, ISK, JMD, JOD, JPY, KES, KGS, KHR, KMF, KPW, KRW, KWD, KYD, KZT, LAK, LBP, LKR, LRD, LSL, LYD, MAD, MDL, MGA, MKD, MMK, MNT, MOP, MRU, MUR, MVR, MWK, MXN, MYR, MZN, NAD, NGN, NIO, NOK, NPR, NZD, OMR, PAB, PEN, PGK, PHP, PKR, PLN, PYG, QAR, RON, RSD, RUB, RWF, SAR, SBD, SCR, SDG, SEK, SGD, SHP, SLE, SLL, SOS, SRD, SSP, STD, STN, SVC, SYP, SZL, THB, TJS, TMT, TND, TOP, TRY, TTD, TWD, TZS, UAH, UGX, USD, UYU, UZS, VES, VND, VUV, WST, XAF, XCD, XOF, XPF, YER, ZAR, ZMW, ZWL }
+// the status of a payment attempt, of the payment intent, of a stored payment method, of a payout, of a relay
+Enum AttemptStatus { STARTED, AUTHENTICATION_FAILED, ROUTER_DECLINED, AUTHENTICATION_PENDING, AUTHENTICATION_SUCCESSFUL, AUTHORIZED, AUTHORIZATION_FAILED, CHARGED, AUTHORIZING, COD_INITIATED, VOIDED, VOIDED_POST_CHARGE, VOID_INITIATED, CAPTURE_INITIATED, CAPTURE_FAILED, VOID_FAILED, AUTO_REFUNDED, PARTIAL_CHARGED, PARTIALLY_AUTHORIZED, PARTIAL_CHARGED_AND_CHARGEABLE, UNRESOLVED, PENDING, FAILURE, PAYMENT_METHOD_AWAITED, CONFIRMATION_AWAITED, DEVICE_DATA_COLLECTION_PENDING, INTEGRITY_FAILURE, EXPIRED, CAPTURE_REVIEW }
+Enum IntentStatus { SUCCEEDED, FAILED, CANCELLED, CANCELLED_POST_CAPTURE, PROCESSING, REQUIRES_CUSTOMER_ACTION, REQUIRES_MERCHANT_ACTION, REQUIRES_PAYMENT_METHOD, REQUIRES_CONFIRMATION, REQUIRES_CAPTURE, PARTIALLY_CAPTURED, PARTIALLY_CAPTURED_AND_CAPTURABLE, PARTIALLY_AUTHORIZED_AND_REQUIRES_CAPTURE, PARTIALLY_CAPTURED_AND_PROCESSING, CONFLICTED, EXPIRED, REVIEW }
+Enum PaymentMethodStatus { ACTIVE, INACTIVE, PROCESSING, AWAITING_DATA, NEW, REDACTED }
+Enum PayoutStatus { SUCCESS, FAILED, CANCELLED, INITIATED, EXPIRED, REVERSED, PENDING, INELIGIBLE, REQUIRES_CREATION, REQUIRES_CONFIRMATION, REQUIRES_PAYOUT_METHOD_DATA, REQUIRES_FULFILLMENT, REQUIRES_REVIEW, REQUIRES_VENDOR_ACCOUNT_CREATION, NOT_PERMITTED }
+Enum RelayStatus { CREATED, PENDING, SUCCESS, FAILURE }
+// the payment operations whose precondition checks the intent status (confirm_customer = confirm from a customer facing call, which also refuses REQUIRES_CUSTOMER_ACTION)
+Enum PaymentAction { CONFIRM, CONFIRM_CUSTOMER, CANCEL, REJECT, APPROVE, CANCEL_POST_CAPTURE, EXTEND_AUTHORIZATION, INCREMENT_AUTHORIZATION, UPDATE_METADATA, UPDATE, RECURRENCE }
+Enum RejectionCode { AMOUNT_NOT_U32, DECIMAL_TO_I64_FAILED, INVALID_PERCENTAGE, UNABLE_TO_APPLY_PERCENTAGE, PRECONDITION_FAILED }
+
+const int TWO_DECIMALS = 2;
+const int THREE_DECIMALS = 3;
+const int UNITS_PER_100 = 100;
+const int UNITS_PER_1000 = 1000;
+const int PERCENT_MAX = 100;
+const int PERCENT_DECIMALS = 2;
+const String DECIMAL_POINT = ".";
+
+// An amount in minor units (i64 in the original) and the same amount in the major unit of its currency. digits is the exponent of the currency (0, 2 or 3), scale the number of decimals the
+// connector text shows; the text itself is APP display. zeroCheck selects to_currency_base_unit_with_zero_decimal_check (no decimals for a zero decimal currency).
+Role Money {
+    Currency currency;
+    boolean zeroCheck;
+    int digits;
+    int scale;
+    BigDecimal(40,0,DOWN) minor;
+    BigDecimal(70,28,DOWN) major;
+}
+
+// A percentage with at most two significant decimals (Percentage<2>) applied to an amount. text = the Percentage::from_string input as received,
+// digits = the text without a trailing decimal point (f32 parsing accepts "5."), percentage = its value once the text is valid.
+Role Pct {
+    String text;
+    String digits;
+    BigDecimal(12,6,DOWN) percentage;
+    BigDecimal(40,0,DOWN) base;
+    BigDecimal(40,0,DOWN) amount;
+}
+
+// the surcharge decided for a payment: a fixed amount or a rate, and an optional rate for the tax on the surcharge
+Role Surcharge {
+    boolean isRate;
+    BigDecimal(40,0,DOWN) fixedAmount;
+    String rateText;
+    String rateDigits;
+    BigDecimal(12,6,DOWN) ratePercentage;
+    boolean hasTax;
+    String taxText;
+    String taxDigits;
+    BigDecimal(12,6,DOWN) taxPercentage;
+}
+
+// the amounts of a payment attempt (NetAmount) before the surcharge decision (previous surcharge and its tax may already be on it) and the outcome of the decision
+Role Charge {
+    BigDecimal(40,0,DOWN) order;
+    BigDecimal(40,0,DOWN) shipping;
+    BigDecimal(40,0,DOWN) orderTax;
+    BigDecimal(40,0,DOWN) prevSurcharge;
+    BigDecimal(40,0,DOWN) prevTaxOnSurcharge;
+    BigDecimal(40,0,DOWN) interest;
+    BigDecimal(40,0,DOWN) offer;
+    BigDecimal(40,0,DOWN) base;
+    BigDecimal(40,0,DOWN) surcharge;
+    BigDecimal(40,0,DOWN) taxOnSurcharge;
+    BigDecimal(40,0,DOWN) totalSurcharge;
+    BigDecimal(40,0,DOWN) netTotal;
+    BigDecimal(40,0,DOWN) additional;
+}
+
+// facts derived from the status of a payment attempt
+Role AttemptState {
+    AttemptStatus status;
+    IntentStatus intent;
+    boolean terminal;
+    boolean terminalFailure;
+    boolean success;
+    boolean authorizationSuccess;
+    boolean updatePaymentMethod;
+    PaymentMethodStatus paymentMethod;
+    RelayStatus relayVoid;
+}
+
+Role IntentState {
+    IntentStatus status;
+    boolean terminal;
+    boolean manualRetry;
+    boolean forceSync;
+}
+
+Role PaymentMethodMove {
+    PaymentMethodStatus fromStatus;
+    PaymentMethodStatus toStatus;
+    boolean allowed;
+}
+
+Role PayoutState {
+    PayoutStatus status;
+    boolean failure;
+    boolean terminal;
+    boolean nonTerminal;
+}
+
+// an operation on a payment and the status of its intent; allowed is the outcome of the precondition (processingVoid: the connector supports voiding a processing payment)
+Role PaymentGate {
+    PaymentAction action;
+    IntentStatus status;
+    boolean processingVoid;
+    boolean allowed;
+}
+
+// to_currency_base_unit: u32::try_from(amount) fails outside 0..=4294967295
+atomic check checkU32Range(Money) {
+    require(Money.minor >= 0 && Money.minor <= 4294967295, RejectionCode.AMOUNT_NOT_U32);
+}
+
+// Decimal::to_i64 fails when the converted amount does not fit an i64
+atomic check checkI64Range(Money) {
+    require(Money.minor >= -9223372036854775808 && Money.minor <= 9223372036854775807, RejectionCode.DECIMAL_TO_I64_FAILED);
+}
+
+// Percentage::from_string: a decimal text, 0..=100 and at most 2 significant decimals (trailing zeros do not count)
+atomic check checkPercentage(Pct) {
+    require(Pct.digits.isDigital && #Pct.digits >= 0 && #Pct.digits <= PERCENT_MAX
+            && roundDown(#Pct.digits, PERCENT_DECIMALS) == #Pct.digits, RejectionCode.INVALID_PERCENTAGE);
+}
+
+// the same check for the rate and the tax rate of a surcharge (the tax rate only when there is one)
+atomic check checkSurchargeRates(Surcharge) {
+    require(!Surcharge.isRate || (Surcharge.rateDigits.isDigital && #Surcharge.rateDigits >= 0 && #Surcharge.rateDigits <= PERCENT_MAX
+            && roundDown(#Surcharge.rateDigits, PERCENT_DECIMALS) == #Surcharge.rateDigits), RejectionCode.INVALID_PERCENTAGE);
+    require(!Surcharge.hasTax || (Surcharge.taxDigits.isDigital && #Surcharge.taxDigits >= 0 && #Surcharge.taxDigits <= PERCENT_MAX
+            && roundDown(#Surcharge.taxDigits, PERCENT_DECIMALS) == #Surcharge.taxDigits), RejectionCode.INVALID_PERCENTAGE);
+}
+
+// apply_and_ceil_result refuses amounts above i64::MAX / 10000
+atomic check checkApplicable(Pct) {
+    require(Pct.base <= 922337203685477, RejectionCode.UNABLE_TO_APPLY_PERCENTAGE);
+}
+
+// validate_payment_status_against_(not_)allowed_statuses
+atomic check checkGate(PaymentGate) {
+    require(PaymentGate.allowed, RejectionCode.PRECONDITION_FAILED);
+}
+
+// Percentage texts (Percentage::from_string). f32 parsing accepts a trailing decimal point, so "5." reads as "5".
+atomic calculate percentageDigits(Pct) {
+    Pct.digits = Pct.text;
+    if (Pct.text.length > 1 && Pct.text<Pct.text.length - 1> == DECIMAL_POINT) { Pct.digits = Pct.text<:Pct.text.length - 1>; }
+}
+
+atomic calculate percentageValue(Pct) {
+    Pct.percentage = #Pct.digits;
+}
+
+atomic calculate surchargeDigits(Surcharge) {
+    Surcharge.rateDigits = Surcharge.rateText;
+    if (Surcharge.rateText.length > 1 && Surcharge.rateText<Surcharge.rateText.length - 1> == DECIMAL_POINT) {
+        Surcharge.rateDigits = Surcharge.rateText<:Surcharge.rateText.length - 1>;
+    }
+    Surcharge.taxDigits = Surcharge.taxText;
+    if (Surcharge.taxText.length > 1 && Surcharge.taxText<Surcharge.taxText.length - 1> == DECIMAL_POINT) {
+        Surcharge.taxDigits = Surcharge.taxText<:Surcharge.taxText.length - 1>;
+    }
+}
+
+atomic calculate surchargeValues(Surcharge) {
+    Surcharge.ratePercentage = 0;
+    Surcharge.taxPercentage = 0;
+    if (Surcharge.isRate) { Surcharge.ratePercentage = #Surcharge.rateDigits; }
+    if (Surcharge.hasTax) { Surcharge.taxPercentage = #Surcharge.taxDigits; }
+}
+
+atomic calculate attemptFlags(AttemptState) {
+    AttemptState.terminal = AttemptState.status == AttemptStatus.ROUTER_DECLINED || AttemptState.status == AttemptStatus.CHARGED
+        || AttemptState.status == AttemptStatus.AUTO_REFUNDED || AttemptState.status == AttemptStatus.VOIDED
+        || AttemptState.status == AttemptStatus.VOID_FAILED || AttemptState.status == AttemptStatus.CAPTURE_FAILED
+        || AttemptState.status == AttemptStatus.FAILURE || AttemptState.status == AttemptStatus.PARTIAL_CHARGED
+        || AttemptState.status == AttemptStatus.EXPIRED;
+    AttemptState.terminalFailure = AttemptState.status == AttemptStatus.ROUTER_DECLINED || AttemptState.status == AttemptStatus.FAILURE
+        || AttemptState.status == AttemptStatus.EXPIRED || AttemptState.status == AttemptStatus.VOID_FAILED
+        || AttemptState.status == AttemptStatus.CAPTURE_FAILED || AttemptState.status == AttemptStatus.AUTHENTICATION_FAILED
+        || AttemptState.status == AttemptStatus.AUTHORIZATION_FAILED;
+}
+
+atomic calculate attemptIntent(AttemptState) {
+    AttemptState.intent = IntentStatus.PROCESSING;
+    if (AttemptState.status == AttemptStatus.CHARGED || AttemptState.status == AttemptStatus.AUTO_REFUNDED) {
+        AttemptState.intent = IntentStatus.SUCCEEDED;
+    } else if (AttemptState.status == AttemptStatus.CONFIRMATION_AWAITED) {
+        AttemptState.intent = IntentStatus.REQUIRES_CONFIRMATION;
+    } else if (AttemptState.status == AttemptStatus.PAYMENT_METHOD_AWAITED) {
+        AttemptState.intent = IntentStatus.REQUIRES_PAYMENT_METHOD;
+    } else if (AttemptState.status == AttemptStatus.AUTHORIZED) {
+        AttemptState.intent = IntentStatus.REQUIRES_CAPTURE;
+    } else if (AttemptState.status == AttemptStatus.AUTHENTICATION_PENDING || AttemptState.status == AttemptStatus.DEVICE_DATA_COLLECTION_PENDING) {
+        AttemptState.intent = IntentStatus.REQUIRES_CUSTOMER_ACTION;
+    } else if (AttemptState.status == AttemptStatus.UNRESOLVED) {
+        AttemptState.intent = IntentStatus.REQUIRES_MERCHANT_ACTION;
+    } else if (AttemptState.status == AttemptStatus.INTEGRITY_FAILURE) {
+        AttemptState.intent = IntentStatus.CONFLICTED;
+    } else if (AttemptState.status == AttemptStatus.PARTIAL_CHARGED) {
+        AttemptState.intent = IntentStatus.PARTIALLY_CAPTURED;
+    } else if (AttemptState.status == AttemptStatus.PARTIAL_CHARGED_AND_CHARGEABLE) {
+        AttemptState.intent = IntentStatus.PARTIALLY_CAPTURED_AND_CAPTURABLE;
+    } else if (AttemptState.status == AttemptStatus.AUTHORIZED || AttemptState.status == AttemptStatus.AUTHENTICATION_SUCCESSFUL || AttemptState.status == AttemptStatus.AUTHORIZING
+            || AttemptState.status == AttemptStatus.COD_INITIATED || AttemptState.status == AttemptStatus.VOID_INITIATED || AttemptState.status == AttemptStatus.CAPTURE_INITIATED
+            || AttemptState.status == AttemptStatus.PENDING) {
+        AttemptState.intent = IntentStatus.PROCESSING;
+    } else if (AttemptState.status == AttemptStatus.AUTHENTICATION_FAILED || AttemptState.status == AttemptStatus.AUTHORIZATION_FAILED || AttemptState.status == AttemptStatus.VOID_FAILED
+            || AttemptState.status == AttemptStatus.ROUTER_DECLINED || AttemptState.status == AttemptStatus.CAPTURE_FAILED || AttemptState.status == AttemptStatus.FAILURE) {
+        AttemptState.intent = IntentStatus.FAILED;
+    } else if (AttemptState.status == AttemptStatus.VOIDED) {
+        AttemptState.intent = IntentStatus.CANCELLED;
+    } else if (AttemptState.status == AttemptStatus.VOIDED_POST_CHARGE) {
+        AttemptState.intent = IntentStatus.CANCELLED_POST_CAPTURE;
+    } else if (AttemptState.status == AttemptStatus.EXPIRED) {
+        AttemptState.intent = IntentStatus.EXPIRED;
+    } else if (AttemptState.status == AttemptStatus.PARTIALLY_AUTHORIZED) {
+        AttemptState.intent = IntentStatus.PARTIALLY_AUTHORIZED_AND_REQUIRES_CAPTURE;
+    } else if (AttemptState.status == AttemptStatus.CAPTURE_REVIEW) {
+        AttemptState.intent = IntentStatus.REVIEW;
+    }
+}
+
+atomic calculate attemptPaymentMethod(AttemptState) {
+    if (AttemptState.status == AttemptStatus.CHARGED || AttemptState.status == AttemptStatus.AUTHORIZED) {
+        AttemptState.paymentMethod = PaymentMethodStatus.ACTIVE;
+    } else {
+        AttemptState.paymentMethod = PaymentMethodStatus.INACTIVE;
+    }
+}
+
+atomic calculate attemptSuccessFlags(AttemptState) {
+    AttemptState.success = AttemptState.status == AttemptStatus.CHARGED || AttemptState.status == AttemptStatus.PARTIAL_CHARGED;
+    AttemptState.authorizationSuccess = AttemptState.status == AttemptStatus.AUTHORIZED ||
+        AttemptState.status == AttemptStatus.PARTIALLY_AUTHORIZED || AttemptState.status == AttemptStatus.CHARGED ||
+        AttemptState.status == AttemptStatus.PARTIAL_CHARGED || AttemptState.status == AttemptStatus.PARTIAL_CHARGED_AND_CHARGEABLE;
+    AttemptState.updatePaymentMethod = AttemptState.status == AttemptStatus.CHARGED ||
+        AttemptState.status == AttemptStatus.PARTIAL_CHARGED || AttemptState.status == AttemptStatus.AUTHORIZED ||
+        AttemptState.status == AttemptStatus.PARTIALLY_AUTHORIZED || AttemptState.status == AttemptStatus.AUTHENTICATION_SUCCESSFUL ||
+        AttemptState.status == AttemptStatus.PARTIAL_CHARGED_AND_CHARGEABLE;
+}
+
+atomic calculate baseUnitFromMinor(Money) {
+    Money.scale = TWO_DECIMALS;
+    if (Money.digits == 0) {
+        Money.major = Money.minor;
+        if (Money.zeroCheck) {
+            Money.scale = 0;
+        }
+    } else if (Money.digits == TWO_DECIMALS) {
+        Money.major = Money.minor / UNITS_PER_100;
+    } else {
+        Money.major = roundHalfUp(Money.minor / UNITS_PER_1000, TWO_DECIMALS);
+    }
+}
+
+atomic calculate ceilPercentage(Pct) {
+    Pct.amount = ceil(Pct.base * Pct.percentage / PERCENT_MAX);
+}
+
+atomic calculate chargeBase(Charge) {
+    Charge.base = Charge.order + Charge.shipping + Charge.orderTax + Charge.prevSurcharge + Charge.prevTaxOnSurcharge + Charge.interest - Charge.offer;
+}
+
+atomic calculate chargeTotals(Charge) {
+    Charge.totalSurcharge = Charge.surcharge + Charge.taxOnSurcharge;
+    Charge.netTotal = Charge.order + Charge.shipping + Charge.orderTax + Charge.totalSurcharge + Charge.interest - Charge.offer;
+    Charge.additional = Charge.netTotal - Charge.order;
+}
+
+atomic calculate currencyDigits(Money) {
+    Money.digits = TWO_DECIMALS;
+    if (Money.currency == Currency.BIF || Money.currency == Currency.CLP || Money.currency == Currency.DJF || Money.currency == Currency.GNF || Money.currency == Currency.IRR
+        || Money.currency == Currency.JPY || Money.currency == Currency.KMF || Money.currency == Currency.KRW || Money.currency == Currency.MGA || Money.currency == Currency.PYG
+        || Money.currency == Currency.RWF || Money.currency == Currency.UGX || Money.currency == Currency.VND || Money.currency == Currency.VUV || Money.currency == Currency.XAF
+        || Money.currency == Currency.XOF || Money.currency == Currency.XPF) {
+        Money.digits = 0;
+    } else if (Money.currency == Currency.BHD || Money.currency == Currency.IQD || Money.currency == Currency.JOD || Money.currency == Currency.KWD
+        || Money.currency == Currency.LYD || Money.currency == Currency.OMR || Money.currency == Currency.TND) {
+        Money.digits = THREE_DECIMALS;
+    }
+}
+
+atomic calculate gateAllowList(PaymentGate) {
+    if (PaymentGate.action == PaymentAction.CANCEL_POST_CAPTURE) {
+        PaymentGate.allowed = PaymentGate.status == IntentStatus.SUCCEEDED || PaymentGate.status == IntentStatus.PARTIALLY_CAPTURED;
+    }
+    if (PaymentGate.action == PaymentAction.EXTEND_AUTHORIZATION) {
+        PaymentGate.allowed = PaymentGate.status == IntentStatus.REQUIRES_CAPTURE || PaymentGate.status == IntentStatus.PARTIALLY_AUTHORIZED_AND_REQUIRES_CAPTURE;
+    }
+    if (PaymentGate.action == PaymentAction.INCREMENT_AUTHORIZATION) {
+        PaymentGate.allowed = PaymentGate.status == IntentStatus.REQUIRES_CAPTURE;
+    }
+    if (PaymentGate.action == PaymentAction.UPDATE_METADATA) {
+        PaymentGate.allowed = PaymentGate.status == IntentStatus.SUCCEEDED || PaymentGate.status == IntentStatus.FAILED || PaymentGate.status == IntentStatus.PARTIALLY_CAPTURED || PaymentGate.status == IntentStatus.PARTIALLY_CAPTURED_AND_CAPTURABLE || PaymentGate.status == IntentStatus.REQUIRES_CAPTURE;
+    }
+    if (PaymentGate.action == PaymentAction.UPDATE) {
+        PaymentGate.allowed = PaymentGate.status == IntentStatus.REQUIRES_PAYMENT_METHOD || PaymentGate.status == IntentStatus.REQUIRES_CONFIRMATION || PaymentGate.status == IntentStatus.REQUIRES_CUSTOMER_ACTION;
+    }
+    if (PaymentGate.action == PaymentAction.RECURRENCE) {
+        PaymentGate.allowed = PaymentGate.status == IntentStatus.REQUIRES_CUSTOMER_ACTION;
+    }
+}
+
+atomic calculate gateDenyList(PaymentGate) {
+    PaymentGate.allowed = true;
+    if (PaymentGate.action == PaymentAction.CONFIRM) {
+        PaymentGate.allowed = !(PaymentGate.status == IntentStatus.CANCELLED || PaymentGate.status == IntentStatus.SUCCEEDED || PaymentGate.status == IntentStatus.PROCESSING || PaymentGate.status == IntentStatus.REQUIRES_CAPTURE || PaymentGate.status == IntentStatus.REQUIRES_MERCHANT_ACTION || PaymentGate.status == IntentStatus.REVIEW);
+    }
+    if (PaymentGate.action == PaymentAction.CONFIRM_CUSTOMER) {
+        PaymentGate.allowed = !(PaymentGate.status == IntentStatus.CANCELLED || PaymentGate.status == IntentStatus.SUCCEEDED || PaymentGate.status == IntentStatus.PROCESSING || PaymentGate.status == IntentStatus.REQUIRES_CAPTURE || PaymentGate.status == IntentStatus.REQUIRES_MERCHANT_ACTION || PaymentGate.status == IntentStatus.REQUIRES_CUSTOMER_ACTION || PaymentGate.status == IntentStatus.REVIEW);
+    }
+    if (PaymentGate.action == PaymentAction.CANCEL) {
+        PaymentGate.allowed = !(PaymentGate.status == IntentStatus.FAILED || PaymentGate.status == IntentStatus.SUCCEEDED || PaymentGate.status == IntentStatus.CANCELLED || PaymentGate.status == IntentStatus.REQUIRES_MERCHANT_ACTION || PaymentGate.status == IntentStatus.REVIEW || (PaymentGate.status == IntentStatus.PROCESSING && !PaymentGate.processingVoid));
+    }
+    if (PaymentGate.action == PaymentAction.REJECT) {
+        PaymentGate.allowed = !(PaymentGate.status == IntentStatus.CANCELLED || PaymentGate.status == IntentStatus.FAILED || PaymentGate.status == IntentStatus.SUCCEEDED || PaymentGate.status == IntentStatus.PROCESSING || PaymentGate.status == IntentStatus.REVIEW);
+    }
+    if (PaymentGate.action == PaymentAction.APPROVE) {
+        PaymentGate.allowed = !(PaymentGate.status == IntentStatus.FAILED || PaymentGate.status == IntentStatus.SUCCEEDED || PaymentGate.status == IntentStatus.REVIEW);
+    }
+}
+
+atomic calculate intentFlags(IntentState) {
+    IntentState.terminal = IntentState.status == IntentStatus.SUCCEEDED || IntentState.status == IntentStatus.FAILED || IntentState.status == IntentStatus.CANCELLED
+        || IntentState.status == IntentStatus.CANCELLED_POST_CAPTURE || IntentState.status == IntentStatus.PARTIALLY_CAPTURED
+        || IntentState.status == IntentStatus.EXPIRED;
+    IntentState.manualRetry = IntentState.status == IntentStatus.FAILED;
+    IntentState.forceSync = IntentState.status == IntentStatus.PROCESSING || IntentState.status == IntentStatus.REQUIRES_CUSTOMER_ACTION
+        || IntentState.status == IntentStatus.REQUIRES_MERCHANT_ACTION || IntentState.status == IntentStatus.PARTIALLY_CAPTURED_AND_CAPTURABLE
+        || IntentState.status == IntentStatus.PARTIALLY_AUTHORIZED_AND_REQUIRES_CAPTURE
+        || IntentState.status == IntentStatus.PARTIALLY_CAPTURED_AND_PROCESSING;
+}
+
+atomic calculate majorFromMinor(Money) {
+    Money.scale = Money.digits;
+    if (Money.digits == 0) {
+        Money.major = Money.minor;
+    } else if (Money.digits == TWO_DECIMALS) {
+        Money.major = roundHalfUp(Money.minor / UNITS_PER_100, 2);
+    } else if (Money.digits == THREE_DECIMALS) {
+        Money.major = roundHalfUp(Money.minor / UNITS_PER_1000, 3);
+    }
+}
+
+atomic calculate minorOfMajor(Money) {
+    if (Money.digits == 0) {
+        Money.minor = roundDown(Money.major, 0);
+    } else if (Money.digits == TWO_DECIMALS) {
+        Money.minor = roundDown(Money.major * UNITS_PER_100, 0);
+    } else {
+        Money.minor = roundDown(Money.major * UNITS_PER_1000, 0);
+    }
+}
+
+atomic calculate payoutFlags(PayoutState) {
+    PayoutState.failure = PayoutState.status == PayoutStatus.FAILED || PayoutState.status == PayoutStatus.CANCELLED
+        || PayoutState.status == PayoutStatus.EXPIRED || PayoutState.status == PayoutStatus.INELIGIBLE
+        || PayoutState.status == PayoutStatus.NOT_PERMITTED;
+    PayoutState.terminal = PayoutState.status == PayoutStatus.SUCCESS || PayoutState.status == PayoutStatus.FAILED
+        || PayoutState.status == PayoutStatus.CANCELLED || PayoutState.status == PayoutStatus.EXPIRED
+        || PayoutState.status == PayoutStatus.REVERSED || PayoutState.status == PayoutStatus.NOT_PERMITTED;
+    PayoutState.nonTerminal = !PayoutState.terminal;
+}
+
+atomic calculate pmCanTransition(PaymentMethodMove) {
+    PaymentMethodMove.allowed = false;
+    if (PaymentMethodMove.fromStatus == PaymentMethodStatus.INACTIVE) {
+        PaymentMethodMove.allowed = PaymentMethodMove.toStatus == PaymentMethodStatus.ACTIVE || PaymentMethodMove.toStatus == PaymentMethodStatus.NEW;
+    } else if (PaymentMethodMove.fromStatus == PaymentMethodStatus.NEW) {
+        PaymentMethodMove.allowed = PaymentMethodMove.toStatus == PaymentMethodStatus.ACTIVE || PaymentMethodMove.toStatus == PaymentMethodStatus.INACTIVE;
+    }
+}
+
+atomic calculate rateSurcharge(Charge, Surcharge, Pct) {
+    Pct.base = 0;
+    Pct.percentage = 0;
+    Charge.surcharge = Surcharge.fixedAmount;
+    if (Surcharge.isRate) {
+        Pct.base = Charge.base;
+        Pct.percentage = Surcharge.ratePercentage;
+        ceilPercentage;
+        Charge.surcharge = Pct.amount;
+    }
+}
+
+atomic calculate relayVoidStatus(AttemptState) {
+    if (AttemptState.status == AttemptStatus.VOIDED || AttemptState.status == AttemptStatus.VOIDED_POST_CHARGE) {
+        AttemptState.relayVoid = RelayStatus.SUCCESS;
+    } else if (AttemptState.status == AttemptStatus.FAILURE ||
+            AttemptState.status == AttemptStatus.AUTHENTICATION_FAILED ||
+            AttemptState.status == AttemptStatus.ROUTER_DECLINED ||
+            AttemptState.status == AttemptStatus.AUTHORIZATION_FAILED ||
+            AttemptState.status == AttemptStatus.CAPTURE_FAILED ||
+            AttemptState.status == AttemptStatus.VOID_FAILED ||
+            AttemptState.status == AttemptStatus.INTEGRITY_FAILURE ||
+            AttemptState.status == AttemptStatus.AUTO_REFUNDED ||
+            AttemptState.status == AttemptStatus.EXPIRED) {
+        AttemptState.relayVoid = RelayStatus.FAILURE;
+    } else {
+        AttemptState.relayVoid = RelayStatus.PENDING;
+    }
+}
+
+atomic calculate taxOnSurcharge(Charge, Surcharge, Pct) {
+    Pct.base = 0;
+    Pct.percentage = 0;
+    Charge.taxOnSurcharge = 0;
+    if (Surcharge.hasTax) {
+        Pct.base = Charge.surcharge;
+        Pct.percentage = Surcharge.taxPercentage;
+        ceilPercentage;
+        Charge.taxOnSurcharge = Pct.amount;
+    }
+}
+
+readonly Scenario serial currencyExponent(Money) {
+    currencyDigits;
+}
+
+readonly Scenario serial majorString(Money) {
+    currencyDigits;
+    majorFromMinor;
+}
+
+readonly Scenario serial baseUnit(Money) {
+    checkU32Range;
+    currencyDigits;
+    baseUnitFromMinor;
+}
+
+readonly Scenario serial minorFromMajor(Money) {
+    currencyDigits;
+    minorOfMajor;
+    checkI64Range;
+}
+
+readonly Scenario serial percentageValid(Pct) {
+    percentageDigits;
+    checkPercentage;
+}
+
+readonly Scenario serial applyPercentage(Pct) {
+    percentageDigits;
+    checkPercentage;
+    checkApplicable;
+    percentageValue;
+    ceilPercentage;
+}
+
+readonly Scenario serial surchargeDetails(Charge, Surcharge, Pct) {
+    surchargeDigits;
+    checkSurchargeRates;
+    surchargeValues;
+    chargeBase;
+    rateSurcharge;
+    checkApplicable;
+    taxOnSurcharge;
+    checkApplicable;
+    chargeTotals;
+}
+
+readonly Scenario serial attemptStatusFacts(AttemptState) {
+    attemptIntent;
+    attemptFlags;
+    attemptSuccessFlags;
+    attemptPaymentMethod;
+    relayVoidStatus;
+}
+
+readonly Scenario serial intentStatusFacts(IntentState) {
+    intentFlags;
+}
+
+readonly Scenario serial paymentMethodTransition(PaymentMethodMove) {
+    pmCanTransition;
+}
+
+readonly Scenario serial payoutStatusFacts(PayoutState) {
+    payoutFlags;
+}
+
+readonly Scenario serial gateAction(PaymentGate) {
+    gateDenyList;
+    gateAllowList;
+    checkGate;
+}

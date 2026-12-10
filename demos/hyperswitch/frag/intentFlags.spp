@@ -1,0 +1,10 @@
+atomic calculate intentFlags(IntentState) {
+    IntentState.terminal = IntentState.status == IntentStatus.SUCCEEDED || IntentState.status == IntentStatus.FAILED || IntentState.status == IntentStatus.CANCELLED
+        || IntentState.status == IntentStatus.CANCELLED_POST_CAPTURE || IntentState.status == IntentStatus.PARTIALLY_CAPTURED
+        || IntentState.status == IntentStatus.EXPIRED;
+    IntentState.manualRetry = IntentState.status == IntentStatus.FAILED;
+    IntentState.forceSync = IntentState.status == IntentStatus.PROCESSING || IntentState.status == IntentStatus.REQUIRES_CUSTOMER_ACTION
+        || IntentState.status == IntentStatus.REQUIRES_MERCHANT_ACTION || IntentState.status == IntentStatus.PARTIALLY_CAPTURED_AND_CAPTURABLE
+        || IntentState.status == IntentStatus.PARTIALLY_AUTHORIZED_AND_REQUIRES_CAPTURE
+        || IntentState.status == IntentStatus.PARTIALLY_CAPTURED_AND_PROCESSING;
+}

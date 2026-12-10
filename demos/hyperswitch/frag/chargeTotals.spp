@@ -1,0 +1,5 @@
+atomic calculate chargeTotals(Charge) {
+    Charge.totalSurcharge = Charge.surcharge + Charge.taxOnSurcharge;
+    Charge.netTotal = Charge.order + Charge.shipping + Charge.orderTax + Charge.totalSurcharge + Charge.interest - Charge.offer;
+    Charge.additional = Charge.netTotal - Charge.order;
+}

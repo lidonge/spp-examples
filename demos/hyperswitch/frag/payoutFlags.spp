@@ -1,0 +1,9 @@
+atomic calculate payoutFlags(PayoutState) {
+    PayoutState.failure = PayoutState.status == PayoutStatus.FAILED || PayoutState.status == PayoutStatus.CANCELLED
+        || PayoutState.status == PayoutStatus.EXPIRED || PayoutState.status == PayoutStatus.INELIGIBLE
+        || PayoutState.status == PayoutStatus.NOT_PERMITTED;
+    PayoutState.terminal = PayoutState.status == PayoutStatus.SUCCESS || PayoutState.status == PayoutStatus.FAILED
+        || PayoutState.status == PayoutStatus.CANCELLED || PayoutState.status == PayoutStatus.EXPIRED
+        || PayoutState.status == PayoutStatus.REVERSED || PayoutState.status == PayoutStatus.NOT_PERMITTED;
+    PayoutState.nonTerminal = !PayoutState.terminal;
+}

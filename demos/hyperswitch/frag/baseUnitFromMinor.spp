@@ -1,0 +1,13 @@
+atomic calculate baseUnitFromMinor(Money) {
+    Money.scale = TWO_DECIMALS;
+    if (Money.digits == 0) {
+        Money.major = Money.minor;
+        if (Money.zeroCheck) {
+            Money.scale = 0;
+        }
+    } else if (Money.digits == TWO_DECIMALS) {
+        Money.major = Money.minor / UNITS_PER_100;
+    } else {
+        Money.major = roundHalfUp(Money.minor / UNITS_PER_1000, TWO_DECIMALS);
+    }
+}

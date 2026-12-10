@@ -1,0 +1,56 @@
+Line counts: code lines only (no blank lines, no comment lines).
+
+Original Rust (pinned tag 2026.12.04.0, the functions and impls this slice translates; tools/rust-loc.py -> evidence/loc-rust.txt):
+  164  common_enums/src/enums.rs  pub fn is_zero_decimal_currency
+  160  common_enums/src/enums.rs  pub fn is_three_decimal_currency
+    4  common_enums/src/enums.rs  pub fn to_currency_base_unit\(
+   11  common_enums/src/enums.rs  pub fn to_currency_base_unit_asf64
+   11  common_enums/src/enums.rs  pub fn to_currency_base_unit_with_zero_decimal_check
+   33  common_enums/src/enums.rs  pub fn is_terminal_status\(self\) -> bool \{
+   33  common_enums/src/enums.rs  pub fn is_payment_terminal_failure
+    3  common_enums/src/enums.rs  pub fn is_success\(self\)
+   10  common_enums/src/enums.rs  pub fn is_authorization_success
+   33  common_enums/src/enums.rs  pub fn should_update_payment_method
+    3  common_enums/src/enums.rs  pub fn is_eligible_for_manual_retry
+   21  common_enums/src/enums.rs  pub fn is_in_terminal_state
+   18  common_enums/src/enums.rs  pub fn should_force_sync_with_connector
+   34  common_enums/src/enums.rs  impl From<AttemptStatus> for PaymentMethodStatus
+    8  common_enums/src/enums.rs  pub fn can_transition_to
+    6  common_enums/src/enums.rs  pub fn is_payout_failure
+    3  common_enums/src/enums.rs  pub fn is_non_terminal_status\(&self\) -> bool \{
+   11  common_enums/src/enums.rs  pub fn is_terminal_status\(&self\) -> bool \{
+   32  common_enums/src/enums.rs  pub fn get_void_status
+   35  common_enums/src/transformers.rs  impl From<AttemptStatus> for IntentStatus
+   12  common_utils/src/types.rs  pub fn from_string\(value: String\) -> CustomResult<Self, Pe
+   19  common_utils/src/types.rs  pub fn apply_and_ceil_result
+    4  common_utils/src/types.rs  fn is_valid_string_value
+    5  common_utils/src/types.rs  fn is_valid_float_string
+    3  common_utils/src/types.rs  fn is_valid_range
+   12  common_utils/src/types.rs  fn is_valid_precision_length
+   14  common_utils/src/types.rs  fn to_major_unit_as_string
+   18  common_utils/src/types.rs  pub fn to_major_unit_as_f64
+   17  common_utils/src/types.rs  impl AmountConvertor for StringMajorUnitForCore
+   21  common_utils/src/types.rs  fn to_minor_unit_as_i64\(
+    9  hyperswitch_domain_models/src/payments/payment_attempt.rs  pub fn get_total_amount\(&self\) -> MinorUnit \{
+    3  hyperswitch_domain_models/src/payments/payment_attempt.rs  pub fn get_additional_amount\(&self\) -> MinorUnit \{
+    9  hyperswitch_domain_models/src/payments/payment_attempt.rs  pub fn set_surcharge_details
+   38  router/src/core/payment_methods/surcharge_decision_configs.rs  #\[cfg\(feature = \"v1\"\)\]
+   13  router/src/core/payments/helpers.rs  pub\(crate\) fn validate_payment_status_against_allowed_stat
+   13  router/src/core/payments/helpers.rs  pub\(crate\) fn validate_payment_status_against_not_allowed_
+  843  TOTAL Rust lines (non-blank, non-comment) of the translated functions
+
+S++ (spp/payments.spp = parts/decls.spp + parts/checks.spp + parts/text.spp + frag/*.spp + parts/scenarios.spp):
+   91  declarations (8 enums incl. the 160 currencies, 9 roles, 7 constants)
+   22  7 checks
+   23  4 text calculates (percentage texts)
+  226  19 calculates
+   60  12 scenarios
+  422  TOTAL
+
+S++ / Rust = 422 / 843 = 0.50.
+
+is_zero_decimal_currency and is_three_decimal_currency (324 Rust lines) list every currency with its
+decimal class; the S++ names the 24 exceptional currencies in frag/currencyDigits.spp (11 lines).
+Without them: Rust 519, S++ 411, ratio 0.79.
+
+Context (tokei): the whole Hyperswitch repository holds 1,107,533 Rust code lines under crates/.

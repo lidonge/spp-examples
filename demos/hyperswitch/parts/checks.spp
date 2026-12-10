@@ -1,0 +1,33 @@
+// to_currency_base_unit: u32::try_from(amount) fails outside 0..=4294967295
+atomic check checkU32Range(Money) {
+    require(Money.minor >= 0 && Money.minor <= 4294967295, RejectionCode.AMOUNT_NOT_U32);
+}
+
+// Decimal::to_i64 fails when the converted amount does not fit an i64
+atomic check checkI64Range(Money) {
+    require(Money.minor >= -9223372036854775808 && Money.minor <= 9223372036854775807, RejectionCode.DECIMAL_TO_I64_FAILED);
+}
+
+// Percentage::from_string: a decimal text, 0..=100 and at most 2 significant decimals (trailing zeros do not count)
+atomic check checkPercentage(Pct) {
+    require(Pct.digits.isDigital && #Pct.digits >= 0 && #Pct.digits <= PERCENT_MAX
+            && roundDown(#Pct.digits, PERCENT_DECIMALS) == #Pct.digits, RejectionCode.INVALID_PERCENTAGE);
+}
+
+// the same check for the rate and the tax rate of a surcharge (the tax rate only when there is one)
+atomic check checkSurchargeRates(Surcharge) {
+    require(!Surcharge.isRate || (Surcharge.rateDigits.isDigital && #Surcharge.rateDigits >= 0 && #Surcharge.rateDigits <= PERCENT_MAX
+            && roundDown(#Surcharge.rateDigits, PERCENT_DECIMALS) == #Surcharge.rateDigits), RejectionCode.INVALID_PERCENTAGE);
+    require(!Surcharge.hasTax || (Surcharge.taxDigits.isDigital && #Surcharge.taxDigits >= 0 && #Surcharge.taxDigits <= PERCENT_MAX
+            && roundDown(#Surcharge.taxDigits, PERCENT_DECIMALS) == #Surcharge.taxDigits), RejectionCode.INVALID_PERCENTAGE);
+}
+
+// apply_and_ceil_result refuses amounts above i64::MAX / 10000
+atomic check checkApplicable(Pct) {
+    require(Pct.base <= 922337203685477, RejectionCode.UNABLE_TO_APPLY_PERCENTAGE);
+}
+
+// validate_payment_status_against_(not_)allowed_statuses
+atomic check checkGate(PaymentGate) {
+    require(PaymentGate.allowed, RejectionCode.PRECONDITION_FAILED);
+}

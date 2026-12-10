@@ -1,0 +1,20 @@
+Mutation check (tools/mutants.sh): each line is one deliberate bug, a sed replacement in one accepted fragment,
+followed by the full 29,041-case grid. A mutant is caught when at least one case differs.
+
+ceilPercentage [s/ceil(/floor(/] -> differing cases 5797
+currencyDigits [s/ || Money.currency == Currency.KWD//] -> differing cases 584
+currencyDigits [s/Currency.JPY/Currency.JOD/] -> differing cases 715
+majorFromMinor [s/UNITS_PER_1000/UNITS_PER_100/] -> differing cases 736
+baseUnitFromMinor [s/roundHalfUp/roundDown/] -> differing cases 208
+baseUnitFromMinor [s/Money.scale = 0;/Money.scale = 2;/] -> differing cases 425
+minorOfMajor [s/roundDown(/roundHalfUp(/] -> differing cases 943
+chargeTotals [s/Charge.additional = Charge.netTotal - Charge.order/Charge.additional = Charge.netTotal/] -> differing cases 2502
+chargeBase [s/ + Charge.prevTaxOnSurcharge//] -> differing cases 1007
+attemptIntent [s/AttemptStatus.AUTO_REFUNDED/AttemptStatus.AUTHORIZED/] -> differing cases 2
+attemptFlags [s/ || AttemptState.status == AttemptStatus.EXPIRED//] -> differing cases 1
+intentFlags [s/ || IntentState.status == IntentStatus.REQUIRES_MERCHANT_ACTION//] -> differing cases 1
+pmCanTransition [s/PaymentMethodStatus.NEW/PaymentMethodStatus.REDACTED/] -> differing cases 6
+gateDenyList [s/ || PaymentGate.status == IntentStatus.REVIEW//] -> differing cases 6
+gateAllowList [s/PaymentGate.status == IntentStatus.REQUIRES_CUSTOMER_ACTION;/PaymentGate.status == IntentStatus.REQUIRES_CAPTURE;/] -> differing cases 4
+
+15 of 15 caught.

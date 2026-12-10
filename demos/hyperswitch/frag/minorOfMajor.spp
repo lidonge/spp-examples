@@ -1,0 +1,9 @@
+atomic calculate minorOfMajor(Money) {
+    if (Money.digits == 0) {
+        Money.minor = roundDown(Money.major, 0);
+    } else if (Money.digits == TWO_DECIMALS) {
+        Money.minor = roundDown(Money.major * UNITS_PER_100, 0);
+    } else {
+        Money.minor = roundDown(Money.major * UNITS_PER_1000, 0);
+    }
+}

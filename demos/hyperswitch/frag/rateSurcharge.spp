@@ -1,0 +1,11 @@
+atomic calculate rateSurcharge(Charge, Surcharge, Pct) {
+    Pct.base = 0;
+    Pct.percentage = 0;
+    Charge.surcharge = Surcharge.fixedAmount;
+    if (Surcharge.isRate) {
+        Pct.base = Charge.base;
+        Pct.percentage = Surcharge.ratePercentage;
+        ceilPercentage;
+        Charge.surcharge = Pct.amount;
+    }
+}
