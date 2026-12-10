@@ -1,0 +1,17 @@
+Apache OFBiz
+Copyright 2001-2026 The Apache Software Foundation
+This product includes software developed at The Apache Software Foundation (http://www.apache.org/).
+Original source: https://github.com/apache/ofbiz-framework
+Pinned version: commit 60ca334481a9a83f94ec9b58eb81b9bae6719068 (trunk, 2026-12-06)
+
+The S++ translation (spp/, parts/, frag/), the case grid (cases/), the
+results of the original code on that grid (expected/), the oracle driver
+(oracle/), the scripts (tools/) and the comparison results (evidence/) are
+derived from the Apache OFBiz sources and are supplied under the Apache
+License, Version 2.0 (see LICENSE). Where this directory is distributed,
+keep this NOTICE and the LICENSE.
+
+The original Java is not stored in this repository. tools/fetch-upstream.sh
+downloads it from the URL above at the pinned commit. oracle/stub contains a
+short stand-in for one OFBiz class (JuelConnector), which belongs to the
+OFBiz package and carries its license.

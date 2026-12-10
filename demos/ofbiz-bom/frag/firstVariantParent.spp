@@ -1,0 +1,11 @@
+atomic calculate firstVariantParent(Run, Assoc[]) {
+    Run.vpFound = false;
+    Run.variantOf = BLANK;
+    for (Assoc row : Assoc[]) {
+        if (!Run.vpFound && row.productIdTo == Run.lookupPart && row.assocType == TYPE_VARIANT
+            && (row.fromDay == null || row.fromDay <= Run.day) && (row.thruDay == null || row.thruDay > Run.day)) {
+            Run.vpFound = true;
+            Run.variantOf = row.partNo;
+        }
+    }
+}

@@ -1,0 +1,26 @@
+atomic calculate resolveRoot(Run, Part[], Assoc[]) {
+    Run.lookupPart = Run.partNo;
+    manufacturedAs;
+    Run.rootPart = Run.maFound ? Run.maTo : Run.partNo;
+    findPart;
+    if (!Run.prFound) {
+        Run.failure = Failure.NO_ROOT;
+    } else {
+        Run.origPart = Run.rootPart;
+        Run.rootForRules = Run.partNo;
+        countBom;
+        if (Run.bomCount == 0) {
+            firstVariantParent;
+            if (Run.vpFound) {
+                Run.rootForRules = Run.variantOf;
+                Run.lookupPart = Run.variantOf;
+                manufacturedAs;
+                Run.rootPart = Run.maFound ? Run.maTo : Run.variantOf;
+                findPart;
+                if (!Run.prFound) {
+                    Run.failure = Failure.NO_ROOT;
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,14 @@
+
+atomic calculate walk(Run, Part[], Assoc[], MfgRule[], Feature[], Frame[], Line[], Sum[]) {
+    while (Run.level >= 0 && Run.failure == Failure.NONE) {
+        nextChild;
+        if (!Run.nxFound) {
+            Run.level = Run.level - 1;
+        } else {
+            configureChild;
+            if (Run.failure == Failure.NONE) {
+                pushChild;
+            }
+        }
+    }
+}

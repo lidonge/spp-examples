@@ -1,0 +1,3 @@
+# Java files of the slice (relative to the pinned OFBiz source)
+applications/manufacturing/src/main/java/org/apache/ofbiz/manufacturing/bom/BOMTree.java
+applications/manufacturing/src/main/java/org/apache/ofbiz/manufacturing/bom/BOMNode.java

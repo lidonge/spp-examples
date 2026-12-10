@@ -1,0 +1,6 @@
+atomic calculate featureHas(Run, Feature[]) {
+    Run.featHit = false;
+    for (Feature row : Feature[]) {
+        if (row.feature == Run.condition) { Run.featHit = true; }
+    }
+}

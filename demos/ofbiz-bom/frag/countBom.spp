@@ -1,0 +1,9 @@
+atomic calculate countBom(Run, Assoc[]) {
+    Run.bomCount = 0;
+    for (Assoc row : Assoc[]) {
+        if (row.partNo == Run.lookupPart && row.assocType == Run.bomType
+                && (row.fromDay == null || row.fromDay <= Run.day) && (row.thruDay == null || row.thruDay > Run.day)) {
+            Run.bomCount = (Run.bomCount + 1) % (MAX_SEQ + 1);
+        }
+    }
+}

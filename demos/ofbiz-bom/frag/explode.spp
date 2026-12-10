@@ -1,0 +1,8 @@
+
+atomic calculate explode(Run, Part[], Assoc[], MfgRule[], Feature[], Frame[], Line[], Sum[]) {
+    resolveRoot;
+    if (Run.failure == Failure.NONE) {
+        openRoot;
+        walk;
+    }
+}

@@ -1,0 +1,3 @@
+readonly Scenario serial explodeBom(Run, Part[], Assoc[], MfgRule[], Feature[], Frame[], Line[], Sum[]) {
+    explode;
+}

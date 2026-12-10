@@ -1,0 +1,15 @@
+atomic calculate openRoot(Run, Assoc[], Frame[], Line[], Sum[]) {
+    Run.level = 0;
+    Run.chPart = Run.rootPart;
+    Run.chVirtual = Run.prVirtual;
+    Run.chKind = Run.prKind;
+    Run.chSubstPart = Run.origPart;
+    Run.chHasSubst = true;
+    Run.chRule = BLANK;
+    Run.chMult = 1;
+    Run.chScrap = 1;
+    Run.chQty = Run.rootQuantity;
+    Run.chPrinted = true;
+    newFrame;
+    emitNode;
+}

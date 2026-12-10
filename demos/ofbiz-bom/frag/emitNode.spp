@@ -1,0 +1,9 @@
+atomic calculate emitNode(Run, Line[], Sum[]) {
+    if (Run.chPrinted) {
+        emitLine;
+    }
+    addSum;
+    if (Run.chVirtual) {
+        Run.virtualSeen = true;
+    }
+}

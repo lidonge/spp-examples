@@ -1,0 +1,21 @@
+atomic calculate newFrame(Run, Assoc[], Frame[]) {
+    Run.lookupPart = Run.chPart;
+    countBom;
+    String owner = Run.chPart;
+    if (Run.bomCount == 0 && Run.chHasSubst) {
+        owner = Run.chSubstPart;
+    }
+    for (Frame row : Frame[]) {
+        if (row.level == Run.level) {
+            row.partNo = Run.chPart;
+            row.substPart = Run.chSubstPart;
+            row.hasSubst = Run.chHasSubst;
+            row.owner = owner;
+            row.lastSeq = MIN_SEQ;
+            row.lastTie = BLANK;
+            row.lastRow = MIN_SEQ - 1;
+            row.qty = Run.chQty;
+            row.printed = Run.chPrinted;
+        }
+    }
+}

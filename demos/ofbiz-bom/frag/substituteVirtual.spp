@@ -1,0 +1,29 @@
+const int LEVEL_ONE = 1;
+
+ 
+atomic calculate substituteVirtual(Run, Part[], MfgRule[], Feature[], Frame[]) {
+    Run.forRules = BLANK;
+    if (Run.level <= LEVEL_ONE) {
+        Run.forRules = Run.rootForRules;
+    }
+    loadFrame;
+    Run.ruResult = RuleResult.NOTHING;
+    if (Run.ruResult == RuleResult.NOTHING) {
+        Run.ruStage = RuleStage.PART;
+        Run.ruFor = Run.nxFrom;
+        ruleScan;
+        if (Run.ruResult == RuleResult.NOTHING && Run.frHasSubst) {
+            Run.ruFor = Run.frSubstPart;
+            ruleScan;
+        }
+    }
+    if (Run.ruResult == RuleResult.NOTHING) {
+        Run.ruStage = RuleStage.NODE;
+        ruleScan;
+    }
+    if (Run.ruResult == RuleResult.DISCARD) {
+        Run.failure = Failure.RULE_DISCARD;
+    } else if (Run.ruResult == RuleResult.NEW) {
+        applySubstitute;
+    }
+}

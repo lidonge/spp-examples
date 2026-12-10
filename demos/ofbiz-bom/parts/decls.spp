@@ -1,0 +1,145 @@
+domain bom;
+
+const int MIN_SEQ = 0;
+const int MAX_SEQ = 1000000;
+const int PERCENT = 100;
+const String TYPE_MANUFACTURED = "PRODUCT_MANUFACTURED";
+const String TYPE_VARIANT = "PRODUCT_VARIANT";
+const String TYPE_WIP = "WIP";
+const String OP_OR = "OR";
+
+// outcome of an explosion; NO_ROOT: the product (or the product it is manufactured as / the manufactured virtual product) is not in the product table, the tree is empty.
+// DANGLING_COMPONENT: a component's product is not in the product table (the original throws a NullPointerException in the BOMNode constructor).
+// RULE_DISCARD: a manufacturing rule discards a virtual component (empty substitute part; the original throws a NullPointerException after the rule loop).
+Enum Failure { NONE, NO_ROOT, DANGLING_COMPONENT, RULE_DISCARD }
+Enum RuleStage { PART, NODE }
+Enum RuleResult { NOTHING, NEW, DISCARD }
+
+// Product entity; an empty id never occurs
+Role Part {
+    String(20) partNo;
+    boolean isVirtual;
+    String(20) partType;
+}
+
+// ProductAssoc entity: a BOM line (type = BOM type) or a PRODUCT_MANUFACTURED / PRODUCT_VARIANT link; a null fromDay / thruDay means no limit; equal seq values of one partNo are ordered by productIdTo (own lines) or by row order (substituted node's lines)
+Role Assoc {
+    String(20) partNo;
+    String(20) productIdTo;
+    String(30) assocType;
+    Date fromDay;
+    Date thruDay;
+    int seq;
+    boolean hasQuantity;
+    BigDecimal(60,40,DOWN) quantity;
+    boolean hasScrap;
+    BigDecimal(60,40,DOWN) scrap;
+}
+
+// ProductManufacturingRule entity; empty strings stand for null
+Role MfgRule {
+    String(20) partNo;
+    String(20) productIdFor;
+    String(20) productIdIn;
+    String(20) productFeature;
+    String(10) ruleOperator;
+    String(20) productIdInSubst;
+    boolean hasQuantity;
+    BigDecimal(60,40,DOWN) quantity;
+    String(10) ruleSeq;
+    Date fromDay;
+    Date thruDay;
+}
+
+// the selected (standard) features of the queried product
+Role Feature {
+    String(20) feature;
+}
+
+// walk state of one tree level (row number = level)
+Role Frame {
+    int level;
+    String(20) partNo;
+    String(20) substPart;
+    boolean hasSubst;
+    String(20) owner;               // product whose BOM lines are this node's children
+    int lastSeq;                    // cursor = the last child taken: (sequenceNum, productIdTo tie text, row number)
+    String(20) lastTie;
+    int lastRow;
+    BigDecimal(60,40,DOWN) qty;
+    boolean printed;
+}
+
+// one printed node of the breakdown; an unused row has an empty partNo
+Role Line {
+    String(20) partNo;
+    int depth;
+    BigDecimal(60,40,DOWN) quantity;
+    BigDecimal(60,40,DOWN) multiplier;
+    BigDecimal(60,40,DOWN) scrap;
+    String(20) subst;
+    String(10) rule;
+}
+
+// summarised quantity of a product over the whole tree (first-visit order); an unused row has an empty partNo
+Role Sum {
+    String(20) partNo;
+    BigDecimal(60,40,DOWN) quantity;
+}
+
+Contract Run {
+    String(20) partNo;
+    String(30) bomType;
+    Date day;
+    BigDecimal(60,40,DOWN) rootQuantity;
+    boolean excludeWips;
+    int mode;                       // 0 explosion, 1 single level
+    Failure failure;
+    boolean virtualSeen;
+    int lineCount;
+    int level;
+    String(20) rootPart;
+    String(20) origPart;
+    String(20) rootForRules;
+    String(20) lookupPart;
+    boolean prFound;
+    boolean prVirtual;
+    String(20) prKind;
+    boolean maFound;
+    String(20) maTo;
+    int bomCount;
+    boolean vpFound;
+    String(20) variantOf;
+    boolean nxFound;
+    String(20) nxFrom;
+    String(20) nxTo;
+    boolean nxHasQty;
+    BigDecimal(60,40,DOWN) nxQty;
+    boolean nxHasScrap;
+    BigDecimal(60,40,DOWN) nxScrap;
+    String(20) frPart;
+    String(20) frSubstPart;
+    boolean frHasSubst;
+    BigDecimal(60,40,DOWN) frQty;
+    boolean frPrinted;
+    String(20) chPart;
+    boolean chVirtual;
+    String(20) chKind;
+    String(20) chSubstPart;
+    boolean chHasSubst;
+    String(10) chRule;
+    BigDecimal(60,40,DOWN) chMult;
+    BigDecimal(60,40,DOWN) chScrap;
+    BigDecimal(60,40,DOWN) chQty;
+    boolean chPrinted;
+    RuleStage ruStage;
+    String(20) ruFor;
+    RuleResult ruResult;
+    String(20) ruSubstPart;
+    boolean ruHasQty;
+    BigDecimal(60,40,DOWN) ruQty;
+    String(10) ruSeq;
+    String(20) forRules;
+    String(20) condition;
+    boolean featHit;
+}

@@ -1,0 +1,8 @@
+atomic calculate childFactors(Run) {
+    Run.chMult = 1;
+    if (Run.nxHasQty) { Run.chMult = Run.nxQty; }
+    Run.chScrap = 1;
+    if (Run.nxHasScrap && Run.nxScrap + PERCENT > 0 && Run.nxScrap < PERCENT) {
+        Run.chScrap = 1 + Run.nxScrap / PERCENT;
+    }
+}
