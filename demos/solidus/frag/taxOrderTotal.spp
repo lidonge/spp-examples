@@ -1,0 +1,8 @@
+atomic calculate taxOrderTotal(TaxRate, TaxItem[], TaxWork) {
+    TaxWork.lineTotal = 0;
+    for (TaxItem row : TaxItem[]) {
+        if ((row.category == CATEGORY_ONE && TaxRate.cat1) || (row.category == CATEGORY_TWO && TaxRate.cat2) || (row.category == CATEGORY_THREE && TaxRate.cat3)) {
+            TaxWork.lineTotal = TaxWork.lineTotal + row.total;
+        }
+    }
+}

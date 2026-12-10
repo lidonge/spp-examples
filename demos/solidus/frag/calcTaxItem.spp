@@ -1,0 +1,15 @@
+atomic calculate calcTaxItem(TaxRate, ZoneRate[], TaxItem, TaxWork, Result) {
+    Result.amount = 0;
+    if (TaxRate.active) {
+        TaxWork.rateSum = 0;
+        zoneRateSum;
+        if (!TaxRate.included) {
+            BigDecimal(38,2,HALF_UP) tax = TaxItem.total * TaxRate.amount;
+            Result.amount = tax;
+        } else {
+            TaxWork.quotient = TaxRate.amount * TaxItem.total / (1 + TaxWork.rateSum);
+            BigDecimal(38,2,HALF_UP) tax = TaxWork.quotient;
+            Result.amount = tax;
+        }
+    }
+}

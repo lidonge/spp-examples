@@ -1,0 +1,21 @@
+atomic calculate distNumber(Distribution, DistItem[], Cents) {
+    Cents.count = 0;
+    Cents.allZero = true;
+    Cents.targetOk = false;
+    for (DistItem row : DistItem[]) {
+        if (row.actionable) {
+            row.ordinal = Cents.count;
+            row.part = row.amount;
+            Cents.count = Cents.count + 1;
+            if (row.amount != 0) { Cents.allZero = false; }
+            if (row.isTarget && row.currency ~= Distribution.prefCurrency) {
+                Cents.targetOk = true;
+            }
+        }
+    }
+    if (Cents.allZero) {
+        for (DistItem row : DistItem[]) {
+            if (row.actionable) { row.part = 1; }
+        }
+    }
+}

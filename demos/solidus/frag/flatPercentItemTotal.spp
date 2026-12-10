@@ -1,0 +1,11 @@
+atomic calculate flatPercentItemTotal(FlatPercent, Cur, Result) {
+    Cur.code = FlatPercent.orderCurrency;
+    currencyExponent;
+    Cur.raw = FlatPercent.amount * FlatPercent.percent / PERCENT_BASE;
+    roundToExponent;
+    if (Cur.rounded > FlatPercent.amount) {
+        Result.amount = FlatPercent.amount;
+    } else {
+        Result.amount = Cur.rounded;
+    }
+}

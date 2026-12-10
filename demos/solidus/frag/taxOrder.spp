@@ -1,0 +1,15 @@
+const int TAX_SCALE = 2;
+
+atomic calculate taxOrder(TaxRate, TaxItem[], TaxWork, Result) {
+    if (!TaxRate.active) {
+        Result.amount = 0;
+    } else {
+        taxOrderTotal;
+        BigDecimal(38,12,HALF_UP) tax = TaxWork.lineTotal * TaxRate.amount;
+        if (TaxRate.included) {
+            TaxWork.quotient = TaxWork.lineTotal / (1 + TaxRate.amount);
+            tax = TaxWork.lineTotal - TaxWork.quotient;
+        }
+        Result.amount = roundHalfUp(tax, TAX_SCALE);
+    }
+}

@@ -1,0 +1,12 @@
+atomic calculate pickTier(Tier[], TierPick) {
+    TierPick.found = false;
+    TierPick.key = 0;
+    TierPick.value = 0;
+    for (Tier row : Tier[]) {
+        if (row.key <= TierPick.threshold && (!TierPick.found || row.key > TierPick.key)) {
+            TierPick.found = true;
+            TierPick.key = row.key;
+            TierPick.value = row.value;
+        }
+    }
+}

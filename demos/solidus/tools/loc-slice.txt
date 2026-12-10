@@ -1,0 +1,13 @@
+# Ruby files of the slice (relative to the pinned Solidus source); the money gem's allocation.rb (41 code lines) is used through Money#allocate and not counted
+legacy_promotions/app/models/spree/promotion/rules/item_total.rb
+legacy_promotions/app/models/spree/promotion/rules/minimum_quantity.rb
+legacy_promotions/app/models/spree/calculator/distributed_amount.rb
+legacy_promotions/app/models/spree/calculator/flat_percent_item_total.rb
+legacy_promotions/app/models/spree/calculator/tiered_percent.rb
+legacy_promotions/app/models/spree/calculator/tiered_flat_rate.rb
+legacy_promotions/app/models/spree/calculator/flexi_rate.rb
+legacy_promotions/app/models/spree/calculator/percent_on_line_item.rb
+core/app/models/spree/distributed_amounts_handler.rb
+core/app/models/spree/tax/tax_helpers.rb
+core/app/models/spree/calculator/flat_rate.rb
+core/app/models/spree/calculator/default_tax.rb

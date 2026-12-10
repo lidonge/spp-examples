@@ -1,0 +1,10 @@
+atomic calculate currencyExponent(Cur) {
+    Cur.exponent = CENTS_EXPONENT;
+    if (Cur.code ~= JPY || Cur.code ~= VND) {
+        Cur.exponent = ZERO_EXPONENT;
+    } else if (Cur.code ~= KWD || Cur.code ~= BHD) {
+        Cur.exponent = MILLS_EXPONENT;
+    } else if (Cur.code ~= CLF) {
+        Cur.exponent = FOUR_EXPONENT;
+    }
+}

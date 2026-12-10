@@ -1,0 +1,8 @@
+atomic calculate calcFlexiRate(FlexiRate, Result) {
+    int items = FlexiRate.quantity;
+    if (FlexiRate.maxItems != 0) { items = min(items, FlexiRate.maxItems); }
+    Result.amount = 0;
+    if (items != 0) {
+        Result.amount = FlexiRate.firstItem + FlexiRate.additionalItem * (items - 1);
+    }
+}

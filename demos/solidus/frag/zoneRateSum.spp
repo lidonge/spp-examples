@@ -1,0 +1,8 @@
+atomic calculate zoneRateSum(ZoneRate[], TaxItem, TaxWork) {
+    TaxWork.rateSum = 0;
+    for (ZoneRate row : ZoneRate[]) {
+        if (row.active && ((TaxItem.category == CATEGORY_ONE && row.cat1) || (TaxItem.category == CATEGORY_TWO && row.cat2) || (TaxItem.category == CATEGORY_THREE && row.cat3))) {
+            TaxWork.rateSum = TaxWork.rateSum + row.amount;
+        }
+    }
+}

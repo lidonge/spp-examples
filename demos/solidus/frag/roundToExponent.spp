@@ -1,0 +1,14 @@
+atomic calculate roundToExponent(Cur) {
+    BigDecimal(38,0,HALF_UP) whole = roundHalfUp(Cur.raw, ZERO_EXPONENT);
+    BigDecimal(38,2,HALF_UP) cents = roundHalfUp(Cur.raw, CENTS_EXPONENT);
+    BigDecimal(38,3,HALF_UP) mills = roundHalfUp(Cur.raw, MILLS_EXPONENT);
+    BigDecimal(38,4,HALF_UP) tenths = roundHalfUp(Cur.raw, FOUR_EXPONENT);
+    Cur.rounded = cents;
+    if (Cur.exponent == ZERO_EXPONENT) {
+        Cur.rounded = whole;
+    } else if (Cur.exponent == MILLS_EXPONENT) {
+        Cur.rounded = mills;
+    } else if (Cur.exponent == FOUR_EXPONENT) {
+        Cur.rounded = tenths;
+    }
+}

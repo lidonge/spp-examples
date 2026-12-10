@@ -1,0 +1,16 @@
+atomic calculate tieredPercent(TieredPct, Tier[], TierPick, Cur, Result) {
+    TierPick.threshold = TieredPct.itemTotal;
+    pickTier;
+    Result.amount = 0;
+    if (TieredPct.prefCurrency ~= TieredPct.orderCurrency) {
+        Cur.code = TieredPct.prefCurrency;
+        currencyExponent;
+        BigDecimal(30,6,HALF_UP) percent = TieredPct.basePercent;
+        if (TierPick.found) {
+            percent = TierPick.value;
+        }
+        Cur.raw = TieredPct.amount * percent / PERCENT_BASE;
+        roundToExponent;
+        Result.amount = Cur.rounded;
+    }
+}

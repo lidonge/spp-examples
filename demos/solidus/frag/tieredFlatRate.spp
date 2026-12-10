@@ -1,0 +1,10 @@
+atomic calculate tieredFlatRate(TieredFlat, Tier[], TierPick, Result) {
+    TierPick.threshold = TieredFlat.amount;
+    pickTier;
+    Result.amount = 0;
+    if (TieredFlat.prefCurrency ~= TieredFlat.objectCurrency && TierPick.found) {
+        Result.amount = TierPick.value;
+    } else if (TieredFlat.prefCurrency ~= TieredFlat.objectCurrency) {
+        Result.amount = TieredFlat.baseAmount;
+    }
+}

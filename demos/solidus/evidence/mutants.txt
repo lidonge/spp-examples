@@ -1,0 +1,8 @@
+tax-round-down: cases 9000  results 9000  fields compared 9000  differing cases 254  differing fields 254
+dist-parts-sum-all: cases 9000  results 9000  fields compared 9000  differing cases 485  differing fields 485
+tier-lowest: cases 9000  results 9000  fields compared 9000  differing cases 427  differing fields 427
+included-not-deducted: cases 9000  results 9000  fields compared 9000  differing cases 273  differing fields 273
+exponent-kwd: cases 9000  results 9000  fields compared 9000  differing cases 116  differing fields 116
+flexi-max: cases 9000  results 9000  fields compared 9000  differing cases 322  differing fields 322
+cap-missing: cases 9000  results 9000  fields compared 9000  differing cases 4  differing fields 4
+dist-halfup: cases 9000  results 9000  fields compared 9000  differing cases 18  differing fields 18

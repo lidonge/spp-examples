@@ -1,0 +1,18 @@
+atomic calculate distributedAmount(Distribution, DistItem[], Cents, Cur, Result) {
+    Result.amount = 0;
+    for (DistItem row : DistItem[]) {
+        row.part = 0;
+    }
+    if (Distribution.hasTarget) {
+        distCents;
+        for (DistItem row : DistItem[]) {
+            if (row.isTarget) { distNumber; }
+        }
+        for (DistItem row : DistItem[]) {
+            if (row.isTarget && Cents.targetOk) { distSplit; }
+        }
+        for (DistItem row : DistItem[]) {
+            if (row.isTarget && Cents.targetOk) { distReadTarget; }
+        }
+    }
+}

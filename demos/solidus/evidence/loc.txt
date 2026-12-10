@@ -1,0 +1,35 @@
+Line counts: code lines only (no blank lines, no comment lines, no import lines; tools/loc.py).
+
+Original Ruby (Solidus 92907db, the 12 files this slice translates; tools/loc.py UPSTREAM < tools/loc-slice.txt):
+     65  legacy_promotions/app/models/spree/promotion/rules/item_total.rb
+     26  legacy_promotions/app/models/spree/promotion/rules/minimum_quantity.rb
+     21  legacy_promotions/app/models/spree/calculator/distributed_amount.rb
+     16  legacy_promotions/app/models/spree/calculator/flat_percent_item_total.rb
+     47  legacy_promotions/app/models/spree/calculator/tiered_percent.rb
+     38  legacy_promotions/app/models/spree/calculator/tiered_flat_rate.rb
+     15  legacy_promotions/app/models/spree/calculator/flexi_rate.rb
+      8  legacy_promotions/app/models/spree/calculator/percent_on_line_item.rb
+     28  core/app/models/spree/distributed_amounts_handler.rb
+     14  core/app/models/spree/tax/tax_helpers.rb
+     13  core/app/models/spree/calculator/flat_rate.rb
+     43  core/app/models/spree/calculator/default_tax.rb
+    334  TOTAL
+
+  (plus 41 code lines of the money gem Money::Allocation, used through Money#allocate, not counted)
+
+S++ (spp/solidus.spp = parts/decls.spp + frag/*.spp + parts/scenarios.spp):
+  136  declarations (roles, enums and the constants)
+  231  20 calculates
+   33  11 scenarios
+  400  TOTAL
+
+S++ / Ruby = 400 / 334 = 1.20. The S++ is larger than the Ruby it replaces.
+
+Why: the Ruby leans on libraries and the runtime that S++ does not have as such. Preferences, the
+Calculator dispatch and the money gem (Money#allocate, currency exponents, rounding of a variable
+number of places) come from gems; the S++ states the cascading allocation, the currency exponent
+table and a typed rounding step per number of decimals itself, and 136 of the 400 lines declare the
+data the Ruby objects carry implicitly.
+
+Context (tokei 12.1.2, code lines, whole directories): Solidus core/app 10,861, core/lib 4,869,
+legacy_promotions/app 2,020, promotions/app 2,918; the whole repository 119,137 Ruby code lines.

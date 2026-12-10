@@ -1,0 +1,175 @@
+domain solidus;
+
+const int PERCENT_BASE = 100;
+const int ZERO_EXPONENT = 0;
+const int CENTS_EXPONENT = 2;
+const int CATEGORY_ONE = 1;
+const int CATEGORY_TWO = 2;
+const int CATEGORY_THREE = 3;
+const int MILLS_EXPONENT = 3;
+const int FOUR_EXPONENT = 4;
+const String JPY = "JPY";
+const String VND = "VND";
+const String KWD = "KWD";
+const String BHD = "BHD";
+const String CLF = "CLF";
+
+Enum RuleOperator { GT, GTE }
+
+// currency of a computation: code as written (Money::Currency lookup ignores case, S++ ~=), exponent = Money::Currency#exponent
+Contract Cur {
+    String(8) code;
+    int exponent;
+    BigDecimal(38,12,HALF_UP) raw;
+    BigDecimal(38,12,HALF_UP) rounded;
+}
+
+// answer of every scenario: an amount, or the verdict of an eligibility rule
+Contract Result {
+    BigDecimal(38,12,HALF_UP) amount;
+    boolean eligible;
+}
+
+// one threshold of a tier table: threshold key and the value that applies from it
+Role Tier {
+    BigDecimal(30,6,HALF_UP) key;
+    BigDecimal(30,6,HALF_UP) value;
+}
+
+// Calculator::FlatPercentItemTotal: object is a line item or an order, amount = its amount
+Role FlatPercent {
+    BigDecimal(30,6,HALF_UP) amount;
+    BigDecimal(30,6,HALF_UP) percent;
+    String(8) orderCurrency;
+}
+
+// Calculator::PercentOnLineItem
+Role LinePercent {
+    BigDecimal(30,6,HALF_UP) amount;
+    BigDecimal(30,6,HALF_UP) percent;
+}
+
+// Calculator::FlatRate: hasObject is false when compute is called without an object
+Role FlatRate {
+    boolean hasObject;
+    String(8) objectCurrency;
+    BigDecimal(30,6,HALF_UP) prefAmount;
+    String(8) prefCurrency;
+}
+
+// Calculator::FlexiRate
+Role FlexiRate {
+    int quantity;
+    BigDecimal(30,6,HALF_UP) firstItem;
+    BigDecimal(30,6,HALF_UP) additionalItem;
+    int maxItems;
+}
+
+// Calculator::TieredFlatRate (tiers in Tier[])
+Role TieredFlat {
+    BigDecimal(30,6,HALF_UP) amount;
+    String(8) objectCurrency;
+    BigDecimal(30,6,HALF_UP) baseAmount;
+    String(8) prefCurrency;
+}
+
+// Calculator::TieredPercent (tiers in Tier[]); amount = object amount, itemTotal = its order item total
+Role TieredPct {
+    BigDecimal(30,6,HALF_UP) amount;
+    BigDecimal(30,6,HALF_UP) itemTotal;
+    String(8) orderCurrency;
+    BigDecimal(30,6,HALF_UP) basePercent;
+    String(8) prefCurrency;
+}
+
+// Calculator::DistributedAmount: the line item asked for is the row with isTarget; hasTarget is false for compute_line_item(nil)
+Role Distribution {
+    BigDecimal(30,6,HALF_UP) prefAmount;
+    String(8) prefCurrency;
+    String(8) defaultCurrency;
+    boolean hasTarget;
+}
+
+Role DistItem {
+    BigDecimal(30,6,HALF_UP) amount;
+    String(8) currency;
+    boolean actionable;
+    boolean isTarget;
+    int ordinal;
+    BigDecimal(38,12,HALF_UP) part;
+    BigDecimal(38,0,DOWN) share;
+}
+
+// working values of the distribution: factor = 10^exponent of the default currency, cents to hand out, how many actionable items, the running remainder
+Contract Cents {
+    int factor;
+    BigDecimal(38,0,HALF_EVEN) total;
+    BigDecimal(38,0,DOWN) remaining;
+    int count;
+    boolean allZero;
+    boolean targetOk;
+    BigDecimal(38,12,HALF_UP) partsSum;
+    int step;
+}
+
+// the tier chosen for a threshold: the highest key that is not above it
+Contract TierPick {
+    BigDecimal(30,6,HALF_UP) threshold;
+    boolean found;
+    BigDecimal(30,6,HALF_UP) key;
+    BigDecimal(30,6,HALF_UP) value;
+}
+
+// the tax rate that is the calculator calculable, and the rates of the tax zone (item level, any category)
+Role TaxRate {
+    BigDecimal(30,6,HALF_UP) amount;
+    boolean included;
+    boolean active;
+    boolean cat1;
+    boolean cat2;
+    boolean cat3;
+}
+
+Role ZoneRate {
+    BigDecimal(30,6,HALF_UP) amount;
+    boolean active;
+    boolean cat1;
+    boolean cat2;
+    boolean cat3;
+}
+
+// the line item, shipment or shipping rate taxed (compute_item), or a line item of an order taxed as a whole (compute_order): total before tax and its tax category 1..3
+Role TaxItem {
+    BigDecimal(30,6,HALF_UP) total;
+    int category;
+}
+
+Contract TaxWork {
+    BigDecimal(38,12,HALF_UP) rateSum;
+    BigDecimal(38,12,HALF_UP) lineTotal;
+    BigDecimal(38,30,DOWN) quotient;
+    BigDecimal(38,12,HALF_UP) amount;
+}
+
+// Promotion::Rules::ItemTotal
+Role ItemTotalRule {
+    String(8) orderCurrency;
+    String(8) prefCurrency;
+    BigDecimal(30,6,HALF_UP) itemTotal;
+    BigDecimal(30,6,HALF_UP) prefAmount;
+    RuleOperator operator;
+}
+
+// Promotion::Rules::MinimumQuantity; QtyLine.actionable = every rule of the promotion accepts the line item
+Role QuantityRule {
+    int minimum;
+}
+
+Role QtyLine {
+    int quantity;
+    boolean actionable;
+}
+
+Contract QtyWork {
+    int total;
+}
