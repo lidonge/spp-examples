@@ -4,8 +4,8 @@
 
 | What | Where |
 | --- | --- |
-| S++ source, assembled (one file, 294 code lines) | [`spp/ordering.spp`](spp/ordering.spp), APP declaration [`spp/ordering.app`](spp/ordering.app) |
-| The same source in parts: declarations, 6 checks, 15 calculates, 12 scenarios | [`parts/`](parts/), [`frag/`](frag/) (`tools/assemble.sh` joins them) |
+| S++ source, assembled (one file, 210 code lines) | [`spp/ordering.spp`](spp/ordering.spp), APP declaration [`spp/ordering.app`](spp/ordering.app) |
+| The same source in parts: declarations, 6 checks, 11 calculates, 12 scenarios | [`parts/`](parts/), [`frag/`](frag/) (`tools/assemble.sh` joins them) |
 | Case grid and the original code's results (gzip, 8.7 MB and 33 MB unpacked) | [`cases/grid.jsonl.gz`](cases/grid.jsonl.gz), [`expected/grid.jsonl.gz`](expected/grid.jsonl.gz) |
 | Oracle driver: a C# console program compiled with the original sources | [`oracle/driver/`](oracle/driver/) |
 | Comparison, mutation check and line counts | [`evidence/`](evidence/) |
@@ -26,25 +26,30 @@ Out of scope: EF Core persistence, the MediatR pipeline and handlers, integratio
 
 ## Results
 
-* **69,669 steps, 703,447 compared fields, 0 differences.** The oracle runs 14,523 command sequences (every sequence of up to four of the six status commands with 0, 1 or 3 items, add-item grids, discount at the line-total boundary, totals with random decimals of scale 0 to 6, stock-rejected subsets, buyer guards). Each step becomes one S++ scenario call: state before plus command gives state after, event and rejection. See [`evidence/difftest.txt`](evidence/difftest.txt).
+* **69,669 steps, 554,612 compared fields, 0 differences.** The oracle runs 14,523 command sequences (every sequence of up to four of the six status commands with 0, 1 or 3 items, add-item grids, discount at the line-total boundary, totals with random decimals of scale 0 to 6, stock-rejected subsets, buyer guards). Each step becomes one S++ scenario call: state before plus command gives state after, event and rejection. See [`evidence/difftest.txt`](evidence/difftest.txt).
 * **One classified departure (210 steps).** When `AddOrderItem` merges into an existing line, the C# stores the higher discount first and validates the units afterwards (`AddUnits` throws for negative units), so the order object is left half changed. S++ rejects with no state change. The only callers (`CreateOrderCommandHandler`, `CreateOrderDraftCommandHandler`) build a fresh `Order` and discard it when the call throws, before anything is saved, so the half-changed object is never observable. In these steps the comparison expects the unchanged state. The other throwing methods throw before they change anything.
-* **The grid catches deliberate bugs.** Eight one-line mutants were put into the S++ one at a time. See [`evidence/mutants.txt`](evidence/mutants.txt).
-* **Size: 228 lines of C# become 294 lines of S++, so the S++ is larger (1.29 times).** The C# count covers the four classes translated (`Order`, `OrderItem`, `Buyer`, `PaymentMethod`); the S++ spells out the loops that locate, merge and sum the order lines and payment methods, which are list operations in the C#. See [`evidence/loc.txt`](evidence/loc.txt).
+* **The grid catches deliberate bugs.** Ten one-line mutants were put into the S++ one at a time; each one changes results. See [`evidence/mutants.txt`](evidence/mutants.txt).
+* **Size, counted the same way on both sides: 291 lines of C# become 210 lines of S++ (0.72).** Logic 161 vs 151 (0.94), declarations 130 vs 59 (0.45). The C# side counts the methods translated plus the data they need (fields, the status enum, the seven domain events and the exception, which S++ declares as `DomainEvent`, `EventKind` and `RejectionCode`); out-of-scope members are left out, line ranges in [`tools/loc-slice.txt`](tools/loc-slice.txt). The logic is close to the C# because 8 of the 12 scenarios only wrap one calculate and the total is a loop where C# has `Sum`; both are recorded as language-gap proposals. See [`evidence/loc.txt`](evidence/loc.txt).
 * The comparison covers the synthetic grid. It is evidence, not a proof of equivalence.
 
 ## How the S++ models the aggregate
 
-* The order lines and the payment methods are plain lists (`OrderLine[]`, `PaymentMethod[]`) holding the used rows only. `AddOrderItem` receives the new item as a separate `NewLine`, then locates, checks, merges or appends it with `OrderLine[] += {...}`; `VerifyOrAddPaymentMethod` appends with `PaymentMethod[] += {...}`. `Order.itemCount` and `Buyer.methodCount` are kept because the domain events report them.
+* The order lines and the payment methods are plain lists (`OrderLine[]`, `PaymentMethod[]`). `AddOrderItem` receives the new item as a scalar `OrderLine` next to the list, finds the existing line with one filter, `orderLines[productNumber = orderLine.productNumber].first`, and either updates that element in place (higher discount, added units) or appends the item with `orderLines += orderLine`. `VerifyOrAddPaymentMethod` tests `paymentMethods[token = paymentRequest.token].length == 0` and appends. The item count the events report is `orderLines.length`; no counter is stored.
+* The Order constructor's key, buyer and payment method arguments are the `Order`'s own fields in the request; the user arguments (`NewOrder`) go to the order-started event. The payment method that `VerifyOrAddPaymentMethod` returns, and its event, are named by the method's token (unique, since the C# uses `SingleOrDefault`); the adapter checks that the oracle's returned method has that token.
 * Money is `BigDecimal(40,8,HALF_UP)`. The domain does not round: products and sums are exact for the scales of the grid (up to 7), so the rounding mode is never exercised. The C# `decimal` range limit is the `TOTAL_OVERFLOW` rejection (one case).
 * The status description is display text. S++ returns `descriptionKind`, plus a `stockRejected` flag on each line, and the adapter applies the APP format template (fixed texts; the rejected names joined with a comma) and asserts it equals the original text. The template itself is therefore not tested by S++.
 * Blank strings (`string.IsNullOrWhiteSpace`) arrive as boolean fields, nullable ints as `has*` flags, enums in upper snake case; id fields are called `...Number`.
 
 ```spp
-atomic check checkLineAddition(LineSearch) {
-    require(LineSearch.found || LineSearch.newUnits > 0, RejectionCode.INVALID_UNITS);
-    require(LineSearch.found || LineSearch.newTotal >= LineSearch.newDiscount, RejectionCode.DISCOUNT_EXCEEDS_TOTAL);
-    require(!LineSearch.found || LineSearch.newDiscount <= LineSearch.existingDiscount || LineSearch.newDiscount >= 0, RejectionCode.INVALID_DISCOUNT);
-    require(!LineSearch.found || LineSearch.newUnits >= 0, RejectionCode.INVALID_UNITS_ADDED);
+atomic check checkLineAddition(OrderLine[], OrderLine) {
+    OrderLine existing = orderLines[productNumber = orderLine.productNumber].first;
+    if (existing == null) {
+        require(orderLine.units > 0, RejectionCode.INVALID_UNITS);
+        require(orderLine.unitPrice * orderLine.units >= orderLine.discount, RejectionCode.DISCOUNT_EXCEEDS_TOTAL);
+    } else {
+        require(orderLine.discount <= existing.discount || orderLine.discount >= 0, RejectionCode.INVALID_DISCOUNT);
+        require(orderLine.units >= 0, RejectionCode.INVALID_UNITS_ADDED);
+    }
 }
 ```
 
@@ -59,7 +64,7 @@ atomic check checkLineAddition(LineSearch) {
 3. `tools/build-spp.sh` generates Java from `spp/` with the S++ Community CLI and compiles it. `tools/es_cases.py` turns every step into a scenario request and the expected values; it changes representation only.
 4. `tools/difftest.py` runs every request with `tools/runner/SppRunner.java` (which also reports the rejection code) and compares each field.
 
-The first drafts of the 15 calculates came from a local code model trained on S++, working from one rule card per C# method: 6 were kept as drafted, 4 after edits and 5 were rewritten by the lead model, which also wrote the 6 checks. The compile gate could not see the semantic mistakes (a loop over all rows instead of the used rows, a use before set); the grid did.
+The first drafts of the calculates came from a local code model trained on S++, working from one rule card per C# method; the lead model rewrote them and wrote the checks. The compile gate could not see the semantic mistakes (a loop over all rows instead of the used rows, a use before set); the grid did. A later review replaced the drafts' index loops, scratch contract and counters with filters, in-place updates and `.length` (294 to 210 lines), with the same grid result.
 
 ## Run it
 
@@ -80,8 +85,8 @@ python3 tools/gen-cases.py && tools/build-oracle.sh && tools/run-oracle.sh cases
 
 # Optional: mutation check and line counts
 tools/mutants.sh
-python3 tools/loc.py .upstream/eshop < tools/loc-slice.txt
-python3 tools/loc.py --spp spp/ordering.spp
+python3 tools/loc.py .upstream/eshop < tools/loc-slice.txt    # original, decl/logic
+python3 tools/loc.py --spp spp/ordering.spp                   # S++, decl/logic
 ```
 
 `ES_URL` selects another download location for the source.

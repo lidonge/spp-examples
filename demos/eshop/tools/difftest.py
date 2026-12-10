@@ -2,7 +2,7 @@
 """Generic differential runner for a generated read-only S++ scenario.
   difftest.py --cases cases.jsonl --expected expected.jsonl [--domain billing --models demo.billing.billing.model] [--classpath FILE] [--report out.json]
 cases.jsonl     one {"id", "scenario", "request": {...}} per line (request = the generated request JSON)
-expected.jsonl  one {"id", "expect": {"path": value, ...}} per line; path = dotted response path, array index as number (rows.0.principal)
+expected.jsonl  one {"id", "expect": {"path": value, ...}} per line; path = dotted response path, array index as number (rows.0.principal); a missing row reads as null
 Numbers compare as Decimal, everything else as text. Prints counts and the first differences; exit 1 on any difference.
 The expected side comes from the original program (oracle); app specific adapters write both files (see es_cases.py)."""
 import argparse, json, subprocess, sys, os
@@ -23,7 +23,7 @@ p = subprocess.run([os.path.join(os.environ["JAVA_HOME"], "bin", "java"), "-cp",
 results = [json.loads(l[8:], parse_float=Decimal) for l in p.stdout.splitlines() if l.startswith("@RESULT ")]
 def get(o, path):
     for k in path.split("."):
-        o = o[int(k)] if isinstance(o, list) else o.get(k) if isinstance(o, dict) else None
+        o = (o[int(k)] if int(k) < len(o) else None) if isinstance(o, list) else o.get(k) if isinstance(o, dict) else None
         if o is None: return None
     return o
 def same(x, y):

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Adapter: cases/NAME.jsonl + expected/NAME.jsonl (eShop Ordering.Domain oracle) -> .scratch/cases.jsonl + .scratch/expected.jsonl for difftest.py.
 Every oracle step (state before, command) is one S++ scenario call; the expected side is the state after, the event and the rejection code.
-Representation only: enum names are upper snake case, nullable values are has* flags, blank strings arrive as flags (APP normalisation), line lists are plain lists (AddOrderItem and VerifyOrAddPaymentMethod append with `+=`).
+Representation only: enum names are upper snake case, nullable values are has* flags, blank strings arrive as flags (APP normalisation), line lists are plain lists (AddOrderItem and VerifyOrAddPaymentMethod append with `+=`),
+the Order constructors key/buyer/payment arguments arrive as the Orders own fields, and a returned payment method is named by its token (unique: SingleOrDefault).
 Steps where the original threw after it had already changed state (AddOrderItem: new discount stored, then AddUnits throws) expect the unchanged state: S++ rejects without state change;
 the original never persists that object (see README, departure D1); such steps are counted in .scratch/partial.txt."""
 import json, sys, os, re
@@ -30,20 +31,24 @@ def kind_of(s):
     assert d.startswith("The product items don't have stock: (") and d.endswith(")."); return "STOCK_REJECTED"
 def order_json(s):
     o = {"orderNumber": s["orderId"], "status": snake(s["status"]), "hasBuyer": s["buyerId"] is not None, "buyerNumber": s["buyerId"] or 0, "hasPayment": s["paymentId"] is not None,
-         "paymentNumber": s["paymentId"] or 0, "itemCount": len(s["items"]), "total": "0", "descriptionKind": kind_of(s)}
+         "paymentNumber": s["paymentId"] or 0, "total": "0", "descriptionKind": kind_of(s)}
     return o
 def lines_json(s):
     rows = [{"productNumber": i["productId"], "productName": i["productName"], "unitPrice": i["unitPrice"], "discount": i["discount"], "units": i["units"]} for i in s["items"]]
     return rows
 def order_expect(s, lines=True):
     o = order_json(s); e = {}
-    for k in ("status", "descriptionKind", "hasBuyer", "hasPayment", "itemCount"): e["order." + k] = o.get(k)
+    for k in ("status", "descriptionKind", "hasBuyer", "hasPayment"): e["order." + k] = o.get(k)
     if o["hasBuyer"]: e["order.buyerNumber"] = o["buyerNumber"]
     if o["hasPayment"]: e["order.paymentNumber"] = o["paymentNumber"]
-    for n, r in enumerate(lines_json(s)[:len(s["items"])] if lines else []):
+    if lines: e.update(lines_expect(s))
+    return e
+def lines_expect(s):
+    e = {"orderLines.%d.productNumber" % len(s["items"]): None}   # no row beyond the last
+    for n, r in enumerate(lines_json(s)):
         for k, v in r.items(): e["orderLines.%d.%s" % (n, k)] = v
     return e
-def event_expect(evs, p="domainEvent."):
+def event_expect(evs, p="domainEvent.", methods=None):
     if not evs: return {p + "kind": "NONE"}
     assert len(evs) == 1; ev = evs[0]; t = ev["type"]
     e = {p + "kind": snake(t)}
@@ -51,10 +56,10 @@ def event_expect(evs, p="domainEvent."):
     else:
         e[p + "orderNumber"] = ev["orderId"]
         if "itemCount" in ev: e[p + "itemCount"] = ev["itemCount"]
-        if "paymentIndex" in ev: e[p + "paymentIndex"] = ev["paymentIndex"]
+        if "paymentIndex" in ev: e[p + "paymentToken"] = methods[ev["paymentIndex"]]["token"]
     return e
 def buyer_json(b, n):
-    return {"identity": b["identity"], "name": b["name"], "identityBlank": blank(b["identity"]), "nameBlank": blank(b["name"]), "methodCount": n}
+    return {"identity": b["identity"], "name": b["name"], "identityBlank": blank(b["identity"]), "nameBlank": blank(b["name"])}
 def methods_json(b):
     rows = [{"alias": m["alias"], "token": m["token"]} for m in b["methods"]]
     return rows
@@ -71,14 +76,14 @@ for l in open("expected/%s.jsonl" % name):
 for l in open("cases/%s.jsonl" % name):
     c = json.loads(l); r = exp_by_id[c["id"]]; cr = c["create"]; cx = r["create"]
     if c["kind"] == "order":
-        req = {"newOrder": {"orderNumber": cr["orderId"], "userCode": cr["userId"], "userName": cr["userName"], "paymentToken": cr["paymentToken"], "hasBuyer": cr["buyerId"] is not None,
-                            "buyerNumber": cr["buyerId"] or 0, "hasPayment": cr["paymentMethodId"] is not None, "paymentMethodNumber": cr["paymentMethodId"] or 0}, "order": {}, "domainEvent": {"kind": "NONE"}}
+        req = {"order": {"orderNumber": cr["orderId"], "hasBuyer": cr["buyerId"] is not None, "buyerNumber": cr["buyerId"] or 0, "hasPayment": cr["paymentMethodId"] is not None, "paymentNumber": cr["paymentMethodId"] or 0},
+               "newOrder": {"userCode": cr["userId"], "userName": cr["userName"], "paymentToken": cr["paymentToken"]}, "domainEvent": {"kind": "NONE"}}
         e = order_expect(cx["state"]); e.update(event_expect(cx["events"])); emit(c["id"] + "#c", "createOrder", req, e, None)
     else:
         b = {"identity": cr["identity"], "name": cr["name"]}
         req = {"buyer": buyer_json(b, 0)}
         rej = code(cx["exception"])
-        emit(c["id"] + "#c", "createBuyer", req, {"buyer.methodCount": 0} if rej is None else {}, rej)
+        emit(c["id"] + "#c", "createBuyer", req, {}, rej)
         if rej: continue
     for i, s in enumerate(r["steps"]):
         cmd = s["cmd"]; op = cmd["op"]; rej = code(s["exception"]); before = s["before"]; after = before if (s.get("partial") or rej) else s["after"]
@@ -86,15 +91,16 @@ for l in open("cases/%s.jsonl" % name):
         cid = "%s#%d" % (c["id"], i)
         if c["kind"] == "order":
             req = {"order": order_json(before)}
-            if op == "addItem":
-                req.update({"orderLines": lines_json(before), "newLine": {"productNumber": cmd["productId"], "productName": cmd["productName"], "unitPrice": cmd["unitPrice"], "discount": cmd["discount"], "units": cmd["units"]}, "lineSearch": {}})
+            if op == "addItem":   # AddOrderItem changes only the lines
+                req = {"orderLines": lines_json(before), "orderLine": {"productNumber": cmd["productId"], "productName": cmd["productName"], "unitPrice": cmd["unitPrice"], "discount": cmd["discount"], "units": cmd["units"]}}
             elif op == "paymentVerified": req["paymentVerification"] = {"buyerNumber": cmd["buyerId"], "paymentNumber": cmd["paymentId"]}
             elif op == "stockRejected":
                 rp = [{"productNumber": x} for x in cmd["rejected"]]
                 req.update({"orderLines": lines_json(before), "rejectedProducts": rp})
             elif op == "total": req["orderLines"] = lines_json(before)
             else: req["domainEvent"] = {"kind": "NONE"}
-            e = order_expect(after, op in ("addItem", "stockRejected")) if op != "total" else {}
+            if op in ("awaitingValidation", "paid"): req["orderLines"] = lines_json(before)
+            e = lines_expect(after) if op == "addItem" else order_expect(after, op == "stockRejected") if op != "total" else {}
             if op == "stockRejected" and not rej and after["status"] == "Cancelled" and before["status"] == "AwaitingValidation":
                 # APP format template: the text is built from the marked lines (names joined with ", ")
                 names = [i["productName"] for i in after["items"] if i["productId"] in cmd["rejected"]]
@@ -104,15 +110,16 @@ for l in open("cases/%s.jsonl" % name):
             if op in ("awaitingValidation", "stockConfirmed", "paid", "shipped", "cancelled"): e.update(event_expect(s["events"] if not rej else []))
             emit(cid, SCEN[op], req, e, rej)
         else:
-            req = {"buyer": buyer_json({"identity": c["create"]["identity"], "name": c["create"]["name"]}, len(before["methods"])), "paymentMethods": methods_json(before),
-                   "paymentRequest": {"alias": cmd["alias"], "token": cmd["token"] or "", "tokenBlank": blank(cmd["token"]), "orderNumber": cmd["orderId"], "resultIndex": 0}, "domainEvent": {"kind": "NONE"}}
-            e = {}
+            req = {"paymentMethods": methods_json(before),
+                   "paymentRequest": {"alias": cmd["alias"], "token": cmd["token"] or "", "tokenBlank": blank(cmd["token"]), "orderNumber": cmd["orderId"]}, "domainEvent": {"kind": "NONE"}}
+            ms = after["methods"] if rej is None else before["methods"]
+            e = {"paymentMethods.%d.token" % len(ms): None}   # no row beyond the last
+            for k, m in enumerate(ms):
+                e["paymentMethods.%d.alias" % k] = m["alias"]; e["paymentMethods.%d.token" % k] = m["token"]
             if rej is None:
-                e = {"buyer.methodCount": len(after["methods"]), "paymentRequest.resultIndex": s["result"]}
-                for k, m in enumerate(after["methods"]):
-                    e["paymentMethods.%d.alias" % k] = m["alias"]; e["paymentMethods.%d.token" % k] = m["token"]
-                e.update(event_expect(s["events"]))
-            else: e = {"buyer.methodCount": len(before["methods"]), "domainEvent.kind": "NONE"}
+                assert ms[s["result"]]["token"] == cmd["token"], cid   # the returned method is the one with the token
+                e.update(event_expect(s["events"], methods=ms))
+            else: e["domainEvent.kind"] = "NONE"
             emit(cid, SCEN[op], req, e, rej)
 open(".scratch/partial.txt", "w").write("\n".join(partial))
 print("cases", n, "partial-mutation steps", len(partial))

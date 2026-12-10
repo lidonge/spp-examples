@@ -15,7 +15,7 @@ Command:
        --cases .scratch/cases.jsonl --expected .scratch/expected.jsonl
 
 Result:
-  cases 69669  results 69669  fields compared 703447  differing cases 0  differing fields 0
+  cases 69669  results 69669  fields compared 554612  differing cases 0  differing fields 0
 
 Rejected steps of the original, by code: INVALID_UNITS 6432, SHIP_NOT_PAID 2974, DISCOUNT_EXCEEDS_TOTAL 1491,
 BLANK_PAYMENT_TOKEN 1385, INVALID_UNITS_ADDED 544, INVALID_DISCOUNT 100, CANCEL_AFTER_PAYMENT 11,
@@ -27,4 +27,6 @@ units the original throws and leaves the aggregate half changed. S++ rejects wit
 comparison expects the unchanged state in those steps. The half-changed object is never saved by the original code
 (see README).
 
-The generator reports no lint warnings (only the four notices that optional enhancements are unavailable in Community).
+The generator reports two SPP_UNUSED_PARTICIPANT warnings; they are false (a collection used only inside a filter such as orderLines[productNumber = ...] is not seen as used) and the generated Java is correct. Besides them only the four notices that optional enhancements are unavailable in Community.
+
+Compared fields: 554,612 (703,447 before the concise rewrite): the item and payment-method counters are gone, the lists are compared row by row with a check that no row follows the last one, and AddOrderItem now receives only the lines.

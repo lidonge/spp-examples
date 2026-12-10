@@ -8,11 +8,13 @@ run() { name=$1; sedexp=$2; d=.scratch/mut-$name; rm -rf $d; mkdir -p $d; cp spp
   SRC=$d GEN=.scratch/gen-mut-$name tools/build-spp.sh > /dev/null 2>&1 || { echo "$name: build failed"; return; }
   echo -n "$name: "; python3 tools/difftest.py --domain ordering --models demo.ordering.ordering.model --app orderingApp --cases .scratch/cases.jsonl --expected .scratch/expected.jsonl --classpath .scratch/gen-mut-$name/classpath --show 0 | tail -1
   rm -rf .scratch/gen-mut-$name .scratch/gen-mut-$name.generate.log; }
-run merge-discount-reversed "s/LineSearch.newDiscount > row.discount/LineSearch.newDiscount < row.discount/"
-run invalid-discount-bound "s/LineSearch.newDiscount >= 0/LineSearch.newDiscount > 0/"
-run cancel-after-shipped "s/ \&\& Order.status != OrderStatus.SHIPPED//"
-run ship-from-any-state "s/Order.status == OrderStatus.PAID, RejectionCode.SHIP_NOT_PAID/Order.status != OrderStatus.CANCELLED, RejectionCode.SHIP_NOT_PAID/"
-run total-ignores-units "s/total = total \+ row.units \* row.unitPrice/total = total + row.unitPrice/"
-run discount-bound-strict "s/LineSearch.newTotal >= LineSearch.newDiscount/LineSearch.newTotal > LineSearch.newDiscount/"
-run zero-units-allowed "s/LineSearch.newUnits > 0, RejectionCode.INVALID_UNITS/LineSearch.newUnits >= 0, RejectionCode.INVALID_UNITS/"
-run payment-match-by-alias "s/method.token == PaymentRequest.token/method.alias == PaymentRequest.alias/"
+run merge-discount-reversed "s/max\(existing.discount, orderLine.discount\)/min(existing.discount, orderLine.discount)/"
+run invalid-discount-bound "s/orderLine.discount >= 0/orderLine.discount > 0/"
+run cancel-after-shipped "s/ \&\& order.status != OrderStatus.SHIPPED//"
+run ship-from-any-state "s/order.status == OrderStatus.PAID, RejectionCode.SHIP_NOT_PAID/order.status != OrderStatus.CANCELLED, RejectionCode.SHIP_NOT_PAID/"
+run total-ignores-units "s/order.total \+= line.units \* line.unitPrice/order.total += line.unitPrice/"
+run discount-bound-strict "s/orderLine.units >= orderLine.discount/orderLine.units > orderLine.discount/"
+run zero-units-allowed "s/orderLine.units > 0, RejectionCode.INVALID_UNITS/orderLine.units >= 0, RejectionCode.INVALID_UNITS/"
+run payment-match-by-alias "s/paymentMethods\[token = paymentRequest.token\]/paymentMethods[alias = paymentRequest.alias]/"
+run rejected-flag-inverted "s/\.length > 0;/.length == 0;/"
+run merge-replaces-units "s/existing.units \+= orderLine.units/existing.units = orderLine.units/"

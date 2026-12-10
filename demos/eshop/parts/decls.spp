@@ -7,7 +7,7 @@ Enum DescriptionKind { NONE, STOCK_CONFIRMED, PAID, SHIPPED, CANCELLED, STOCK_RE
 Enum EventKind { NONE, ORDER_STARTED, AWAITING_VALIDATION, STOCK_CONFIRMED, PAID, SHIPPED, CANCELLED, BUYER_AND_PAYMENT_METHOD_VERIFIED }
 Enum RejectionCode { INVALID_UNITS, DISCOUNT_EXCEEDS_TOTAL, INVALID_DISCOUNT, INVALID_UNITS_ADDED, SHIP_NOT_PAID, CANCEL_AFTER_PAYMENT, BLANK_PAYMENT_TOKEN, BLANK_BUYER_IDENTITY, BLANK_BUYER_NAME, TOTAL_OVERFLOW }
 
-// the Order aggregate root; its lines are the used rows of OrderLine[] in insertion order, itemCount is their number
+// the Order aggregate root; the caller sets the key and the optional buyer and payment method (constructor arguments)
 Role Order {
     int orderNumber;
     OrderStatus status;
@@ -16,11 +16,10 @@ Role Order {
     int buyerNumber;
     boolean hasPayment;
     int paymentNumber;
-    int itemCount;
     BigDecimal(40,8,HALF_UP) total;
 }
 
-// one row of the order lines (the used rows only; AddOrderItem appends)
+// an order line; the scalar OrderLine is the item AddOrderItem adds
 Role OrderLine {
     int productNumber;
     String productName;
@@ -30,36 +29,29 @@ Role OrderLine {
     boolean stockRejected;
 }
 
-// the domain event raised by the command (kind NONE = nothing raised)
+// the domain event raised by the command (kind NONE = nothing raised); the payment method is named by its token
 Role DomainEvent {
     EventKind kind;
     int orderNumber;
     int itemCount;
-    int paymentIndex;
     String userCode;
     String userName;
     String paymentToken;
 }
 
-// order construction arguments
+// the user arguments of the Order constructor, reported by the order-started event
 Role NewOrder {
-    int orderNumber;
     String userCode;
     String userName;
     String paymentToken;
-    boolean hasBuyer;
-    int buyerNumber;
-    boolean hasPayment;
-    int paymentMethodNumber;
 }
 
-// SetPaymentMethodVerified arguments
 Role PaymentVerification {
     int buyerNumber;
     int paymentNumber;
 }
 
-// product ids reported without stock
+// a product reported without stock
 Role RejectedProduct {
     int productNumber;
 }
@@ -69,16 +61,6 @@ Role Buyer {
     String name;
     boolean identityBlank;
     boolean nameBlank;
-    int methodCount;
-}
-
-// the item AddOrderItem adds
-Role NewLine {
-    int productNumber;
-    String productName;
-    BigDecimal(40,8,HALF_UP) unitPrice;
-    BigDecimal(40,8,HALF_UP) discount;
-    int units;
 }
 
 Role PaymentMethod {
@@ -86,22 +68,10 @@ Role PaymentMethod {
     String token;
 }
 
-// VerifyOrAddPaymentMethod arguments and result
+// VerifyOrAddPaymentMethod arguments
 Role PaymentRequest {
     String alias;
     String token;
     boolean tokenBlank;
     int orderNumber;
-    int resultIndex;
 }
-
-// AddOrderItem: the item to add; LineSearch is the scratch of the command
-Contract LineSearch {
-    boolean found;
-    int row;
-    BigDecimal(40,8,HALF_UP) existingDiscount;
-    int newUnits;
-    BigDecimal(40,8,HALF_UP) newDiscount;
-    BigDecimal(40,8,HALF_UP) newTotal;
-}
-

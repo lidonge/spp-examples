@@ -1,7 +1,6 @@
 atomic calculate computeTotal(Order, OrderLine[]) {
-    BigDecimal(40,8,HALF_UP) total = 0;
-    for (OrderLine row : OrderLine[]) {
-        total = total + row.units * row.unitPrice;
+    order.total = 0;
+    for (OrderLine line : orderLines) {
+        order.total += line.units * line.unitPrice;
     }
-    Order.total = total;
 }

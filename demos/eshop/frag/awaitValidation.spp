@@ -1,8 +1,8 @@
-atomic calculate awaitValidation(Order, DomainEvent) {
-    if (Order.status == OrderStatus.SUBMITTED) {
-        DomainEvent.kind = EventKind.AWAITING_VALIDATION;
-        DomainEvent.orderNumber = Order.orderNumber;
-        DomainEvent.itemCount = Order.itemCount;
-        Order.status = OrderStatus.AWAITING_VALIDATION;
+atomic calculate awaitValidation(Order, OrderLine[], DomainEvent) {
+    if (order.status == OrderStatus.SUBMITTED) {
+        order.status = OrderStatus.AWAITING_VALIDATION;
+        domainEvent.kind = EventKind.AWAITING_VALIDATION;
+        domainEvent.orderNumber = order.orderNumber;
+        domainEvent.itemCount = orderLines.length;
     }
 }

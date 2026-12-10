@@ -1,28 +1,32 @@
-// AddOrderItem: a new line is validated by the OrderItem constructor, a merged line by SetNewDiscount and AddUnits (in this order)
-atomic check checkLineAddition(LineSearch) {
-    require(LineSearch.found || LineSearch.newUnits > 0, RejectionCode.INVALID_UNITS);
-    require(LineSearch.found || LineSearch.newTotal >= LineSearch.newDiscount, RejectionCode.DISCOUNT_EXCEEDS_TOTAL);
-    require(!LineSearch.found || LineSearch.newDiscount <= LineSearch.existingDiscount || LineSearch.newDiscount >= 0, RejectionCode.INVALID_DISCOUNT);
-    require(!LineSearch.found || LineSearch.newUnits >= 0, RejectionCode.INVALID_UNITS_ADDED);
+// AddOrderItem: a new line is validated by the OrderItem constructor, a merged line by SetNewDiscount and AddUnits
+atomic check checkLineAddition(OrderLine[], OrderLine) {
+    OrderLine existing = orderLines[productNumber = orderLine.productNumber].first;
+    if (existing == null) {
+        require(orderLine.units > 0, RejectionCode.INVALID_UNITS);
+        require(orderLine.unitPrice * orderLine.units >= orderLine.discount, RejectionCode.DISCOUNT_EXCEEDS_TOTAL);
+    } else {
+        require(orderLine.discount <= existing.discount || orderLine.discount >= 0, RejectionCode.INVALID_DISCOUNT);
+        require(orderLine.units >= 0, RejectionCode.INVALID_UNITS_ADDED);
+    }
 }
 
 atomic check checkShippable(Order) {
-    require(Order.status == OrderStatus.PAID, RejectionCode.SHIP_NOT_PAID);
+    require(order.status == OrderStatus.PAID, RejectionCode.SHIP_NOT_PAID);
 }
 
 atomic check checkCancellable(Order) {
-    require(Order.status != OrderStatus.PAID && Order.status != OrderStatus.SHIPPED, RejectionCode.CANCEL_AFTER_PAYMENT);
+    require(order.status != OrderStatus.PAID && order.status != OrderStatus.SHIPPED, RejectionCode.CANCEL_AFTER_PAYMENT);
 }
 
 atomic check checkTotalRange(Order) {
-    require(Order.total <= 79228162514264337593543950335, RejectionCode.TOTAL_OVERFLOW);
+    require(order.total <= 79228162514264337593543950335, RejectionCode.TOTAL_OVERFLOW);
 }
 
 atomic check checkBuyerArguments(Buyer) {
-    require(!Buyer.identityBlank, RejectionCode.BLANK_BUYER_IDENTITY);
-    require(!Buyer.nameBlank, RejectionCode.BLANK_BUYER_NAME);
+    require(!buyer.identityBlank, RejectionCode.BLANK_BUYER_IDENTITY);
+    require(!buyer.nameBlank, RejectionCode.BLANK_BUYER_NAME);
 }
 
 atomic check checkPaymentToken(PaymentRequest) {
-    require(!PaymentRequest.tokenBlank, RejectionCode.BLANK_PAYMENT_TOKEN);
+    require(!paymentRequest.tokenBlank, RejectionCode.BLANK_PAYMENT_TOKEN);
 }

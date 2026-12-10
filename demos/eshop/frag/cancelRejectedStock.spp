@@ -1,7 +1,10 @@
+// the lines of the rejected products are marked for the description
 atomic calculate cancelRejectedStock(Order, OrderLine[], RejectedProduct[]) {
-    if (Order.status == OrderStatus.AWAITING_VALIDATION) {
-        Order.status = OrderStatus.CANCELLED;
-        Order.descriptionKind = DescriptionKind.STOCK_REJECTED;
-        flagRejectedLines;
+    if (order.status == OrderStatus.AWAITING_VALIDATION) {
+        order.status = OrderStatus.CANCELLED;
+        order.descriptionKind = DescriptionKind.STOCK_REJECTED;
+        for (OrderLine line : orderLines) {
+            line.stockRejected = rejectedProducts[productNumber = line.productNumber].length > 0;
+        }
     }
 }

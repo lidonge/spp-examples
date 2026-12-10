@@ -1,6 +1,0 @@
-atomic calculate appendLine(Order, OrderLine[], NewLine, LineSearch) {
-    if (!LineSearch.found) {
-        OrderLine[] += {productNumber: NewLine.productNumber, productName: NewLine.productName, unitPrice: NewLine.unitPrice, discount: NewLine.discount, units: NewLine.units, stockRejected: false};
-        Order.itemCount = Order.itemCount + 1;
-    }
-}

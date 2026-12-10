@@ -1,19 +1,17 @@
-readonly Scenario serial createOrder(NewOrder, Order, DomainEvent) {
+readonly Scenario serial createOrder(Order, NewOrder, DomainEvent) {
     startOrder;
 }
 
-readonly Scenario serial addOrderItem(Order, OrderLine[], NewLine, LineSearch) {
-    locateLine;
+readonly Scenario serial addOrderItem(OrderLine[], OrderLine) {
     checkLineAddition;
-    mergeLine;
-    appendLine;
+    addLine;
 }
 
 readonly Scenario serial setPaymentMethodVerified(Order, PaymentVerification) {
     setPaymentVerified;
 }
 
-readonly Scenario serial setAwaitingValidationStatus(Order, DomainEvent) {
+readonly Scenario serial setAwaitingValidationStatus(Order, OrderLine[], DomainEvent) {
     awaitValidation;
 }
 
@@ -21,7 +19,7 @@ readonly Scenario serial setStockConfirmedStatus(Order, DomainEvent) {
     confirmStock;
 }
 
-readonly Scenario serial setPaidStatus(Order, DomainEvent) {
+readonly Scenario serial setPaidStatus(Order, OrderLine[], DomainEvent) {
     settlePayment;
 }
 
@@ -46,10 +44,9 @@ readonly Scenario serial getTotal(Order, OrderLine[]) {
 
 readonly Scenario serial createBuyer(Buyer) {
     checkBuyerArguments;
-    initBuyer;
 }
 
-readonly Scenario serial verifyOrAddPaymentMethod(Buyer, PaymentMethod[], PaymentRequest, DomainEvent) {
+readonly Scenario serial verifyOrAddPaymentMethod(PaymentMethod[], PaymentRequest, DomainEvent) {
     checkPaymentToken;
     verifyOrAddMethod;
 }
