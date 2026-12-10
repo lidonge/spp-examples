@@ -4,7 +4,7 @@
 
 | What | Where |
 | --- | --- |
-| S++ source, assembled (one file, 184 code lines) | [`spp/bom.spp`](spp/bom.spp), APP declaration [`spp/bom.app`](spp/bom.app) |
+| S++ source, assembled (one file, 154 code lines) | [`spp/bom.spp`](spp/bom.spp), APP declaration [`spp/bom.app`](spp/bom.app) |
 | The same source in parts: declarations, 5 calculates, the scenario | [`parts/`](parts/), [`frag/`](frag/) (`tools/assemble.sh` joins them) |
 | Case grid and the original code's results (gzip, 14 MB and 4.6 MB unpacked) | [`cases/grid.jsonl.gz`](cases/grid.jsonl.gz), [`expected/grid.jsonl.gz`](expected/grid.jsonl.gz) |
 | Oracle driver that runs the original `BOMTree` and `BOMNode` | [`oracle/driver/Oracle.java`](oracle/driver/Oracle.java), one stand-in class in [`oracle/stub/`](oracle/stub/) |
@@ -29,7 +29,7 @@ Out of scope: the entity engine (the oracle gives the original code its own stan
 
 * **9,800 cases, 343,270 compared fields, 0 unexplained differences.** 9,635 cases match the original exactly. In the other 165 the original crashes with a `NullPointerException` and the S++ returns a named outcome; there the comparison expects that outcome (see below). See [`evidence/difftest.txt`](evidence/difftest.txt).
 * **The grid catches deliberate bugs.** Twelve small mutants (one changed rule each) were put into the S++ one at a time. See [`evidence/mutants.txt`](evidence/mutants.txt).
-* **Size: 184 lines of S++ against 315 lines of the original (0.58), counted by one rule on both sides.** The original count is method-level: only the methods, fields and entity columns this slice translates (`tools/loc-slice.txt`). Logic: 107 S++ lines against 268 Java lines (0.40). Declarations: 77 against 47 (1.64): the S++ declares the walk state that the Java keeps on the call stack, the printed lines and sums that the Java keeps as `BOMNode` objects, the parameters as a contract, and named outcomes for the crashes. See [`evidence/loc.txt`](evidence/loc.txt).
+* **Size: 154 lines of S++ against 229 lines of the original (0.67), counted by one layout-neutral rule on both sides.** The original count is method-level: only the methods, fields and entity columns this slice translates (`tools/loc-slice.txt`). Logic: 85 S++ lines against 182 Java lines (0.47). Declarations: 69 against 47 (1.47): the S++ declares the walk state that the Java keeps on the call stack, the printed lines and sums that the Java keeps as `BOMNode` objects, the parameters as a contract, and named outcomes for the crashes. Counting rule (since 2026-12-10, layout-neutral, identical on both sides and in every language): blank lines, comment lines, imports and lines that hold only delimiters (`{`, `}`, `)`, `];`, `});`, Ruby `end`) are not counted, and a statement or declaration wrapped over several lines counts as one line, so line breaks and brace placement do not change the numbers. The rule is written at the top of [`tools/loc.py`](tools/loc.py). See [`evidence/loc.txt`](evidence/loc.txt).
 * The comparison covers the synthetic grid. It is evidence, not a proof of equivalence.
 
 The grid (`tools/gen-cases.py`, seeded) has families for basic trees (depth 1 to 4, branching 1 to 4, shared components), effective dates, scrap factors, root resolution, virtual products with rules, excluded WIP and single level, dangling components, rules of the substituted node, deep chains, rule priority and sequence ties.
