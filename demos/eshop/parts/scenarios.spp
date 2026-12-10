@@ -2,7 +2,7 @@ readonly Scenario serial createOrder(NewOrder, Order, DomainEvent) {
     startOrder;
 }
 
-readonly Scenario serial addOrderItem(Order, OrderLine[], LineSearch) {
+readonly Scenario serial addOrderItem(Order, OrderLine[], NewLine, LineSearch) {
     locateLine;
     checkLineAddition;
     mergeLine;

@@ -3,21 +3,14 @@ atomic calculate verifyOrAddMethod(Buyer, PaymentMethod[], PaymentRequest, Domai
     boolean found = false;
     int k = 0;
     for (PaymentMethod method : PaymentMethod[]) {
-        if (k < Buyer.methodCount && !found && method.token == PaymentRequest.token) {
+        if (!found && method.token == PaymentRequest.token) {
             index = k;
             found = true;
         }
         k = k + 1;
     }
     if (!found) {
-        int j = 0;
-        for (PaymentMethod method : PaymentMethod[]) {
-            if (j == Buyer.methodCount) {
-                method.alias = PaymentRequest.alias;
-                method.token = PaymentRequest.token;
-            }
-            j = j + 1;
-        }
+        PaymentMethod[] += {alias: PaymentRequest.alias, token: PaymentRequest.token};
         Buyer.methodCount = Buyer.methodCount + 1;
     }
     PaymentRequest.resultIndex = index;

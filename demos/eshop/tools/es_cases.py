@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """Adapter: cases/NAME.jsonl + expected/NAME.jsonl (eShop Ordering.Domain oracle) -> .scratch/cases.jsonl + .scratch/expected.jsonl for difftest.py.
 Every oracle step (state before, command) is one S++ scenario call; the expected side is the state after, the event and the rejection code.
-Representation only: enum names are upper snake case, nullable values are has* flags, blank strings arrive as flags (APP normalisation), line lists are fixed blocks of ROWS rows.
+Representation only: enum names are upper snake case, nullable values are has* flags, blank strings arrive as flags (APP normalisation), line lists are plain lists (AddOrderItem and VerifyOrAddPaymentMethod append with `+=`).
 Steps where the original threw after it had already changed state (AddOrderItem: new discount stored, then AddUnits throws) expect the unchanged state: S++ rejects without state change;
 the original never persists that object (see README, departure D1); such steps are counted in .scratch/partial.txt."""
 import json, sys, os, re
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(root)
 name = sys.argv[1] if len(sys.argv) > 1 else "grid"
-ROWS = 12
 def snake(s): return re.sub(r"(?<!^)(?=[A-Z])", "_", s).upper()
 def blank(s): return s is None or s.strip() == ""
 CODE = {"Invalid number of units": "INVALID_UNITS", "The total of order item is lower than applied discount": "DISCOUNT_EXCEEDS_TOTAL", "Discount is not valid": "INVALID_DISCOUNT", "Invalid units": "INVALID_UNITS_ADDED",
@@ -35,8 +34,7 @@ def order_json(s):
     return o
 def lines_json(s):
     rows = [{"productNumber": i["productId"], "productName": i["productName"], "unitPrice": i["unitPrice"], "discount": i["discount"], "units": i["units"]} for i in s["items"]]
-    assert len(rows) <= ROWS
-    return rows + [{} for _ in range(ROWS - len(rows))]
+    return rows
 def order_expect(s, lines=True):
     o = order_json(s); e = {}
     for k in ("status", "descriptionKind", "hasBuyer", "hasPayment", "itemCount"): e["order." + k] = o.get(k)
@@ -59,7 +57,7 @@ def buyer_json(b, n):
     return {"identity": b["identity"], "name": b["name"], "identityBlank": blank(b["identity"]), "nameBlank": blank(b["name"]), "methodCount": n}
 def methods_json(b):
     rows = [{"alias": m["alias"], "token": m["token"]} for m in b["methods"]]
-    return rows + [{} for _ in range(ROWS - len(rows))]
+    return rows
 cj, ej = open(".scratch/cases.jsonl", "w"), open(".scratch/expected.jsonl", "w")
 partial = []; n = 0
 def emit(cid, scen, req, exp, rej):
@@ -89,12 +87,11 @@ for l in open("cases/%s.jsonl" % name):
         if c["kind"] == "order":
             req = {"order": order_json(before)}
             if op == "addItem":
-                ls = lines_json(before); ls[len(before["items"])] = {"productNumber": cmd["productId"], "productName": cmd["productName"], "unitPrice": cmd["unitPrice"], "discount": cmd["discount"], "units": cmd["units"]}
-                req.update({"orderLines": ls, "lineSearch": {}})
+                req.update({"orderLines": lines_json(before), "newLine": {"productNumber": cmd["productId"], "productName": cmd["productName"], "unitPrice": cmd["unitPrice"], "discount": cmd["discount"], "units": cmd["units"]}, "lineSearch": {}})
             elif op == "paymentVerified": req["paymentVerification"] = {"buyerNumber": cmd["buyerId"], "paymentNumber": cmd["paymentId"]}
             elif op == "stockRejected":
-                rp = [{"listed": True, "productNumber": x} for x in cmd["rejected"]]; assert len(rp) <= ROWS
-                req.update({"orderLines": lines_json(before), "rejectedProducts": rp + [{"listed": False} for _ in range(ROWS - len(rp))]})
+                rp = [{"productNumber": x} for x in cmd["rejected"]]
+                req.update({"orderLines": lines_json(before), "rejectedProducts": rp})
             elif op == "total": req["orderLines"] = lines_json(before)
             else: req["domainEvent"] = {"kind": "NONE"}
             e = order_expect(after, op in ("addItem", "stockRejected")) if op != "total" else {}

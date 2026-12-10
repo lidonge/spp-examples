@@ -2,7 +2,7 @@
 # Mutation check (output: evidence/mutants.txt): each mutant of the assembled S++ must be caught by the difftest (non-zero differing cases).
 # Needs the environment of tools/build-spp.sh and .scratch/cases.jsonl (tools/unpack.sh, tools/es_cases.py grid).
 cd "$(dirname "$0")/.."
-mkdir -p evidence; exec > >(tee evidence/mutants.txt)
+mkdir -p evidence; exec > evidence/mutants.txt
 run() { name=$1; sedexp=$2; d=.scratch/mut-$name; rm -rf $d; mkdir -p $d; cp spp/ordering.app $d/; sed -E "$sedexp" spp/ordering.spp > $d/ordering.spp
   if cmp -s $d/ordering.spp spp/ordering.spp; then echo "$name: mutation did not apply"; return; fi
   SRC=$d GEN=.scratch/gen-mut-$name tools/build-spp.sh > /dev/null 2>&1 || { echo "$name: build failed"; return; }

@@ -9,18 +9,18 @@ Original C# (eShop f75cb1d, the four files this slice translates; tools/loc.py U
   (the exception class and the seven domain event classes are not counted; the events are outputs of the S++)
 
 S++ (spp/ordering.spp = parts/decls.spp + parts/checks.spp + frag/*.spp + parts/scenarios.spp):
-   77  declarations
+   83  declarations
    22  6 checks
-  170  15 calculates
+  145  15 calculates
    44  12 scenarios
-  313  TOTAL
+  294  TOTAL
 
-S++ / C# = 313 / 228 = 1.37. The S++ is larger than the C# it replaces.
+S++ / C# = 294 / 228 = 1.29. The S++ is larger than the C# it replaces.
 
-Why: the C# aggregate holds its state in objects with a list of order items and a list of payment methods;
-the S++ has no objects or collections with a count, so the order lines and payment methods are blocks of 12
-rows with a used-row count and every loop over them is spelled out (locating a line, merging, summing).
-The exceptions become 10 named rejection codes and 6 checks, and the domain events become a role.
+Why: the C# aggregate keeps its order items and payment methods in lists with Find, Where and Sum;
+the S++ has no such collection methods, so locating a line, merging into it and summing the totals are
+loops written out (new items and payment methods are appended with `+=`). The exceptions become 10
+named rejection codes and 6 checks, and the domain events become a role.
 
 Context (tokei 12.1.2, code lines): the Ordering.Domain project is 22 files with 498 code lines; the C#
 slice above is 232 of them by tokei. The data types, events and the repository interfaces are the rest.

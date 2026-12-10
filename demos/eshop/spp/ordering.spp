@@ -7,7 +7,7 @@ Enum DescriptionKind { NONE, STOCK_CONFIRMED, PAID, SHIPPED, CANCELLED, STOCK_RE
 Enum EventKind { NONE, ORDER_STARTED, AWAITING_VALIDATION, STOCK_CONFIRMED, PAID, SHIPPED, CANCELLED, BUYER_AND_PAYMENT_METHOD_VERIFIED }
 Enum RejectionCode { INVALID_UNITS, DISCOUNT_EXCEEDS_TOTAL, INVALID_DISCOUNT, INVALID_UNITS_ADDED, SHIP_NOT_PAID, CANCEL_AFTER_PAYMENT, BLANK_PAYMENT_TOKEN, BLANK_BUYER_IDENTITY, BLANK_BUYER_NAME, TOTAL_OVERFLOW }
 
-// the Order aggregate root; its lines are the used rows of OrderLine[] in insertion order, itemCount is the number of used rows
+// the Order aggregate root; its lines are the used rows of OrderLine[] in insertion order, itemCount is their number
 Role Order {
     int orderNumber;
     OrderStatus status;
@@ -20,7 +20,7 @@ Role Order {
     BigDecimal(40,8,HALF_UP) total;
 }
 
-// one row of the order lines; rows at index >= Order.itemCount are unused
+// one row of the order lines (the used rows only; AddOrderItem appends)
 Role OrderLine {
     int productNumber;
     String productName;
@@ -59,9 +59,8 @@ Role PaymentVerification {
     int paymentNumber;
 }
 
-// product ids reported without stock; unused rows have listed = false
+// product ids reported without stock
 Role RejectedProduct {
-    boolean listed;
     int productNumber;
 }
 
@@ -71,6 +70,15 @@ Role Buyer {
     boolean identityBlank;
     boolean nameBlank;
     int methodCount;
+}
+
+// the item AddOrderItem adds
+Role NewLine {
+    int productNumber;
+    String productName;
+    BigDecimal(40,8,HALF_UP) unitPrice;
+    BigDecimal(40,8,HALF_UP) discount;
+    int units;
 }
 
 Role PaymentMethod {
@@ -87,7 +95,7 @@ Role PaymentRequest {
     int resultIndex;
 }
 
-// AddOrderItem: the new item is the pending row of OrderLine[] (index Order.itemCount, not yet counted); LineSearch is the scratch of the command
+// AddOrderItem: the item to add; LineSearch is the scratch of the command
 Contract LineSearch {
     boolean found;
     int row;
@@ -127,8 +135,9 @@ atomic check checkPaymentToken(PaymentRequest) {
     require(!PaymentRequest.tokenBlank, RejectionCode.BLANK_PAYMENT_TOKEN);
 }
 
-atomic calculate appendLine(Order, LineSearch) {
+atomic calculate appendLine(Order, OrderLine[], NewLine, LineSearch) {
     if (!LineSearch.found) {
+        OrderLine[] += {productNumber: NewLine.productNumber, productName: NewLine.productName, unitPrice: NewLine.unitPrice, discount: NewLine.discount, units: NewLine.units, stockRejected: false};
         Order.itemCount = Order.itemCount + 1;
     }
 }
@@ -159,12 +168,8 @@ atomic calculate cancelRejectedStock(Order, OrderLine[], RejectedProduct[]) {
 
 atomic calculate computeTotal(Order, OrderLine[]) {
     BigDecimal(40,8,HALF_UP) total = 0;
-    int k = 0;
     for (OrderLine row : OrderLine[]) {
-        if (k < Order.itemCount) {
-            total = total + row.units * row.unitPrice;
-        }
-        k = k + 1;
+        total = total + row.units * row.unitPrice;
     }
     Order.total = total;
 }
@@ -185,18 +190,14 @@ atomic calculate dispatchOrder(Order, DomainEvent) {
     DomainEvent.orderNumber = Order.orderNumber;
 }
 
-atomic calculate flagRejectedLines(Order, OrderLine[], RejectedProduct[]) {
-    int k = 0;
+atomic calculate flagRejectedLines(OrderLine[], RejectedProduct[]) {
     for (OrderLine line : OrderLine[]) {
-        if (k < Order.itemCount) {
-            line.stockRejected = false;
-            for (RejectedProduct product : RejectedProduct[]) {
-                if (product.listed && product.productNumber == line.productNumber) {
-                    line.stockRejected = true;
-                }
+        line.stockRejected = false;
+        for (RejectedProduct product : RejectedProduct[]) {
+            if (product.productNumber == line.productNumber) {
+                line.stockRejected = true;
             }
         }
-        k = k + 1;
     }
 }
 
@@ -204,27 +205,16 @@ atomic calculate initBuyer(Buyer) {
     Buyer.methodCount = 0;
 }
 
-atomic calculate locateLine(OrderLine[], Order, LineSearch) {
+atomic calculate locateLine(OrderLine[], NewLine, LineSearch) {
     LineSearch.found = false;
     LineSearch.row = 0;
     LineSearch.existingDiscount = 0;
-    LineSearch.newUnits = 0;
-    LineSearch.newDiscount = 0;
-    LineSearch.newTotal = 0;
-    int pendingProduct = 0;
-    int k = 0;
-    for (OrderLine row : OrderLine[]) {
-        if (k == Order.itemCount) {
-            LineSearch.newUnits = row.units;
-            LineSearch.newDiscount = row.discount;
-            LineSearch.newTotal = row.unitPrice * row.units;
-            pendingProduct = row.productNumber;
-        }
-        k = k + 1;
-    }
+    LineSearch.newUnits = NewLine.units;
+    LineSearch.newDiscount = NewLine.discount;
+    LineSearch.newTotal = NewLine.unitPrice * NewLine.units;
     int j = 0;
     for (OrderLine row : OrderLine[]) {
-        if (j < Order.itemCount && row.productNumber == pendingProduct) {
+        if (row.productNumber == NewLine.productNumber) {
             LineSearch.found = true;
             LineSearch.row = j;
             LineSearch.existingDiscount = row.discount;
@@ -289,21 +279,14 @@ atomic calculate verifyOrAddMethod(Buyer, PaymentMethod[], PaymentRequest, Domai
     boolean found = false;
     int k = 0;
     for (PaymentMethod method : PaymentMethod[]) {
-        if (k < Buyer.methodCount && !found && method.token == PaymentRequest.token) {
+        if (!found && method.token == PaymentRequest.token) {
             index = k;
             found = true;
         }
         k = k + 1;
     }
     if (!found) {
-        int j = 0;
-        for (PaymentMethod method : PaymentMethod[]) {
-            if (j == Buyer.methodCount) {
-                method.alias = PaymentRequest.alias;
-                method.token = PaymentRequest.token;
-            }
-            j = j + 1;
-        }
+        PaymentMethod[] += {alias: PaymentRequest.alias, token: PaymentRequest.token};
         Buyer.methodCount = Buyer.methodCount + 1;
     }
     PaymentRequest.resultIndex = index;
@@ -316,7 +299,7 @@ readonly Scenario serial createOrder(NewOrder, Order, DomainEvent) {
     startOrder;
 }
 
-readonly Scenario serial addOrderItem(Order, OrderLine[], LineSearch) {
+readonly Scenario serial addOrderItem(Order, OrderLine[], NewLine, LineSearch) {
     locateLine;
     checkLineAddition;
     mergeLine;

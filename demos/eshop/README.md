@@ -4,7 +4,7 @@
 
 | What | Where |
 | --- | --- |
-| S++ source, assembled (one file, 313 code lines) | [`spp/ordering.spp`](spp/ordering.spp), APP declaration [`spp/ordering.app`](spp/ordering.app) |
+| S++ source, assembled (one file, 294 code lines) | [`spp/ordering.spp`](spp/ordering.spp), APP declaration [`spp/ordering.app`](spp/ordering.app) |
 | The same source in parts: declarations, 6 checks, 15 calculates, 12 scenarios | [`parts/`](parts/), [`frag/`](frag/) (`tools/assemble.sh` joins them) |
 | Case grid and the original code's results (gzip, 8.7 MB and 33 MB unpacked) | [`cases/grid.jsonl.gz`](cases/grid.jsonl.gz), [`expected/grid.jsonl.gz`](expected/grid.jsonl.gz) |
 | Oracle driver: a C# console program compiled with the original sources | [`oracle/driver/`](oracle/driver/) |
@@ -29,12 +29,12 @@ Out of scope: EF Core persistence, the MediatR pipeline and handlers, integratio
 * **69,669 steps, 703,447 compared fields, 0 differences.** The oracle runs 14,523 command sequences (every sequence of up to four of the six status commands with 0, 1 or 3 items, add-item grids, discount at the line-total boundary, totals with random decimals of scale 0 to 6, stock-rejected subsets, buyer guards). Each step becomes one S++ scenario call: state before plus command gives state after, event and rejection. See [`evidence/difftest.txt`](evidence/difftest.txt).
 * **One classified departure (210 steps).** When `AddOrderItem` merges into an existing line, the C# stores the higher discount first and validates the units afterwards (`AddUnits` throws for negative units), so the order object is left half changed. S++ rejects with no state change. The only callers (`CreateOrderCommandHandler`, `CreateOrderDraftCommandHandler`) build a fresh `Order` and discard it when the call throws, before anything is saved, so the half-changed object is never observable. In these steps the comparison expects the unchanged state. The other throwing methods throw before they change anything.
 * **The grid catches deliberate bugs.** Eight one-line mutants were put into the S++ one at a time. See [`evidence/mutants.txt`](evidence/mutants.txt).
-* **Size: 228 lines of C# become 313 lines of S++, so the S++ is larger (1.37 times).** The C# count covers the four classes translated (`Order`, `OrderItem`, `Buyer`, `PaymentMethod`); the S++ spells out the loops over the order lines and payment methods, which live in lists in the C#. See [`evidence/loc.txt`](evidence/loc.txt).
+* **Size: 228 lines of C# become 294 lines of S++, so the S++ is larger (1.29 times).** The C# count covers the four classes translated (`Order`, `OrderItem`, `Buyer`, `PaymentMethod`); the S++ spells out the loops that locate, merge and sum the order lines and payment methods, which are list operations in the C#. See [`evidence/loc.txt`](evidence/loc.txt).
 * The comparison covers the synthetic grid. It is evidence, not a proof of equivalence.
 
 ## How the S++ models the aggregate
 
-* The order lines and the payment methods are blocks of 12 rows with a used-row count (`Order.itemCount`, `Buyer.methodCount`). `AddOrderItem` receives the new item as the pending row after the used rows, then locates, checks, merges or appends it. The grid keeps to at most 11 lines and 12 payment methods.
+* The order lines and the payment methods are plain lists (`OrderLine[]`, `PaymentMethod[]`) holding the used rows only. `AddOrderItem` receives the new item as a separate `NewLine`, then locates, checks, merges or appends it with `OrderLine[] += {...}`; `VerifyOrAddPaymentMethod` appends with `PaymentMethod[] += {...}`. `Order.itemCount` and `Buyer.methodCount` are kept because the domain events report them.
 * Money is `BigDecimal(40,8,HALF_UP)`. The domain does not round: products and sums are exact for the scales of the grid (up to 7), so the rounding mode is never exercised. The C# `decimal` range limit is the `TOTAL_OVERFLOW` rejection (one case).
 * The status description is display text. S++ returns `descriptionKind`, plus a `stockRejected` flag on each line, and the adapter applies the APP format template (fixed texts; the rejected names joined with a comma) and asserts it equals the original text. The template itself is therefore not tested by S++.
 * Blank strings (`string.IsNullOrWhiteSpace`) arrive as boolean fields, nullable ints as `has*` flags, enums in upper snake case; id fields are called `...Number`.
@@ -50,7 +50,7 @@ atomic check checkLineAddition(LineSearch) {
 
 ### Not covered
 
-More than 11 order lines or 12 payment methods, `int` overflow of units, decimals with scale above 7 or above 28 digits (except the one overflow case), null product names, the `SingleOrDefault` exception (not reachable through `AddOrderItem` or `VerifyOrAddPaymentMethod`) and `OrderDate`.
+`int` overflow of units, decimals with scale above 7 or above 28 digits (except the one overflow case), null product names, the `SingleOrDefault` exception (not reachable through `AddOrderItem` or `VerifyOrAddPaymentMethod`) and `OrderDate`.
 
 ## How the comparison is built
 
