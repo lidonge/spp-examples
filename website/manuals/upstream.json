@@ -1,18 +1,18 @@
 {
-  "revision": "71bf819add014794767010a879406218186253e9",
+  "revision": "c3a9e44e95ce62e6a106cc4d301f03c10a3a3c21",
   "branch": "main",
   "license": "Apache-2.0",
   "files": [
     {
       "path": "docs/tutorial/spp-tutorial.md",
-      "sha256": "1cdfb12e279c664cfebaa8407dfff25b6f8ca886560430c94c3672f502f1321a",
-      "upstreamSha256": "c8f7e2a4602cfe9f1fe583ac66f02b5c2a7f538d15942eae65ff3a834acaa1cd",
+      "sha256": "e9ec841c025de98f363b1878d616084265726670306402fd7aeb3e505855b798",
+      "upstreamSha256": "bca1cfa776da1ceed5e7a2f75d1906385f618d33e894a60e5176e3f061afe171",
       "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference."
     },
     {
       "path": "sdk-tools/docs/user-guide.md",
-      "sha256": "5216b71007ef7d2068deda57a6dcf459d6fb631c4eed0349d96b7849837f864e",
-      "upstreamSha256": "f3e5f6d1cf19a369e380c751b0595b868da59274ab4bbc2a3f64e92a576cece7",
+      "sha256": "30622ef34676ae0c5d5569a9e60b69038db43a80189a1523316f483f2209ed6d",
+      "upstreamSha256": "9a6ebfdbee396abd3e092949a30c46961b3687bf77dd08645f40c64925c17ddb",
       "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference. One sentence about how legs are combined in a QService command is reworded neutrally."
     },
     {

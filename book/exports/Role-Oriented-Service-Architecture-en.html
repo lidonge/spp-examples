@@ -660,13 +660,20 @@ Concurrent: max(40, 70) + 10 + overhead = 80 ms + overhead
 <p>Aggregating lines in a contract does not mean the contract plays each line. Composition and role playing are separate relationships.</p>
 <h2 id="internal-keys-and-business-ids">Internal Keys and Business IDs<a class="headerlink" href="#internal-keys-and-business-ids" title="Permanent link">¶</a></h2>
 <p>S++ provides a business-invisible internal entity key for technical identity. Database uniqueness alone does not justify declaring a business <code>id</code>.</p>
-<p>Habitual fields such as <code>id</code> or <code>customerId</code> can imply nonexistent business credentials. The compiler checks suspicious habitual IDs and warns developers to confirm real meaning.</p>
+<p>Habitual fields such as <code>id</code> or <code>customerId</code> can imply nonexistent business credentials. The compiler checks suspicious habitual IDs (<code>id</code>, <code>version</code>, <code>rowKey</code>, <code>rowId</code>, <code>requestId</code>, <code>recordId</code> and any name ending in <code>Id</code>) and warns with <code>SPP_TECHNICAL_FIELD_NAME</code>. It is a warning, not an error: the build continues, and a blank <code>business("")</code> is still an error.</p>
 <p>Where an ID truly serves business, <code>business</code> explains its purpose and removes the warning. A receipt identifier used by customers to query results is one example:</p>
 <pre><code class="language-spp">Entity Receipt {
     business(&quot;Business receipt number used by customers to look up and verify the outcome&quot;) String receiptId;
 }
 </code></pre>
 <p>Review asks who uses the number, in which activity and how it supports processing or verification. The <code>business</code> annotation explains that purpose rather than merely asserting uniqueness.</p>
+<h2 id="names-and-keywords">Names and Keywords<a class="headerlink" href="#names-and-keywords" title="Permanent link">¶</a></h2>
+<p>Keywords are contextual. A word that starts a declaration or a statement (<code>transaction</code>, <code>check</code>, <code>query</code>, <code>update</code>, <code>default</code>, <code>domain</code>, <code>quantum</code>, <code>other</code> and the type names) is also a legal name for a field, a local variable, a member (<code>order.update</code>), an enum value or an argument, so a business term never has to be bent to avoid the language:</p>
+<pre><code class="language-spp">Contract Ticket { String check; String default; Mode mode; }
+Enum Mode { transaction, update, other }
+atomic calculate relabel(Ticket) { String delete = ticket.check; ticket.default = delete; }
+</code></pre>
+<p>Only the literals <code>null</code>, <code>true</code> and <code>false</code> stay reserved, plus a field named <code>class</code> (its Java accessor would override <code>getClass()</code>). A type, entity or service still cannot be named after a keyword. Generated code escapes the name for the target language and quotes it for SQL, so a column called <code>limit</code>, <code>order</code>, <code>group</code> or <code>user</code> is created and queried as a quoted identifier on H2 and PostgreSQL.</p>
 <p>Models are organized by membership, goods, cart, orders and other functions. See the <span class="repository-reference" title="Repository reference (not published here): ../../demos/petstore/docs/language-tour.md">Petstore source guide</span>.</p>
 <hr />
 <p><a id="section-16"></a></p>
@@ -838,7 +845,7 @@ Role BookQueue {
 </tr>
 <tr>
 <td><code>xs[price &lt;= limit]</code></td>
-<td>Filtered sub-array in the original order; elements are references</td>
+<td>Filtered sub-array in the original order; elements are references (see "Set Membership, Filters and Aggregates" below)</td>
 </tr>
 <tr>
 <td><code>for (X x : xs)</code>, <code>for (X x : -xs)</code></td>
@@ -850,7 +857,60 @@ Role BookQueue {
 </tr>
 </tbody>
 </table>
-<p>The language offers no sum or average functions; aggregation is an explicit loop. A new element's quantum fields start at zero and change only through transfers in the same service, and an array being traversed cannot be appended to or removed from. Iteration order is deterministic, so replicas that execute the same command reach the same result. APP may bind an array to a physical structure (Chapter 24) without changing these semantics.</p>
+<p>Sums, minima and maxima are operators on a filtered projection (next section); other aggregation is an explicit loop. A new element's quantum fields start at zero and change only through transfers in the same service, and an array being traversed cannot be appended to or removed from. Iteration order is deterministic, so replicas that execute the same command reach the same result. APP may bind an array to a physical structure (Chapter 24) without changing these semantics.</p>
+<h2 id="set-membership-filters-and-aggregates">Set Membership, Filters and Aggregates<a class="headerlink" href="#set-membership-filters-and-aggregates" title="Permanent link">¶</a></h2>
+<p><code>x in {A, B, C}</code> and <code>x not in {A, B, C}</code> test a scalar against constants. The elements are enum values, literals or named constants of the type of <code>x</code>; a mixed set or a non-constant element is a compile error. The compiler emits the equality chain a person would write by hand, on every target, so there is no run-time set object:</p>
+<pre><code class="language-spp">if (order.phase in {Phase.Saved, Phase.Deleted}) { reset; }
+order.known = order.kind not in {&quot;retail&quot;, &quot;wholesale&quot;};
+</code></pre>
+<p><code>a[cond]</code> filters an array of participants. Inside the brackets a bare name is a field of the element, <code>==</code> is the only equality, and the condition must be boolean (<code>a[i]</code> positional access is not supported). A local variable that has the same name as an element field is a compile error; rename the local. A chain of <code>a[cond]</code> and the members below compiles to one loop with no intermediate array:</p>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lines[status == OPEN]</code></td>
+<td>The matching elements, in order</td>
+</tr>
+<tr>
+<td><code>lines[status == OPEN].first</code>, <code>.last</code></td>
+<td>One element, or no value (null) when nothing matches</td>
+</tr>
+<tr>
+<td><code>lines[status == OPEN].first.code</code></td>
+<td>The field of the first match, or no value</td>
+</tr>
+<tr>
+<td><code>lines[status == OPEN].exists</code>, <code>.empty</code></td>
+<td>Boolean</td>
+</tr>
+<tr>
+<td><code>lines[status == OPEN].length</code></td>
+<td>The number of matches</td>
+</tr>
+<tr>
+<td><code>lines.amount</code>, <code>lines[status == OPEN].amount</code></td>
+<td>Projection: the field values as an array</td>
+</tr>
+<tr>
+<td><code>lines[status == OPEN].amount.sum</code></td>
+<td>Exact decimal sum; 0 when nothing matches; a null field counts as 0</td>
+</tr>
+<tr>
+<td><code>.min</code>, <code>.max</code> on a numeric projection</td>
+<td>Smallest or largest value; no value when nothing matches</td>
+</tr>
+</tbody>
+</table>
+<p>An array member (<code>length</code>, <code>first</code>, <code>last</code>, <code>exists</code>, <code>empty</code>, <code>sum</code>, <code>min</code>, <code>max</code>) wins over an element field of the same name. Assigning no value to a number is a business rejection, so guard <code>.min</code>, <code>.max</code> and <code>.first.field</code> with <code>.exists</code>:</p>
+<pre><code class="language-spp">if (lines[status == Status.OPEN].exists) { order.biggest = lines[status == Status.OPEN].amount.max; }
+order.openTotal = lines[status == Status.OPEN].amount.sum;
+</code></pre>
+<p>These replace the <code>||</code> chains and search loops that a membership test or a total used to need.</p>
 <h2 id="appending-an-object-literal">Appending an Object Literal<a class="headerlink" href="#appending-an-object-literal" title="Permanent link">¶</a></h2>
 <p>An element can be built where it is appended, listing only the facts that matter:</p>
 <pre><code class="language-spp">atomic calculate addFee(Statement) {
@@ -860,6 +920,42 @@ Role BookQueue {
 <p>The fields not listed keep their defaults, and quantum fields of the new element start at zero; they move only through <code>a -&gt; b : x</code>. The compiler checks every listed field name and type against the element type of the collection, rejects a field listed twice, and rejects a quantum field in the literal. The literal works on collections of participants; for numbers and strings write <code>xs += value</code>.</p>
 <h2 id="negative-numbers">Negative Numbers<a class="headerlink" href="#negative-numbers" title="Permanent link">¶</a></h2>
 <p>A constant or an expression can be negative: <code>const int NOT_FOUND = -1;</code>, <code>x = -amount;</code>, <code>balance &gt; -100</code>. The unary minus applies to any number, including a constant, a field or a parenthesised expression. A sign before a text or boolean is a compile error. A constant takes one optional sign followed by a numeric literal.</p>
+<h2 id="numeric-operators-and-properties">Numeric Operators and Properties<a class="headerlink" href="#numeric-operators-and-properties" title="Permanent link">¶</a></h2>
+<p>Powers, roots and logarithms are operators, not library calls:</p>
+<pre><code class="language-spp">atomic calculate monthlyRate(Offer) {
+    offer.monthly = (1 + offer.annual) ^ (1 / 12) - 1;
+    offer.spread = |offer.bid - offer.ask|;
+    offer.growth = (1 + offer.monthly).ln * offer.months;
+    offer.shown = offer.growth.round(2).clamp(0, 100);
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x ^ n</code></td>
+<td>Power. It binds tighter than <code>*</code>, <code>/</code>, <code>%</code> and unary minus and associates to the right: <code>2 ^ 3 ^ 2</code> is 512 and <code>-2 ^ 2</code> is -4. A literal fraction such as <code>x ^ (1/12)</code> is a direct twelfth root; <code>x ^ 0.5</code> is a square root</td>
+</tr>
+<tr>
+<td><code>e</code>, <code>x.ln</code></td>
+<td>Euler's number and the natural logarithm of a positive number</td>
+</tr>
+<tr>
+<td><code>x.abs</code>, <code>\|a - b\|</code>, <code>x.sign</code></td>
+<td>Absolute value (the bars group their contents; nest as <code>\| \|x\| - \|y\| \|</code> with spaces, and <code>\|\|</code> is always logical OR), and -1, 0 or 1</td>
+</tr>
+<tr>
+<td><code>x.round(scale)</code>, <code>x.clamp(lo, hi)</code></td>
+<td>Half-even rounding at a decimal scale; bounding to an inclusive interval with <code>lo &lt;= hi</code></td>
+</tr>
+</tbody>
+</table>
+<p>The properties also apply to literals and parenthesised expressions (<code>3.ln</code>, <code>(1 + r).ln * n</code>). Arithmetic uses a decimal context of 34 significant digits with half-even rounding, so results do not depend on the platform. A zero to a negative power, a negative base with a fractional exponent and the logarithm of a non-positive number are business rejections.</p>
 <h2 id="dates-by-operators">Dates by Operators<a class="headerlink" href="#dates-by-operators" title="Permanent link">¶</a></h2>
 <p><code>Date</code> is a calendar day without a time zone. It maps to <code>java.time.LocalDate</code> and to a DATE column. Dates are handled with operators, not functions:</p>
 <pre><code class="language-spp">atomic calculate schedule(Loan) {
@@ -3794,4 +3890,4 @@ for suffix in (&quot;.spp&quot;, &quot;.enum&quot;, &quot;.app&quot;, &quot;.phy
 </table>
 <p>Responsibilities are allocated to avoid duplication: business rejection belongs to scenario/checks; timeout confirmation to recovery/technical handling. Proposed general cache pruning and full security/governance not yet implemented in the case are excluded, as is developing the shared framework itself.</p>
 <p>A conventional monolith with local transactions, merged models, less domain adaptation and only local rollback may need 6,000–10,000 lines. That narrower scope omits domain deployment and its confirmation/recovery and is not an equivalent-capability baseline.</p>
-<p>Mature accounting, idempotency and coordination middleware reduces handwritten code; building such general facilities can exceed these ranges. Formatting also matters. Ten to twenty thousand describes maintenance scale, not an exact productivity multiplier or development time.</p></article><aside class="book-reference-note">Underlined repository references identify supporting engineering records outside this published English edition. Hover over a reference to see its original path. Demo source files are available in the <a href="https://servpp.com/sources/">source browser</a>.</aside><footer class="book-footer"><a href="https://servpp.com/book/">← Book contents</a><a href="https://servpp.com/">S++ home</a><a href="mailto:support@servpp.top">Get in touch</a><a href="https://servpp.com/book/copyright/">Book: all rights reserved</a><nav class="policy-links" aria-label="Pricing, policies and support"><a href="https://servpp.com/pricing/">Pricing</a><a href="https://servpp.com/terms/">Terms of Service</a><a href="https://servpp.com/privacy/">Privacy Policy</a><a href="https://servpp.com/refund/">Refund Policy</a><a href="mailto:support@servpp.top">Support: support@servpp.top</a></nav></footer></main></div></body></html>
+<p>Mature accounting, idempotency and coordination middleware reduces handwritten code; building such general facilities can exceed these ranges. Formatting also matters. Ten to twenty thousand describes maintenance scale, not an exact productivity multiplier or development time.</p></article><aside class="book-reference-note">Underlined repository references identify supporting engineering records outside this published English edition. Hover over a reference to see its original path. Demo source files are available in the <a href="https://servpp.com/sources/">source browser</a>.</aside><footer class="book-footer"><a href="https://servpp.com/book/">← Book contents</a><a href="https://servpp.com/">S++ home</a><a href="mailto:support@servpp.com">Get in touch</a><a href="https://servpp.com/book/copyright/">Book: all rights reserved</a><nav class="policy-links" aria-label="Pricing, policies and support"><a href="https://servpp.com/pricing/">Pricing</a><a href="https://servpp.com/terms/">Terms of Service</a><a href="https://servpp.com/privacy/">Privacy Policy</a><a href="https://servpp.com/refund/">Refund Policy</a><a href="mailto:support@servpp.com">Support: support@servpp.com</a></nav></footer></main></div></body></html>
