@@ -24,6 +24,7 @@ ARCHIVED_DEMO_DOCUMENTS = {
 ALLOWED_GITHUB_PATHS = {
     '/lidonge/spp-basic',
     '/lidonge/spp-basic/tree/main/examples',
+    '/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md',
     '/lidonge/spp-examples',
     '/lidonge/spp-examples/tree/main/demos/carddemo',
     '/lidonge/spp-examples/tree/main/demos/genapp',
