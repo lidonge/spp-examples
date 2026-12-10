@@ -4,8 +4,18 @@
 Usage: tools/loc.py UPSTREAM_DIR < tools/loc-slice.txt      original side
        tools/loc.py --spp spp/*.spp                          S++ side
 
-Code line: not blank, not a comment line; import/using/use/package/namespace/require lines are not counted.
-Ruby uses # comments (=begin/=end skipped); Go, C#, Java, Rust and S++ use // and /* */; Go import ( ... ) blocks are skipped.
+Counting rule (layout-neutral, identical on both sides and in every language: S++, Java, Ruby, Go, Rust, C#):
+  1. Not counted: blank lines, comment-only lines, import/using/use/package/namespace/require lines, and lines that contain only
+     opening or closing delimiters or block terminators: `{` `}` `)` `]` `;` `,` combinations such as `});` `];` `},` `));`,
+     and Ruby `end` (so brace-only lines in Go/Rust/Java/C#/S++ never count).
+  2. A statement or declaration wrapped over several physical lines counts as ONE line. Physical lines are joined while
+     brackets ( ) [ ] opened on the statement are still open, while the previous line ends with a continuation token
+     (a Ruby comma, or a binary operator such as + - * / % = && || -> => << or a dot, or a Ruby trailing backslash), and when the next
+     line starts with a dot-chain (`.call`, `&.call`) or a leading operator (&& || + ? : =>). A line that ends by opening a
+     block (`{`, Ruby `do |x|`) is never joined with the following lines, so statements inside a lambda or block count separately.
+  3. Blank and comment-only lines stay excluded (Ruby # and =begin/=end; Go, C#, Java, Rust and S++ // and /* */).
+  4. The decl/logic split is kept: a counted line belongs to the kind of the top-level declaration it starts in.
+Layout (line breaks, brace placement, wrapping) therefore does not change the count.
 
 Original side, one spec line per counted range:  KIND PATH[:RANGE[,RANGE...]], RANGE = FIRST-LAST or one LINE   (# starts a comment)
   KIND decl   class/struct/record/enum headers and their fields, properties, attributes, constants, ActiveRecord
@@ -54,6 +64,40 @@ def go_imports(lines):
         out.append(l)
     return out
 
+
+STR = re.compile(r'"(?:\\.|[^"\\])*"')
+CHR = re.compile(r"'(?:\\.|[^'\\])'")
+RSTR = re.compile(r"'(?:\\.|[^'\\])*'")
+DELIM = re.compile(r'^(?:end\b|[\s{}()\[\];,])*$')
+TRAIL = re.compile(r'(?:(?<!\+)\+|(?<!-)-|\*|/|%|=|&&|\|\||->|=>|<<|\.|\\)$')
+LEAD = re.compile(r'^(?:\.[A-Za-z_]|&\.|&&|\|\||\+\s|\?\s|:\s|=>)')
+OPENER = re.compile(r'(?:\{|\bdo|\bdo\s*\|[^|]*\||\{\s*\|[^|]*\|)$')
+
+def bare(s, ruby):
+    """Line without string literals and trailing comment, for bracket and token tests."""
+    s = STR.sub('""', s)
+    s = RSTR.sub("''", s) if ruby else CHR.sub("''", s)
+    s = re.sub(r'\s#.*$' if ruby else r'\s*//.*$', '', s) if (ruby or '//' in s) else s
+    return s.strip()
+
+def logical(lines, ruby):
+    """Counted logical lines as (first physical line, brace depth where it starts)."""
+    out = []; bd = 0; pend = False; pd = 0
+    for l in code_lines(lines, ruby):
+        b = bare(l, ruby)
+        start = bd
+        bd += b.count('{') - b.count('}')
+        if pend or (out and LEAD.match(b)):
+            pass                                   # continuation of the previous counted line
+        elif DELIM.match(b):
+            pend = False; pd = 0; continue         # delimiter-only line
+        else:
+            out.append((l, start)); pd = 0
+        pd = max(0, pd + b.count('(') + b.count('[') - b.count(')') - b.count(']'))
+        if OPENER.search(b): pd = 0; pend = False
+        else: pend = pd > 0 or bool(TRAIL.search(b)) or (ruby and b.endswith(','))
+    return out
+
 def read(path):
     return open(path, encoding='utf-8').read().split('\n')
 
@@ -64,18 +108,17 @@ def count(path, ranges=None):
         for a, b in ranges: sel += src[a - 1:b]
         src = sel
     if path.endswith('.go'): src = go_imports(src)
-    return len(code_lines(src, path.endswith('.rb')))
+    return len(logical(src, path.endswith('.rb')))
 
 SERVICE = re.compile(r"^\s*(prefab\b|(readonly\s+)?Scenario\b|(quantum\s+)?(atomic\s+)?(check|calculate|query|update|insert|delete)\b)")
 
 def spp_split(path):
-    decl = logic = 0; depth = 0; kind = None
-    for l in code_lines(read(path), False):
-        if depth == 0:
+    decl = logic = 0; kind = None
+    for l, d in logical(read(path), False):
+        if d == 0:
             kind = 'logic' if SERVICE.match(l) else 'decl'
         if kind == 'logic': logic += 1
         else: decl += 1
-        depth += l.count('{') - l.count('}')
     return decl, logic
 
 def ratio(a, b): return ('%.2f' % (a / b)) if b else '-'

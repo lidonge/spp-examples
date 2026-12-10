@@ -1,3 +1,68 @@
+LAYOUT-NEUTRAL COUNT (2026-12-10, tools/loc.py)
+Counting rule (since 2026-12-10, layout-neutral, same on both sides and in every language): blank and comment-only lines, imports and
+lines holding only delimiters ({ } ) ]; }); and Ruby end) are not counted; a statement or declaration wrapped over several physical lines
+counts as ONE line (open brackets, trailing operator or dot, leading dot-chain). Full text: header of tools/loc.py.
+
+                    decl   logic   total
+  original          279     695     974
+  S++                73     171     244
+  S++ / original   0.26    0.25    0.25
+  (earlier physical-line count: original 293/960/1253, S++ 82/226/308, ratios 0.28/0.24/0.25)
+
+Tool output, original side then (after ---) the S++ files:
+   31 decl  crates/common_enums/src/enums.rs:151-182
+  162 decl  crates/common_enums/src/enums.rs:1093-1255
+   19 decl  crates/common_enums/src/enums.rs:2311-2355
+    7 decl  crates/common_enums/src/enums.rs:2566-2580
+    6 decl  crates/common_enums/src/enums.rs:3516-3522
+   17 decl  crates/common_enums/src/enums.rs:9357-9382
+    2 decl  crates/common_utils/src/types.rs:63-67
+    3 decl  crates/common_utils/src/types.rs:229-234
+    1 decl  crates/common_utils/src/types.rs:426-426
+    1 decl  crates/common_utils/src/types.rs:703-703
+    7 decl  crates/common_utils/src/errors.rs:135-148
+    1 decl  crates/common_utils/src/errors.rs:46-46
+    1 decl  crates/hyperswitch_domain_models/src/errors/api_error_response.rs:227-227
+    8 decl  crates/hyperswitch_domain_models/src/payments/payment_attempt.rs:1530-1545
+    7 decl  crates/hyperswitch_domain_models/src/router_request_types.rs:1324-1336
+    6 decl  crates/api_models/src/surcharge_decision_configs.rs:14-17,21-24
+  162 logic crates/common_enums/src/enums.rs:1470-1633
+  157 logic crates/common_enums/src/enums.rs:1635-1794
+   18 logic crates/common_enums/src/enums.rs:1259-1262,1265-1275,1293-1303
+   19 logic crates/common_utils/src/types.rs:452-465,468-486
+   13 logic crates/common_utils/src/types.rs:712-733
+    6 logic crates/common_utils/src/types.rs:323-340
+   31 logic crates/common_utils/src/types.rs:78-89,97-144
+   17 logic crates/router/src/core/payment_methods/surcharge_decision_configs.rs:450-487
+    8 logic crates/hyperswitch_domain_models/src/payments/payment_attempt.rs:1606-1614,1616-1618,1628-1636
+    2 logic crates/hyperswitch_domain_models/src/router_request_types.rs:1339-1341
+   97 logic crates/common_enums/src/enums.rs:185-217,219-251,253-255,257-266,268-300
+   31 logic crates/common_enums/src/transformers.rs:2116-2153
+   31 logic crates/common_enums/src/enums.rs:2582-2615
+   30 logic crates/common_enums/src/enums.rs:3525-3556
+   37 logic crates/common_enums/src/enums.rs:2358-2360,2363-2383,2386-2405
+    6 logic crates/common_enums/src/enums.rs:2620-2627
+    6 logic crates/common_enums/src/enums.rs:9385-9390,9392-9394,9396-9406
+    8 logic crates/router/src/core/payments/helpers.rs:5104-5116,5118-5130
+    4 logic crates/router/src/core/payments/operations/payment_confirm.rs:149-181
+    4 logic crates/router/src/core/payments/operations/payment_cancel.rs:113-127
+    1 logic crates/router/src/core/payments/operations/payment_reject.rs:70-80
+    1 logic crates/router/src/core/payments/operations/payment_approve.rs:73-81
+    1 logic crates/router/src/core/payments/operations/payment_cancel_post_capture.rs:78-85
+    1 logic crates/router/src/core/payments/operations/payments_extend_authorization.rs:78-85
+    1 logic crates/router/src/core/payments/operations/payments_incremental_authorization.rs:85-89
+    1 logic crates/router/src/core/payments/operations/payment_update_metadata.rs:73-83
+    1 logic crates/router/src/core/payments/operations/payment_update.rs:116-124
+    1 logic crates/router/src/core/payments/operations/payment_recurrence.rs:87-91
+  279 decl   695 logic   974 TOTAL
+---
+   73 decl   171 logic  spp/payments.spp
+   73 decl   171 logic   244 TOTAL
+
+The per-class and per-part line numbers in the text below come from the earlier physical-line count (every wrapped line and
+brace-only line counted); only the new totals above and the tool output are current.
+--------------------------------------------------------------------------------
+
 Line counts, one rule for both sides (tools/loc.py): code lines only (no blank lines, no comment lines, no use/import
 lines), split into DECL (data declarations: enums, types, fields, errors) and LOGIC (the translated behaviour).
 Rust side: the ranges listed in tools/loc-slice.txt of the pinned source (ebe38bb), derive/serde attribute lines excluded.
