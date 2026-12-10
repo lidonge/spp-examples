@@ -13,12 +13,14 @@ Command:
     && tools/difftest.py --cases .scratch/cases.jsonl --expected .scratch/expected.jsonl
 
 Result:
-  cases 7697  results 7697  fields compared 229330  differing cases 0  differing fields 0
+  cases 7697  results 7697  fields compared 192241  differing cases 0  differing fields 0
 
 No departures from the original behaviour and no classified differences.
 
-Generator warnings (not errors): three SPP_NUMERIC_ROUNDING lint warnings, on spp/billing.spp
-347 (prorate, daysInPeriod), 354 (prorate, days) and 410 (wholePeriods). All three are whole
-numbers of days or months computed by date division (`(b - a) / 1 day`) or floor(), so the
-default DOWN rounding never changes a value. The lint does not yet know that date division
-yields an integer.
+Compared per item: kind, start date, end date (null when the item has no end), amount, and the rate of
+recurring items; after the last item, a check that no further item exists.
+
+Generator warnings (not errors): two SPP_NUMERIC_ROUNDING lint warnings, on spp/billing.spp 205
+(prorate, periodDays) and 206 (prorate, days). Both are whole numbers of days computed by date
+division (`(b - a) / 1 day`), so the default DOWN rounding never changes a value. The lint does not
+yet know that date division yields an integer.

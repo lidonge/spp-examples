@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Adapter: cases/NAME.tsv + expected/NAME.tsv (Kill Bill oracle) -> .scratch/cases.jsonl + .scratch/expected.jsonl for difftest.py.
-Representation only: dates are passed and compared as ISO dates (S++ Date)."""
+Representation only: dates are passed and compared as ISO dates (S++ Date). A missing price or end date is null:
+an event without a recurring or fixed price omits that price, and an item without an end expects endDay null (the
+oracle prints "-"). After the last expected item, invoiceItems.N.kind must be null, so extra items are still detected.
+The S++ scratch contracts Interval and Proration are passed empty."""
 import json, sys, datetime, os
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(root)
 name = sys.argv[1] if len(sys.argv) > 1 else "grid"
@@ -15,20 +18,18 @@ for l in open("cases/%s.tsv" % name):
     c = l.rstrip("\n").split("\t"); evs = []
     for e in c[6].split(";"):
         t, d, per, mode, rec, fix, bcd, ph, trial = e.split("|")
-        ev = {"transition": t, "effectiveDay": day(d), "period": per, "mode": mode, "hasRecurring": rec != "-", "hasFixed": fix != "-",
-              "billCycleDay": int(bcd), "phaseType": ph, "trialDays": int(trial)}
+        ev = {"transition": t, "effectiveDay": day(d), "period": per, "mode": mode, "billCycleDay": int(bcd), "phaseType": ph, "trialDays": int(trial)}
         if rec != "-": ev["recurringPrice"] = rec
         if fix != "-": ev["fixedPrice"] = fix
         evs.append(ev)
     req = {"billingContext": {"targetDay": day(c[4]), "prorationFixedDays": int(c[2]), "arrearMode": c[3], "currencyScale": 0 if c[1] == "JPY" else 2, "quantity": int(c[5])},
-           "billingEvents": evs, "invoiceItems": [], "interval": {}, "proration": {}, "cursor": {}}
+           "billingEvents": evs, "invoiceItems": [], "interval": {}, "proration": {}}
     cj.write(json.dumps({"id": c[0], "scenario": "generateInvoiceItems", "request": req}) + "\n")
     e = {}; n = 0
     for r in exp[c[0]]:
         if r[2] in ("NONE", "ERROR"): continue
         p = "invoiceItems.%d." % n; n += 1
-        e[p + "kind"] = r[2]; e[p + "startDay"] = day(r[3]); e[p + "hasEnd"] = r[4] != "-"
-        if r[4] != "-": e[p + "endDay"] = day(r[4])
+        e[p + "kind"] = r[2]; e[p + "startDay"] = day(r[3]); e[p + "endDay"] = day(r[4]) if r[4] != "-" else None
         e[p + "amount"] = r[5]
         if r[2] == "RECURRING": e[p + "rate"] = r[6]
     e["invoiceItems.%d.kind" % n] = None

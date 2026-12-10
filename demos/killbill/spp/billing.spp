@@ -1,13 +1,11 @@
 domain billing;
 
-const int MONTHS_PER_YEAR = 12;
-
 Enum TransitionType { CREATE, CHANGE, PHASE, CANCEL, BCD_CHANGE }
 Enum BillingPeriod { DAILY, WEEKLY, BIWEEKLY, THIRTY_DAYS, MONTHLY, BIMESTRIAL, QUARTERLY, BIANNUAL, ANNUAL, NO_BILLING_PERIOD }
 Enum BillingMode { IN_ADVANCE, IN_ARREAR }
 Enum PhaseType { TRIAL, EVERGREEN }
 Enum ArrearMode { DEFAULT, GREEDY }
-Enum ItemKind { NONE, RECURRING, FIXED }
+Enum ItemKind { RECURRING, FIXED }
 
 // invoicing run settings; currencyScale is the number of decimals of the invoice currency
 Role BillingContext {
@@ -18,408 +16,206 @@ Role BillingContext {
     int quantity;
 }
 
-// one billing event of the subscription, in effective order; the plan and phase data are flattened onto it
+// one billing event of the subscription, in effective order, with its plan and phase data; a price is null when the phase has none
 Role BillingEvent {
     TransitionType transition;
     Date effectiveDay;
     BillingPeriod period;
     BillingMode mode;
-    boolean hasRecurring;
     BigDecimal(15,2,HALF_UP) recurringPrice;
-    boolean hasFixed;
     BigDecimal(15,2,HALF_UP) fixedPrice;
     int billCycleDay;
     PhaseType phaseType;
     int trialDays;
-    int periodMonths;           // set by resolvePeriod: 0 for day based periods
-    int periodDays;             // set by resolvePeriod: 0 for month based periods
-    int ordinal;                // set by linkEvents: position in the list
-    boolean hasNext;            // set by linkEvents: the event that follows, if any
-    Date nextDay;
+    Date nextDay;               // set by linkEvents: the day of the next event, null for the last one
     boolean nextIsPhase;
+    boolean replacedSameDay;    // set by linkEvents: the next event other than a BCD change falls on the same day
 }
 
-// one proposed invoice item; kind NONE marks an unused row
+// one proposed invoice item; endDay is null when the item has no end
 Role InvoiceItem {
     ItemKind kind;
     Date startDay;
-    boolean hasEnd;
     Date endDay;
     BigDecimal(15,2,HALF_UP) amount;
     BigDecimal(15,2,HALF_UP) rate;
 }
 
-// everything about one billing interval (BillingIntervalDetail)
+// the billing interval of one event (BillingIntervalDetail); billedTo is the effective end, null when nothing is billed yet
 Contract Interval {
-    Date startDay;
-    boolean hasEnd;
-    Date endDay;
-    Date targetDay;
+    int months;
+    int days;
     int billCycleDay;
-    int periodMonths;
-    int periodDays;
-    BillingMode mode;
-    boolean greedy;
-    Date firstBcd;
-    boolean hasEffectiveEnd;
-    Date effectiveEnd;
-    boolean hasLastBcd;
-    Date lastBcd;
-    boolean hasSomethingToBill;
-    int nth;
-    Date futureDate;
-    int wholePeriods;
+    Date first;
+    Date billedTo;
+    Date cycle;
 }
 
-// proration of a part of a billing period, as a fraction of the period
+// the part [fromDay, toDay) of one billing period to prorate
 Contract Proration {
     Date fromDay;
     Date toDay;
-    Date previousCycleDay;
-    Date nextCycleDay;
-    int fixedDays;
+    boolean trailing;
     BigDecimal(30,9,HALF_UP) ratio;
 }
 
-// the next row to write and the item data being emitted
-Contract Cursor {
-    int count;
-    int firstRow;               // value of count when the current generateItemData call started
-    ItemKind itemKind;
-    Date fromDay;
-    boolean hasToDay;
-    Date toDay;
-    BigDecimal(30,9,HALF_UP) cycles;
-    BigDecimal(15,2,HALF_UP) price;     // rate x quantity for recurring items, fixed price x quantity for fixed items
-}
-
-atomic calculate emitItem(Cursor, InvoiceItem[], BillingContext) {
-    BigDecimal(15,2,HALF_UP) amount2 = Cursor.cycles * Cursor.price;
-    BigDecimal(15,0,HALF_UP) amount0 = Cursor.cycles * Cursor.price;
-    if (Cursor.itemKind == ItemKind.FIXED) {
-        InvoiceItem[] += {kind: Cursor.itemKind, startDay: Cursor.fromDay, hasEnd: Cursor.hasToDay, endDay: Cursor.toDay, rate: Cursor.price, amount: Cursor.price};
-    } else if (BillingContext.currencyScale == 2) {
-        InvoiceItem[] += {kind: Cursor.itemKind, startDay: Cursor.fromDay, hasEnd: Cursor.hasToDay, endDay: Cursor.toDay, rate: Cursor.price, amount: amount2};
-    } else {
-        InvoiceItem[] += {kind: Cursor.itemKind, startDay: Cursor.fromDay, hasEnd: Cursor.hasToDay, endDay: Cursor.toDay, rate: Cursor.price, amount: amount0};
-    }
-    Cursor.count = Cursor.count + 1;
-}
-
-atomic calculate emitLeading(Interval, Proration, Cursor, InvoiceItem[], BillingContext) {
-    if (Interval.hasEnd && Interval.endDay <= Interval.firstBcd) {
-        Proration.fromDay = Interval.startDay;
-        Proration.toDay = Interval.endDay;
-        Proration.fixedDays = BillingContext.prorationFixedDays;
-        prorateBeforeFirst;
-        Cursor.fromDay = Proration.fromDay;
-        Cursor.hasToDay = true;
-        Cursor.toDay = Proration.toDay;
-        Cursor.cycles = Proration.ratio;
-        emitItem;
-        Interval.hasSomethingToBill = false;
-    } else if (Interval.firstBcd > Interval.startDay) {
-        Proration.fromDay = Interval.startDay;
-        Proration.toDay = Interval.firstBcd;
-        Proration.fixedDays = BillingContext.prorationFixedDays;
-        prorateBeforeFirst;
-        if (Proration.ratio > 0) {
-            Cursor.fromDay = Proration.fromDay;
-            Cursor.hasToDay = true;
-            Cursor.toDay = Proration.toDay;
-            Cursor.cycles = Proration.ratio;
-            emitItem;
-        }
+// the next bill cycle date: one period later, on the bill cycle day for month based periods (alignProposedBillCycleDate)
+atomic calculate advance(Interval) {
+    interval.cycle = interval.cycle + interval.months months + interval.days days;
+    if (interval.months > 0) {
+        interval.cycle = interval.cycle.monthStart + (min(interval.billCycleDay, interval.cycle.daysInMonth) - 1) days;
     }
 }
 
-atomic calculate emitTrailing(Interval, Proration, Cursor, InvoiceItem[], BillingContext) {
-    if (Interval.hasLastBcd && Interval.hasSomethingToBill && Interval.effectiveEnd > Interval.lastBcd) {
-        Proration.fromDay = Interval.lastBcd;
-        Proration.toDay = Interval.effectiveEnd;
-        Proration.fixedDays = BillingContext.prorationFixedDays;
-        prorateAfterLast;
-        if (Proration.ratio > 0) {
-            Cursor.fromDay = Interval.lastBcd;
-            Cursor.hasToDay = true;
-            Cursor.toDay = Interval.effectiveEnd;
-            Cursor.cycles = Proration.ratio;
-            emitItem;
-        }
-    }
-}
-
-atomic calculate emitWholePeriods(Interval, Cursor, InvoiceItem[], BillingContext) {
-    if (Interval.hasSomethingToBill && Interval.hasLastBcd) {
-        wholePeriods;
-        for (int i = 0; i < Interval.wholePeriods; i++) {
-            if (Cursor.count > Cursor.firstRow) {
-                Cursor.fromDay = Cursor.toDay;
-            } else {
-                Cursor.fromDay = Interval.startDay;
+// processFixedBillingEvents: a fixed price item per event, unless the next event other than a BCD change replaces it on the same day
+atomic calculate billFixed(BillingEvent[], InvoiceItem[], BillingContext) {
+    for (BillingEvent event : billingEvents) {
+        if (event.fixedPrice != null && event.transition != TransitionType.BCD_CHANGE && !event.replacedSameDay && event.effectiveDay <= billingContext.targetDay) {
+            Date end = null;
+            if (event.recurringPrice == null && event.phaseType != PhaseType.EVERGREEN) {
+                end = event.nextIsPhase ? event.nextDay : event.effectiveDay + event.trialDays days;
             }
-            Interval.nth = i + 1;
-            futureBillingDate;
-            Cursor.toDay = Interval.futureDate;
-            Cursor.hasToDay = true;
-            Cursor.cycles = 1;
-            emitItem;
+            invoiceItems += {kind: ItemKind.FIXED, startDay: event.effectiveDay, endDay: end, amount: event.fixedPrice * billingContext.quantity};
         }
     }
 }
 
-atomic calculate firstBillingCycleDate(Interval) {
-    if (Interval.periodMonths == 0) {
-        Interval.billCycleDay = Interval.startDay.day;
+// generateInvoiceItemData: leading proration, one item per whole period, trailing proration
+atomic calculate billInterval(BillingEvent, Interval, Proration, InvoiceItem[], BillingContext) {
+    BigDecimal(15,2,HALF_UP) rate = billingEvent.recurringPrice * billingContext.quantity;
+    Date end = billingEvent.nextDay;
+    Date start = billingEvent.effectiveDay;
+    // up to the first bill cycle date, or up to the end when that comes first (then always billed)
+    proration.fromDay = start;
+    proration.toDay = end != null && end <= interval.first ? end : interval.first;
+    proration.trailing = false;
+    if (proration.toDay > start) {
+        prorate;
+        if (proration.ratio > 0 || proration.toDay == end) {
+            invoiceItems += {kind: ItemKind.RECURRING, startDay: start, endDay: proration.toDay, rate: rate, amount: roundHalfUp(proration.ratio * rate, billingContext.currencyScale)};
+            start = proration.toDay;
+        }
     }
-    Interval.firstBcd = Interval.startDay.monthStart + (min(Interval.billCycleDay, Interval.startDay.daysInMonth) - 1) days;
-    while (Interval.firstBcd < Interval.startDay) {
-        Interval.firstBcd = Interval.firstBcd + Interval.periodMonths months + Interval.periodDays days;
+    Date last = interval.first;
+    interval.cycle = interval.first;
+    advance;
+    while (interval.cycle <= interval.billedTo) {
+        invoiceItems += {kind: ItemKind.RECURRING, startDay: start, endDay: interval.cycle, rate: rate, amount: roundHalfUp(rate, billingContext.currencyScale)};
+        start = interval.cycle;
+        last = interval.cycle;
+        advance;
     }
-    if (Interval.periodMonths > 0) {
-        Interval.firstBcd = Interval.firstBcd.monthStart + (min(Interval.billCycleDay, Interval.firstBcd.daysInMonth) - 1) days;
+    if (interval.billedTo > last) {
+        proration.fromDay = last;
+        proration.toDay = interval.billedTo;
+        proration.trailing = true;
+        prorate;
+        if (proration.ratio > 0) {
+            invoiceItems += {kind: ItemKind.RECURRING, startDay: last, endDay: interval.billedTo, rate: rate, amount: roundHalfUp(proration.ratio * rate, billingContext.currencyScale)};
+        }
     }
 }
 
-atomic calculate fixedPass(BillingEvent[], Cursor, InvoiceItem[], BillingContext) {
-    Cursor.cycles = 1;
-    for (BillingEvent event : BillingEvent[]) {
-        if (event.transition != TransitionType.BCD_CHANGE && event.hasFixed && event.effectiveDay <= BillingContext.targetDay) {
-            boolean sameDay = false;
-            boolean decided = false;
-            for (BillingEvent following : BillingEvent[]) {
-                if (!decided && following.ordinal > event.ordinal && following.transition != TransitionType.BCD_CHANGE) {
-                    decided = true;
-                    sameDay = following.effectiveDay == event.effectiveDay;
-                }
-            }
-            if (!sameDay) {
-                Cursor.itemKind = ItemKind.FIXED;
-                Cursor.fromDay = event.effectiveDay;
-                Cursor.price = event.fixedPrice * BillingContext.quantity;
-                Cursor.hasToDay = !event.hasRecurring && event.phaseType != PhaseType.EVERGREEN;
-                Cursor.toDay = event.effectiveDay + event.trialDays days;
-                if (event.hasNext && event.nextIsPhase) {
-                    Cursor.toDay = event.nextDay;
-                }
-                emitItem;
+// processRecurringBillingEvents: each event with a recurring price is billed up to the next event
+atomic calculate billRecurring(BillingEvent[], Interval, Proration, InvoiceItem[], BillingContext) {
+    for (BillingEvent event : billingEvents) {
+        if (event.recurringPrice != null && event.period != BillingPeriod.NO_BILLING_PERIOD && event.effectiveDay <= billingContext.targetDay) {
+            intervalDetail(interval, event, billingContext);
+            if (interval.billedTo != null) {
+                billInterval(event, interval, proration, invoiceItems, billingContext);
             }
         }
     }
 }
 
-atomic calculate futureBillingDate(Interval) {
-    Interval.futureDate = Interval.firstBcd + (Interval.nth * Interval.periodMonths) months + (Interval.nth * Interval.periodDays) days;
-    if (Interval.periodMonths > 0) {
-        Interval.futureDate = Interval.futureDate.monthStart + (min(Interval.billCycleDay, Interval.futureDate.daysInMonth) - 1) days;
+// BillingIntervalDetail: the period, the first bill cycle date and the effective end of one event's interval
+atomic calculate intervalDetail(Interval, BillingEvent, BillingContext) {
+    Date start = billingEvent.effectiveDay;
+    Date end = billingEvent.nextDay;
+    Date target = billingContext.targetDay;
+    boolean greedy = billingContext.arrearMode == ArrearMode.GREEDY;
+    BillingPeriod period = billingEvent.period;
+    interval.days = period == BillingPeriod.DAILY ? 1
+        : (period == BillingPeriod.WEEKLY ? 7
+        : (period == BillingPeriod.BIWEEKLY ? 14
+        : (period == BillingPeriod.THIRTY_DAYS ? 30 : 0)));
+    interval.months = period == BillingPeriod.MONTHLY ? 1
+        : (period == BillingPeriod.BIMESTRIAL ? 2
+        : (period == BillingPeriod.QUARTERLY ? 3
+        : (period == BillingPeriod.BIANNUAL ? 6
+        : (period == BillingPeriod.ANNUAL ? 12 : 0))));
+    interval.billCycleDay = billingEvent.billCycleDay;
+    // the first bill cycle date on or after the start; day based periods have their cycle on the start day
+    interval.first = start;
+    if (interval.months > 0) {
+        interval.first = start.monthStart + (min(interval.billCycleDay, start.daysInMonth) - 1) days;
+        if (interval.first < start) {
+            interval.first = interval.first + interval.months months;
+        }
     }
-}
-
-atomic calculate generateItemData(Interval, Proration, Cursor, InvoiceItem[], BillingContext) {
-    Cursor.firstRow = Cursor.count;
-    intervalDetail;
-    if (Interval.hasSomethingToBill) {
-        emitLeading;
-        emitWholePeriods;
-        emitTrailing;
+    // the bill cycle dates around the target day: the last one on or before it (else the first one) and the next one after it
+    Date last = interval.first;
+    interval.cycle = interval.first;
+    while (interval.cycle <= target) {
+        last = interval.cycle;
+        advance;
     }
-}
-
-atomic calculate inAdvanceEffectiveEnd(Interval) {
-    Interval.hasEffectiveEnd = true;
-    if (Interval.hasEnd && Interval.targetDay >= Interval.endDay) {
-        Interval.effectiveEnd = Interval.endDay;
-    } else if (Interval.targetDay < Interval.firstBcd) {
-        Interval.effectiveEnd = Interval.firstBcd;
+    Date next = interval.cycle;
+    // in advance: up to the next bill cycle date; in arrear: up to the last one (greedy: the next one), and only once
+    // the target reaches the first bill cycle date or the end; never past the end
+    if (billingEvent.mode == BillingMode.IN_ADVANCE) {
+        interval.billedTo = end != null && end < next ? end : next;
+    } else if (!greedy && target < interval.first && end != target) {
+        interval.billedTo = null;
     } else {
-        Interval.effectiveEnd = Interval.firstBcd;
-        int numberOfPeriods = 0;
-        while (Interval.effectiveEnd <= Interval.targetDay) {
-            Interval.nth = numberOfPeriods;
-            futureBillingDate;
-            Interval.effectiveEnd = Interval.futureDate;
-            numberOfPeriods = numberOfPeriods + 1;
-        }
-        if (Interval.hasEnd && Interval.endDay < Interval.effectiveEnd) {
-            Interval.effectiveEnd = Interval.endDay;
+        interval.billedTo = greedy && last != target ? next : last;
+        if (end != null && end <= (greedy ? next : target)) {
+            interval.billedTo = end;
         }
     }
 }
 
-atomic calculate inArrearEffectiveEnd(Interval) {
-    if (Interval.hasEnd && Interval.targetDay == Interval.endDay) {
-        Interval.hasEffectiveEnd = true;
-        Interval.effectiveEnd = Interval.targetDay;
-    } else if ((Interval.greedy && Interval.targetDay < Interval.startDay) || (!Interval.greedy && Interval.targetDay < Interval.firstBcd)) {
-        Interval.hasEffectiveEnd = false;
-    } else if (Interval.hasEnd && Interval.endDay < Interval.firstBcd) {
-        Interval.hasEffectiveEnd = true;
-        Interval.effectiveEnd = Interval.endDay;
-    } else {
-        int numberOfPeriods = 0;
-        Interval.effectiveEnd = Interval.firstBcd;
-        Interval.nth = 0;
-        futureBillingDate;
-        while (Interval.futureDate <= Interval.targetDay) {
-            Interval.effectiveEnd = Interval.futureDate;
-            numberOfPeriods = numberOfPeriods + 1;
-            Interval.nth = numberOfPeriods;
-            futureBillingDate;
-        }
-        Interval.hasEffectiveEnd = true;
-        boolean capped = Interval.hasEnd && ((Interval.greedy && Interval.endDay <= Interval.futureDate) || (!Interval.greedy && Interval.endDay <= Interval.targetDay));
-        if (Interval.greedy && Interval.effectiveEnd != Interval.targetDay) {
-            Interval.effectiveEnd = Interval.futureDate;
-        }
-        if (capped) {
-            Interval.effectiveEnd = Interval.endDay;
-        }
-    }
-}
-
-atomic calculate intervalDetail(Interval) {
-    firstBillingCycleDate;
-    if (Interval.mode == BillingMode.IN_ADVANCE) {
-        inAdvanceEffectiveEnd;
-    } else {
-        inArrearEffectiveEnd;
-    }
-    lastBillingCycleDate;
-    Interval.hasSomethingToBill = Interval.hasEffectiveEnd && (!Interval.hasEnd || Interval.endDay > Interval.startDay);
-}
-
-atomic calculate lastBillingCycleDate(Interval) {
-    if (!Interval.hasEffectiveEnd || Interval.effectiveEnd < Interval.firstBcd) {
-        Interval.hasLastBcd = false;
-    } else {
-        Interval.hasLastBcd = true;
-        Interval.lastBcd = Interval.firstBcd;
-        int numberOfPeriods = 0;
-        while (Interval.lastBcd <= Interval.effectiveEnd) {
-            Interval.nth = numberOfPeriods;
-            futureBillingDate;
-            Interval.lastBcd = Interval.futureDate;
-            numberOfPeriods = numberOfPeriods + 1;
-        }
-        Interval.lastBcd = Interval.lastBcd - Interval.periodMonths months - Interval.periodDays days;
-        if (Interval.periodMonths > 0) {
-            Interval.lastBcd = Interval.lastBcd.monthStart + (min(Interval.billCycleDay, Interval.lastBcd.daysInMonth) - 1) days;
-        }
-        if (Interval.lastBcd < Interval.firstBcd) {
-            Interval.lastBcd = Interval.firstBcd;
-        }
-    }
-}
-
+// each event learns the day of the next event, and whether the next event other than a BCD change falls on the same day
 atomic calculate linkEvents(BillingEvent[]) {
-    int k = 0;
-    for (BillingEvent event : BillingEvent[]) {
-        event.ordinal = k;
-        event.hasNext = false;
-        event.nextDay = null;
-        event.nextIsPhase = false;
-        k = k + 1;
-    }
-    for (BillingEvent event : BillingEvent[]) {
-        for (BillingEvent following : BillingEvent[]) {
-            if (following.ordinal == event.ordinal + 1) {
-                event.hasNext = true;
-                event.nextDay = following.effectiveDay;
-                event.nextIsPhase = following.transition == TransitionType.PHASE;
+    BillingEvent previous = null;
+    BillingEvent previousBilled = null;
+    for (BillingEvent event : billingEvents) {
+        if (previous != null) {
+            previous.nextDay = event.effectiveDay;
+            previous.nextIsPhase = event.transition == TransitionType.PHASE;
+        }
+        previous = event;
+        if (event.transition != TransitionType.BCD_CHANGE) {
+            if (previousBilled != null) {
+                previousBilled.replacedSameDay = previousBilled.effectiveDay == event.effectiveDay;
             }
+            previousBilled = event;
         }
     }
 }
 
-atomic calculate prorateAfterLast(Proration, Interval) {
-    Proration.previousCycleDay = Proration.fromDay;
-    Proration.nextCycleDay = Proration.fromDay + Interval.periodMonths months + Interval.periodDays days;
-    prorate;
-}
-
-atomic calculate prorateBeforeFirst(Proration, Interval) {
-    Proration.nextCycleDay = Proration.toDay;
-    Proration.previousCycleDay = Proration.toDay - Interval.periodMonths months - Interval.periodDays days;
-    prorate;
-}
-
-atomic calculate prorate(Proration) {
-    int daysInPeriod = (Proration.nextCycleDay - Proration.previousCycleDay) / 1 day;
-    if (Proration.fixedDays != 0) {
-        daysInPeriod = Proration.fixedDays;
+// the share of one billing period in [fromDay, toDay); the period ends on toDay, or starts on fromDay when trailing
+atomic calculate prorate(Proration, Interval, BillingContext) {
+    Date periodStart = proration.toDay - interval.months months - interval.days days;
+    Date periodEnd = proration.toDay;
+    if (proration.trailing) {
+        periodStart = proration.fromDay;
+        periodEnd = proration.fromDay + interval.months months + interval.days days;
     }
-    if (daysInPeriod <= 0) {
-        Proration.ratio = 0;
-    } else {
-        int days = (Proration.toDay - Proration.fromDay) / 1 day;
-        if (Proration.fixedDays != 0 && Proration.toDay.month != Proration.fromDay.month) {
-            days = days - (Proration.fromDay.daysInMonth - Proration.fixedDays);
-        }
-        BigDecimal(30,9,HALF_UP) ratio = days / daysInPeriod;
-        Proration.ratio = ratio;
-    }
-}
-
-atomic calculate recurringPass(BillingEvent[], Interval, Proration, Cursor, InvoiceItem[], BillingContext) {
-    Cursor.count = 0;
-    for (BillingEvent event : BillingEvent[]) {
-        if (event.effectiveDay <= BillingContext.targetDay && event.period != BillingPeriod.NO_BILLING_PERIOD && event.hasRecurring) {
-            Interval.startDay = event.effectiveDay;
-            Interval.hasEnd = event.hasNext;
-            Interval.endDay = event.nextDay;
-            Interval.targetDay = BillingContext.targetDay;
-            Interval.billCycleDay = event.billCycleDay;
-            Interval.periodMonths = event.periodMonths;
-            Interval.periodDays = event.periodDays;
-            Interval.mode = event.mode;
-            Interval.greedy = BillingContext.arrearMode == ArrearMode.GREEDY;
-            Cursor.itemKind = ItemKind.RECURRING;
-            Cursor.price = event.recurringPrice * BillingContext.quantity;
-            generateItemData;
+    int periodDays = (periodEnd - periodStart) / 1 day;
+    int days = (proration.toDay - proration.fromDay) / 1 day;
+    int fixedDays = billingContext.prorationFixedDays;
+    if (fixedDays != 0) {
+        periodDays = fixedDays;
+        if (proration.toDay.month != proration.fromDay.month) {
+            days -= proration.fromDay.daysInMonth - fixedDays;
         }
     }
+    proration.ratio = days / periodDays;
 }
 
-atomic calculate resolvePeriod(BillingEvent[]) {
-    for (BillingEvent event : BillingEvent[]) {
-        if (event.period == BillingPeriod.DAILY || event.period == BillingPeriod.WEEKLY || event.period == BillingPeriod.BIWEEKLY
-            || event.period == BillingPeriod.THIRTY_DAYS) {
-            event.periodDays = 1;
-            if (event.period == BillingPeriod.WEEKLY) { event.periodDays = 7; }
-            else if (event.period == BillingPeriod.BIWEEKLY) { event.periodDays = 14; }
-            else if (event.period == BillingPeriod.THIRTY_DAYS) { event.periodDays = 30; }
-            event.periodMonths = 0;
-        } else if (event.period == BillingPeriod.MONTHLY || event.period == BillingPeriod.BIMESTRIAL
-            || event.period == BillingPeriod.QUARTERLY || event.period == BillingPeriod.BIANNUAL
-            || event.period == BillingPeriod.ANNUAL) {
-            event.periodMonths = 1;
-            if (event.period == BillingPeriod.BIMESTRIAL) { event.periodMonths = 2; }
-            else if (event.period == BillingPeriod.QUARTERLY) { event.periodMonths = 3; }
-            else if (event.period == BillingPeriod.BIANNUAL) { event.periodMonths = 6; }
-            else if (event.period == BillingPeriod.ANNUAL) { event.periodMonths = MONTHS_PER_YEAR; }
-            event.periodDays = 0;
-        } else {
-            event.periodDays = 0;
-            event.periodMonths = 0;
-        }
-    }
-}
-
-atomic calculate wholePeriods(Interval) {
-    if (Interval.periodDays > 0) {
-        Interval.wholePeriods = (Interval.lastBcd - Interval.firstBcd) / Interval.periodDays days;
-    } else {
-        int months = (Interval.lastBcd.year - Interval.firstBcd.year) * MONTHS_PER_YEAR + Interval.lastBcd.month - Interval.firstBcd.month;
-        if (Interval.lastBcd.day < min(Interval.firstBcd.day, Interval.lastBcd.daysInMonth)) {
-            months = months - 1;
-        }
-        Interval.wholePeriods = floor(months / Interval.periodMonths);
-    }
-}
-
-readonly Scenario serial generateInvoiceItems(BillingContext, BillingEvent[], InvoiceItem[], Interval, Proration, Cursor) {
-    resolvePeriod;
+readonly Scenario serial generateInvoiceItems(BillingContext, BillingEvent[], InvoiceItem[], Interval, Proration) {
     linkEvents;
-    recurringPass;
-    fixedPass;
+    billRecurring;
+    billFixed;
 }

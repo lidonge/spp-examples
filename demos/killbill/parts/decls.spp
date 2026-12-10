@@ -1,13 +1,11 @@
 domain billing;
 
-const int MONTHS_PER_YEAR = 12;
-
 Enum TransitionType { CREATE, CHANGE, PHASE, CANCEL, BCD_CHANGE }
 Enum BillingPeriod { DAILY, WEEKLY, BIWEEKLY, THIRTY_DAYS, MONTHLY, BIMESTRIAL, QUARTERLY, BIANNUAL, ANNUAL, NO_BILLING_PERIOD }
 Enum BillingMode { IN_ADVANCE, IN_ARREAR }
 Enum PhaseType { TRIAL, EVERGREEN }
 Enum ArrearMode { DEFAULT, GREEDY }
-Enum ItemKind { NONE, RECURRING, FIXED }
+Enum ItemKind { RECURRING, FIXED }
 
 // invoicing run settings; currencyScale is the number of decimals of the invoice currency
 Role BillingContext {
@@ -18,77 +16,45 @@ Role BillingContext {
     int quantity;
 }
 
-// one billing event of the subscription, in effective order; the plan and phase data are flattened onto it
+// one billing event of the subscription, in effective order, with its plan and phase data; a price is null when the phase has none
 Role BillingEvent {
     TransitionType transition;
     Date effectiveDay;
     BillingPeriod period;
     BillingMode mode;
-    boolean hasRecurring;
     BigDecimal(15,2,HALF_UP) recurringPrice;
-    boolean hasFixed;
     BigDecimal(15,2,HALF_UP) fixedPrice;
     int billCycleDay;
     PhaseType phaseType;
     int trialDays;
-    int periodMonths;           // set by resolvePeriod: 0 for day based periods
-    int periodDays;             // set by resolvePeriod: 0 for month based periods
-    int ordinal;                // set by linkEvents: position in the list
-    boolean hasNext;            // set by linkEvents: the event that follows, if any
-    Date nextDay;
+    Date nextDay;               // set by linkEvents: the day of the next event, null for the last one
     boolean nextIsPhase;
+    boolean replacedSameDay;    // set by linkEvents: the next event other than a BCD change falls on the same day
 }
 
-// one proposed invoice item; kind NONE marks an unused row
+// one proposed invoice item; endDay is null when the item has no end
 Role InvoiceItem {
     ItemKind kind;
     Date startDay;
-    boolean hasEnd;
     Date endDay;
     BigDecimal(15,2,HALF_UP) amount;
     BigDecimal(15,2,HALF_UP) rate;
 }
 
-// everything about one billing interval (BillingIntervalDetail)
+// the billing interval of one event (BillingIntervalDetail); billedTo is the effective end, null when nothing is billed yet
 Contract Interval {
-    Date startDay;
-    boolean hasEnd;
-    Date endDay;
-    Date targetDay;
+    int months;
+    int days;
     int billCycleDay;
-    int periodMonths;
-    int periodDays;
-    BillingMode mode;
-    boolean greedy;
-    Date firstBcd;
-    boolean hasEffectiveEnd;
-    Date effectiveEnd;
-    boolean hasLastBcd;
-    Date lastBcd;
-    boolean hasSomethingToBill;
-    int nth;
-    Date futureDate;
-    int wholePeriods;
+    Date first;
+    Date billedTo;
+    Date cycle;
 }
 
-// proration of a part of a billing period, as a fraction of the period
+// the part [fromDay, toDay) of one billing period to prorate
 Contract Proration {
     Date fromDay;
     Date toDay;
-    Date previousCycleDay;
-    Date nextCycleDay;
-    int fixedDays;
+    boolean trailing;
     BigDecimal(30,9,HALF_UP) ratio;
-}
-
-// the next row to write and the item data being emitted
-Contract Cursor {
-    int count;
-    int firstRow;               // value of count when the current generateItemData call started
-    ItemKind itemKind;
-    Date fromDay;
-    boolean hasToDay;
-    Date toDay;
-    BigDecimal(30,9,HALF_UP) cycles;
-    BigDecimal(15,2,HALF_UP) price;     // rate x quantity for recurring items, fixed price x quantity for fixed items
 }

@@ -1,6 +1,5 @@
-readonly Scenario serial generateInvoiceItems(BillingContext, BillingEvent[], InvoiceItem[], Interval, Proration, Cursor) {
-    resolvePeriod;
+readonly Scenario serial generateInvoiceItems(BillingContext, BillingEvent[], InvoiceItem[], Interval, Proration) {
     linkEvents;
-    recurringPass;
-    fixedPass;
+    billRecurring;
+    billFixed;
 }

@@ -1,0 +1,11 @@
+// processRecurringBillingEvents: each event with a recurring price is billed up to the next event
+atomic calculate billRecurring(BillingEvent[], Interval, Proration, InvoiceItem[], BillingContext) {
+    for (BillingEvent event : billingEvents) {
+        if (event.recurringPrice != null && event.period != BillingPeriod.NO_BILLING_PERIOD && event.effectiveDay <= billingContext.targetDay) {
+            intervalDetail(interval, event, billingContext);
+            if (interval.billedTo != null) {
+                billInterval(event, interval, proration, invoiceItems, billingContext);
+            }
+        }
+    }
+}

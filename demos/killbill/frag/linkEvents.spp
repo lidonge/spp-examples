@@ -1,19 +1,18 @@
+// each event learns the day of the next event, and whether the next event other than a BCD change falls on the same day
 atomic calculate linkEvents(BillingEvent[]) {
-    int k = 0;
-    for (BillingEvent event : BillingEvent[]) {
-        event.ordinal = k;
-        event.hasNext = false;
-        event.nextDay = null;
-        event.nextIsPhase = false;
-        k = k + 1;
-    }
-    for (BillingEvent event : BillingEvent[]) {
-        for (BillingEvent following : BillingEvent[]) {
-            if (following.ordinal == event.ordinal + 1) {
-                event.hasNext = true;
-                event.nextDay = following.effectiveDay;
-                event.nextIsPhase = following.transition == TransitionType.PHASE;
+    BillingEvent previous = null;
+    BillingEvent previousBilled = null;
+    for (BillingEvent event : billingEvents) {
+        if (previous != null) {
+            previous.nextDay = event.effectiveDay;
+            previous.nextIsPhase = event.transition == TransitionType.PHASE;
+        }
+        previous = event;
+        if (event.transition != TransitionType.BCD_CHANGE) {
+            if (previousBilled != null) {
+                previousBilled.replacedSameDay = previousBilled.effectiveDay == event.effectiveDay;
             }
+            previousBilled = event;
         }
     }
 }

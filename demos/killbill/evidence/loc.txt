@@ -1,31 +1,38 @@
-Line counts: code lines only (no blank lines, no comment lines, no import/package lines).
+Line counts: one rule for both sides (tools/loc.py). Code lines only: no blank lines, no comment lines,
+no import/package lines. Each line is DECL (data declarations: type headers, fields, properties, enum
+values, constants) or LOGIC (the methods or services that carry the translated behaviour).
+S++: every top-level service (calculate, Scenario) is logic; Enum, Role, Contract and domain are decl.
 
-Original Java (pinned Kill Bill 66ad031, the methods this slice translates; tools/loc.py with tools/loc-slice.txt):
-   24  FixedAndRecurringInvoiceItemGenerator.java  processRecurringBillingEvents
-   29  FixedAndRecurringInvoiceItemGenerator.java  processFixedBillingEvents
-   10  FixedAndRecurringInvoiceItemGenerator.java  isSameDayAndSameSubscription
-   58  FixedAndRecurringInvoiceItemGenerator.java  processRecurringEvent
-   57  FixedAndRecurringInvoiceItemGenerator.java  generateInvoiceItemData
-   39  FixedAndRecurringInvoiceItemGenerator.java  generateFixedPriceItem
-  156  invoice/src/main/java/org/killbill/billing/invoice/generator/BillingIntervalDetail.java  (whole file)
-   18  InvoiceDateUtils.java  calculateNumberOfWholeBillingPeriods
-    5  InvoiceDateUtils.java  calculateProRationBeforeFirstBillingPeriod
-    5  InvoiceDateUtils.java  calculateProRationAfterLastBillingCycleDate
-   12  InvoiceDateUtils.java  calculateProrationBetweenDates (2 overloads)
-    8  InvoiceDateUtils.java  daysBetweenWithFixedDaysInMonth
-    7  InvoiceDateUtils.java  advanceByNPeriods
-   19  BillCycleDayCalculator.java  alignProposedBillCycleDate (2 overloads)
-  447  TOTAL
+Original Java (pinned Kill Bill 66ad031 and killbill-api 0.55.1; python3 tools/loc.py .upstream < tools/loc-slice.txt):
+  logic  FixedAndRecurringInvoiceItemGenerator   processRecurringBillingEvents, processFixedBillingEvents,
+         (203)                                   isSameDayAndSameSubscription, processRecurringEvent,
+                                                 generateInvoiceItemData, generateFixedPriceItem
+  logic  BillingIntervalDetail (128)             constructor, getFutureBillingDateFor, hasSomethingToBill, compute*
+  logic  InvoiceDateUtils (55)                   whole periods, proration, advanceByNPeriods
+  logic  BillCycleDayCalculator (14)             alignProposedBillCycleDate
+  logic  KillBillMoney (4)                       of (currency rounding)
+  decl   BillingIntervalDetail fields and getters (23), KillBillMoney constants (4), InvoiceConfig in-arrear
+         mode and proration days (6), BillingEvent (11), SubscriptionBaseTransitionType (7), BillingPeriod (19),
+         BillingMode (4), PhaseType (4), Plan/PlanPhase getters (3), InvoiceItem (7), InvoiceItemType (4)
+  Logging, notification dates and safety bounds are left out; only the enum values and getters the slice uses
+  are counted; RecurringInvoiceItemData (an intermediate type with no S++ counterpart) is not counted.
 
-S++ (spp/billing.spp = parts/decls.spp + frag/*.spp + parts/scenarios.spp):
-   80  declarations (6 enums, 3 roles, 3 contracts, 1 constant)
-  305  19 calculates
-    6  1 scenario
-  391  TOTAL
+                    decl   logic   total
+  Java                92     404     496
+  S++                 49     141     190      (spp/billing.spp: 6 enums, 3 roles, 2 contracts; 7 calculates, 1 scenario)
+  S++ / Java        0.53    0.35    0.38
 
-S++ / Java = 391 / 447 = 0.87.
+Before this rewrite the S++ was 391 lines by the same rule (80 decl, 311 logic in 19 calculates).
 
-Context (tokei 12.1.2, code lines, whole files): the four Java files above hold 753 code lines;
-the whole Kill Bill repository holds 199,352 Java code lines. The data types the Java code
-uses (BillingEvent, Plan, PlanPhase, InvoiceItem, ...) come from the separate killbill-api
-jar and are not counted; their S++ counterparts are part of the 80 declaration lines.
+What makes the S++ shorter: dates and their calendar operators are built in (Joda-Time calls, BillCycleDayCalculator
+and most of InvoiceDateUtils become one-line expressions); bill cycle dates are walked forward once instead of being
+recomputed from the first one and counted again with monthsBetween; the decimal types carry scale and rounding;
+items are appended with an object literal; there are no getters, constructors, logging or exception plumbing.
+
+Where the S++ still spends lines it would not need (language gap proposals, not counted against the Java):
+the billing period lengths are a 9-line conditional table, because an S++ Enum cannot carry values as Java's
+BillingPeriod does; and the proration and bill-cycle helpers exchange their inputs and result through Contract
+fields (Proration, Interval.cycle), because a calculate cannot take value parameters or return a value.
+
+Context (tokei 12.1.2, code lines, whole files): the four Kill Bill files the logic comes from hold 753 code lines;
+the whole Kill Bill repository holds 199,352 Java code lines.

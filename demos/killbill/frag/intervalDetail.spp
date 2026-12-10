@@ -1,10 +1,46 @@
-atomic calculate intervalDetail(Interval) {
-    firstBillingCycleDate;
-    if (Interval.mode == BillingMode.IN_ADVANCE) {
-        inAdvanceEffectiveEnd;
-    } else {
-        inArrearEffectiveEnd;
+// BillingIntervalDetail: the period, the first bill cycle date and the effective end of one event's interval
+atomic calculate intervalDetail(Interval, BillingEvent, BillingContext) {
+    Date start = billingEvent.effectiveDay;
+    Date end = billingEvent.nextDay;
+    Date target = billingContext.targetDay;
+    boolean greedy = billingContext.arrearMode == ArrearMode.GREEDY;
+    BillingPeriod period = billingEvent.period;
+    interval.days = period == BillingPeriod.DAILY ? 1
+        : (period == BillingPeriod.WEEKLY ? 7
+        : (period == BillingPeriod.BIWEEKLY ? 14
+        : (period == BillingPeriod.THIRTY_DAYS ? 30 : 0)));
+    interval.months = period == BillingPeriod.MONTHLY ? 1
+        : (period == BillingPeriod.BIMESTRIAL ? 2
+        : (period == BillingPeriod.QUARTERLY ? 3
+        : (period == BillingPeriod.BIANNUAL ? 6
+        : (period == BillingPeriod.ANNUAL ? 12 : 0))));
+    interval.billCycleDay = billingEvent.billCycleDay;
+    // the first bill cycle date on or after the start; day based periods have their cycle on the start day
+    interval.first = start;
+    if (interval.months > 0) {
+        interval.first = start.monthStart + (min(interval.billCycleDay, start.daysInMonth) - 1) days;
+        if (interval.first < start) {
+            interval.first = interval.first + interval.months months;
+        }
     }
-    lastBillingCycleDate;
-    Interval.hasSomethingToBill = Interval.hasEffectiveEnd && (!Interval.hasEnd || Interval.endDay > Interval.startDay);
+    // the bill cycle dates around the target day: the last one on or before it (else the first one) and the next one after it
+    Date last = interval.first;
+    interval.cycle = interval.first;
+    while (interval.cycle <= target) {
+        last = interval.cycle;
+        advance;
+    }
+    Date next = interval.cycle;
+    // in advance: up to the next bill cycle date; in arrear: up to the last one (greedy: the next one), and only once
+    // the target reaches the first bill cycle date or the end; never past the end
+    if (billingEvent.mode == BillingMode.IN_ADVANCE) {
+        interval.billedTo = end != null && end < next ? end : next;
+    } else if (!greedy && target < interval.first && end != target) {
+        interval.billedTo = null;
+    } else {
+        interval.billedTo = greedy && last != target ? next : last;
+        if (end != null && end <= (greedy ? next : target)) {
+            interval.billedTo = end;
+        }
+    }
 }

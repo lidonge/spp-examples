@@ -1,6 +1,0 @@
-atomic calculate futureBillingDate(Interval) {
-    Interval.futureDate = Interval.firstBcd + (Interval.nth * Interval.periodMonths) months + (Interval.nth * Interval.periodDays) days;
-    if (Interval.periodMonths > 0) {
-        Interval.futureDate = Interval.futureDate.monthStart + (min(Interval.billCycleDay, Interval.futureDate.daysInMonth) - 1) days;
-    }
-}

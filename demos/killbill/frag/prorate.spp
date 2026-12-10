@@ -1,16 +1,19 @@
-atomic calculate prorate(Proration) {
-    int daysInPeriod = (Proration.nextCycleDay - Proration.previousCycleDay) / 1 day;
-    if (Proration.fixedDays != 0) {
-        daysInPeriod = Proration.fixedDays;
+// the share of one billing period in [fromDay, toDay); the period ends on toDay, or starts on fromDay when trailing
+atomic calculate prorate(Proration, Interval, BillingContext) {
+    Date periodStart = proration.toDay - interval.months months - interval.days days;
+    Date periodEnd = proration.toDay;
+    if (proration.trailing) {
+        periodStart = proration.fromDay;
+        periodEnd = proration.fromDay + interval.months months + interval.days days;
     }
-    if (daysInPeriod <= 0) {
-        Proration.ratio = 0;
-    } else {
-        int days = (Proration.toDay - Proration.fromDay) / 1 day;
-        if (Proration.fixedDays != 0 && Proration.toDay.month != Proration.fromDay.month) {
-            days = days - (Proration.fromDay.daysInMonth - Proration.fixedDays);
+    int periodDays = (periodEnd - periodStart) / 1 day;
+    int days = (proration.toDay - proration.fromDay) / 1 day;
+    int fixedDays = billingContext.prorationFixedDays;
+    if (fixedDays != 0) {
+        periodDays = fixedDays;
+        if (proration.toDay.month != proration.fromDay.month) {
+            days -= proration.fromDay.daysInMonth - fixedDays;
         }
-        BigDecimal(30,9,HALF_UP) ratio = days / daysInPeriod;
-        Proration.ratio = ratio;
     }
+    proration.ratio = days / periodDays;
 }
