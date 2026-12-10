@@ -1,6 +1,3 @@
 atomic calculate calcFlatRate(FlatRate, Result) {
-    Result.amount = 0;
-    if (FlatRate.hasObject && FlatRate.prefCurrency ~= FlatRate.objectCurrency) {
-        Result.amount = FlatRate.prefAmount;
-    }
+    result.amount = flatRate.hasObject && flatRate.prefCurrency ~= flatRate.objectCurrency ? flatRate.prefAmount : 0;
 }

@@ -1,13 +1,8 @@
 domain solidus;
 
-const int PERCENT_BASE = 100;
-const int ZERO_EXPONENT = 0;
-const int CENTS_EXPONENT = 2;
-const int CATEGORY_ONE = 1;
-const int CATEGORY_TWO = 2;
-const int CATEGORY_THREE = 3;
-const int MILLS_EXPONENT = 3;
-const int FOUR_EXPONENT = 4;
+const int PERCENT = 100;
+const int TAX_PLACES = 2;
+// the currencies of the grid that are not two-decimal (Money::Currency ISO table)
 const String JPY = "JPY";
 const String VND = "VND";
 const String KWD = "KWD";
@@ -16,27 +11,25 @@ const String CLF = "CLF";
 
 Enum RuleOperator { GT, GTE }
 
-// currency of a computation: code as written (Money::Currency lookup ignores case, S++ ~=), exponent = Money::Currency#exponent
-Contract Cur {
-    String(8) code;
-    int exponent;
-    BigDecimal(38,12,HALF_UP) raw;
-    BigDecimal(38,12,HALF_UP) rounded;
-}
-
-// answer of every scenario: an amount, or the verdict of an eligibility rule
+// the answer of every scenario: an amount, or the verdict of an eligibility rule
 Contract Result {
     BigDecimal(38,12,HALF_UP) amount;
     boolean eligible;
 }
 
-// one threshold of a tier table: threshold key and the value that applies from it
+// a currency code as written (Money::Currency.find ignores case) and its Money::Currency#exponent
+Contract Cur {
+    String(8) code;
+    int exponent;
+}
+
+// one threshold of a tier table and the value that applies from it
 Role Tier {
     BigDecimal(30,6,HALF_UP) key;
     BigDecimal(30,6,HALF_UP) value;
 }
 
-// Calculator::FlatPercentItemTotal: object is a line item or an order, amount = its amount
+// Calculator::FlatPercentItemTotal: the object is a line item or an order
 Role FlatPercent {
     BigDecimal(30,6,HALF_UP) amount;
     BigDecimal(30,6,HALF_UP) percent;
@@ -65,7 +58,7 @@ Role FlexiRate {
     int maxItems;
 }
 
-// Calculator::TieredFlatRate (tiers in Tier[])
+// Calculator::TieredFlatRate
 Role TieredFlat {
     BigDecimal(30,6,HALF_UP) amount;
     String(8) objectCurrency;
@@ -73,7 +66,7 @@ Role TieredFlat {
     String(8) prefCurrency;
 }
 
-// Calculator::TieredPercent (tiers in Tier[]); amount = object amount, itemTotal = its order item total
+// Calculator::TieredPercent: amount of the object, item total of its order
 Role TieredPct {
     BigDecimal(30,6,HALF_UP) amount;
     BigDecimal(30,6,HALF_UP) itemTotal;
@@ -82,73 +75,34 @@ Role TieredPct {
     String(8) prefCurrency;
 }
 
-// Calculator::DistributedAmount: the line item asked for is the row with isTarget; hasTarget is false for compute_line_item(nil)
+// Calculator::DistributedAmount; the line item asked for is the one with isTarget (none for compute_line_item(nil))
 Role Distribution {
     BigDecimal(30,6,HALF_UP) prefAmount;
     String(8) prefCurrency;
     String(8) defaultCurrency;
-    boolean hasTarget;
 }
 
+// a line item of the order; position is its place in the order, set by the calculator
 Role DistItem {
     BigDecimal(30,6,HALF_UP) amount;
     String(8) currency;
     boolean actionable;
     boolean isTarget;
-    int ordinal;
-    BigDecimal(38,12,HALF_UP) part;
-    BigDecimal(38,0,DOWN) share;
+    int position;
 }
 
-// working values of the distribution: factor = 10^exponent of the default currency, cents to hand out, how many actionable items, the running remainder
-Contract Cents {
-    int factor;
-    BigDecimal(38,0,HALF_EVEN) total;
-    BigDecimal(38,0,DOWN) remaining;
-    int count;
-    boolean allZero;
-    boolean targetOk;
-    BigDecimal(38,12,HALF_UP) partsSum;
-    int step;
-}
-
-// the tier chosen for a threshold: the highest key that is not above it
-Contract TierPick {
-    BigDecimal(30,6,HALF_UP) threshold;
-    boolean found;
-    BigDecimal(30,6,HALF_UP) key;
-    BigDecimal(30,6,HALF_UP) value;
-}
-
-// the tax rate that is the calculator calculable, and the rates of the tax zone (item level, any category)
+// a tax rate of the zone (item level) with its tax categories; the scalar one is the calculable of Calculator::DefaultTax
 Role TaxRate {
     BigDecimal(30,6,HALF_UP) amount;
     boolean included;
     boolean active;
-    boolean cat1;
-    boolean cat2;
-    boolean cat3;
+    int[] categories;
 }
 
-Role ZoneRate {
-    BigDecimal(30,6,HALF_UP) amount;
-    boolean active;
-    boolean cat1;
-    boolean cat2;
-    boolean cat3;
-}
-
-// the line item, shipment or shipping rate taxed (compute_item), or a line item of an order taxed as a whole (compute_order): total before tax and its tax category 1..3
+// the line item, shipment or shipping rate taxed, or a line item of an order taxed as a whole
 Role TaxItem {
     BigDecimal(30,6,HALF_UP) total;
     int category;
-}
-
-Contract TaxWork {
-    BigDecimal(38,12,HALF_UP) rateSum;
-    BigDecimal(38,12,HALF_UP) lineTotal;
-    BigDecimal(38,30,DOWN) quotient;
-    BigDecimal(38,12,HALF_UP) amount;
 }
 
 // Promotion::Rules::ItemTotal
@@ -160,269 +114,164 @@ Role ItemTotalRule {
     RuleOperator operator;
 }
 
-// Promotion::Rules::MinimumQuantity; QtyLine.actionable = every rule of the promotion accepts the line item
+// Promotion::Rules::MinimumQuantity
 Role QuantityRule {
     int minimum;
 }
 
+// actionable = every rule of the promotion accepts the line item
 Role QtyLine {
     int quantity;
     boolean actionable;
 }
 
-Contract QtyWork {
-    int total;
-}
-
 atomic calculate calcFlatRate(FlatRate, Result) {
-    Result.amount = 0;
-    if (FlatRate.hasObject && FlatRate.prefCurrency ~= FlatRate.objectCurrency) {
-        Result.amount = FlatRate.prefAmount;
-    }
+    result.amount = flatRate.hasObject && flatRate.prefCurrency ~= flatRate.objectCurrency ? flatRate.prefAmount : 0;
 }
 
 atomic calculate calcFlexiRate(FlexiRate, Result) {
-    int items = FlexiRate.quantity;
-    if (FlexiRate.maxItems != 0) { items = min(items, FlexiRate.maxItems); }
-    Result.amount = 0;
-    if (items != 0) {
-        Result.amount = FlexiRate.firstItem + FlexiRate.additionalItem * (items - 1);
-    }
+    int items = flexiRate.maxItems == 0 ? flexiRate.quantity : min(flexiRate.quantity, flexiRate.maxItems);
+    result.amount = items == 0 ? 0 : flexiRate.firstItem + flexiRate.additionalItem * (items - 1);
 }
 
-atomic calculate calcItemTotalRule(ItemTotalRule, Result) {
-    Result.amount = 0;
-    Result.eligible = false;
-    if (ItemTotalRule.orderCurrency == ItemTotalRule.prefCurrency) {
-        if (ItemTotalRule.operator == RuleOperator.GTE) {
-            Result.eligible = ItemTotalRule.itemTotal >= ItemTotalRule.prefAmount;
-        } else {
-            Result.eligible = ItemTotalRule.itemTotal > ItemTotalRule.prefAmount;
-        }
-    }
-}
-
-atomic calculate calcLinePercent(LinePercent, Result) {
-    Result.amount = LinePercent.amount * LinePercent.percent / PERCENT_BASE;
-}
-
-atomic calculate calcTaxItem(TaxRate, ZoneRate[], TaxItem, TaxWork, Result) {
-    Result.amount = 0;
-    if (TaxRate.active) {
-        TaxWork.rateSum = 0;
-        zoneRateSum;
-        if (!TaxRate.included) {
-            BigDecimal(38,2,HALF_UP) tax = TaxItem.total * TaxRate.amount;
-            Result.amount = tax;
-        } else {
-            TaxWork.quotient = TaxRate.amount * TaxItem.total / (1 + TaxWork.rateSum);
-            BigDecimal(38,2,HALF_UP) tax = TaxWork.quotient;
-            Result.amount = tax;
-        }
-    }
-}
-
+// Money::Currency#exponent of the currency code
 atomic calculate currencyExponent(Cur) {
-    Cur.exponent = CENTS_EXPONENT;
-    if (Cur.code ~= JPY || Cur.code ~= VND) {
-        Cur.exponent = ZERO_EXPONENT;
-    } else if (Cur.code ~= KWD || Cur.code ~= BHD) {
-        Cur.exponent = MILLS_EXPONENT;
-    } else if (Cur.code ~= CLF) {
-        Cur.exponent = FOUR_EXPONENT;
+    cur.exponent = 2;
+    if (cur.code ~= JPY || cur.code ~= VND) {
+        cur.exponent = 0;
+    } else if (cur.code ~= KWD || cur.code ~= BHD) {
+        cur.exponent = 3;
+    } else if (cur.code ~= CLF) {
+        cur.exponent = 4;
     }
 }
 
-atomic calculate distCents(Distribution, Cents, Cur) {
-    Cur.code = Distribution.defaultCurrency;
-    currencyExponent;
-    Cents.factor = 1;
-    if (Cur.exponent == CENTS_EXPONENT) { Cents.factor = 100; }
-    else if (Cur.exponent == MILLS_EXPONENT) { Cents.factor = 1000; }
-    else if (Cur.exponent == FOUR_EXPONENT) { Cents.factor = 10000; }
-    Cents.total = roundHalfEven(Distribution.prefAmount * Cents.factor, 0);
-    Cents.remaining = Cents.total;
-}
-
-atomic calculate distNumber(Distribution, DistItem[], Cents) {
-    Cents.count = 0;
-    Cents.allZero = true;
-    Cents.targetOk = false;
-    for (DistItem row : DistItem[]) {
-        if (row.actionable) {
-            row.ordinal = Cents.count;
-            row.part = row.amount;
-            Cents.count = Cents.count + 1;
-            if (row.amount != 0) { Cents.allZero = false; }
-            if (row.isTarget && row.currency ~= Distribution.prefCurrency) {
-                Cents.targetOk = true;
+// included in price: the rate's part of a total that includes every active zone rate of the item's tax category
+atomic calculate defaultTaxItem(TaxRate, TaxRate[], TaxItem, Result) {
+    result.amount = 0;
+    if (taxRate.active) {
+        BigDecimal(38,12,HALF_UP) rates = 0;
+        for (TaxRate zoneRate : taxRates) {
+            if (zoneRate.active && taxItem.category in zoneRate.categories) {
+                rates += zoneRate.amount;
             }
         }
-    }
-    if (Cents.allZero) {
-        for (DistItem row : DistItem[]) {
-            if (row.actionable) { row.part = 1; }
-        }
+        result.amount = roundHalfUp(taxRate.included ? taxRate.amount * taxItem.total / (1 + rates) : taxItem.total * taxRate.amount, TAX_PLACES);
     }
 }
 
-atomic calculate distReadTarget(DistItem[], Cents, Result) {
-    for (DistItem row : DistItem[]) {
-        if (row.isTarget) {
-            Result.amount = row.share / Cents.factor;
-        }
-    }
-}
-
-atomic calculate distributedAmount(Distribution, DistItem[], Cents, Cur, Result) {
-    Result.amount = 0;
-    for (DistItem row : DistItem[]) {
-        row.part = 0;
-    }
-    if (Distribution.hasTarget) {
-        distCents;
-        for (DistItem row : DistItem[]) {
-            if (row.isTarget) { distNumber; }
-        }
-        for (DistItem row : DistItem[]) {
-            if (row.isTarget && Cents.targetOk) { distSplit; }
-        }
-        for (DistItem row : DistItem[]) {
-            if (row.isTarget && Cents.targetOk) { distReadTarget; }
-        }
-    }
-}
-
-atomic calculate distSplit(DistItem[], Cents) {
-    Cents.step = Cents.count - 1;
-    while (Cents.step >= 0) {
-        Cents.partsSum = 0;
-        for (DistItem row : DistItem[]) {
-            if (row.ordinal <= Cents.step && row.actionable) {
-                Cents.partsSum = Cents.partsSum + row.part;
+// a whole order (legacy): the matching line items together
+atomic calculate defaultTaxOrder(TaxRate, TaxItem[], Result) {
+    result.amount = 0;
+    if (taxRate.active) {
+        BigDecimal(38,12,HALF_UP) total = 0;
+        for (TaxItem item : taxItems) {
+            if (item.category in taxRate.categories) {
+                total += item.total;
             }
         }
-        for (DistItem row : DistItem[]) {
-            if (row.ordinal == Cents.step && row.actionable) {
-                row.share = 0;
-                if (Cents.partsSum > 0) {
-                    BigDecimal(38,12,DOWN) quotient = Cents.remaining * row.part / Cents.partsSum;
-                    row.share = quotient;
-                }
-                Cents.remaining = Cents.remaining - row.share;
-            }
-        }
-        Cents.step = Cents.step - 1;
+        result.amount = roundHalfUp(taxRate.included ? total - total / (1 + taxRate.amount) : total * taxRate.amount, TAX_PLACES);
     }
 }
 
-atomic calculate flatPercentItemTotal(FlatPercent, Cur, Result) {
-    Cur.code = FlatPercent.orderCurrency;
-    currencyExponent;
-    Cur.raw = FlatPercent.amount * FlatPercent.percent / PERCENT_BASE;
-    roundToExponent;
-    if (Cur.rounded > FlatPercent.amount) {
-        Result.amount = FlatPercent.amount;
-    } else {
-        Result.amount = Cur.rounded;
-    }
-}
-
-atomic calculate minimumQuantity(QuantityRule, QtyLine[], QtyWork, Result) {
-    QtyWork.total = 0;
-    for (QtyLine row : QtyLine[]) {
-        if (row.actionable) { QtyWork.total = QtyWork.total + row.quantity; }
-    }
-    Result.eligible = QtyWork.total >= QuantityRule.minimum;
-}
-
-atomic calculate pickTier(Tier[], TierPick) {
-    TierPick.found = false;
-    TierPick.key = 0;
-    TierPick.value = 0;
-    for (Tier row : Tier[]) {
-        if (row.key <= TierPick.threshold && (!TierPick.found || row.key > TierPick.key)) {
-            TierPick.found = true;
-            TierPick.key = row.key;
-            TierPick.value = row.value;
-        }
-    }
-}
-
-atomic calculate roundToExponent(Cur) {
-    BigDecimal(38,0,HALF_UP) whole = roundHalfUp(Cur.raw, ZERO_EXPONENT);
-    BigDecimal(38,2,HALF_UP) cents = roundHalfUp(Cur.raw, CENTS_EXPONENT);
-    BigDecimal(38,3,HALF_UP) mills = roundHalfUp(Cur.raw, MILLS_EXPONENT);
-    BigDecimal(38,4,HALF_UP) tenths = roundHalfUp(Cur.raw, FOUR_EXPONENT);
-    Cur.rounded = cents;
-    if (Cur.exponent == ZERO_EXPONENT) {
-        Cur.rounded = whole;
-    } else if (Cur.exponent == MILLS_EXPONENT) {
-        Cur.rounded = mills;
-    } else if (Cur.exponent == FOUR_EXPONENT) {
-        Cur.rounded = tenths;
-    }
-}
-
-const int TAX_SCALE = 2;
-
-atomic calculate taxOrder(TaxRate, TaxItem[], TaxWork, Result) {
-    if (!TaxRate.active) {
-        Result.amount = 0;
-    } else {
-        taxOrderTotal;
-        BigDecimal(38,12,HALF_UP) tax = TaxWork.lineTotal * TaxRate.amount;
-        if (TaxRate.included) {
-            TaxWork.quotient = TaxWork.lineTotal / (1 + TaxRate.amount);
-            tax = TaxWork.lineTotal - TaxWork.quotient;
-        }
-        Result.amount = roundHalfUp(tax, TAX_SCALE);
-    }
-}
-
-atomic calculate taxOrderTotal(TaxRate, TaxItem[], TaxWork) {
-    TaxWork.lineTotal = 0;
-    for (TaxItem row : TaxItem[]) {
-        if ((row.category == CATEGORY_ONE && TaxRate.cat1) || (row.category == CATEGORY_TWO && TaxRate.cat2) || (row.category == CATEGORY_THREE && TaxRate.cat3)) {
-            TaxWork.lineTotal = TaxWork.lineTotal + row.total;
-        }
-    }
-}
-
-atomic calculate tieredFlatRate(TieredFlat, Tier[], TierPick, Result) {
-    TierPick.threshold = TieredFlat.amount;
-    pickTier;
-    Result.amount = 0;
-    if (TieredFlat.prefCurrency ~= TieredFlat.objectCurrency && TierPick.found) {
-        Result.amount = TierPick.value;
-    } else if (TieredFlat.prefCurrency ~= TieredFlat.objectCurrency) {
-        Result.amount = TieredFlat.baseAmount;
-    }
-}
-
-atomic calculate tieredPercent(TieredPct, Tier[], TierPick, Cur, Result) {
-    TierPick.threshold = TieredPct.itemTotal;
-    pickTier;
-    Result.amount = 0;
-    if (TieredPct.prefCurrency ~= TieredPct.orderCurrency) {
-        Cur.code = TieredPct.prefCurrency;
+// Money#allocate in cents of the default currency over the actionable line items, the last one first:
+// each takes the remaining cents times its amount over the amounts not yet served, truncated
+// (all amounts zero: equal parts); the answer is the share of the line item asked for
+atomic calculate distributedAmount(Distribution, DistItem[], Cur, Result) {
+    result.amount = 0;
+    DistItem target = distItems[isTarget = true].first;
+    if (target != null && target.actionable && target.currency ~= distribution.prefCurrency) {
+        cur.code = distribution.defaultCurrency;
         currencyExponent;
-        BigDecimal(30,6,HALF_UP) percent = TieredPct.basePercent;
-        if (TierPick.found) {
-            percent = TierPick.value;
+        BigDecimal(38,0,DOWN) remaining = roundHalfEven(distribution.prefAmount * 10 ^ cur.exponent, 0);
+        BigDecimal(38,12,HALF_UP) partsSum = 0;
+        boolean allZero = true;
+        int step = 0;
+        for (DistItem item : distItems) {
+            item.position = step;
+            step++;
+            if (item.actionable) {
+                partsSum += item.amount;
+                allZero = allZero && item.amount == 0;
+            }
         }
-        Cur.raw = TieredPct.amount * percent / PERCENT_BASE;
-        roundToExponent;
-        Result.amount = Cur.rounded;
+        if (allZero) {
+            partsSum = distItems[actionable = true].length;
+        }
+        BigDecimal(38,0,DOWN) share = 0;
+        while (step > target.position) {
+            step--;
+            int at = step;
+            DistItem item = distItems[position = at].first;
+            if (item.actionable) {
+                BigDecimal(30,6,HALF_UP) part = allZero ? 1 : item.amount;
+                share = partsSum > 0 ? remaining * part / partsSum : 0;
+                remaining -= share;
+                partsSum -= part;
+            }
+        }
+        result.amount = share / 10 ^ cur.exponent;
     }
 }
 
-atomic calculate zoneRateSum(ZoneRate[], TaxItem, TaxWork) {
-    TaxWork.rateSum = 0;
-    for (ZoneRate row : ZoneRate[]) {
-        if (row.active && ((TaxItem.category == CATEGORY_ONE && row.cat1) || (TaxItem.category == CATEGORY_TWO && row.cat2) || (TaxItem.category == CATEGORY_THREE && row.cat3))) {
-            TaxWork.rateSum = TaxWork.rateSum + row.amount;
+// never more than the object amount, so the order total cannot become negative
+atomic calculate flatPercentItemTotal(FlatPercent, Cur, Result) {
+    cur.code = flatPercent.orderCurrency;
+    currencyExponent;
+    result.amount = min(roundHalfUp(flatPercent.amount * flatPercent.percent / PERCENT, cur.exponent), flatPercent.amount);
+}
+
+atomic calculate itemTotalEligible(ItemTotalRule, Result) {
+    result.eligible = itemTotalRule.orderCurrency == itemTotalRule.prefCurrency
+        && (itemTotalRule.itemTotal > itemTotalRule.prefAmount
+            || itemTotalRule.operator == RuleOperator.GTE && itemTotalRule.itemTotal == itemTotalRule.prefAmount);
+}
+
+// the actionable line items together hold at least the minimum quantity
+atomic calculate minimumQuantity(QuantityRule, QtyLine[], Result) {
+    int quantity = 0;
+    for (QtyLine line : qtyLines) {
+        if (line.actionable) {
+            quantity += line.quantity;
         }
+    }
+    result.eligible = quantity >= quantityRule.minimum;
+}
+
+atomic calculate percentOnLineItem(LinePercent, Result) {
+    result.amount = linePercent.amount * linePercent.percent / PERCENT;
+}
+
+// the value of the tier with the highest key the object amount reaches (tier keys are positive), else the base amount
+atomic calculate tieredFlatRate(TieredFlat, Tier[], Result) {
+    result.amount = 0;
+    if (tieredFlat.prefCurrency ~= tieredFlat.objectCurrency) {
+        result.amount = tieredFlat.baseAmount;
+        BigDecimal(30,6,HALF_UP) reached = 0;
+        for (Tier tier : tiers) {
+            if (tier.key <= tieredFlat.amount && tier.key > reached) {
+                reached = tier.key;
+                result.amount = tier.value;
+            }
+        }
+    }
+}
+
+// the same tier choice on the order item total gives the percent
+atomic calculate tieredPercent(TieredPct, Tier[], Cur, Result) {
+    result.amount = 0;
+    if (tieredPct.prefCurrency ~= tieredPct.orderCurrency) {
+        BigDecimal(30,6,HALF_UP) percent = tieredPct.basePercent;
+        BigDecimal(30,6,HALF_UP) reached = 0;
+        for (Tier tier : tiers) {
+            if (tier.key <= tieredPct.itemTotal && tier.key > reached) {
+                reached = tier.key;
+                percent = tier.value;
+            }
+        }
+        cur.code = tieredPct.prefCurrency;
+        currencyExponent;
+        result.amount = roundHalfUp(tieredPct.amount * percent / PERCENT, cur.exponent);
     }
 }
 
@@ -431,7 +280,7 @@ readonly Scenario serial computeFlatPercent(FlatPercent, Cur, Result) {
 }
 
 readonly Scenario serial computeLinePercent(LinePercent, Result) {
-    calcLinePercent;
+    percentOnLineItem;
 }
 
 readonly Scenario serial computeFlatRate(FlatRate, Result) {
@@ -442,30 +291,30 @@ readonly Scenario serial computeFlexiRate(FlexiRate, Result) {
     calcFlexiRate;
 }
 
-readonly Scenario serial computeTieredFlat(TieredFlat, Tier[], TierPick, Result) {
+readonly Scenario serial computeTieredFlat(TieredFlat, Tier[], Result) {
     tieredFlatRate;
 }
 
-readonly Scenario serial computeTieredPercent(TieredPct, Tier[], TierPick, Cur, Result) {
+readonly Scenario serial computeTieredPercent(TieredPct, Tier[], Cur, Result) {
     tieredPercent;
 }
 
-readonly Scenario serial computeDistributed(Distribution, DistItem[], Cents, Cur, Result) {
+readonly Scenario serial computeDistributed(Distribution, DistItem[], Cur, Result) {
     distributedAmount;
 }
 
-readonly Scenario serial computeTaxItem(TaxRate, ZoneRate[], TaxItem, TaxWork, Result) {
-    calcTaxItem;
+readonly Scenario serial computeTaxItem(TaxRate, TaxRate[], TaxItem, Result) {
+    defaultTaxItem;
 }
 
-readonly Scenario serial computeTaxOrder(TaxRate, TaxItem[], TaxWork, Result) {
-    taxOrder;
+readonly Scenario serial computeTaxOrder(TaxRate, TaxItem[], Result) {
+    defaultTaxOrder;
 }
 
 readonly Scenario serial checkItemTotal(ItemTotalRule, Result) {
-    calcItemTotalRule;
+    itemTotalEligible;
 }
 
-readonly Scenario serial checkMinimumQuantity(QuantityRule, QtyLine[], QtyWork, Result) {
+readonly Scenario serial checkMinimumQuantity(QuantityRule, QtyLine[], Result) {
     minimumQuantity;
 }

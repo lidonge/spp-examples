@@ -1,7 +1,0 @@
-atomic calculate distReadTarget(DistItem[], Cents, Result) {
-    for (DistItem row : DistItem[]) {
-        if (row.isTarget) {
-            Result.amount = row.share / Cents.factor;
-        }
-    }
-}

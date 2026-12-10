@@ -1,7 +1,10 @@
-atomic calculate minimumQuantity(QuantityRule, QtyLine[], QtyWork, Result) {
-    QtyWork.total = 0;
-    for (QtyLine row : QtyLine[]) {
-        if (row.actionable) { QtyWork.total = QtyWork.total + row.quantity; }
+// the actionable line items together hold at least the minimum quantity
+atomic calculate minimumQuantity(QuantityRule, QtyLine[], Result) {
+    int quantity = 0;
+    for (QtyLine line : qtyLines) {
+        if (line.actionable) {
+            quantity += line.quantity;
+        }
     }
-    Result.eligible = QtyWork.total >= QuantityRule.minimum;
+    result.eligible = quantity >= quantityRule.minimum;
 }

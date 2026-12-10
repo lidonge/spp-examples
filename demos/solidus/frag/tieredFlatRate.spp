@@ -1,10 +1,14 @@
-atomic calculate tieredFlatRate(TieredFlat, Tier[], TierPick, Result) {
-    TierPick.threshold = TieredFlat.amount;
-    pickTier;
-    Result.amount = 0;
-    if (TieredFlat.prefCurrency ~= TieredFlat.objectCurrency && TierPick.found) {
-        Result.amount = TierPick.value;
-    } else if (TieredFlat.prefCurrency ~= TieredFlat.objectCurrency) {
-        Result.amount = TieredFlat.baseAmount;
+// the value of the tier with the highest key the object amount reaches (tier keys are positive), else the base amount
+atomic calculate tieredFlatRate(TieredFlat, Tier[], Result) {
+    result.amount = 0;
+    if (tieredFlat.prefCurrency ~= tieredFlat.objectCurrency) {
+        result.amount = tieredFlat.baseAmount;
+        BigDecimal(30,6,HALF_UP) reached = 0;
+        for (Tier tier : tiers) {
+            if (tier.key <= tieredFlat.amount && tier.key > reached) {
+                reached = tier.key;
+                result.amount = tier.value;
+            }
+        }
     }
 }

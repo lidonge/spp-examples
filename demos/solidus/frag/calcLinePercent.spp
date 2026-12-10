@@ -1,3 +1,0 @@
-atomic calculate calcLinePercent(LinePercent, Result) {
-    Result.amount = LinePercent.amount * LinePercent.percent / PERCENT_BASE;
-}

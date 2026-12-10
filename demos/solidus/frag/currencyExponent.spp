@@ -1,10 +1,11 @@
+// Money::Currency#exponent of the currency code
 atomic calculate currencyExponent(Cur) {
-    Cur.exponent = CENTS_EXPONENT;
-    if (Cur.code ~= JPY || Cur.code ~= VND) {
-        Cur.exponent = ZERO_EXPONENT;
-    } else if (Cur.code ~= KWD || Cur.code ~= BHD) {
-        Cur.exponent = MILLS_EXPONENT;
-    } else if (Cur.code ~= CLF) {
-        Cur.exponent = FOUR_EXPONENT;
+    cur.exponent = 2;
+    if (cur.code ~= JPY || cur.code ~= VND) {
+        cur.exponent = 0;
+    } else if (cur.code ~= KWD || cur.code ~= BHD) {
+        cur.exponent = 3;
+    } else if (cur.code ~= CLF) {
+        cur.exponent = 4;
     }
 }

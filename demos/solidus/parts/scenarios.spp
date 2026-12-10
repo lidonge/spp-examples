@@ -3,7 +3,7 @@ readonly Scenario serial computeFlatPercent(FlatPercent, Cur, Result) {
 }
 
 readonly Scenario serial computeLinePercent(LinePercent, Result) {
-    calcLinePercent;
+    percentOnLineItem;
 }
 
 readonly Scenario serial computeFlatRate(FlatRate, Result) {
@@ -14,30 +14,30 @@ readonly Scenario serial computeFlexiRate(FlexiRate, Result) {
     calcFlexiRate;
 }
 
-readonly Scenario serial computeTieredFlat(TieredFlat, Tier[], TierPick, Result) {
+readonly Scenario serial computeTieredFlat(TieredFlat, Tier[], Result) {
     tieredFlatRate;
 }
 
-readonly Scenario serial computeTieredPercent(TieredPct, Tier[], TierPick, Cur, Result) {
+readonly Scenario serial computeTieredPercent(TieredPct, Tier[], Cur, Result) {
     tieredPercent;
 }
 
-readonly Scenario serial computeDistributed(Distribution, DistItem[], Cents, Cur, Result) {
+readonly Scenario serial computeDistributed(Distribution, DistItem[], Cur, Result) {
     distributedAmount;
 }
 
-readonly Scenario serial computeTaxItem(TaxRate, ZoneRate[], TaxItem, TaxWork, Result) {
-    calcTaxItem;
+readonly Scenario serial computeTaxItem(TaxRate, TaxRate[], TaxItem, Result) {
+    defaultTaxItem;
 }
 
-readonly Scenario serial computeTaxOrder(TaxRate, TaxItem[], TaxWork, Result) {
-    taxOrder;
+readonly Scenario serial computeTaxOrder(TaxRate, TaxItem[], Result) {
+    defaultTaxOrder;
 }
 
 readonly Scenario serial checkItemTotal(ItemTotalRule, Result) {
-    calcItemTotalRule;
+    itemTotalEligible;
 }
 
-readonly Scenario serial checkMinimumQuantity(QuantityRule, QtyLine[], QtyWork, Result) {
+readonly Scenario serial checkMinimumQuantity(QuantityRule, QtyLine[], Result) {
     minimumQuantity;
 }

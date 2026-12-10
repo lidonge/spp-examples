@@ -1,13 +1,40 @@
-# Ruby files of the slice (relative to the pinned Solidus source); the money gem's allocation.rb (41 code lines) is used through Money#allocate and not counted
-legacy_promotions/app/models/spree/promotion/rules/item_total.rb
-legacy_promotions/app/models/spree/promotion/rules/minimum_quantity.rb
-legacy_promotions/app/models/spree/calculator/distributed_amount.rb
-legacy_promotions/app/models/spree/calculator/flat_percent_item_total.rb
-legacy_promotions/app/models/spree/calculator/tiered_percent.rb
-legacy_promotions/app/models/spree/calculator/tiered_flat_rate.rb
-legacy_promotions/app/models/spree/calculator/flexi_rate.rb
-legacy_promotions/app/models/spree/calculator/percent_on_line_item.rb
-core/app/models/spree/distributed_amounts_handler.rb
-core/app/models/spree/tax/tax_helpers.rb
-core/app/models/spree/calculator/flat_rate.rb
-core/app/models/spree/calculator/default_tax.rb
+# Fair count of the Ruby this slice translates (pinned Solidus source; tools/loc.py UPSTREAM < tools/loc-slice.txt).
+# KIND decl = data declarations, KIND logic = the translated behaviour (rule in tools/loc.py). Line ranges are inclusive.
+# Not counted (not translated): applicable?, eligibility error messages and codes, operator_options (UI),
+# preference validations and the tier casting before_validation, DistributedAmountsHandler#subtotal (unused),
+# the zone/address selection of the rates, LineItem#amount/#total_before_tax and TaxRate#active? (inputs of the S++).
+# Ruby leans on the money gem for allocation and currency exponents: see tools/loc-slice-money.txt.
+decl  legacy_promotions/app/models/spree/promotion/rules/item_total.rb:11-14
+logic legacy_promotions/app/models/spree/promotion/rules/item_total.rb:17-22,34-42,46-59
+decl  legacy_promotions/app/models/spree/promotion/rules/minimum_quantity.rb:13-13,16-16
+logic legacy_promotions/app/models/spree/promotion/rules/minimum_quantity.rb:41-55
+decl  legacy_promotions/app/models/spree/calculator/distributed_amount.rb:9-11
+logic legacy_promotions/app/models/spree/calculator/distributed_amount.rb:13-21,25-29
+decl  legacy_promotions/app/models/spree/calculator/flat_percent_item_total.rb:4-5
+logic legacy_promotions/app/models/spree/calculator/flat_percent_item_total.rb:7-19
+decl  legacy_promotions/app/models/spree/calculator/tiered_percent.rb:4-7
+logic legacy_promotions/app/models/spree/calculator/tiered_percent.rb:24-37
+decl  legacy_promotions/app/models/spree/calculator/tiered_flat_rate.rb:4-7
+logic legacy_promotions/app/models/spree/calculator/tiered_flat_rate.rb:20-30
+decl  legacy_promotions/app/models/spree/calculator/flexi_rate.rb:4-8
+logic legacy_promotions/app/models/spree/calculator/flexi_rate.rb:10-18
+decl  legacy_promotions/app/models/spree/calculator/percent_on_line_item.rb:4-5
+logic legacy_promotions/app/models/spree/calculator/percent_on_line_item.rb:7-9
+decl  core/app/models/spree/distributed_amounts_handler.rb:4-5
+logic core/app/models/spree/distributed_amounts_handler.rb:7-10,14-16,23-33,39-41
+logic core/app/models/spree/tax/tax_helpers.rb:15-25
+decl  core/app/models/spree/calculator/flat_rate.rb:4-6
+logic core/app/models/spree/calculator/flat_rate.rb:8-14
+decl  core/app/models/spree/calculator/default_tax.rb:4-4
+logic core/app/models/spree/calculator/default_tax.rb:10-36,40-56
+# schema: the columns the slice reads (calculator and rule preferences, the calculable tax rate, line items, orders, tax rates and their categories)
+decl  core/db/migrate/20160101010000_solidus_one_four.rb:120-121,124-124,202-204,209-209,271-271,286-286,831-831,834-834
+decl  core/db/migrate/20170522143442_add_time_range_to_tax_rate.rb:5-6
+decl  core/db/migrate/20170412103617_transform_tax_rate_category_relation.rb:22-23
+decl  legacy_promotions/db/migrate/20160101010001_solidus_one_four_promotions.rb:76-76,82-82
+# ActiveRecord associations the slice navigates (line_item.order, order.line_items, rate.tax_categories, calculable, promotion)
+decl  core/app/models/spree/line_item.rb:15-15,17-17
+decl  core/app/models/spree/order.rb:93-93
+decl  core/app/models/spree/tax_rate.rb:21-28
+decl  core/app/models/spree/calculator.rb:7-7
+decl  legacy_promotions/app/models/spree/promotion_rule.rb:8-8
