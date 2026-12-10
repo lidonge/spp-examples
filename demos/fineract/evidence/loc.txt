@@ -1,0 +1,24 @@
+Line counts: code lines only (no blank lines, no comment lines, no import lines; tools/loc.py).
+
+Original Java (Fineract cb93c40; tools/loc.py UPSTREAM < tools/loc-slice.txt):
+  113    CumulativeDecliningBalanceInterestLoanScheduleGenerator.java
+  43    CumulativeFlatInterestLoanScheduleGenerator.java
+  51    DefaultPaymentPeriodsInOneYearCalculator.java
+  207  TOTAL
+  2220  ...loanschedule/domain/AbstractCumulativeLoanScheduleGenerator.java (the schedule loop; not in the list above)
+   357  ...loanschedule/domain/DefaultScheduledDateGenerator.java (due dates; not in the list above)
+
+S++ (spp/loan.spp = parts/decls.spp + frag/*.spp + parts/scenarios.spp):
+   49  declarations
+  209  8 calculates
+    9  1 scenario
+  267  TOTAL
+
+Not a like-for-like ratio. The generator classes the S++ replaces also implement grace periods, interest
+recalculation, term variations, charges and holidays, which are out of scope and not translated:
+  - the three small classes with the interest, instalment and day-count arithmetic: 207 code lines (S++: 267,
+    which also contains due dates and the schedule loop);
+  - those three plus the abstract schedule loop (2,220) and the due-date generator (357): 2,784 code lines.
+No size ratio is claimed.
+
+Context: the whole fineract-loan module has about 86,900 Java lines (wc -l, all of src/main).

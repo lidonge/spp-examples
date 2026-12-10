@@ -1,0 +1,8 @@
+significant-digits-down: cases 2880  results 2880  fields compared 167040  differing cases 6  differing fields 36
+leap-year-365: cases 2880  results 2880  fields compared 167040  differing cases 41  differing fields 628
+weekly-due-date-6-days: cases 2880  results 2880  fields compared 167040  differing cases 1440  differing fields 25938
+last-instalment-closes-early: cases 2880  results 2880  fields compared 167040  differing cases 2315  differing fields 9526
+daily-360-basis-365: cases 2880  results 2880  fields compared 167040  differing cases 360  differing fields 6072
+flat-term-one-period-more: cases 2880  results 2880  fields compared 167040  differing cases 1080  differing fields 12481
+emi-growth-one-more-period: cases 2880  results 2880  fields compared 167040  differing cases 432  differing fields 17571
+interest-on-original-principal: cases 2880  results 2880  fields compared 167040  differing cases 864  differing fields 22464

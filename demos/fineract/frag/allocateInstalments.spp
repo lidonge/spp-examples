@@ -1,0 +1,44 @@
+atomic calculate allocateInstalments(LoanTerms, InstalmentPlan, ScheduleRow[], Sig19) {
+    BigDecimal(15,2,HALF_EVEN) cumulativePrincipal = 0;
+    BigDecimal(15,2,HALF_EVEN) cumulativeInterest = 0;
+    BigDecimal(15,2,HALF_EVEN) balanceBefore = LoanTerms.principal;
+    Sig19.raw = LoanTerms.principal / LoanTerms.numberOfRepayments;
+    roundSignificant19;
+    BigDecimal(15,2,HALF_EVEN) equalPrincipal = Sig19.value;
+    for (ScheduleRow row : ScheduleRow[]) {
+        if (LoanTerms.interestMethod == InterestMethod.DECLINING_BALANCE) {
+            Sig19.raw = balanceBefore * row.periodRate;
+            roundSignificant19;
+            row.interest = Sig19.value;
+            if (LoanTerms.amortization == Amortization.EQUAL_INSTALLMENTS) {
+                row.principal = InstalmentPlan.emi - row.interest;
+            } else {
+                row.principal = equalPrincipal;
+            }
+        } else {
+            row.interest = InstalmentPlan.flatInterestPerInstallment;
+            row.principal = equalPrincipal;
+        }
+        BigDecimal(15,2,HALF_EVEN) principalRemaining = LoanTerms.principal - (cumulativePrincipal + row.principal);
+        if (principalRemaining < 0) {
+            row.principal = row.principal + principalRemaining;
+        } else if (row.number == LoanTerms.numberOfRepayments) {
+            row.principal = row.principal + principalRemaining;
+        }
+        if (LoanTerms.interestMethod == InterestMethod.FLAT) {
+            BigDecimal(15,2,HALF_EVEN) interestRemaining = InstalmentPlan.totalFlatInterest - (cumulativeInterest + row.interest);
+            if (interestRemaining < 0) {
+                row.interest = row.interest + interestRemaining;
+            } else if (row.number == LoanTerms.numberOfRepayments) {
+                row.interest = row.interest + interestRemaining;
+            }
+            if (row.interest < 0) {
+                row.interest = row.interest + row.interest;
+            }
+        }
+        row.balance = balanceBefore - row.principal;
+        balanceBefore = row.balance;
+        cumulativePrincipal = cumulativePrincipal + row.principal;
+        cumulativeInterest = cumulativeInterest + row.interest;
+    }
+}

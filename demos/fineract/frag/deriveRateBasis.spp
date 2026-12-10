@@ -1,0 +1,11 @@
+atomic calculate deriveRateBasis(LoanTerms, RateBasis) {
+    if (LoanTerms.calcPeriod == CalcPeriod.DAILY && LoanTerms.daysInYear == DaysInYear.DAYS_360) {
+        RateBasis.periodsInYear = 360;
+    } else if (LoanTerms.calcPeriod == CalcPeriod.DAILY) {
+        RateBasis.periodsInYear = DAYS_PER_YEAR;
+    } else if (LoanTerms.freq == PeriodFreq.MONTHS) {
+        RateBasis.periodsInYear = 12;
+    } else {
+        RateBasis.periodsInYear = 52;
+    }
+}

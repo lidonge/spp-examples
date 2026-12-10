@@ -1,0 +1,14 @@
+atomic calculate generateDueDates(LoanTerms, ScheduleRow[]) {
+    int k = 0;
+    for (ScheduleRow row : ScheduleRow[]) {
+        k = k + 1;
+        row.number = k;
+        if (LoanTerms.freq == PeriodFreq.WEEKS) {
+            row.startDay = LoanTerms.disbursementDate + (DAYS_PER_WEEK * LoanTerms.repaymentEvery * (k - 1)) days;
+            row.dueDay = LoanTerms.disbursementDate + (DAYS_PER_WEEK * LoanTerms.repaymentEvery * k) days;
+        } else {
+            row.startDay = LoanTerms.disbursementDate + (LoanTerms.repaymentEvery * (k - 1)) months;
+            row.dueDay = LoanTerms.disbursementDate + (LoanTerms.repaymentEvery * k) months;
+        }
+    }
+}

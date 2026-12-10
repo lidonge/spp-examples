@@ -1,0 +1,42 @@
+atomic calculate assessPeriodRate(LoanTerms, DailyRates, ScheduleRow[], Sig19) {
+    boolean actualDays = LoanTerms.freq == PeriodFreq.WEEKS || LoanTerms.daysInMonth == DaysInMonth.ACTUAL;
+    for (ScheduleRow row : ScheduleRow[]) {
+        if (LoanTerms.calcPeriod == CalcPeriod.SAME_AS_REPAYMENT_PERIOD) {
+            row.periodRate = DailyRates.oneDay * LoanTerms.repaymentEvery;
+        } else if (LoanTerms.daysInYear == DaysInYear.ACTUAL && actualDays && row.dueDay > row.startDay) {
+            int partYear = row.startDay.year;
+            int dueYear = row.dueDay.year;
+            int normalDays = 0;
+            int leapDays = 0;
+            for (int y = partYear; y <= dueYear; y++) {
+                boolean leap = (row.startDay + (y - partYear) years).isLeapYear;
+                int firstDay = 0;
+                if (y == partYear) { firstDay = row.startDay.dayOfYear; }
+                int lastDay = DAYS_PER_YEAR;
+                if (leap) { lastDay = 366; }
+                if (y == dueYear) { lastDay = row.dueDay.dayOfYear; }
+                if (leap) {
+                    leapDays = leapDays + lastDay - firstDay;
+                } else {
+                    normalDays = normalDays + lastDay - firstDay;
+                }
+            }
+            Sig19.raw = DailyRates.common * normalDays;
+            roundSignificant19;
+            BigDecimal(38,30,HALF_EVEN) part365 = Sig19.value;
+            Sig19.raw = DailyRates.leap * leapDays;
+            roundSignificant19;
+            Sig19.raw = part365 + Sig19.value;
+            roundSignificant19;
+            row.periodRate = Sig19.value;
+        } else if (LoanTerms.freq == PeriodFreq.MONTHS && LoanTerms.daysInMonth == DaysInMonth.DAYS_30) {
+            Sig19.raw = DailyRates.oneDay * 30 * LoanTerms.repaymentEvery;
+            roundSignificant19;
+            row.periodRate = Sig19.value;
+        } else {
+            Sig19.raw = DailyRates.oneDay * ((row.dueDay - row.startDay) / 1 day);
+            roundSignificant19;
+            row.periodRate = Sig19.value;
+        }
+    }
+}

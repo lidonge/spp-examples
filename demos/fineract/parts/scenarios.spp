@@ -1,0 +1,9 @@
+readonly Scenario serial generateSchedule(LoanTerms, RateBasis, DailyRates, InstalmentPlan, ScheduleRow[], Sig19) {
+    deriveRateBasis;
+    generateDueDates;
+    deriveDailyRates;
+    assessPeriodRate;
+    assessEmi;
+    assessFlatInterest;
+    allocateInstalments;
+}
