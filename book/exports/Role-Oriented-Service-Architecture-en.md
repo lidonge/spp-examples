@@ -1621,7 +1621,7 @@ A successful build establishes source-generation checks, not actual business com
 
 Business scenarios describe participants, calculations, settlement and failure handling. We now examine the technical capabilities surrounding them: performance, security, reliability, observability, governance and evolution.
 
-Using different needs of one order, this part introduces caches, on-demand data, protection, idempotency, duplicate guards and governance. APP selects strategies and interception scope; PHY binds Java technical services, resources and protocols. New technical implementations can extend capabilities without technical calls in SPP. Chapter 23 introduces binding and Chapter 27 a custom implementation; each capability must fit its actual interface.
+Using different needs of one order, this part introduces caches, on-demand data, protection, idempotency, duplicate guards and governance. APP selects strategies and interception scope; PHY binds Java technical services, resources and protocols. New technical implementations can extend capabilities without technical calls in SPP. Chapter 23 introduces binding, the two ways of separating business from technology (interceptors that wrap a service from above, implementers that wrap a declaration from below), and Chapter 27 a custom implementation; each capability must fit its actual interface.
 
 
 ---
@@ -1630,7 +1630,7 @@ Using different needs of one order, this part introduces caches, on-demand data,
 
 # Chapter 23 — Benefits of Separating Business and Technology
 
-Technical capabilities should be reusable without changing business contracts. Chapter 12 defines the layer boundaries; this chapter shows how APP interception and PHY bindings implement that separation.
+Technical capabilities should be reusable without changing business contracts. Chapter 12 defines the layer boundaries; this chapter shows how APP interception and PHY bindings implement that separation. It ends with the two mechanisms behind it: the interceptor, a wrapper above a service, and the implementer, a wrapper below a declaration.
 
 ## Review, Adaptation and Reuse
 
