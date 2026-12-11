@@ -2,7 +2,7 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-Technical capabilities should be reusable without changing business contracts. Chapter 12 defines the layer boundaries; this chapter shows how APP interception and PHY bindings implement that separation.
+Technical capabilities should be reusable without changing business contracts. Chapter 12 defines the layer boundaries; this chapter shows how APP interception and PHY bindings implement that separation. It ends with the two mechanisms behind it: the interceptor, a wrapper above a service, and the implementer, a wrapper below a declaration.
 
 ## Review, Adaptation and Reuse
 
@@ -49,6 +49,59 @@ New implementations implement `TechnicalService` and enter the runtime classpath
 `after` means normal method return, not validation acceptance or outer transaction commit. A reservation rejected and handled by fail can return normally and trigger after. Recording after alone cannot certify successful payment.
 
 The interface exposes read-only service identity, kind, trusted headers, duration, validation result and technical error, not mutable participants. It directly supports observation and identity-based control. Data rewriting, query replacement or response changes need suitable adapters. Java capability can evolve while business ownership stays explicit. See the [interception protocol](../../references/app-technical-services.md).
+
+## Two Ways to Separate Business from Technology
+
+Chapter 12 separates the layers. Two mechanisms work across them, and they differ in where the technical part sits relative to the business service: one wraps it from above, the other from below. Both are declared in APP under `implementation`; business people read only SPP, and technical people write APP and the implementation classes.
+
+### Interceptor: A Wrapper Above
+
+An interceptor leaves the service's internals unchanged and adds technical behaviour at its input and output boundary. It can do four things:
+
+- **Transform input or output**: encrypt a field, mask a card number.
+- **Route**: send reads to a replica and writes to the primary, or choose a shard.
+- **Short-circuit**: answer from a cache, or refuse a call that exceeds a rate limit.
+- **Observe**: record metrics, audit trails and traces.
+
+Why any business service can be intercepted follows from the S++ theory: all business decomposes into b*p, a behaviour applied to a participant. The behaviour of a technical concern is itself a b*p. Composing a technical b*p onto a business b*p yields a new, independent technical b*p, and the business b*p is not edited. Sharding, read/write splitting, caching and metrics are therefore compositions, not special language features.
+
+One rule keeps this safe: a technical b*p must not change the business result. By default the quantum path cannot be intercepted, and attempting it is a compile error; an explicit option opens it for the cases that need it. The existing `before`, `after` and `failure` stages in the previous section are the observation subset of this mechanism.
+
+<!-- TODO(A-400): add the APP syntax for binding an interceptor to a service or entity, the PHY class binding, and a worked example (read cache or read/write routing) once the interceptor feature is merged. Do not write syntax before then. -->
+
+### Implementer: A Wrapper Below
+
+An implementer is the opposite shape. The S++ declaration is the outward interface and its appearance is fixed; only the inner implementation is swapped. The declaration states the semantics, and whatever sits inside must honour them.
+
+An order book is the standard example. Its bid side is declared in S++ as:
+
+```spp
+BookQueue[] bids ordered by price unique;
+```
+
+The declaration says the collection is ordered by price and holds one queue per price. It does not say how. The bound implementation can be:
+
+- the default ordered map;
+- an array indexed by integer, where index = price / tick, which suits a bounded price band;
+- a HashMap plus a pointer to the best price, which suits sparse books where only the top of the book is hot.
+
+The business text is identical in all three. Correctness does not rest on trust in the technical author: implementations come prebuilt in the system library, and equivalence is shown by running the same business tests against the default and the bound implementation. If the results are the same, the swap is accepted.
+
+Because an implementer adds no behaviour, only the representation, it may sit in the quantum path, where an interceptor cannot by default.
+
+<!-- TODO(A-402): add the APP syntax that binds a declared collection to an implementation, the list of prebuilt system-library implementations, the option names, and the test-comparison command, once the structure binding (branch feat/app-structure-impl) is merged. Do not write syntax before then. -->
+
+### Choosing Between Them
+
+| | Interceptor | Implementer |
+|---|---|---|
+| Position | Above the service, at its boundary | Below the declaration, inside |
+| Changes | What goes in or out, where it runs, whether it runs | Only how the declared semantics are realised |
+| Adds behaviour | Yes, a technical b*p | No |
+| Quantum path | Compile error by default, opt-in option | Allowed |
+| Correctness shown by | The technical b*p leaves the business result unchanged | Same business tests pass on default and bound implementation |
+
+Use an interceptor when a technical concern must be added around a service; use an implementer when the declared semantics are right but the default representation is not the fastest for your workload.
 
 ## Optimization Must Honor Business Agreements
 
