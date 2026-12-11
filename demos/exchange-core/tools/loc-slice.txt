@@ -1,0 +1,23 @@
+# Original side of the fair line count: tools/loc.py UPSTREAM_DIR < tools/loc-slice.txt
+# UPSTREAM_DIR = <exchange-core checkout>/src/main/java/exchange/core2/core at commit 400eacc95e322a39514efa302396a3f941328c0f.
+# Ranges are inclusive line numbers. In scope: spot single symbol, GTC/IOC/FOK/FOK_BUDGET, cancel/reduce/move, NSF risk checks,
+# hold/release, fees, settlement. Left out: IOC_BUDGET (fillableBudgetLots, lotsThatFit, ...), expiry, self-trade protection,
+# margin/futures branches, user and symbol management, serialization, L2 data, state hash, validation, the disruptor pipeline.
+# Risk side lists only the exchange (spot) handlers; the user-lookup, suspension and margin code around them is not counted.
+#
+# --- value types (S++: Order, Market, Fill, Failure, Side, OrderKind) ---
+decl  common/Order.java:32,35-36,38,40,42,45,48,51-52,54,56
+decl  common/CoreSymbolSpecification.java:24,26,31-34,37-38
+decl  common/MatcherTradeEvent.java:29,31,39,43-44,46-48,51,57,62
+decl  common/OrderAction.java:18-20
+decl  common/OrderType.java:21,24,28,29
+decl  common/MatcherEventType.java:22,28,31
+decl  common/cmd/CommandResultCode.java:24,31,36,38,42,49,50
+# --- order book: new order (GTC rest, IOC, FOK, FOK_BUDGET), cancel, reduce, move (S++: record, settleBooks, cancelOrder, reduceOrder, moveOrder) ---
+logic orderbook/OrderBookNaiveImpl.java:116-220,335-497,504-507
+logic orderbook/OrdersBucketNaive.java:61-65,75-88,99-191,206-210
+logic orderbook/IOrderBook.java:244-262,265-334
+logic orderbook/OrderBookEventsHelper.java:44-73,96-141
+# --- risk engine: hold, price/reserve checks, release and settlement per trade event, fees (S++: checkRisk, planHold, settleBooks) ---
+logic processors/RiskEngine.java:533-610,844-1007
+logic utils/CoreArithmeticUtils.java:22-69
