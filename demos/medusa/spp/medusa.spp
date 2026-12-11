@@ -179,10 +179,10 @@ atomic calculate cartTotals(Cart) {
         boolean incl = item.taxMode == TaxMode.DEFAULT ? taxed : item.taxMode == TaxMode.INCLUSIVE;
         decimal(100,20,HALF_UP) rate = item.taxLines.rate.sum / PERCENT;
         decimal(100,60,HALF_UP) gross = item.unitPrice * item.quantity;
-        decimal(100,60,HALF_UP) full = incl ? roundHalfUp(gross / (1 + rate), DIVISION_PLACES) : gross;
+        decimal(100,60,HALF_UP) full = incl ? (gross / (1 + rate)).roundHalfUp(DIVISION_PLACES) : gross;
         for (Adjustment adj : item.adjustments) {
             if (adj.amount != null) {
-                adj.subtotal = adj.inclusive ? roundHalfUp(adj.amount / (1 + rate), DIVISION_PLACES) : adj.amount;
+                adj.subtotal = adj.inclusive ? (adj.amount / (1 + rate)).roundHalfUp(DIVISION_PLACES) : adj.amount;
                 adj.total = adj.subtotal * (1 + rate);
             }
         }
@@ -190,10 +190,10 @@ atomic calculate cartTotals(Cart) {
         decimal(100,20,HALF_UP) discountPerUnit = item.quantity == 0 ? 0 : discount / item.quantity;
         decimal(100,60,HALF_UP) current = item.quantity - item.details[kind in {DetailKind.RETURN_RECEIVED, DetailKind.RETURN_DISMISSED}].quantity.sum;
         decimal(100,60,HALF_UP) currentGross = item.unitPrice * current;
-        decimal(100,60,HALF_UP) currentSubtotal = incl ? roundHalfUp(currentGross / (1 + rate), DIVISION_PLACES) : currentGross;
+        decimal(100,60,HALF_UP) currentSubtotal = incl ? (currentGross / (1 + rate)).roundHalfUp(DIVISION_PLACES) : currentGross;
         decimal(100,60,HALF_UP) currentDiscount = discountPerUnit * current;
         for (TaxLine taxLine : item.taxLines) {
-            taxLine.fraction = roundHalfUp(taxLine.rate / PERCENT, DIVISION_PLACES);
+            taxLine.fraction = (taxLine.rate / PERCENT).roundHalfUp(DIVISION_PLACES);
             taxLine.total = (currentSubtotal - currentDiscount) * taxLine.fraction;
             taxLine.subtotal = currentSubtotal * taxLine.fraction;
         }
@@ -215,7 +215,7 @@ atomic calculate cartTotals(Cart) {
             decimal(100,20,HALF_UP) perUnit = (item.taxMode == TaxMode.INCLUSIVE ? item.adjustments.total.sum : discount) / item.quantity;
             decimal(100,60,HALF_UP) refundableSubtotal = left * item.unitPrice - left * perUnit;
             item.refundableTotal = refundableSubtotal + (item.taxMode == TaxMode.INCLUSIVE ? 0 : refundableSubtotal * item.taxLines.fraction.sum);
-            item.refundableTotalPerUnit = left == 0 ? 0 : roundHalfUp(item.refundableTotal / left, DIVISION_PLACES);
+            item.refundableTotalPerUnit = left == 0 ? 0 : (item.refundableTotal / left).roundHalfUp(DIVISION_PLACES);
         }
         decimal(100,60,HALF_UP) fullNet = (full - discount) * (1 + item.taxLines.fraction.sum);
         decimal(100,20,HALF_UP) totalPerUnit = fullNet / (item.quantity == 0 ? 1 : item.quantity);
@@ -232,16 +232,16 @@ atomic calculate cartTotals(Cart) {
     for (ShippingLine line : cart.shippingLines) {
         boolean incl = line.taxMode == TaxMode.DEFAULT ? taxed : line.taxMode == TaxMode.INCLUSIVE;
         decimal(100,20,HALF_UP) rate = line.taxLines.rate.sum / PERCENT;
-        decimal(100,60,HALF_UP) subtotal = incl ? roundHalfUp(line.amount / (1 + rate), DIVISION_PLACES) : line.amount;
+        decimal(100,60,HALF_UP) subtotal = incl ? (line.amount / (1 + rate)).roundHalfUp(DIVISION_PLACES) : line.amount;
         for (Adjustment adj : line.adjustments) {
             if (adj.amount != null) {
-                adj.subtotal = adj.inclusive ? roundHalfUp(adj.amount / (1 + rate), DIVISION_PLACES) : adj.amount;
+                adj.subtotal = adj.inclusive ? (adj.amount / (1 + rate)).roundHalfUp(DIVISION_PLACES) : adj.amount;
                 adj.total = adj.subtotal * (1 + rate);
             }
         }
         decimal(100,60,HALF_UP) discount = line.adjustments.subtotal.sum;
         for (TaxLine taxLine : line.taxLines) {
-            taxLine.fraction = roundHalfUp(taxLine.rate / PERCENT, DIVISION_PLACES);
+            taxLine.fraction = (taxLine.rate / PERCENT).roundHalfUp(DIVISION_PLACES);
             taxLine.total = (subtotal - discount) * taxLine.fraction;
             taxLine.subtotal = subtotal * taxLine.fraction;
         }
@@ -318,9 +318,9 @@ atomic calculate itemActions(Promotion) {
     for (PromoItem item : promotion.items) {
         item.done = item.undiscountable || item.subtotal <= 0;
         if (!item.done) {
-            item.price = roundHalfUp(item.subtotal / item.quantity, DIVISION_PLACES);
+            item.price = (item.subtotal / item.quantity).roundHalfUp(DIVISION_PLACES);
             item.base = promotion.taxInclusive ? item.originalTotal : item.subtotal;
-            item.appliedBase = promotion.taxInclusive ? item.applied * roundHalfUp(item.originalTotal / item.subtotal, DIVISION_PLACES) : item.applied;
+            item.appliedBase = promotion.taxInclusive ? item.applied * (item.originalTotal / item.subtotal).roundHalfUp(DIVISION_PLACES) : item.applied;
             pool += item.base - item.appliedBase;
         }
     }
@@ -340,11 +340,11 @@ atomic calculate itemActions(Promotion) {
             decimal(100,60,HALF_UP) applicable = across ? unit * (cap != null && cap != 0 ? min(item.quantity, cap) : item.quantity) - item.appliedBase : min(item.base - item.appliedBase, unit * capQuantity);
             decimal(100,60,HALF_UP) value = promotion.value;
             if (promotion.type == PromoType.PERCENTAGE) {
-                value = roundHalfUp(promotion.value / PERCENT, DIVISION_PLACES) * applicable;
+                value = (promotion.value / PERCENT).roundHalfUp(DIVISION_PLACES) * applicable;
             } else if (across) {
-                value = roundHalfUp(applicable / pool, DIVISION_PLACES) * promotion.value;
+                value = (applicable / pool).roundHalfUp(DIVISION_PLACES) * promotion.value;
                 if (value > applicable) {
-                    value *= roundHalfUp(roundHalfUp(applicable * PERCENT / value, DIVISION_PLACES) / PERCENT, DIVISION_PLACES);
+                    value *= ((applicable * PERCENT / value).roundHalfUp(DIVISION_PLACES) / PERCENT).roundHalfUp(DIVISION_PLACES);
                 }
             } else {
                 value = min(promotion.value * min(item.quantity, capQuantity), applicable);
@@ -355,7 +355,7 @@ atomic calculate itemActions(Promotion) {
                 if (promotion.exceeded) {
                     promotion.actions += {kind: ActionKind.CAMPAIGN_BUDGET_EXCEEDED};
                 } else {
-                    item.applied += promotion.taxInclusive ? promotion.amount * roundHalfUp(item.subtotal / item.originalTotal, DIVISION_PLACES) : promotion.amount;
+                    item.applied += promotion.taxInclusive ? promotion.amount * (item.subtotal / item.originalTotal).roundHalfUp(DIVISION_PLACES) : promotion.amount;
                     quota -= once ? cap : 0;
                     promotion.actions += {kind: ActionKind.ADD_ITEM_ADJUSTMENT, target: item.id, amount: promotion.amount};
                 }
@@ -382,9 +382,9 @@ atomic calculate shippingActions(Promotion) {
             decimal(100,60,HALF_UP) room = method.subtotal - method.applied;
             decimal(100,60,HALF_UP) value = promotion.value;
             if (promotion.type == PromoType.PERCENTAGE) {
-                value = roundHalfUp(promotion.value / PERCENT, DIVISION_PLACES) * room;
+                value = (promotion.value / PERCENT).roundHalfUp(DIVISION_PLACES) * room;
             } else if (across) {
-                value = roundHalfUp(room / pool, DIVISION_PLACES) * promotion.value;
+                value = (room / pool).roundHalfUp(DIVISION_PLACES) * promotion.value;
             }
             promotion.amount = min(value, room) > 0 ? min(value, room) : 0;
             if (promotion.amount > 0) {
@@ -401,6 +401,6 @@ atomic calculate shippingActions(Promotion) {
     }
 }
 
-readonly Scenario computeCartTotals(Cart) { cartTotals; }
-readonly Scenario computeItemPromotion(Promotion) { itemActions; }
-readonly Scenario computeShippingPromotion(Promotion) { shippingActions; }
+readonly Scenario computeCartTotals = cartTotals;
+readonly Scenario computeItemPromotion = itemActions;
+readonly Scenario computeShippingPromotion = shippingActions;
