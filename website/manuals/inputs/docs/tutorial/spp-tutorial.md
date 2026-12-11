@@ -60,23 +60,27 @@ Its `ledger.spp` is:
 ```spp
 domain ledger;
 
+Enum RejectionCode {
+    THE_AMOUNT_MUST_BE_14:"The amount must be 14"
+}
+
 Role Facts {
     int amount;
 }
 
 atomic calculate prepare(Facts) {
-    Facts.amount = 7;
+    facts.amount = 7;
 }
 
 atomic calculate twice(Facts) {
-    Facts.amount *= 2;
+    facts.amount *= 2;
 }
 
 atomic check verifyAmount(Facts) {
-    require(Facts.amount == 14, "The amount must be 14");
+    require(facts.amount == 14, RejectionCode.THE_AMOUNT_MUST_BE_14);
 }
 
-readonly Scenario serial preview(Facts) {
+Scenario preview(Facts) {
     prepare;
     twice;
     verifyAmount;
@@ -84,10 +88,11 @@ readonly Scenario serial preview(Facts) {
 ```
 
 `domain` groups the model and services. `Facts` is the participant passed through
-the scenario. A `calculate` service changes its in-memory business facts; it does
+the scenario; a service parameter lists only the type, and the body writes the
+participant by its short name `facts`. A rejection code is an `Enum` member. A `calculate` service changes its in-memory business facts; it does
 not by itself save those facts to a database. A `check` service confirms a
-condition with `require` and must not modify the participant. A serial scenario
-composes the named services in order: initialize 7, double it, then check 14.
+condition with `require` and must not modify the participant. A scenario
+runs the named services in order: initialize 7, double it, then check 14.
 
 The `prepare` service is an example fixture. A real application would normally
 receive or query the starting facts, rather than reset every request to 7.
@@ -172,11 +177,11 @@ rejection. Hosts and tests must inspect business status, not just method return.
 
 H2 supplies the runner's technical storage; this first lesson does not create a
 business ledger table. The runner does not invent an outer business transaction.
-For a failing exercise, change only `Facts.amount == 14` to `Facts.amount == 15`,
+For a failing exercise, change only `facts.amount == 14` to `facts.amount == 15`,
 generate into a new output directory under `target/`, build it and run the same
 adapter with that output's classpath: it must fail with `Business check rejected
-preview`. Restore `14` afterwards. The message string is just a business rejection
-code/message; changing it does not change the condition.
+preview`. Restore `14` afterwards. The enum message is just a business rejection
+text; changing it does not change the condition.
 
 
 ## Sets, filters and aggregates over arrays
@@ -188,7 +193,7 @@ compile error. The compiler emits the same equality chain you would write by
 hand, so there is no run-time set object:
 
 ```spp
-if (order.phase in {Phase.Saved, Phase.Deleted}) { reset; }
+if (order.phase in {Phase.SAVED, Phase.DELETED}) { reset; }
 order.known = order.kind not in {"retail", "wholesale"};
 ```
 
@@ -220,6 +225,55 @@ if (lines[status == OPEN].exists) { order.biggest = lines[status == OPEN].amount
 order.openTotal = lines[status == OPEN].amount.sum;
 ```
 
+### Null tests, absent lists and two-level lists
+
+A bare name inside a filter may be compared with `null`, so a filter can ask
+which elements have no text, no date or no enum value:
+
+```spp
+domain shop;
+Enum Kind { FEE, TAX }
+Role Detail short detail { Kind kind; decimal(12,2) total; }
+Role Item short item { String sku; String note; Date due; decimal(12,2) amount; int qty; Detail[] details; }
+Role Cart short cart { String owner; decimal(12,2) fees; int unnoted; boolean hasGap; Item[] items; }
+
+atomic calculate markGaps(Cart) {
+    cart.unnoted = cart.items[note == null].length;
+    cart.hasGap = cart.items[due == null].exists;
+}
+```
+
+`xs[note != null]` works the same way. A numeric field is never null (an unset
+number reads `0`), so `xs[amount != null]` is always true.
+
+A list that a request leaves out is an empty list, not null, and so is a list
+inside a list element. `for`, filters, `.length` and `.sum` simply see no
+elements; there is nothing to guard against.
+
+A calculate called from a loop takes the loop element as an explicit argument.
+A call without an argument list binds only the caller's own parameters, by type,
+and a loop variable is not a parameter:
+
+```spp
+atomic calculate priceItem(Item) { item.amount = item.qty * 2.00; }
+atomic calculate priceAll(Cart) {
+    for (Item i : cart.items) { priceItem(i); }
+}
+```
+
+A total over two list levels is a loop over the outer list with a filter over
+the inner one. A chain does not run through an array-valued field
+(`cart.items.details[...]` is not supported), because a projection reads a
+scalar field of a one-level array:
+
+```spp
+atomic calculate feesByLoop(Cart) {
+    for (Item i : cart.items) {
+        cart.fees += i.details[kind == Kind.FEE].total.sum;
+    }
+}
+```
+
 ## 6. Add identity, queries and persistence
 
 Continue with the complete
@@ -244,7 +298,7 @@ Read its files in this order:
 The revision scenario is:
 
 ```spp
-Scenario serial reviseRecord(Entry, Revision) {
+Scenario reviseRecord(Entry, Revision) {
     findEntry;
     applyRevision;
     transaction { updateEntry; }
@@ -295,10 +349,10 @@ take Selection as Book { String code = requestedCode; }
 take Publication as Book { mapsame; }
 const int CURRENT_EDITION = 3;
 
-Scenario serial readSelectedBook(Book, Selection, Publication) {
+Scenario readSelectedBook(Book, Selection, Publication) {
     findBook by Selection, Publication;
 }
-Scenario serial readCurrentBook(Book, Selection) {
+Scenario readCurrentBook(Book, Selection) {
     findBook by Selection, Publication.edition = CURRENT_EDITION;
 }
 ```
@@ -317,6 +371,23 @@ For a declared list query such as
 `atomic query listCopies(key Book book, Copy[] matches);`, the values bind to
 `book`'s APP primary key. The query still fills `matches`.
 
+A repository where-term in APP may compare a column with a named `const` of
+the column's type, in place of a parameter field. This fixes part of the
+selection in the declaration, for example one group of a table and a range of
+its sequence numbers:
+
+```spp
+const String HOME = "H";
+const int FIRST = 2;
+```
+
+```app
+repository rows where (groupCode == HOME and sequence >= FIRST) homeFrom;
+```
+
+The constant may be a string, a number or a boolean. It is not combined with
+`in`, and there is no inline literal in a where-term: declare a `const`.
+
 ### Project facts with `take`
 
 Use a typed local to project a source into a new participant. `mapsame`
@@ -326,8 +397,8 @@ target fact from source facts, named constants, and pure operators.
 ```spp
 const String DEBIT_MARK = "D";
 const String POSTED = "POSTED";
-Entity Entry short entry { String id; String direction; BigDecimal amount; }
-Role Line { String id; BigDecimal debitAmount; String status; }
+Entity Entry short entry { String id; String direction; decimal amount; }
+Role Line { String id; decimal debitAmount; String status; }
 Contract Page short page { Line[] lines; }
 take Entry as Line {
     mapsame;
@@ -337,7 +408,7 @@ take Entry as Line {
 atomic calculate addLine(Entry, Page) {
     Line line = entry;
     line.status = POSTED;
-    page.lines = append(page.lines, line);
+    page.lines += line;
 }
 ```
 
@@ -382,7 +453,7 @@ take BusinessCalendar as AccountMaintenance { mapsame; }
 atomic calculate stampAccount(AccountMaintenance)
     by PostingRequest, BusinessCalendar, self(channel);
 
-Scenario serial preparePosting(PostingRequest, BusinessCalendar, Account) {
+Scenario preparePosting(PostingRequest, BusinessCalendar, Account) {
     stampAccount(account);
 }
 ```
@@ -433,7 +504,7 @@ Entity Operator {
 Role LossRegisteringOperator short registrar;
 Role LossReleasingOperator short releaser;
 
-Scenario serial readLossOperators(LossRegisteringOperator, LossReleasingOperator) {
+Scenario readLossOperators(LossRegisteringOperator, LossReleasingOperator) {
     findLossRegisteringOperator by registrar.operatorNumber = "R1";
     findLossReleasingOperator by releaser.operatorNumber = "R2";
 }
@@ -479,21 +550,21 @@ division in the calculation.
 
 ```spp
 Role AccrualBasis {
-    BigDecimal(15,2) amount;
-    BigDecimal(15,2) unit;
+    decimal(15,2) amount;
+    decimal(15,2) unit;
 }
 Role AccrualResult {
-    BigDecimal(15,0,DOWN) qualifiedUnits;
+    decimal(15,0,DOWN) qualifiedUnits;
 }
 atomic calculate accrue(AccrualBasis, AccrualResult) {
-    AccrualResult.qualifiedUnits = AccrualBasis.amount / AccrualBasis.unit;
+    accrualResult.qualifiedUnits = accrualBasis.amount / accrualBasis.unit;
 }
 ```
 
 With `amount` equal to `0.29` and `unit` equal to `0.03`, the repeating
 quotient is computed at high precision. Assignment rounds it toward zero,
 giving `9` at scale zero. A calculation local can declare rounding the same
-way, for example `BigDecimal(18,6,HALF_UP) rate`.
+way, for example `decimal(18,6,HALF_UP) rate`.
 
 If a calculation may lose fractional digits at a target with a scale and
 no rounding mode, the compiler warns and uses `DOWN`. Choose the mode in
@@ -514,21 +585,19 @@ The literal fraction in `x ^ (1/12)` requests a twelfth root directly.
 Use `e` for Euler's number and `x.ln` for the natural logarithm of a positive
 number. A nonpositive logarithm argument uses the same rejection code.
 `x.abs` returns the absolute value, `x.sign` returns `-1`, `0` or `1`,
-`x.round(scale)` rounds half-even at the specified decimal scale, and
 `x.clamp(lo, hi)` bounds a value to an inclusive interval with `lo <= hi`.
 These operators and properties take scalar numbers. Use them directly on
-numeric literals or parenthesised expressions, as in `3.ln`, `2.5.round(0)`,
+numeric literals or parenthesised expressions, as in `3.ln`, `2.5.roundHalfEven(0)`,
 `(a + 5).ln` and `(1 + r).ln * n`. A dot followed by a letter starts a
 member access after digits. `3.5` and `3.` are both decimal literals.
 
-Write `|a - b|` for the same absolute value as `(a - b).abs`. Bars group
-their contents, so `-|x|` negates the absolute value. Separate adjacent
-bars when nesting, as in `| |x| - |y| |`, or use `.abs`. The token `||`
-means logical OR, as in `|a| > 0 || flag`. SPP business expressions use a
-single `|` only as an absolute-value delimiter.
+Write the absolute value of a difference as `(a - b).abs`. The token `||`
+means logical OR; a single `|` is not available in business expressions.
 
-The existing rounding functions are also available. Use `min(a, b)` and
-`max(a, b)` to choose a bound, and `%` to compute a remainder. The power
+Rounding is a member of the value: `x.roundDown(n)`, `x.roundUp(n)`,
+`x.roundHalfUp(n)` and `x.roundHalfEven(n)`, with `x.floor` and `x.ceil` for whole
+numbers. Use `min(a, b)` and `max(a, b)` to choose a bound, and `%` to compute a
+remainder. The power
 operator replaces the former XOR syntax in business expressions.
 
 ### Work with text
@@ -537,13 +606,13 @@ SPP has no string functions. Text is handled with a few operators:
 
 ```spp
 Enum RejectionCode { INVALID_PERCENTAGE }
-Role Pct { String text; BigDecimal(40,0,DOWN) base; BigDecimal(40,0,DOWN) amount; }
+Role Pct { String text; decimal(40,0,DOWN) base; decimal(40,0,DOWN) amount; }
 atomic check validPercentage(Pct) {
-    require(Pct.text.isDigital, RejectionCode.INVALID_PERCENTAGE);
-    require(#Pct.text >= 0 && #Pct.text <= 100 && roundDown(#Pct.text, 2) == #Pct.text,
+    require(pct.text.isDigital, RejectionCode.INVALID_PERCENTAGE);
+    require(#pct.text >= 0 && #pct.text <= 100 && (#pct.text).roundDown(2) == #pct.text,
             RejectionCode.INVALID_PERCENTAGE);
 }
-atomic calculate applyPercentage(Pct) { Pct.amount = ceil(Pct.base * #Pct.text / 100); }
+atomic calculate applyPercentage(Pct) { pct.amount = (pct.base * #pct.text / 100).ceil; }
 ```
 
 - `s.isDigital` is true for plain ASCII decimals such as `-12.50`. `#s` is the
@@ -586,7 +655,7 @@ quantum update the collections of positions and loop over the lines. Each
 iteration is one conserved transfer, the whole slip is all-or-none.
 
 ```spp
-Entity Slot { String owner; String kind; quantum BigDecimal(16,0) pieces; }
+Entity Slot { String owner; String kind; quantum decimal(16,0) pieces; }
 Role Giving short giving, givings;
 Role Receiving short receiving, receivings;
 take Slot as Giving;
@@ -619,26 +688,26 @@ scalar source to a collection of members is unchanged.
 
 #### Pick the positions by key
 
-The nested loops above only select two positions. `pick` states the selection
+The nested loops above only select two positions. `.one` states the selection
 directly and checks that it found exactly one element:
 
 ```spp
 quantum update moveSlip(Slip, Giving[], Receiving[]) {
     for (SlipLine line : slip.lines) {
-        Giving source = pick givings by owner = slip.giver and kind = line.kind;
-        Receiving target = pick receivings by owner = slip.taker and kind = line.kind;
+        Giving source = givings[owner == slip.giver && kind == line.kind].one;
+        Receiving target = receivings[owner == slip.taker && kind == line.kind].one;
         source.pieces -> target.pieces : line.units;
     }
 }
 ```
 
-`pick <collection parameter> by field = expression [and field = expression]...`
+`<collection parameter>[field == expression && field == expression ...].one`
 yields the element whose fields equal the expressions. The local is the element
 itself, and it can be a transfer endpoint. A line with no matching position is
 `QUANTUM_MATCH_MISSING` and a key that matches two is `QUANTUM_MATCH_AMBIGUOUS`;
 both roll back the slip, where the nested loops would silently do nothing or
 transfer twice. The key must cover the whole position identity here (owner and
-kind), otherwise the compiler reports `PICK_KEY_INCOMPLETE`. A field that the query hydrating the collection already fixes (for example `owner`, when the scenario finds the giver's positions by a scalar key participant) may be left out of the key: `pick givings by kind = line.kind`. Everything else in
+kind), otherwise the compiler reports `PICK_KEY_INCOMPLETE`. A field that the query hydrating the collection already fixes (for example `owner`, when the scenario finds the giver's positions by a scalar key participant) may be left out of the key: `givings[kind == line.kind].one`. Everything else in
 this section is unchanged: the whole collection is locked in key order, elements
 no line picks included, and bounds are checked once on the net result.
 
@@ -648,15 +717,15 @@ that searches a collection:
 ```spp
 atomic calculate tally(Slip, Slot[]) {
     for (SlipLine line : slip.lines) {
-        Slot held = pick slots by owner = slip.giver and kind = line.kind;
+        Slot held = slots[owner == slip.giver && kind == line.kind].one;
         slip.total += held.rank * line.units;
     }
 }
 ```
 
 There the codes are `PICK_MATCH_MISSING` and `PICK_MATCH_AMBIGUOUS`. When the
-original logic takes one of several matches, say so with `pick first` or
-`pick last`; in a calculate or check a `first`/`last` pick that finds nothing
+original logic takes one of several matches, say so with `.first` or
+`.last`; in a calculate or check a `.first`/`.last` that finds nothing
 leaves the local null. Run `spp-basic explain PICK_KEY` (or any code named
 here) for the rule and an example.
 
@@ -691,6 +760,25 @@ of another participant is refused with `SPP_QUANTUM_LOOP_ENDPOINT`. Run
 `QUANTUM_COLLECTION_IDENTITY_REQUIRED_OR_DUPLICATED` or `QUANTUM_BOUND_REJECTED`,
 to read the rule and an example. An empty slip applies no transfer and is
 rejected. A boolean fact that nothing set is `false` in a generated model.
+
+#### One update, one snapshot
+
+A `quantum update` is one command. An amount that reads a quantum field reads
+the value the position held when the command started, whatever the order of the
+statements. An earlier transfer of the same update does not change what a later
+statement reads:
+
+```spp
+quantum update move(Origin, Dest, Transfer) {
+    origin.cash -> dest.cash : transfer.amount;
+    dest.cash -> origin.hold : dest.cash;
+}
+```
+
+With `dest.cash` equal to 30 and `transfer.amount` equal to 10, the second
+transfer moves 30 (the old value), not 40. The legs of the command net as one
+group and the bounds are checked once on the net result. To use the result of a
+transfer, read it after the update, in the scenario or in a later update.
 
 ### Bind a quantum role across domains
 

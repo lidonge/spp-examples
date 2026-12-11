@@ -10,7 +10,7 @@ Line amount uses unit price times quantity, rounded to two decimals as agreed. `
 
 BigDecimal is one physical option. Some operations still require explicit rounding or another representation; exact decimal does not finitely represent all mathematical results.
 
-A result can also declare its precision, scale and rounding mode, such as `BigDecimal(15,0,DOWN) qualifiedUnits;`, and the calculation then uses ordinary division: the repeating quotient of 0.29 by 0.03 is computed at high precision and the assignment rounds it toward zero to 9. A calculation local can declare the mode the same way, for example `BigDecimal(18,6,HALF_UP) rate`. If a calculation may lose fractional digits at a target that has a scale but no rounding mode, the compiler warns and uses `DOWN`. Choosing the mode in SPP keeps the business rule the same across PHY representations.
+A result can also declare its precision, scale and rounding mode, such as `decimal(15,0,DOWN) qualifiedUnits;`, and the calculation then uses ordinary division: the repeating quotient of 0.29 by 0.03 is computed at high precision and the assignment rounds it toward zero to 9. A calculation local can declare the mode the same way, for example `decimal(18,6,HALF_UP) rate`. If a calculation may lose fractional digits at a target that has a scale but no rounding mode, the compiler warns and uses `DOWN`. Choosing the mode in SPP keeps the business rule the same across PHY representations.
 
 ## Rules Execute in Defined Order
 
@@ -29,7 +29,7 @@ A schematic subtotal service, omitting domain and other definitions:
 ```spp
 atomic calculate sumOrderLines(ShopOrder) {
     shopOrder.subtotal = 0;
-    for (OrderLine line : ShopOrder.lines) {
+    for (OrderLine line : shopOrder.lines) {
         shopOrder.subtotal += line.amount;
     }
 }
@@ -44,14 +44,14 @@ A participant field can itself be an array with declared order and identity, so 
 ```spp
 Entity MarketAccount short market {
     String(16) symbol;
-    quantum BigDecimal(32,14) cash;
+    quantum decimal(32,14) cash;
     BookQueue[] bids ordered by price unique;
     BookQueue[] asks ordered by price unique;
     QueueItem[] fresh;
 }
 
 Role BookQueue {
-    BigDecimal(18,10) price;
+    decimal(18,10) price;
     QueueItem[] items ordered by acceptNo;
     retire when items.length == 0;
 }
@@ -73,7 +73,7 @@ Sums, minima and maxima are operators on a filtered projection (next section); o
 `x in {A, B, C}` and `x not in {A, B, C}` test a scalar against constants. The elements are enum values, literals or named constants of the type of `x`; a mixed set or a non-constant element is a compile error. The compiler emits the equality chain a person would write by hand, on every target, so there is no run-time set object:
 
 ```spp
-if (order.phase in {Phase.Saved, Phase.Deleted}) { reset; }
+if (order.phase in {Phase.SAVED, Phase.DELETED}) { reset; }
 order.known = order.kind not in {"retail", "wholesale"};
 ```
 
@@ -99,6 +99,38 @@ order.openTotal = lines[status == Status.OPEN].amount.sum;
 
 These replace the `||` chains and search loops that a membership test or a total used to need.
 
+## Absent Values and Nested Lists
+
+A bare name inside a filter may be compared with `null`, so a filter can ask which elements have no text, no date or no enum value. A numeric field is never null (an unset number reads `0`), so `xs[amount != null]` is always true.
+
+```spp
+atomic calculate markGaps(Cart) {
+    cart.unnoted = cart.items[note == null].length;
+    cart.hasGap = cart.items[due == null].exists;
+}
+```
+
+A list that a request leaves out is an empty list, not null, and so is a list inside a list element. `for`, filters, `.length` and `.sum` simply see no elements.
+
+A calculate called from a loop takes the loop element as an explicit argument. A call without an argument list binds only the caller's own parameters, by type, and a loop variable is not a parameter:
+
+```spp
+atomic calculate priceItem(Item) { item.amount = item.qty * 2.00; }
+atomic calculate priceAll(Cart) {
+    for (Item i : cart.items) { priceItem(i); }
+}
+```
+
+A total over two list levels is a loop over the outer list with a filter over the inner one. A chain does not run through an array-valued field (`cart.items.details[...]` is not supported), because a projection reads a scalar field of a one-level array:
+
+```spp
+atomic calculate feesByLoop(Cart) {
+    for (Item i : cart.items) {
+        cart.fees += i.details[kind == Kind.FEE].total.sum;
+    }
+}
+```
+
 ## Appending an Object Literal
 
 An element can be built where it is appended, listing only the facts that matter:
@@ -122,9 +154,9 @@ Powers, roots and logarithms are operators, not library calls:
 ```spp
 atomic calculate monthlyRate(Offer) {
     offer.monthly = (1 + offer.annual) ^ (1 / 12) - 1;
-    offer.spread = |offer.bid - offer.ask|;
+    offer.spread = (offer.bid - offer.ask).abs;
     offer.growth = (1 + offer.monthly).ln * offer.months;
-    offer.shown = offer.growth.round(2).clamp(0, 100);
+    offer.shown = offer.growth.roundHalfEven(2).clamp(0, 100);
 }
 ```
 
@@ -132,10 +164,11 @@ atomic calculate monthlyRate(Offer) {
 |---|---|
 |`x ^ n`|Power. It binds tighter than `*`, `/`, `%` and unary minus and associates to the right: `2 ^ 3 ^ 2` is 512 and `-2 ^ 2` is -4. A literal fraction such as `x ^ (1/12)` is a direct twelfth root; `x ^ 0.5` is a square root|
 |`e`, `x.ln`|Euler's number and the natural logarithm of a positive number|
-|`x.abs`, `\|a - b\|`, `x.sign`|Absolute value (the bars group their contents; nest as `\| \|x\| - \|y\| \|` with spaces, and `\|\|` is always logical OR), and -1, 0 or 1|
-|`x.round(scale)`, `x.clamp(lo, hi)`|Half-even rounding at a decimal scale; bounding to an inclusive interval with `lo <= hi`|
+|`x.abs`, `x.sign`|Absolute value (`(a - b).abs` for a difference), and -1, 0 or 1|
+|`x.roundDown(n)`, `x.roundUp(n)`, `x.roundHalfUp(n)`, `x.roundHalfEven(n)`|Rounding at a decimal scale of `n` places; `x.floor` and `x.ceil` give whole numbers|
+|`x.clamp(lo, hi)`|Bounding to an inclusive interval with `lo <= hi`|
 
-The properties also apply to literals and parenthesised expressions (`3.ln`, `(1 + r).ln * n`). Arithmetic uses a decimal context of 34 significant digits with half-even rounding, so results do not depend on the platform. A zero to a negative power, a negative base with a fractional exponent and the logarithm of a non-positive number are business rejections.
+The properties also apply to literals and parenthesised expressions (`3.ln`, `(1 + r).ln * n`). A single `|` is not available in business expressions; `||` is logical OR. Arithmetic uses a decimal context of 34 significant digits with half-even rounding, so results do not depend on the platform. A zero to a negative power, a negative base with a fractional exponent and the logarithm of a non-positive number are business rejections.
 
 ## Dates by Operators
 

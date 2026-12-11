@@ -20,7 +20,7 @@ A short Petstore contract is:
 Contract WalletFundingAgreement {
     Buyer buyer;
     SettlementAccount source;
-    BigDecimal(19, 2) amount;
+    decimal(19, 2) amount;
 }
 ```
 

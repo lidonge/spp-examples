@@ -651,7 +651,7 @@ Concurrent: max(40, 70) + 10 + overhead = 80 ms + overhead
 <pre><code class="language-spp">Contract WalletFundingAgreement {
     Buyer buyer;
     SettlementAccount source;
-    BigDecimal(19, 2) amount;
+    decimal(19, 2) amount;
 }
 </code></pre>
 <p>Participants and amount describe one funding activity. The contract records terms; services implement changes.</p>
@@ -716,13 +716,13 @@ take Product, Package as Goods;
 <pre><code class="language-spp">Role OrderLine {
     Goods;
     String name;
-    BigDecimal(19, 2) unitPrice;
+    decimal(19, 2) unitPrice;
     int quantity;
 }
 
 take Goods as OrderLine {
     String name = name;
-    BigDecimal unitPrice = price;
+    decimal unitPrice = price;
 }
 </code></pre>
 <p>The Goods relationship is intrinsic. The scalar mappings select goods name and price as the sources of order-line facts. Explicitly resolve competing sources.</p>
@@ -765,7 +765,7 @@ take Goods as OrderLine {
 Role Selection { String requestedCode; }
 take Selection as Book { String code = requestedCode; }
 
-readonly Scenario serial readSelectedBook(Book, Selection) {
+readonly Scenario readSelectedBook(Book, Selection) {
     findBook by selection, book.edition = 3;
 }
 </code></pre>
@@ -776,8 +776,7 @@ readonly Scenario serial readSelectedBook(Book, Selection) {
 <h2 id="calculations-prepare-results">Calculations Prepare Results<a class="headerlink" href="#calculations-prepare-results" title="Permanent link">¶</a></h2>
 <p>calculate changes candidate facts through formulas. It may call pure calculations, not query, check, update or scenarios to hide side effects.</p>
 <pre><code class="language-spp">atomic calculate priceLine(OrderLine) {
-    orderLine.amount = roundHalfUp(
-        orderLine.unitPrice * orderLine.quantity, 2);
+    orderLine.amount = (orderLine.unitPrice * orderLine.quantity).roundHalfUp(2);
 }
 </code></pre>
 <p>This definition is from <a href="https://servpp.com/sources/petstore-demo/petshop/order/petshop-20-calculations.spp/">pricing source</a>, with line wrapping for presentation.</p>
@@ -791,7 +790,7 @@ readonly Scenario serial readSelectedBook(Book, Selection) {
 <h2 id="make-rounding-a-business-rule">Make Rounding a Business Rule<a class="headerlink" href="#make-rounding-a-business-rule" title="Permanent link">¶</a></h2>
 <p>Line amount uses unit price times quantity, rounded to two decimals as agreed. <code>roundHalfUp</code> states the rule. Without a business rounding requirement, storage capacity or default precision must not silently change values.</p>
 <p>BigDecimal is one physical option. Some operations still require explicit rounding or another representation; exact decimal does not finitely represent all mathematical results.</p>
-<p>A result can also declare its precision, scale and rounding mode, such as <code>BigDecimal(15,0,DOWN) qualifiedUnits;</code>, and the calculation then uses ordinary division: the repeating quotient of 0.29 by 0.03 is computed at high precision and the assignment rounds it toward zero to 9. A calculation local can declare the mode the same way, for example <code>BigDecimal(18,6,HALF_UP) rate</code>. If a calculation may lose fractional digits at a target that has a scale but no rounding mode, the compiler warns and uses <code>DOWN</code>. Choosing the mode in SPP keeps the business rule the same across PHY representations.</p>
+<p>A result can also declare its precision, scale and rounding mode, such as <code>decimal(15,0,DOWN) qualifiedUnits;</code>, and the calculation then uses ordinary division: the repeating quotient of 0.29 by 0.03 is computed at high precision and the assignment rounds it toward zero to 9. A calculation local can declare the mode the same way, for example <code>decimal(18,6,HALF_UP) rate</code>. If a calculation may lose fractional digits at a target that has a scale but no rounding mode, the compiler warns and uses <code>DOWN</code>. Choosing the mode in SPP keeps the business rule the same across PHY representations.</p>
 <h2 id="rules-execute-in-defined-order">Rules Execute in Defined Order<a class="headerlink" href="#rules-execute-in-defined-order" title="Permanent link">¶</a></h2>
 <p>Petstore calculates lines and subtotal, then membership discount, shipping and total. These depend on facts at the current execution point.</p>
 <p>if, switch, while and for provide deterministic flow, not a repeatedly firing rule agenda or arbitrary Java calls. Formulas remain within supported expressions and call contracts.</p>
@@ -801,7 +800,7 @@ readonly Scenario serial readSelectedBook(Book, Selection) {
 <p>A schematic subtotal service, omitting domain and other definitions:</p>
 <pre><code class="language-spp">atomic calculate sumOrderLines(ShopOrder) {
     shopOrder.subtotal = 0;
-    for (OrderLine line : ShopOrder.lines) {
+    for (OrderLine line : shopOrder.lines) {
         shopOrder.subtotal += line.amount;
     }
 }
@@ -811,14 +810,14 @@ readonly Scenario serial readSelectedBook(Book, Selection) {
 <p>A participant field can itself be an array with declared order and identity, so structures such as an order book need no hidden containers. From the OPEX case (Chapter 38):</p>
 <pre><code class="language-spp">Entity MarketAccount short market {
     String(16) symbol;
-    quantum BigDecimal(32,14) cash;
+    quantum decimal(32,14) cash;
     BookQueue[] bids ordered by price unique;
     BookQueue[] asks ordered by price unique;
     QueueItem[] fresh;
 }
 
 Role BookQueue {
-    BigDecimal(18,10) price;
+    decimal(18,10) price;
     QueueItem[] items ordered by acceptNo;
     retire when items.length == 0;
 }
@@ -860,7 +859,7 @@ Role BookQueue {
 <p>Sums, minima and maxima are operators on a filtered projection (next section); other aggregation is an explicit loop. A new element's quantum fields start at zero and change only through transfers in the same service, and an array being traversed cannot be appended to or removed from. Iteration order is deterministic, so replicas that execute the same command reach the same result. APP may bind an array to a physical structure (Chapter 24) without changing these semantics.</p>
 <h2 id="set-membership-filters-and-aggregates">Set Membership, Filters and Aggregates<a class="headerlink" href="#set-membership-filters-and-aggregates" title="Permanent link">¶</a></h2>
 <p><code>x in {A, B, C}</code> and <code>x not in {A, B, C}</code> test a scalar against constants. The elements are enum values, literals or named constants of the type of <code>x</code>; a mixed set or a non-constant element is a compile error. The compiler emits the equality chain a person would write by hand, on every target, so there is no run-time set object:</p>
-<pre><code class="language-spp">if (order.phase in {Phase.Saved, Phase.Deleted}) { reset; }
+<pre><code class="language-spp">if (order.phase in {Phase.SAVED, Phase.DELETED}) { reset; }
 order.known = order.kind not in {&quot;retail&quot;, &quot;wholesale&quot;};
 </code></pre>
 <p><code>a[cond]</code> filters an array of participants. Inside the brackets a bare name is a field of the element, <code>==</code> is the only equality, and the condition must be boolean (<code>a[i]</code> positional access is not supported). A local variable that has the same name as an element field is a compile error; rename the local. A chain of <code>a[cond]</code> and the members below compiles to one loop with no intermediate array:</p>
@@ -924,9 +923,9 @@ order.openTotal = lines[status == Status.OPEN].amount.sum;
 <p>Powers, roots and logarithms are operators, not library calls:</p>
 <pre><code class="language-spp">atomic calculate monthlyRate(Offer) {
     offer.monthly = (1 + offer.annual) ^ (1 / 12) - 1;
-    offer.spread = |offer.bid - offer.ask|;
+    offer.spread = (offer.bid - offer.ask).abs;
     offer.growth = (1 + offer.monthly).ln * offer.months;
-    offer.shown = offer.growth.round(2).clamp(0, 100);
+    offer.shown = offer.growth.roundHalfEven(2).clamp(0, 100);
 }
 </code></pre>
 <table>
@@ -946,16 +945,20 @@ order.openTotal = lines[status == Status.OPEN].amount.sum;
 <td>Euler's number and the natural logarithm of a positive number</td>
 </tr>
 <tr>
-<td><code>x.abs</code>, <code>\|a - b\|</code>, <code>x.sign</code></td>
-<td>Absolute value (the bars group their contents; nest as <code>\| \|x\| - \|y\| \|</code> with spaces, and <code>\|\|</code> is always logical OR), and -1, 0 or 1</td>
+<td><code>x.abs</code>, <code>x.sign</code></td>
+<td>Absolute value (<code>(a - b).abs</code> for a difference), and -1, 0 or 1</td>
 </tr>
 <tr>
-<td><code>x.round(scale)</code>, <code>x.clamp(lo, hi)</code></td>
-<td>Half-even rounding at a decimal scale; bounding to an inclusive interval with <code>lo &lt;= hi</code></td>
+<td><code>x.roundDown(n)</code>, <code>x.roundUp(n)</code>, <code>x.roundHalfUp(n)</code>, <code>x.roundHalfEven(n)</code></td>
+<td>Rounding at a decimal scale of <code>n</code> places; <code>x.floor</code> and <code>x.ceil</code> give whole numbers</td>
+</tr>
+<tr>
+<td><code>x.clamp(lo, hi)</code></td>
+<td>Bounding to an inclusive interval with <code>lo &lt;= hi</code></td>
 </tr>
 </tbody>
 </table>
-<p>The properties also apply to literals and parenthesised expressions (<code>3.ln</code>, <code>(1 + r).ln * n</code>). Arithmetic uses a decimal context of 34 significant digits with half-even rounding, so results do not depend on the platform. A zero to a negative power, a negative base with a fractional exponent and the logarithm of a non-positive number are business rejections.</p>
+<p>The properties also apply to literals and parenthesised expressions (<code>3.ln</code>, <code>(1 + r).ln * n</code>). A single <code>|</code> is not available in business expressions; <code>||</code> is logical OR. Arithmetic uses a decimal context of 34 significant digits with half-even rounding, so results do not depend on the platform. A zero to a negative power, a negative base with a fractional exponent and the logarithm of a non-positive number are business rejections.</p>
 <h2 id="dates-by-operators">Dates by Operators<a class="headerlink" href="#dates-by-operators" title="Permanent link">¶</a></h2>
 <p><code>Date</code> is a calendar day without a time zone. It maps to <code>java.time.LocalDate</code> and to a DATE column. Dates are handled with operators, not functions:</p>
 <pre><code class="language-spp">atomic calculate schedule(Loan) {
@@ -1031,7 +1034,7 @@ order.openTotal = lines[status == Status.OPEN].amount.sum;
 <p>A Scenario expresses one defined business activity through explicit participants, qualifications, dependencies and commit boundaries.</p>
 <h2 id="reading-a-funding-scenario">Reading a Funding Scenario<a class="headerlink" href="#reading-a-funding-scenario" title="Permanent link">¶</a></h2>
 <p>From <a href="https://servpp.com/sources/petstore-demo/petshop/payment/petshop-scene-fundShopWallet.spp/">wallet funding source</a>:</p>
-<pre><code class="language-spp">Scenario serial fundShopWallet(
+<pre><code class="language-spp">Scenario fundShopWallet(
     Buyer, SettlementAccount, WalletFundingAgreement) {
     checkBuyerCredential; checkFundingAmount; prepareWalletFunding;
     parallel { findBuyer; findSettlementAccount; }
@@ -1303,16 +1306,16 @@ transaction {
 }
 </code></pre>
 <p>The two collections can be roles of one player, or one collection of the player. Each element is a distinct position of the player's conserved attribute. A transfer endpoint must be a participant parameter or an element of a loop over a participant collection parameter, otherwise compilation fails with <code>SPP_QUANTUM_LOOP_ENDPOINT</code>. A position is one object: key it once in its collection however many lines move it, because a key that occurs twice is rejected with <code>QUANTUM_COLLECTION_IDENTITY_REQUIRED_OR_DUPLICATED</code>.</p>
-<p>Instead of the nested loops and <code>if</code>, the transfer can name its two positions with <code>pick</code>:</p>
+<p>Instead of the nested loops and <code>if</code>, the transfer can name its two positions with a filter and <code>.one</code>:</p>
 <pre><code class="language-spp">quantum update moveSlip(Slip, Giving[], Receiving[]) {
     for (SlipLine line : slip.lines) {
-        Giving source = pick givings by owner = slip.giver and kind = line.kind;
-        Receiving target = pick receivings by owner = slip.taker and kind = line.kind;
+        Giving source = givings[owner == slip.giver &amp;&amp; kind == line.kind].one;
+        Receiving target = receivings[owner == slip.taker &amp;&amp; kind == line.kind].one;
         source.pieces -&gt; target.pieces : line.units;
     }
 }
 </code></pre>
-<p>Each <code>pick</code> yields exactly one element of the collection parameter, and the local is that element, usable as a transfer endpoint. A line with no matching position is <code>QUANTUM_MATCH_MISSING</code>, and one matching two is <code>QUANTUM_MATCH_AMBIGUOUS</code>; either rolls back the whole slip, where the nested loops would silently do nothing or transfer twice. The key must cover the whole position identity, otherwise the compiler reports <code>PICK_KEY_INCOMPLETE</code>; fields that the find hydrating the collection already fixes may be left out. <code>pick first</code> and <code>pick last</code> state which of several matches to take. The same expression reads one element in a calculate or check.</p>
+<p>Each <code>.one</code> yields exactly one element of the collection parameter, and the local is that element, usable as a transfer endpoint. A line with no matching position is <code>QUANTUM_MATCH_MISSING</code>, and one matching two is <code>QUANTUM_MATCH_AMBIGUOUS</code>; either rolls back the whole slip, where the nested loops would silently do nothing or transfer twice. The key must cover the whole position identity, otherwise the compiler reports <code>PICK_KEY_INCOMPLETE</code>; fields that the find hydrating the collection already fixes may be left out. <code>.first</code> and <code>.last</code> state which of several matches to take. The same expression reads one element in a calculate or check.</p>
 <p>The transaction locks positions in a consistent order, by attribute and then position key, to avoid cyclic lock acquisition. Bounds are checked once per command for each constrained position, against its authoritative starting value plus the net delta of all legs in that command. Intermediate leg balances are not separate admission conditions. If any bound fails, the entire command is rejected without applying any leg. Every position a call can debit, including the elements of a loop, needs an explicit entry in the call's <code>bounds</code> block, named by the scenario argument; an unlimited debit is written <code>[null, null]</code>, and a missing entry is the compile error <code>SPP_QUANTUM_BOUND_REQUIRED</code>. The limit is a fact of the business transaction, usually read from the contract, so it is not declared on the account. Credit-only positions need no entry. An empty slip applies no transfer and is rejected. A boolean fact that nothing set is <code>false</code> in generated models.</p>
 <p>With S++ Enterprise, several domains can be composed in one application on one QService: the application binds every domain's quantum store to the same endpoint and namespace, and a consumer domain whose quantum roles are all played by other domains declares no store of its own. One transaction then reaches the service as one command covering every store it touches; stores bound to a different service are still reported as a distributed transfer that is not yet supported. Each domain contributes its own quantum definitions to the shared store; an attribute declared by several domains must be declared identically, or deployment fails with <code>QUANTUM_DEFINITION_CONFLICT</code> naming both domains. A play that moves no quantum needs no coordinator in any transaction mode, because the consumer only reads the provider's record. The service also enforces call bounds itself, inside the command, so no leg is applied when a bound is violated; the committed value of one quantum can also be read from the service without taking part in a transaction. The client reads the quantum facts of repository objects through that committed read, so a scenario sees its own settled commands, and a position is opened, idempotently, once the owner object has committed.</p>
 <h2 id="transfers-stay-in-quantum-services">Transfers Stay in Quantum Services<a class="headerlink" href="#transfers-stay-in-quantum-services" title="Permanent link">¶</a></h2>
@@ -2451,40 +2454,40 @@ Interest owed separately falls by 10: this is a debt-settlement fact.
 <h2 id="what-the-s-looks-like">What the S++ Looks Like<a class="headerlink" href="#what-the-s-looks-like" title="Permanent link">¶</a></h2>
 <p>The daily posting job (CBTRN02C, 731 COBOL lines, 102 S++ lines) decides the outcome in a calculate and moves four balances in one quantum update:</p>
 <pre><code class="language-spp">quantum update postMovements(PostingFacts, PostingPlan, PostingLegs) {
-    if (PostingPlan.balanceDelta &lt; 0) {
-        PostingFacts.balance -&gt; PostingLegs.clearing : -PostingPlan.balanceDelta;
+    if (postingPlan.balanceDelta &lt; 0) {
+        postingFacts.balance -&gt; postingLegs.clearing : -postingPlan.balanceDelta;
     } else {
-        PostingLegs.clearing -&gt; PostingFacts.balance : PostingPlan.balanceDelta;
+        postingLegs.clearing -&gt; postingFacts.balance : postingPlan.balanceDelta;
     }
     // the same pattern for cycleCredit, cycleDebit and categoryBalance
 }
 
-Scenario serial postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
+Scenario postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
     decidePosting;
-    if (PostingPlan.outcome == PostingOutcome.Posted) {
+    if (postingPlan.outcome == PostingOutcome.POSTED) {
         transaction {
-            postMovements bounds { PostingFacts.balance: [null, null]; /* ... */ };
+            postMovements bounds { postingFacts.balance: [null, null]; /* ... */ };
         }
     }
 }
 </code></pre>
 <p>The bill payment flow (COBIL00C, 572 COBOL lines, 77 S++ lines) keeps the whole decision chain in one calculate. The order of the branches is the order of the original checks:</p>
 <pre><code class="language-spp">atomic calculate planBillPayment(BillPaymentFacts, BillPaymentAccount, BillPaymentPlan) {
-    if (!BillPaymentFacts.accountIdPresent) {
-        BillPaymentPlan.outcome = BillOutcome.MissingAccountId;
-    } else if (BillPaymentFacts.confirmation == BillConfirmation.No) {
-        BillPaymentPlan.outcome = BillOutcome.Cancelled;
-    } else if (BillPaymentFacts.lookup == BillAccountLookup.NotFound) {
-        BillPaymentPlan.outcome = BillOutcome.MissingAccount;
-    } else if (BillPaymentAccount.balance &lt;= 0) {
-        BillPaymentPlan.outcome = BillOutcome.NothingDue;
+    if (!billPaymentFacts.accountIdPresent) {
+        billPaymentPlan.outcome = BillOutcome.MISSING_ACCOUNT_ID;
+    } else if (billPaymentFacts.confirmation == BillConfirmation.NO) {
+        billPaymentPlan.outcome = BillOutcome.CANCELLED;
+    } else if (billPaymentFacts.lookup == BillAccountLookup.NOT_FOUND) {
+        billPaymentPlan.outcome = BillOutcome.MISSING_ACCOUNT;
+    } else if (billPaymentAccount.balance &lt;= 0) {
+        billPaymentPlan.outcome = BillOutcome.NOTHING_DUE;
     } else {
-        BillPaymentPlan.outcome = BillOutcome.AttemptPayment;
-        BillPaymentPlan.amount = BillPaymentAccount.balance % amountModulus;
+        billPaymentPlan.outcome = BillOutcome.ATTEMPT_PAYMENT;
+        billPaymentPlan.amount = billPaymentAccount.balance % amountModulus;
     }
 }
 </code></pre>
-<p>The excerpt omits three branches, the initial assignments, the transaction-number line and the modulus constants that reproduce the legacy field widths. The payment itself is a one-line quantum update, <code>BillPaymentAccount.balance -&gt; BillPaymentLeg.clearing : BillPaymentPlan.amount;</code>.</p>
+<p>The excerpt omits three branches, the initial assignments, the transaction-number line and the modulus constants that reproduce the legacy field widths. The payment itself is a one-line quantum update, <code>billPaymentAccount.balance -&gt; billPaymentLeg.clearing : billPaymentPlan.amount;</code>.</p>
 <h2 id="size-and-structure">Size and Structure<a class="headerlink" href="#size-and-structure" title="Permanent link">¶</a></h2>
 <table>
 <thead>
@@ -2554,24 +2557,24 @@ Scenario serial postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
 <h2 id="what-the-s-looks-like_1">What the S++ Looks Like<a class="headerlink" href="#what-the-s-looks-like_1" title="Permanent link">¶</a></h2>
 <p>The policy insert program LGAPDB01 has 595 COBOL lines, including the SQL for four policy types. Its S++ file has 27 lines; the decision is:</p>
 <pre><code class="language-spp">atomic calculate decideLGAPDB01(StoreFacts, StoreDecision) {
-    StoreDecision.returnCode = ReturnCode.Ok;
-    StoreDecision.applyChanges = false;
-    if (StoreFacts.requestKind != RequestKind.Motor &amp;&amp; StoreFacts.requestKind != RequestKind.House &amp;&amp;
-        StoreFacts.requestKind != RequestKind.Endowment &amp;&amp; StoreFacts.requestKind != RequestKind.Commercial) {
-        StoreDecision.returnCode = ReturnCode.Unsupported;
-    } else if ((StoreFacts.requestKind == RequestKind.Motor &amp;&amp; StoreFacts.areaLength &lt; MotorLength) ||
+    storeDecision.returnCode = ReturnCode.OK;
+    storeDecision.applyChanges = false;
+    if (storeFacts.requestKind != RequestKind.MOTOR &amp;&amp; storeFacts.requestKind != RequestKind.HOUSE &amp;&amp;
+        storeFacts.requestKind != RequestKind.ENDOWMENT &amp;&amp; storeFacts.requestKind != RequestKind.COMMERCIAL) {
+        storeDecision.returnCode = ReturnCode.UNSUPPORTED;
+    } else if ((storeFacts.requestKind == RequestKind.MOTOR &amp;&amp; storeFacts.areaLength &lt; MotorLength) ||
                /* the same length check for House, Endowment and Commercial */) {
-        StoreDecision.returnCode = ReturnCode.ShortArea;
-    } else if (StoreFacts.sql == StoreResult.ForeignKey) {
-        StoreDecision.returnCode = ReturnCode.MissingCustomer;
-    } else if (StoreFacts.sql != StoreResult.Success) {
-        StoreDecision.returnCode = ReturnCode.SqlError;
+        storeDecision.returnCode = ReturnCode.SHORT_AREA;
+    } else if (storeFacts.sql == StoreResult.FOREIGN_KEY) {
+        storeDecision.returnCode = ReturnCode.MISSING_CUSTOMER;
+    } else if (storeFacts.sql != StoreResult.SUCCESS) {
+        storeDecision.returnCode = ReturnCode.SQL_ERROR;
     } else {
-        StoreDecision.applyChanges = true;
+        storeDecision.applyChanges = true;
     }
 }
 </code></pre>
-<p>The scenario that exposes it is read-only: <code>readonly Scenario serial policyInsertResult(StoreFacts, StoreDecision) { decideLGAPDB01; }</code>. Storage outcomes enter as the enum <code>StoreResult</code>, so the rule reads as insurance logic rather than SQLCODE handling.</p>
+<p>The scenario that exposes it is read-only: <code>readonly Scenario policyInsertResult(StoreFacts, StoreDecision) { decideLGAPDB01; }</code>. Storage outcomes enter as the enum <code>StoreResult</code>, so the rule reads as insurance logic rather than SQLCODE handling.</p>
 <h2 id="size-and-structure_1">Size and Structure<a class="headerlink" href="#size-and-structure_1" title="Permanent link">¶</a></h2>
 <table>
 <thead>
@@ -2725,7 +2728,7 @@ bind MarketAccount.asks : ring;
 <p>The exchange demo limits what a user may move out to what that user has moved in, net (rule CR007). The limit is a quantum position, not a computed check:</p>
 <pre><code class="language-spp">Entity CreditLedger short ledger {
     String(64) trader;
-    quantum BigDecimal(32,14) allowance;
+    quantum decimal(32,14) allowance;
     TransferReceipt[] receipts ordered by transferId unique;
 }
 </code></pre>

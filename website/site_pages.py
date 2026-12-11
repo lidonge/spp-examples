@@ -128,8 +128,8 @@ play Buyer by customer.Person {
     address = address;
 }'''
 
-SNIPPET_QUANTUM = '''A.balance -> B.balance : amount;
-A.balance -> T.balance : A.balance;   // amount evaluated server-side at transfer time'''
+SNIPPET_QUANTUM = '''a.balance -> b.balance : amount;
+a.balance -> t.balance : a.balance;   // amount evaluated server-side at transfer time'''
 
 SNIPPET_PROJECTION = '''take AccountHistory as HistoryLine {
     mapsame;
@@ -141,7 +141,7 @@ SNIPPET_TEST = '''unit test "Zero stock receipt is rejected" for checkStockRecei
     expect rejected INVALID_QUANTITY;
 }'''
 
-SNIPPET_PETSTORE = '''Scenario serial payShopOrder(
+SNIPPET_PETSTORE = '''Scenario payShopOrder(
     Buyer, Merchant, ShopOrder, PaymentAgreement
 ) {
     checkBuyerCredential;
@@ -760,15 +760,15 @@ def string_operator_table():
 
 
 SNIPPET_TEXT = '''Enum RejectionCode { INVALID_PERCENTAGE }
-Role Pct { String text; BigDecimal(40,0,DOWN) base; BigDecimal(40,0,DOWN) amount; }
+Role Pct { String text; decimal(40,0,DOWN) base; decimal(40,0,DOWN) amount; }
 
 atomic check validPercentage(Pct) {
-    require(Pct.text.isDigital, RejectionCode.INVALID_PERCENTAGE);
-    require(#Pct.text >= 0 && #Pct.text <= 100 && roundDown(#Pct.text, 2) == #Pct.text,
+    require(pct.text.isDigital, RejectionCode.INVALID_PERCENTAGE);
+    require(#pct.text >= 0 && #pct.text <= 100 && (#pct.text).roundDown(2) == #pct.text,
             RejectionCode.INVALID_PERCENTAGE);
 }
 
-atomic calculate applyPercentage(Pct) { Pct.amount = ceil(Pct.base * #Pct.text / 100); }'''
+atomic calculate applyPercentage(Pct) { pct.amount = (pct.base * #pct.text / 100).ceil; }'''
 
 
 def string_operators():
@@ -782,7 +782,7 @@ def string_operators():
 <li>Lengths and indexes count Unicode code points. Nothing depends on the locale; only ASCII letters are case-folded.</li>
 <li>The operators are allowed in calculations, checks and scenario conditions. In a quantum transfer amount, in a quantum service and in APP expressions they are compile errors.</li>
 <li>An undefined result is a rejection, never a leaked Java exception: <code>SPP_TEXT_NOT_NUMBER</code>, <code>SPP_TEXT_RANGE</code> or <code>SPP_TEXT_NULL</code>. The transaction rolls back as for any rejection.</li>
-<li>Assigning <code>#s</code> to an integer type rejects with <code>SPP_TEXT_NOT_NUMBER</code> if the text has a fraction. Integer division still needs <code>floor()</code>.</li>
+<li>Assigning <code>#s</code> to an integer type rejects with <code>SPP_TEXT_NOT_NUMBER</code> if the text has a fraction. Integer division still needs <code>.floor</code>.</li>
 <li>There are no negative indexes and no truncation: test <code>s.length &gt;= 3 &amp;&amp; s&lt;:3&gt; == PREFIX</code> for a prefix.</li>
 </ul></div>
 <div>{code(SNIPPET_TEXT, 'SPP: validating and using a percentage held as text')}</div></div></div></section>
@@ -800,7 +800,7 @@ def string_operators():
 <ul>
 <li><code>SPP_TEXT_NUMBER_UNGUARDED</code> warns when <code>#s</code> is used without an <code>s.isDigital</code> guard.</li>
 <li><code>SPP_TEXT_DECIMAL_CONCAT</code> warns when a decimal is joined into text; format amounts for people in APP instead.</li>
-<li>The named functions <code>isAsciiDigits</code> and <code>parseUnsignedInteger</code> remain as older forms.</li>
+<li>The older named functions <code>isAsciiDigits</code> and <code>parseUnsignedInteger</code> are retired; use <code>s.isDigital</code> and <code>#s</code>.</li>
 <li>Not provided: split, trim, upper and lower case, blank tests, regular expressions, formatting and full Unicode case folding. Display formatting belongs in APP.</li>
 </ul>
 <div class="btn-row"><a class="btn btn-dark" href="/releases/26.12/">Release notes: S++ 26.12</a><a class="btn btn-outline" href="/tutorial/">Tutorial</a><a class="btn btn-outline" href="/guide/">Language guide</a></div></div></section>'''
@@ -838,29 +838,29 @@ SNIPPET_COBOL_LIMIT = '''COMPUTE WS-TEMP-BAL = ACCT-CURR-CYC-CREDIT
                     - ACCT-CURR-CYC-DEBIT
                     + DALYTRAN-AMT'''
 
-SNIPPET_SPP_LIMIT = '''long exposure = (PostingFacts.cycleCredit - PostingFacts.cycleDebit + PostingFacts.amount) % categoryModulus;
-if (PostingFacts.expired) {
-    PostingPlan.outcome = PostingOutcome.Expired;
-} else if (exposure > PostingFacts.creditLimit) {
-    PostingPlan.outcome = PostingOutcome.OverLimit;
+SNIPPET_SPP_LIMIT = '''long exposure = (postingFacts.cycleCredit - postingFacts.cycleDebit + postingFacts.amount) % CATEGORY_MODULUS;
+if (postingFacts.expired) {
+    postingPlan.outcome = PostingOutcome.EXPIRED;
+} else if (exposure > postingFacts.creditLimit) {
+    postingPlan.outcome = PostingOutcome.OVER_LIMIT;
 }'''
 
 SNIPPET_ROUNDING = '''Role AccrualBasis {
-    BigDecimal(15,2) amount;
-    BigDecimal(15,2) unit;
+    decimal(15,2) amount;
+    decimal(15,2) unit;
 }
 Role AccrualResult {
-    BigDecimal(15,0,DOWN) qualifiedUnits;
+    decimal(15,0,DOWN) qualifiedUnits;
 }
 atomic calculate accrue(AccrualBasis, AccrualResult) {
-    AccrualResult.qualifiedUnits = AccrualBasis.amount / AccrualBasis.unit;
+    accrualResult.qualifiedUnits = accrualBasis.amount / accrualBasis.unit;
 }'''
 
 SNIPPET_ADMIN_MENU = '''atomic calculate assessAdminMenuOption(AdminMenuOption, MenuOptionResult) {
-    if (AdminMenuOption.option < 1 || AdminMenuOption.option > AdminMenuOptionCount) {
-        MenuOptionResult.outcome = MenuOptionOutcome.Invalid;
+    if (adminMenuOption.option < 1 || adminMenuOption.option > ADMIN_MENU_OPTION_COUNT) {
+        menuOptionResult.outcome = MenuOptionOutcome.INVALID;
     } else {
-        MenuOptionResult.outcome = MenuOptionOutcome.Accepted;
+        menuOptionResult.outcome = MenuOptionOutcome.ACCEPTED;
     }
 }'''
 

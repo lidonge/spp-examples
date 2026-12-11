@@ -9,7 +9,7 @@ A Scenario expresses one defined business activity through explicit participants
 From [wallet funding source](../../../demos/petstore/src/main/spp/petshop/payment/petshop-scene-fundShopWallet.spp):
 
 ```spp
-Scenario serial fundShopWallet(
+Scenario fundShopWallet(
     Buyer, SettlementAccount, WalletFundingAgreement) {
     checkBuyerCredential; checkFundingAmount; prepareWalletFunding;
     parallel { findBuyer; findSettlementAccount; }
