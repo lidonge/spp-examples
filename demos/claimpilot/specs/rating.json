@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "unit": {
+    "name": "price",
+    "kind": "method",
+    "language": "java",
+    "file": "src/main/java/com/claimpilot/product/domain/rating/RatingEngine.java"
+  },
+  "purpose": "Price health and motor cover from a pinned product table.",
+  "inputs": [
+    {
+      "name": "Product rating tables",
+      "type_or_field": "business fact"
+    },
+    {
+      "name": "Requested risk facts and riders",
+      "type_or_field": "business fact"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "Net, tax and total",
+      "type_or_field": "business fact"
+    },
+    {
+      "name": "Ordered semantic breakdown",
+      "type_or_field": "business fact"
+    }
+  ],
+  "rules": [
+    {
+      "when": "Before pricing",
+      "then": "Require positive sum insured and, for health, an age between zero and one hundred."
+    },
+    {
+      "when": "Rate base and factors",
+      "then": "Use the first inclusive upper band or open band. Apply numeric then categorical factors in key order and reject missing or unmatched values."
+    },
+    {
+      "when": "Motor pricing",
+      "then": "Require a whole nonnegative claim-free year count and use the discount table with its top bracket at five."
+    },
+    {
+      "when": "With riders",
+      "then": "Apply each rider percentage against the same pre-rider value in rider code order."
+    },
+    {
+      "when": "Finish",
+      "then": "Apply the minimum to the exact net, round net HALF_EVEN, compute tax on rounded net and round tax HALF_EVEN. Emit a rounded running amount for each applied step."
+    }
+  ],
+  "branches": [],
+  "errors": [],
+  "quantum": [],
+  "persistence": [],
+  "calls": [],
+  "invariants": [],
+  "differences": [
+    {
+      "kind": "expected-difference",
+      "detail": "Compare semantic breakdown identifiers and running amounts. Presentation descriptions stay outside S++."
+    },
+    {
+      "kind": "expected-difference",
+      "detail": "The fixture uses the two seeded products and supports their input keys and rider codes."
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+domain insurance;
+
+Enum PlanOutcome { PLANNED, INVALID_ENDORSEMENT, NO_COVER, OUTSIDE_COVER }
+Enum SegmentReason { BIND, ENDORSEMENT, RENEWAL }
+const int MICROS_PER_SECOND = 1000000;
+const int SECONDS_PER_YEAR = 31536000;
+
+Role CoverRow {
+    long rowId;
+    long validFrom;
+    long validTo;
+    long recordedFrom;
+    boolean current;
+    int productVersion;
+    long sumInsuredMinor;
+    long annualPremiumMinor;
+    long repricedMinor;
+    SegmentReason reason;
+    String endorsementRef;
+}
+Role CoverSegment {
+    long validFrom;
+    long validTo;
+    long recordedFrom;
+    int productVersion;
+    long sumInsuredMinor;
+    long annualPremiumMinor;
+    SegmentReason reason;
+    String endorsementRef;
+}
+take CoverRow as CoverSegment { mapsame; }
+
+Contract Endorsement {
+    CoverRow[] rows;
+    long effective;
+    long now;
+    boolean cancel;
+    boolean insuredChange;
+    long newSumInsuredMinor;
+    String endorsementRef;
+    PlanOutcome outcome;
+    long recordedAt;
+    long premiumDeltaMinor;
+    long[] closeIds;
+    CoverSegment[] segments;
+}
+
+atomic calculate planChange(Endorsement) {
+    CoverRow[] rows = endorsement.rows[current];
+    if (endorsement.cancel == endorsement.insuredChange || (endorsement.insuredChange && endorsement.newSumInsuredMinor <= 0)) {
+        endorsement.outcome = PlanOutcome.INVALID_ENDORSEMENT;
+    } else if (!rows.exists) {
+        endorsement.outcome = PlanOutcome.NO_COVER;
+    } else {
+        long start = rows.validFrom.min;
+        long lastStart = rows.validFrom.max;
+        long end = rows[validFrom == lastStart].first.validTo;
+        if (endorsement.effective < start || endorsement.effective >= end) {
+            endorsement.outcome = PlanOutcome.OUTSIDE_COVER;
+        } else {
+            endorsement.outcome = PlanOutcome.PLANNED;
+            endorsement.recordedAt = max(endorsement.now, rows.recordedFrom.max + 1);
+            decimal(38,0) annualSeconds = 0;
+            long nextStart = start;
+            while (true) {
+                CoverRow row = endorsement.rows[current && validFrom == nextStart].first;
+                if (row.validTo > endorsement.effective) {
+                    endorsement.closeIds += row.rowId;
+                    CoverSegment segment = row;
+                    segment.recordedFrom = endorsement.recordedAt;
+                    if (row.validFrom < endorsement.effective) {
+                        segment.validTo = endorsement.effective;
+                        endorsement.segments += segment.copy;
+                    }
+                    long replacementStart = max(row.validFrom, endorsement.effective);
+                    long secondsAffected = (row.validTo - replacementStart) / MICROS_PER_SECOND;
+                    if (endorsement.cancel) {
+                        annualSeconds -= row.annualPremiumMinor * secondsAffected;
+                    } else {
+                        segment.validFrom = replacementStart;
+                        segment.validTo = row.validTo;
+                        segment.sumInsuredMinor = endorsement.newSumInsuredMinor;
+                        segment.annualPremiumMinor = row.repricedMinor;
+                        segment.reason = SegmentReason.ENDORSEMENT;
+                        segment.endorsementRef = endorsement.endorsementRef;
+                        endorsement.segments += segment;
+                        annualSeconds += (row.repricedMinor - row.annualPremiumMinor) * secondsAffected;
+                    }
+                }
+                if (nextStart == lastStart) {
+                    break;
+                }
+                nextStart = endorsement.rows[current && validFrom > nextStart].validFrom.min;
+            }
+            decimal(19,0,HALF_EVEN) roundedDelta = annualSeconds / SECONDS_PER_YEAR;
+            endorsement.premiumDeltaMinor = roundedDelta;
+        }
+    }
+}
+
+readonly Scenario runEndorsement(Endorsement) { planChange; }

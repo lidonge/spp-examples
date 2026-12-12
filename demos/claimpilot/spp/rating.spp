@@ -1,0 +1,127 @@
+domain insurance;
+
+Enum ProductLine { HEALTH, MOTOR }
+Enum RatingOutcome { PRICED, INVALID_SUM, INVALID_AGE, MISSING_NUMERIC, BAND_NOT_FOUND, MISSING_CATEGORY, UNKNOWN_CATEGORY, INVALID_YEARS, UNKNOWN_RIDER }
+const int MAX_AGE = 100;
+Enum NoClaim(int discount) { NONE(0), FIRST(20), SECOND(25), THIRD(35), FOURTH(45), FIFTH(50) }
+const String BASE_STEP = "base";
+const String NCB_STEP = "no-claim bonus";
+const String MINIMUM_STEP = "minimum";
+const String TAX_STEP = "tax";
+
+Role Band { decimal(20,4) upper; boolean openEnded; decimal(12,4) factor; }
+Role NumericFactor { String step; boolean supplied; decimal(20,4) value; Band[] bands; }
+Role CategoryFactor { String step; boolean supplied; boolean known; decimal(12,4) factor; }
+Role RiderFactor { String step; boolean known; decimal(12,4) loadingPct; }
+Role PremiumStep { String step; long runningMinor; }
+Contract Rating {
+    ProductLine productLine;
+    long sumInsuredMinor;
+    Band[] baseBands;
+    NumericFactor[] numericFactors;
+    CategoryFactor[] categoryFactors;
+    RiderFactor[] riderFactors;
+    boolean ageSupplied;
+    decimal(8,4) age;
+    boolean yearsSupplied;
+    decimal(15,4) years;
+    long minimumMinor;
+    decimal(12,4) taxPct;
+    RatingOutcome outcome;
+    decimal(50,30) premium;
+    long netMinor;
+    long taxMinor;
+    long totalMinor;
+    PremiumStep[] breakdown;
+}
+
+atomic calculate priceBase(Rating) {
+    decimal(20,4) insuredRupees = rating.sumInsuredMinor * 0.01;
+    if (rating.sumInsuredMinor <= 0) {
+        rating.outcome = RatingOutcome.INVALID_SUM;
+    } else if (rating.productLine == ProductLine.HEALTH && (!rating.ageSupplied || rating.age < 0 || rating.age > MAX_AGE)) {
+        rating.outcome = RatingOutcome.INVALID_AGE;
+    } else if (!rating.baseBands[openEnded || upper >= insuredRupees].exists) {
+        rating.outcome = RatingOutcome.BAND_NOT_FOUND;
+    } else {
+        rating.outcome = RatingOutcome.PRICED;
+        rating.premium = rating.sumInsuredMinor * rating.baseBands[openEnded || upper >= insuredRupees].first.factor * 0.001;
+        rating.breakdown += {step: BASE_STEP, runningMinor: rating.premium.roundHalfEven(0)};
+    }
+}
+
+atomic calculate applyFactors(Rating) {
+    for (NumericFactor input : rating.numericFactors) {
+        if (!input.supplied) {
+            rating.outcome = RatingOutcome.MISSING_NUMERIC;
+            break;
+        }
+        if (!input.bands[openEnded || upper >= input.value].exists) {
+            rating.outcome = RatingOutcome.BAND_NOT_FOUND;
+            break;
+        }
+        rating.premium *= input.bands[openEnded || upper >= input.value].first.factor;
+        rating.breakdown += {step: input.step, runningMinor: rating.premium.roundHalfEven(0)};
+    }
+    if (rating.outcome == RatingOutcome.PRICED) {
+        for (CategoryFactor input : rating.categoryFactors) {
+            if (!input.supplied || !input.known) {
+                rating.outcome = input.supplied ? RatingOutcome.UNKNOWN_CATEGORY : RatingOutcome.MISSING_CATEGORY;
+                break;
+            }
+            rating.premium *= input.factor;
+            rating.breakdown += {step: input.step, runningMinor: rating.premium.roundHalfEven(0)};
+        }
+    }
+}
+
+atomic calculate applyNoClaimDiscount(Rating) {
+    if (!rating.yearsSupplied || rating.years < 0 || rating.years != rating.years.floor) {
+        rating.outcome = RatingOutcome.INVALID_YEARS;
+    } else {
+        int years = rating.years.floor;
+        NoClaim tier = NoClaim.FIFTH;
+        switch (years) {
+            case 0: tier = NoClaim.NONE; break;
+            case 1: tier = NoClaim.FIRST; break;
+            case 2: tier = NoClaim.SECOND; break;
+            case 3: tier = NoClaim.THIRD; break;
+            case 4: tier = NoClaim.FOURTH; break;
+        }
+        if (tier.discount > 0) {
+            rating.premium -= rating.premium * tier.discount * 0.01;
+            rating.breakdown += {step: NCB_STEP, runningMinor: rating.premium.roundHalfEven(0)};
+        }
+    }
+}
+
+atomic calculate applyRiders(Rating) {
+    decimal(50,30) beforeRiders = rating.premium;
+    for (RiderFactor rider : rating.riderFactors) {
+        if (!rider.known) {
+            rating.outcome = RatingOutcome.UNKNOWN_RIDER;
+            break;
+        }
+        rating.premium += beforeRiders * rider.loadingPct * 0.01;
+        rating.breakdown += {step: rider.step, runningMinor: rating.premium.roundHalfEven(0)};
+    }
+}
+
+atomic calculate finishPremium(Rating) {
+    if (rating.premium < rating.minimumMinor) {
+        rating.premium = rating.minimumMinor;
+        rating.breakdown += {step: MINIMUM_STEP, runningMinor: rating.minimumMinor};
+    }
+    rating.netMinor = rating.premium.roundHalfEven(0);
+    rating.taxMinor = (rating.netMinor * rating.taxPct * 0.01).roundHalfEven(0);
+    rating.totalMinor = rating.netMinor + rating.taxMinor;
+    rating.breakdown += {step: TAX_STEP, runningMinor: rating.totalMinor};
+}
+
+readonly Scenario runRating(Rating) {
+    priceBase;
+    if (rating.outcome == RatingOutcome.PRICED) { applyFactors; }
+    if (rating.outcome == RatingOutcome.PRICED && rating.productLine == ProductLine.MOTOR) { applyNoClaimDiscount; }
+    if (rating.outcome == RatingOutcome.PRICED) { applyRiders; }
+    if (rating.outcome == RatingOutcome.PRICED) { finishPremium; }
+}

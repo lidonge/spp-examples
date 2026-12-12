@@ -1,0 +1,121 @@
+domain insurance;
+
+Enum ClaimStatus { TRIAGE, STP_APPROVED, ASSESSMENT, INVESTIGATION, APPROVED, SETTLED }
+Enum ClaimOutcome { ACCEPTED, ASSESSED_OUT_OF_RANGE, NOT_ASSESSED, NOT_PAYABLE, PAYOUT_DECLINED }
+Enum TriageReason { DEDUCTIBLE, STP_LIMIT, COVERAGE_LIMIT, WAITING_PERIOD, REPORT_DELAY, PRIOR_CLAIMS, DOCUMENTS, FRAUD, ALL_PASSED }
+
+Entity ClaimFunds {
+    String accountId;
+    quantum long available;
+    quantum long reserved;
+    quantum long paid;
+}
+Contract ClaimCase {
+    long claimedMinor;
+    long limitMinor;
+    long deductibleMinor;
+    long stpLimitMinor;
+    long ageDays;
+    long delayDays;
+    int minPolicyAgeDays;
+    int maxReportDelayDays;
+    int priorClaimsInWindow;
+    int documentsUploaded;
+    int documentsRequired;
+    decimal(8,6) fraudScore;
+    decimal(8,6) stpMaxFraudScore;
+    decimal(8,6) investigateFraudScore;
+    boolean assess;
+    long assessmentMinor;
+    boolean gatewayApproved;
+    TriageReason[] reasons;
+    boolean straightThrough;
+    boolean investigate;
+    long reserveMinor;
+    long approvedMinor;
+    ClaimStatus status;
+    ClaimOutcome outcome;
+}
+
+atomic calculate triageClaim(ClaimCase) {
+    claimCase.reserveMinor = max(0, min(claimCase.claimedMinor, claimCase.limitMinor) - claimCase.deductibleMinor);
+    if (claimCase.reserveMinor == 0) { claimCase.reasons += TriageReason.DEDUCTIBLE; }
+    if (claimCase.claimedMinor > claimCase.stpLimitMinor) { claimCase.reasons += TriageReason.STP_LIMIT; }
+    if (claimCase.claimedMinor > claimCase.limitMinor) { claimCase.reasons += TriageReason.COVERAGE_LIMIT; }
+    if (claimCase.ageDays < claimCase.minPolicyAgeDays) { claimCase.reasons += TriageReason.WAITING_PERIOD; }
+    if (claimCase.delayDays > claimCase.maxReportDelayDays) { claimCase.reasons += TriageReason.REPORT_DELAY; }
+    if (claimCase.priorClaimsInWindow > 0) { claimCase.reasons += TriageReason.PRIOR_CLAIMS; }
+    if (claimCase.documentsUploaded < claimCase.documentsRequired) { claimCase.reasons += TriageReason.DOCUMENTS; }
+    if (claimCase.fraudScore >= claimCase.stpMaxFraudScore) { claimCase.reasons += TriageReason.FRAUD; }
+    claimCase.investigate = claimCase.fraudScore >= claimCase.investigateFraudScore;
+    claimCase.straightThrough = claimCase.reasons.length == 0;
+    claimCase.outcome = ClaimOutcome.ACCEPTED;
+    if (claimCase.straightThrough) {
+        claimCase.reasons += TriageReason.ALL_PASSED;
+        claimCase.status = ClaimStatus.STP_APPROVED;
+        claimCase.approvedMinor = claimCase.reserveMinor;
+    } else {
+        claimCase.status = claimCase.investigate ? ClaimStatus.INVESTIGATION : ClaimStatus.ASSESSMENT;
+        if (claimCase.assess) {
+            assessClaim(claimCase);
+        }
+    }
+}
+
+atomic calculate assessClaim(ClaimCase) {
+    if (claimCase.assessmentMinor < 0 || claimCase.assessmentMinor > claimCase.reserveMinor) {
+        claimCase.outcome = ClaimOutcome.ASSESSED_OUT_OF_RANGE;
+    } else if (claimCase.assessmentMinor == 0) {
+        claimCase.outcome = ClaimOutcome.NOT_ASSESSED;
+    } else {
+        claimCase.approvedMinor = claimCase.assessmentMinor;
+        claimCase.status = ClaimStatus.APPROVED;
+    }
+}
+
+atomic calculate preparePayout(ClaimCase) {
+    if (claimCase.status == ClaimStatus.SETTLED) {
+        claimCase.outcome = ClaimOutcome.ACCEPTED;
+    } else if (claimCase.status != ClaimStatus.STP_APPROVED && claimCase.status != ClaimStatus.APPROVED) {
+        claimCase.outcome = ClaimOutcome.NOT_PAYABLE;
+    } else {
+        claimCase.outcome = claimCase.gatewayApproved ? ClaimOutcome.ACCEPTED : ClaimOutcome.PAYOUT_DECLINED;
+    }
+}
+
+atomic calculate confirmPayout(ClaimCase) {
+    claimCase.status = ClaimStatus.SETTLED;
+}
+
+quantum update reserveFunds(ClaimFunds, ClaimCase) {
+    claimFunds.available -> claimFunds.reserved : claimCase.reserveMinor;
+}
+
+quantum update bookPayout(ClaimFunds, ClaimCase) {
+    claimFunds.reserved -> claimFunds.paid : claimCase.approvedMinor;
+}
+
+Scenario runClaim(ClaimCase, ClaimFunds) {
+    triageClaim;
+    if (claimCase.reserveMinor > 0) {
+        transaction {
+            reserveFunds bounds {
+                claimFunds.available: [0, claimCase.limitMinor];
+                claimFunds.reserved: [0, claimCase.reserveMinor];
+            };
+        }
+    }
+}
+
+Scenario settleClaim(ClaimCase, ClaimFunds) {
+    preparePayout;
+    if (claimCase.status != ClaimStatus.SETTLED && claimCase.outcome == ClaimOutcome.ACCEPTED) {
+        transaction {
+            bookPayout bounds {
+                claimFunds.reserved: [0, claimCase.reserveMinor];
+                claimFunds.paid: [0, claimCase.approvedMinor];
+            };
+        }
+        confirmPayout;
+    }
+}

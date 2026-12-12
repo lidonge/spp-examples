@@ -1,0 +1,12 @@
+ClaimPilot
+Copyright (c) 2026 Kunal Kumar
+Original source: https://github.com/dkunall/claimpilot
+Pinned version: commit 384ae7bdab4ce1251df3a123f4bac10ed1aba81b
+
+The S++ translation (spp/ and parts/, where present), the application and physical bindings (app/),
+the rule cards (specs/), the case generator and oracle driver (oracle/), the scripts (tools/) and the
+comparison results (evidence/) are derived from the ClaimPilot sources and are supplied under the
+MIT License of the original (see LICENSE). Where this directory is distributed, keep this NOTICE and the license file.
+
+The original source code is not stored in this repository. tools/fetch-upstream.sh downloads it from
+the URL above at the pinned version and checks it against the pin. The oracle build compiles the pinned Java source with Maven and downloads its dependencies from Maven Central; each keeps its own license.
