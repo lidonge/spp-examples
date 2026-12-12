@@ -391,7 +391,7 @@ language; they are not substitutes for the current user-facing guides.
 
 ## Decimal declarations and rounding
 
-Use `BigDecimal(precision, scale, mode)` for Entity, Role and Contract fields,
+Use `decimal(precision, scale, mode)` for Entity, Role and Contract fields,
 quantum attributes and calculation locals. The supported modes are `DOWN`,
 `UP`, `HALF_UP`, `HALF_DOWN`, `HALF_EVEN`, `CEILING` and `FLOOR`.
 `DOWN` truncates toward zero, `UP` rounds away from zero, `CEILING` rounds
@@ -407,8 +407,8 @@ a sum or product may exceed the declared scale. When rounding is needed,
 assignment uses `DOWN` at the target's effective scale. An existing PHY
 replacement of the precision or scale can still preserve an exact value
 for a declaration without a mode. A decimal with no effective scale keeps
-the calculated quotient. Explicit functions such as `roundDown(value, places)` and
-`roundHalfUp(value, places)` remain available; the built-in rounding functions `roundDown`, `roundUp`, `roundHalfUp` and `roundHalfEven` take exactly two arguments, and `places` may be a variable (for example `roundHalfUp(amount, Currency.scale)`).
+the calculated quotient. Explicit rounding is a member of the value, such as `value.roundDown(places)` and
+`value.roundHalfUp(places)`; the members `roundDown`, `roundUp`, `roundHalfUp` and `roundHalfEven` take exactly one argument, and `places` may be a variable (for example `amount.roundHalfUp(Currency.scale)`).
 
 ## SPP operators
 
@@ -451,12 +451,42 @@ has the exact rules. These habits avoid the usual mistakes:
   are compile errors in quantum transfer amounts, quantum services and APP
   expressions. Compute the amount in a calculation and pass the number to
   the quantum update.
-- Format amounts for people in APP. Joining a `BigDecimal` with `+` warns
+- Format amounts for people in APP. Joining a `decimal` with `+` warns
   `SPP_TEXT_DECIMAL_CONCAT`, because the number keeps its scale and may use
   exponent notation.
 
 `spp-basic explain SPP_TEXT_NUMBER_UNGUARDED` prints the explanation of a
 diagnostic code; the same works for the other `SPP_TEXT_*` codes.
+
+`spp-basic explain SPP_NUMERIC_UNASSIGNED` explains the warning for a numeric
+variable or field that is read before it is assigned. It never changes the
+generated code.
+
+## Names and keywords
+
+Keywords are contextual. Any word that starts a declaration or a statement (`transaction`, `check`, `query`, `update`,
+`insert`, `delete`, `from`, `take`, `default`, `case`, `switch`, `domain`, `bounds`, `identify`, `business`, `quantum`,
+`serial`, `parallel`, `other` and the type names) is also a legal name for a field, a local variable, a member
+(`order.update`), an enum value or an argument:
+
+```
+Contract Ticket { String check; String default; Mode mode; }
+Enum Mode { transaction, update, other }
+atomic calculate relabel(Ticket) { String delete = ticket.check; ticket.default = delete; }
+```
+
+Only the literals `null`, `true` and `false` stay reserved. A type, an entity or a service cannot be named after a
+keyword, because the keyword keeps its meaning where a type or a declaration is expected. A field named `class` (or
+`Class`) is rejected, because its Java accessor `getClass()` would override `Object.getClass()`.
+
+The generated code escapes the name for the target language and quotes it for SQL: the Java and TypeScript emitters
+keep a keyword-named field reachable (`getConst()`), generated locals carry a `$local_` prefix, and a column named
+`limit`, `order`, `group`, `user` or `value` is created and queried as a quoted upper-case identifier on H2 and
+PostgreSQL. Names that are not SQL reserved words are written unquoted, as before.
+
+A field named `id`, `version`, `rowKey`, `rowId`, `requestId`, `recordId` or ending in `Id`/`ID` without
+`business("...")` produces the warning `SPP_TECHNICAL_FIELD_NAME`; it never fails the build. Add the business meaning
+to silence it. A blank `business("")` is still an error.
 
 ## Where each rule belongs
 
@@ -624,7 +654,7 @@ tables contracts {
 * `range a..b` (default `1..Long.MAX_VALUE`) and `wrap` are applied by S++ to the number
   the engine returns. `format` placeholders: `{seq}`, `{seq:N}` (zero padded), `{scopeField}` and
   `{dateScopeField:yyyyMMdd}`. A rule with a format fills a `String` field; without one it
-  fills `short`, `int`, `long` or `BigInteger`.
+  fills an `int` or `long`.
 * `auto Entity.field serial rule;` assigns the field on insert when it is still empty. SPP
   never mentions it and may read it afterwards. An SPP assignment to the field is a compile error.
 * `gapless` allocates inside the business transaction, so a rollback leaves no gap. The rule's
@@ -713,7 +743,7 @@ intercept CashMovement {
 field values (`context.value("operatorBranch")`), the service's PHY configuration, the trusted invocation
 context and the business transaction's connection (`context.connection()`). The returned value is converted to
 the field type and stored when the field is still empty. The compiler rejects an unknown technical service, a field
-SPP also assigns, a field of an unsupported type (use `String`, `int`, `long`, `BigInteger` or `BigDecimal`),
+SPP also assigns, a field of an unsupported type (use `String`, `int`, `long` or `decimal`),
 an implementation that does not implement `FieldValueInterceptor`, and a field with two producers.
 
 `auto ... serial` and `auto ... context` are sugar over this mechanism: they attach the built-in services
@@ -728,7 +758,7 @@ first allocation.
 
 ## Scenario read bindings and transaction rejection
 
-Use `readonly Scenario serial preview(Entry, Facts)` for a front-end inquiry.
+Use `readonly Scenario preview(Entry, Facts)` for a front-end inquiry.
 It generates a normal scenario API entry and may call queries, checks and
 calculations. The compiler rejects insert, update, delete and quantum calls
 and explicit transaction blocks, including inside guarded branches.
@@ -1046,6 +1076,6 @@ The fields `code`, `severity`, `file`, `line`, `column`, `message`, `cause`, `fi
 
 The diagnostic reference (the `lang/src/main/resources/diagnostics` directory of the SDK source) contains the rule, review rationale and examples for each code. Run `spp-basic explain CODE` to read the same page offline. Run `spp-basic fix --source src/main/spp --code CODE` to apply a single rule or `--all-safe` to apply all eligible edits. The command compares the source with the checked snapshot and recompiles after applying a batch. A warning may require human review even when other occurrences of the same code carry edits.
 
-Quantum transfers in a for-each report `SPP_QUANTUM_LOOP_ENDPOINT` at compile time when an endpoint is not a participant parameter or an element of a loop over a participant collection parameter. At run time `QUANTUM_COLLECTION_IDENTITY_REQUIRED_OR_DUPLICATED` and `QUANTUM_BOUND_REJECTED` roll the transaction back. `spp-basic explain` reads the page of each code. Inside the loop, `Type x = pick coll by field = expr [and ...];` selects one element by key (`pick first` / `pick last` take the first or last of several); it reports `PICK_COLLECTION`, `PICK_KEY`, `PICK_KEY_INCOMPLETE` and `PICK_REASSIGNED` at compile time and `PICK_MATCH_MISSING`, `PICK_MATCH_AMBIGUOUS` (`QUANTUM_MATCH_*` in a quantum update) at run time.
+Quantum transfers in a for-each report `SPP_QUANTUM_LOOP_ENDPOINT` at compile time when an endpoint is not a participant parameter or an element of a loop over a participant collection parameter. At run time `QUANTUM_COLLECTION_IDENTITY_REQUIRED_OR_DUPLICATED` and `QUANTUM_BOUND_REJECTED` roll the transaction back. `spp-basic explain` reads the page of each code. Inside the loop, `Type x = coll[field == expr && ...].one;` selects exactly one element by key (`.first` / `.last` take the first or last of several); it reports `PICK_COLLECTION`, `PICK_KEY`, `PICK_KEY_INCOMPLETE` and `PICK_REASSIGNED` at compile time and `PICK_MATCH_MISSING`, `PICK_MATCH_AMBIGUOUS` (`QUANTUM_MATCH_*` in a quantum update) at run time.
 
 Set Java system properties `spp.lint.maxParticipants` (8), `spp.lint.maxCalculateStatements` (40) and `spp.lint.maxNesting` (4) to positive integers to configure the complexity warnings.

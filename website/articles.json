@@ -1,5 +1,12 @@
 [
   {
+    "slug": "whats-new-syntax-lists-recovery",
+    "title": "What’s New in S++: One Spelling per Construct, Safer Lists and Restart Recovery",
+    "description": "The syntax consolidation (one spelling per construct, spp-migrate), null tests in filters, empty absent lists, per-element calculate calls, constants in repository where-terms, command-start snapshot reads, and the QService coordinator log with restart recovery (S++ Enterprise).",
+    "date": "2026-12-11",
+    "file": "whats-new-syntax-lists-recovery.md"
+  },
+  {
     "slug": "whats-new-adapters-composed-qservice-order-independence",
     "title": "What’s New in S++: Interface Adapters, Composed QService Domains and Order-Independent Builds",
     "description": "Multi-take roles, APP interface adapters and the openApiClient PHY adapter, several domains on one QService, order-independent compilation and runtime hot-path caching in the basic SDK (now S++ Community).",
@@ -15,8 +22,8 @@
   },
   {
     "slug": "whats-new-pick-explicit-bounds-scopes",
-    "title": "What’s New in S++: Pick, Explicit Bounds and Scope Rules",
-    "description": "The pick expression, mandatory bounds for debited quantum positions, check and local-scope rules, and plain JDBC local transactions in the basic SDK (now S++ Community).",
+    "title": "What’s New in S++: Choosing One Element, Explicit Bounds and Scope Rules",
+    "description": "The one-element filter ending in .one (first spelled pick), mandatory bounds for debited quantum positions, check and local-scope rules, and plain JDBC local transactions in the basic SDK (now S++ Community).",
     "date": "2026-11-29",
     "file": "whats-new-pick-explicit-bounds-scopes.md"
   },

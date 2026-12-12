@@ -1,0 +1,19 @@
+Medusa
+Copyright (c) 2023 Medusajs
+Original source: https://github.com/medusajs/medusa
+Pinned version: commit f3d5606e1913720219ac1c0d8cbf151763ffe78b (develop, 2026-12-06)
+
+The S++ translation (spp/), the case grid (cases/), the results of the original
+code on that grid (expected/), the oracle driver (oracle/), the native tests
+(tests/), the scripts (tools/) and the comparison results (evidence/) are
+derived from the Medusa sources and are supplied under the MIT License of the
+original (see LICENSE). Where this directory is distributed, keep this NOTICE
+and the LICENSE.
+
+The original TypeScript is not stored in this repository. tools/fetch-upstream.sh
+downloads packages/core/utils and packages/modules/promotion/src/utils at the
+pinned commit. The Enterprise Edition directories named in the upstream
+ENTERPRISE-LICENSE.md (packages/modules/rbac, packages/modules/providers/auth-oidc,
+packages/modules/audit) are proprietary and are not used, downloaded or
+translated here. The oracle installs bignumber.js and esbuild from npm; they are
+not stored here.

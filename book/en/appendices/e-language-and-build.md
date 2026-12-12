@@ -25,6 +25,8 @@ Use these language conventions and commands with the authoritative module source
 |update|Apply changes through application/resources|
 |quantum update|Define deltas and settlement relationships|
 |Scenario|Organize complete activities|
+|Scenario alias|`readonly Scenario a = b;` gives an atomic service its own front-end entry name; the target is an atomic service, never another scenario|
+|`x in {A, B}`|Constant-set membership; `.empty` and `a[cond].length` on filtered collections|
 |transaction ... fail|Business handling after execution and technical recovery|
 |ResultInfo|Built-in scenario result/recovery participant, not an atomic parameter|
 

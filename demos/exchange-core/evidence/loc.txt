@@ -1,0 +1,16 @@
+   12 decl  common/Order.java:32,35-36,38,40,42,45,48,51-52,54,56
+    8 decl  common/CoreSymbolSpecification.java:24,26,31-34,37-38
+   11 decl  common/MatcherTradeEvent.java:29,31,39,43-44,46-48,51,57,62
+    3 decl  common/OrderAction.java:18-20
+    4 decl  common/OrderType.java:21,24,28,29
+    3 decl  common/MatcherEventType.java:22,28,31
+    7 decl  common/cmd/CommandResultCode.java:24,31,36,38,42,49,50
+  146 logic orderbook/OrderBookNaiveImpl.java:116-220,335-497,504-507
+   61 logic orderbook/OrdersBucketNaive.java:61-65,75-88,99-191,206-210
+   52 logic orderbook/IOrderBook.java:244-262,265-334
+   40 logic orderbook/OrderBookEventsHelper.java:44-73,96-141
+  123 logic processors/RiskEngine.java:533-610,844-1007
+   24 logic utils/CoreArithmeticUtils.java:22-69
+   48 decl   446 logic   494 TOTAL
+   82 decl   201 logic  spp/xcore.spp
+   82 decl   201 logic   283 TOTAL

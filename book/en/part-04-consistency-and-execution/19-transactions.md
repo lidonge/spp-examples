@@ -120,7 +120,7 @@ transaction {
         stockLines.available: [0, null]; stockLines.reserved: [0, null]; };
     confirmPetReservation; updatePetReservationAgreement;
 } fail {
-    if (ResultInfo.failure.recoveryStatus == "ROLLED_BACK" || ResultInfo.failure.recoveryStatus == "REVERSED") {
+    if (resultInfo.failure.recoveryStatus == "ROLLED_BACK" || resultInfo.failure.recoveryStatus == "REVERSED") {
         findStockLine; identify(stockLines);
         rejectPetReservation;
         transaction { updatePetReservationAgreement; }
