@@ -99,17 +99,19 @@ def demo_badge():
 
 
 def metrics_table():
-    return '''<div class="table-wrap" role="region" aria-label="Measured QService throughput" tabindex="0"><table>
-<caption class="sr-only" style="position:absolute;left:-999px">Measured QService throughput by device and batch size</caption>
-<thead><tr><th scope="col">Device</th><th scope="col">Batch size</th><th scope="col" class="num">Transactions / s</th><th scope="col" class="num">p50 latency</th></tr></thead>
+    return '''<div class="table-wrap" role="region" aria-label="Order matching performance on AWS c8a" tabindex="0"><table>
+<caption class="sr-only" style="position:absolute;left:-999px">Order matching and quantum transfer performance on AWS c8a</caption>
+<thead><tr><th scope="col">Measure</th><th scope="col" class="num">Result</th><th scope="col">Basis</th></tr></thead>
 <tbody>
-<tr><th scope="row">8 CPU cores</th><td>small (~2)</td><td class="num">232k</td><td class="num">16 &micro;s</td></tr>
-<tr><th scope="row">8 CPU cores</th><td>large (~65k)</td><td class="num">2.35M</td><td class="num">27 ms</td></tr>
-<tr><th scope="row">V100S GPU + CPU hybrid</th><td>medium (~256)</td><td class="num">843k</td><td class="num">279 &micro;s</td></tr>
-<tr><th scope="row">V100S (2019 GPU)</th><td>large (~65k)</td><td class="num">2.72M</td><td class="num">23 ms</td></tr>
-<tr><th scope="row">RX 5700 XT (entry gaming GPU)</th><td>medium</td><td class="num">1.5M</td><td class="num">not reported</td></tr>
+<tr><th scope="row">Order matching, one market, one matcher thread, GC set as in the <a href="/data/gc-deployment-advice.md">GC deployment advice</a></th><td class="num">1.56 million orders/s</td><td>measured (median of 5 runs, spread 18%)</td></tr>
+<tr><th scope="row">Same, JVM default G1</th><td class="num">0.88 million orders/s</td><td>measured (3 runs)</td></tr>
+<tr><th scope="row">End to end: remote clients, intake, matching, receipt</th><td class="num">about 1.2 million orders/s</td><td>measured; clients on a second host in the same placement group</td></tr>
+<tr><th scope="row">One typed quantum transfer</th><td class="num">13.6 ns</td><td>measured</td></tr>
+<tr><th scope="row">One generic quantum transfer</th><td class="num">about 48 ns</td><td>estimated</td></tr>
+<tr><th scope="row">Four independent markets in parallel, one matcher thread each, GC as advised</th><td class="num">about 2.44 million orders/s</td><td>estimated</td></tr>
+<tr><th scope="row">Same, JVM default G1</th><td class="num">about 1.34 million orders/s</td><td>estimated</td></tr>
 </tbody></table></div>
-<p class="table-note"><strong>Hardware:</strong> 2&times; AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz), 128 threads, 128 GB RAM, JDK 25, Linux 6.8; the CPU rows use 8 of its cores and the V100S rows add an NVIDIA V100S in the same server. The RX 5700 XT row was measured on a separate machine. Measured on a shared server; results vary by about &plusmn;20%. The bottleneck is QService&rsquo;s input side (host preparation and synchronisation), not the GPU, which is far from saturated. Coordinators scale horizontally. GPUDirect RDMA with persistent kernels would add headroom and has <strong>not</strong> been measured yet.</p>'''
+<p class="table-note"><strong>Hardware:</strong> AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux. Cloud host, results vary by about &plusmn;20%. Fully generated code (SPP+APP+compiler), no hand-written server code. The end-to-end figure uses an AWS c8a server (AMD EPYC 9R45, Zen 5) with six remote clients and six intake threads in the same L3 cache group as the matcher. <strong>Estimated rows</strong> are not measured on this host: estimated from a measurement on an Intel Xeon E3-1275 v3 (Haswell, 3.5 GHz) plus the PassMark single-thread ladder, &plusmn;30%, conservative end. Markets share nothing, so the multi-market rows scale with the number of cores. Settings for the JVM garbage collector are in the <a href="/data/gc-deployment-advice.md">GC deployment advice</a>.</p>'''
 
 
 SNIPPET_QUERY = '''repository events
@@ -186,7 +188,7 @@ def home():
 <section class="hero"><div class="wrap">
 <div><p class="kicker">S++ &middot; ServPP</p>
 <h1>S++ makes core systems human-reviewable again.</h1>
-<p class="lead">Business rules live in one place, concise enough for people to review line by line. Machines verify that every unit of value is conserved. QService runs over <a href="#throughput">two million</a> conserving transactions per second at large batch sizes, and legacy COBOL moves over with every program checked against the original. Core systems for the AI era.</p>
+<p class="lead">Business rules live in one place, concise enough for people to review line by line. Machines verify that every unit of value is conserved. Generated order matching runs at <a href="#throughput">1.56 million orders per second</a> on one thread of an AWS c8a cloud host, and legacy COBOL moves over with every program checked against the original. Core systems for the AI era.</p>
 <div class="btn-row"><a class="btn btn-primary" href="/product/">Explore the product</a><a class="btn btn-secondary" href="/demos/">See live demos</a></div></div>
 <div>{code(SNIPPET_ROLE, 'Petstore: business services use roles', 'The service checks order ownership using the Buyer role. The APP binds Buyer to a Person entity in the customer domain, separately from the business rule.')}</div>
 </div></section>
@@ -201,12 +203,12 @@ def home():
 <div class="grid grid-2">
 <article class="card"><span class="num">01</span><h3>A readable business layer</h3><p>Business is written once in SPP: scenarios, atomic services, rules and quantum conservation. Redundancy is treated as a defect that the compiler reports. Storage, interfaces and deployment live in APP and PHY.</p><p><a class="link-arrow" href="/product/">The language</a></p></article>
 <article class="card"><span class="num">02</span><h3>Conservation verified by machines</h3><p>Quantum conservation makes &ldquo;value is never created or lost&rdquo; a system guarantee that the compiler and runtime check on every transfer. Calculations run locally, queries run in parallel, and each scenario commits once. No two-phase commit, no cross-service locks.</p><p><a class="link-arrow" href="/product/">The language</a></p></article>
-<article class="card"><span class="num">03</span><h3>QService performance</h3><p>QService, part of S++ Enterprise, has been measured at over <a href="#throughput">two million</a> conserving transactions per second at large batch sizes on a 2018 server CPU and on a 2019 GPU. Smaller batches trade throughput for latency; the table states both, with its hardware line.</p><p><a class="link-arrow" href="/product/qservice/">QService</a></p></article>
+<article class="card"><span class="num">03</span><h3>QService performance</h3><p>QService, part of S++ Enterprise, runs generated order matching at <a href="#throughput">1.56 million orders per second</a> on one thread of an AWS c8a cloud host (JVM default settings: 0.88 million). The table separates measured from estimated figures and gives its hardware line.</p><p><a class="link-arrow" href="/product/qservice/">QService</a></p></article>
 <article class="card"><span class="num">04</span><h3>Verifiable legacy conversion</h3><p>The old system is the answer key. Every converted program is compared case by case with the original, differences are classified, and accepted comparisons become an independent S++ test suite. COBOL (with CICS, Db2 and JCL) is the proven path; RPG and C are assessed per codebase.</p><p><a class="link-arrow" href="/conversion/">The conversion method</a></p></article>
 </div></div></section>
 
-<section class="band" id="throughput"><div class="wrap"><p class="kicker">Measured</p><h2>Ledger throughput, measured on QService.</h2>
-<p class="section-intro">QService is a business-agnostic conservation executor, part of S++ Enterprise. These are measured results, not projections.</p>
+<section class="band" id="throughput"><div class="wrap"><p class="kicker">Measured</p><h2>Order matching and transfers, generated from S++.</h2>
+<p class="section-intro">QService is a business-agnostic conservation executor, part of S++ Enterprise. Rows marked estimated are not measured on the stated host.</p>
 {metrics_table()}
 <p class="table-note"><a class="link-arrow" href="/product/qservice/">How QService works</a></p></div></section>
 
@@ -309,7 +311,7 @@ def product():
 def qservice():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Product / QService</p><h1>Ledger-grade performance and reliability, together.</h1>
-<p class="lead">QService is a business-agnostic conservation executor: atomic multi-leg conservation, key-ordered pools, hash-deployed prefabs, an asynchronous flow written by the coordinator (shipped to a standby coordinator) and recovery. QService is part of S++ Enterprise, the commercial edition. It has been measured at over <a href="#measured">two million</a> conserving transactions per second at large batch sizes; smaller batches give lower throughput and lower latency.</p></div></section>
+<p class="lead">QService is a business-agnostic conservation executor: atomic multi-leg conservation, key-ordered pools, hash-deployed prefabs, an asynchronous flow written by the coordinator (shipped to a standby coordinator) and recovery. QService is part of S++ Enterprise, the commercial edition. Generated order matching has been measured at <a href="#measured">1.56 million orders per second</a> on one matcher thread of an AWS c8a cloud host.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Reliability</p><h2>Conservation as a system guarantee.</h2>
 <p class="section-intro">Traditional ledgers choose between strong consistency (two-phase commit, long locks) and throughput (eventual consistency plus after-the-fact repair). Quantum conservation removes that choice.</p>
@@ -330,13 +332,13 @@ def qservice():
 <li><strong>Rule push-down.</strong> Fees and similar rules can execute inside QService next to the data.</li>
 </ol></div></section>
 
-<section class="band" id="measured"><div class="wrap"><p class="kicker">Measured throughput</p><h2>QService, measured.</h2>
+<section class="band" id="measured"><div class="wrap"><p class="kicker">Measured throughput</p><h2>QService order matching, measured.</h2>
 {metrics_table()}
-<p class="table-note">Order-book matching generated from S++, with per-path tables, hand-written floors and raw data: <a class="link-arrow" href="/performance/">Performance and test data</a>.</p></div></section>
+<p class="table-note">Order-book matching generated from S++, with its method and limits: <a class="link-arrow" href="/performance/">Performance and test data</a>.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">See it</p><h2>Run it on one desktop.</h2><p class="section-intro">The OPEX exchange demo runs a working exchange on QService on a single desktop machine.</p><div class="btn-row"><a class="btn btn-dark" href="/demos/#exchange">Exchange demo</a><a class="btn btn-outline" href="/product/">Back to product</a></div></div></section>
 {cta_band()}'''
-    return document('QService | S++ (ServPP)', 'QService is a business-agnostic conservation executor measured at over two million conserving transactions per second at large batch sizes, with no two-phase commit.', body, 'product')
+    return document('QService | S++ (ServPP)', 'QService is a business-agnostic conservation executor with generated order matching measured at 1.56 million orders per second on one thread of an AWS c8a cloud host, with no two-phase commit.', body, 'product')
 
 
 def testing():
@@ -451,20 +453,9 @@ def demos():
 
 <section class="band" id="exchange"><div class="wrap"><p class="kicker">Demo 3 {demo_badge()}</p><h2>A super exchange on your personal desktop</h2>
 <div class="split"><div><p>A working exchange, built on QService, runs on one desktop machine. It is based on the translation of the open-source OPEX exchange (Kotlin/JVM) into S++, release 26.12: 93.0% of the business REST endpoints (373 of 401) are verified directly against the original; the 28 remaining endpoints proxy to services absent from the open-source tree.</p>
-<p>QService has been measured at over two million conserving transactions per second at large batch sizes, on a 2018 server CPU and on a 2019 GPU (see the <a class="link-arrow" href="/product/qservice/#measured">measured numbers</a> and their hardware line).</p>
+<p>Generated order matching has been measured at 1.56 million orders per second on one matcher thread of an AWS c8a cloud host (see the <a class="link-arrow" href="/product/qservice/#measured">measured numbers</a> and their hardware line).</p>
 <div class="btn-row">{demo_buttons('/demo/exchange/', EXCHANGE_SOURCE, 'Try the exchange')}</div></div>
 <div class="card"><h3>Why it matters</h3><ul><li>Matching, wallets and settlement on one machine</li><li>Business rules readable in S++</li><li>Conservation checked on every trade</li><li>Same SPP can scale out on QService</li></ul></div></div></div></section>
-
-<section class="band band-white" id="steady-state"><div class="wrap"><p class="kicker">Speed</p><h2>Steady-state cost of one business operation.</h2>
-<p class="section-intro">What one operation costs once the program is warm, in the generated code, running as a local single process with an in-memory H2 database and one thread. No network, no replicas, no coordinator.</p>
-<div class="table-wrap" role="region" aria-label="Steady-state cost per operation, local single-process generated code" tabindex="0"><table>
-<thead><tr><th scope="col">Operation</th><th scope="col" class="num">Steady-state time</th></tr></thead>
-<tbody>
-<tr><th scope="row">Wallet transfer</th><td class="num">90 &micro;s</td></tr>
-<tr><th scope="row">Exchange, one order (matching and settlement)</th><td class="num">2.68 ms</td></tr>
-<tr><th scope="row">Bank deposit: <code>depositCash</code></th><td class="num">6.99 ms</td></tr>
-</tbody></table></div>
-<p class="table-note"><strong>Hardware:</strong> Intel Xeon E3-1275 v3 (Haswell, 3.5 GHz), one thread, H2 in memory. All code is generated (SPP+APP+compiler), run as a local single process. These are single-thread steady-state figures, not network latencies and not throughput claims; the large-batch QService figures elsewhere on this site are a different workload on different hardware, and the two sets of numbers are not comparable.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">More examples</p><h2>Petstore and deposit transactions.</h2>
 <p class="section-intro">Both COBOL demos come from <a class="link-arrow" href="/cics-db2-migration/">CICS to Java migration</a> work; the method is described in <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion</a>. The original examples remain available: an end-to-end commerce journey and bank-deposit transactions, with browsable source.</p>
@@ -496,7 +487,7 @@ def investors():
 
 <h2>Evidence today</h2>
 <p>Published examples span subscription billing, lending, ledgers, manufacturing bills of materials and digital-asset exchange. The public demonstrations and book show how business rules are expressed and composed. Conversion evidence illustrates comparisons against existing implementations within the tested scope; matching test results do not establish complete behavioral equivalence.</p>
-<p>QService demonstrates a specialized execution capability for conserved transactions. Published measurements exceed <a href="/#throughput">two million transactions per second</a> at large batch sizes on 2&times; AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz), one configuration adding an NVIDIA V100S. See the <a href="/product/qservice/#measured">measurement table and hardware configuration</a> for the workload, batch-size dependence and context. This is not a throughput claim for arbitrary business applications.</p>
+<p>QService demonstrates a specialized execution capability for conserved transactions. Published measurements show <a href="/#throughput">1.56 million orders per second</a> of generated order matching on one thread of an AWS c8a cloud host. See the <a href="/product/qservice/#measured">measurement table and hardware configuration</a> for the workload and context. This is not a throughput claim for arbitrary business applications.</p>
 <p>We intend to evaluate AI-assisted S++ development with reproducible tasks and tests before making comparative productivity claims. The next milestones are independent developer use, repeatable onboarding, third-party applications and enterprise technical evaluations.</p>
 
 <h2>What investment would accelerate</h2>
@@ -525,7 +516,7 @@ def resources():
     return document('Documentation | S++ (ServPP)', 'Documentation for S++ (ServPP): the book, tutorial, SDK manuals, articles, examples and source.', body, 'resources')
 
 
-PERF_HARDWARE = "2&times; AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz max), 128 threads, 128 GB RAM, JDK 25, Linux 6.8; numbers from fully generated code (SPP+APP+compiler), no hand-written server code."
+PERF_HARDWARE = "AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux; numbers from fully generated code (SPP+APP+compiler), no hand-written server code."
 
 
 def perf_table(caption, head, rows, label):
@@ -535,39 +526,22 @@ def perf_table(caption, head, rows, label):
             f'<tbody>{body}</tbody></table></div><p class="table-note">{caption}</p>')
 
 
-E3_HARDWARE = 'Intel Xeon E3-1275 v3 (Haswell, 3.5 GHz)'
-
-# Placeholders {{E3_MEASURED}} and {{LADDER_TABLE}} are filled by the release lead (numbers from the e3 bench).
-LADDER_SECTION = '''<section class="band band-white" id="cpu-ladder"><div class="wrap"><p class="kicker">Estimate, not measured</p><h2>What other CPUs would do: a single-thread ladder.</h2>
-<p class="section-intro">Only the first row was measured. The other rows scale that measurement by each CPU&rsquo;s published single-thread benchmark score relative to the e3 machine. They are labelled estimates.</p>
-<div class="table-wrap" role="region" aria-label="Estimated matcher performance on other CPUs, extrapolated from the e3 measurement" tabindex="0"><table>
-<thead><tr><th scope="col">CPU</th><th scope="col" class="num">Single-thread ratio vs e3</th><th scope="col" class="num">Estimate (conservative&ndash;optimistic)</th></tr></thead>
+LADDER_SECTION = '''<section class="band band-white" id="cpu-ladder"><div class="wrap"><p class="kicker">Estimated, not measured</p><h2>What other server CPUs would do: a single-thread ladder.</h2>
+<p class="section-intro">Only the first row was measured. The other rows scale that measurement by each CPU&rsquo;s published single-thread benchmark score relative to the AWS c8a host. They are labelled estimates.</p>
+<div class="table-wrap" role="region" aria-label="Estimated matcher performance on other CPUs, estimated, not measured" tabindex="0"><table>
+<thead><tr><th scope="col">CPU</th><th scope="col" class="num">Single-thread ratio vs c8a</th><th scope="col" class="num">Order matching, one thread, GC as advised</th></tr></thead>
 <tbody>
-<tr><th scope="row">Intel Xeon E3-1275 v3 (Haswell, 3.5 GHz): <strong>measured</strong></th><td class="num">1.00</td><td class="num">{{E3_MEASURED}}</td></tr>
-{{LADDER_TABLE}}
+<tr><th scope="row">AWS c8a, AMD EPYC 9R45 (Zen 5): <strong>measured</strong></th><td class="num">1.00</td><td class="num">1.56 million orders/s</td></tr>
+<tr><th scope="row">Intel Xeon 8592+: estimated</th><td class="num">0.77</td><td class="num">about 1.20 million orders/s</td></tr>
+<tr><th scope="row">AMD EPYC 9654: estimated</th><td class="num">0.85</td><td class="num">about 1.32 million orders/s</td></tr>
+<tr><th scope="row">AMD EPYC 9375F: estimated</th><td class="num">1.00</td><td class="num">about 1.56 million orders/s</td></tr>
+<tr><th scope="row">AMD Ryzen 9 9950X: estimated</th><td class="num">1.28</td><td class="num">about 2.00 million orders/s</td></tr>
 </tbody></table></div>
-<p class="table-note"><strong>Method:</strong> estimate = measured e3 result &times; (single-thread score of the CPU &divide; single-thread score of the e3), with a conservative and an optimistic ratio. <strong>This is an estimate, not a measurement, and is uncertain by about &plusmn;30%.</strong> Memory, cache and core count are not modelled. Measured row: <strong>Hardware:</strong> Intel Xeon E3-1275 v3 (Haswell, 3.5 GHz), all code generated (SPP+APP+compiler). Scores: <a href="https://www.cpubenchmark.net/singleThread.html">PassMark single-thread ratings</a> and the <a href="https://www.cpubenchmark.net/">PassMark CPU Benchmarks</a> pages of each listed CPU.</p>
+<p class="table-note"><strong>Estimated, not measured; uncertain by about &plusmn;30%.</strong> Method: the CPU&rsquo;s PassMark single-thread score relative to the measured host, conservative end of the range. Memory, cache and core count are not modelled. Measured row hardware: AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux; fully generated code (SPP+APP+compiler). Scores: <a href="https://www.cpubenchmark.net/singleThread.html">PassMark single-thread ratings</a>.</p>
 </div></section>
 '''
 
-
 def performance():
-    paths = perf_table(
-        'Median of six independent JVM runs; the range over the six runs is in brackets. Hosted paths run in one process, without a network. '
-        'The coordinator row adds signed publish, request encoding, envelope, dispatch, decoding, execution, reply and the vote of one replica, still without a network.',
-        ['Path', 'Throughput', 'Average &micro;s / command', 'p50 / p99 &micro;s', 'Bytes allocated / command'],
-        [
-            ('Generated services, one space, one thread (raw)', '445,107 commands/s<br>(439,548&ndash;469,921)', '2.247<br>(2.128&ndash;2.275)', '1.71 / 7.28', '1,094'),
-            ('Hosted direct, 1 caller, one market', '198,794 orders entered/s<br>(119,720&ndash;209,169)<br>144,149 fills/s<br>(86,811&ndash;151,672)', '4.91 (from 203,723 offered commands/s)', '3.27 / 11.36', '1,467'),
-            ('Hosted push through the coordinator layer, 1 caller, 1 replica', '56,626 commands/s<br>(36,845&ndash;58,761)', '17.66<br>(17.02&ndash;27.14)', '11.96 / 57.9', '2,897'),
-        ], 'Throughput and latency by execution path')
-    stages = perf_table(
-        'Coordinator layer, 1 caller: average microseconds per command in each stage, median of six runs. Stage medians are taken separately and need not add up to the 17.66 total. '
-        'A hand-written program doing the same coordinator work takes 5.6&ndash;5.9 &micro;s per command in total.',
-        ['Stage', 'Average &micro;s / command'],
-        [('Request encoding', '1.79'), ('Envelope write and read', '2.54'), ('Dispatch', '1.48'), ('Decoding', '0.97'), ('Binding', '0.57'),
-         ('Business execution (generated matching)', '3.23'), ('Result construction', '1.49'), ('Finish', '0.44'), ('Retire to vote', '1.81'), ('Vote and return', '1.52'), ('Caller reads fills', '0.44')],
-        'Coordinator-layer stages')
     diff = perf_table(
         'Differential tests compare the S++ conversion with the original system on the same inputs. '
         'Counts come from the evidence files published below; each file lists every program or suite.',
@@ -608,13 +582,8 @@ def performance():
     def dl(name, text):
         return f'<li><a href="/data/{name}"><code>{name}</code></a> &ndash; {text}</li>'
     downloads = ''.join([
-        dl('README.md', 'what each file is, how the summaries are chosen, reproduce commands'),
-        dl('performance/performance-summary.json', 'medians, ranges, selection rules, workload checksum'),
-        dl('performance/opex-generated-raw-passes.csv', 'every pass of the raw runs'),
-        dl('performance/opex-hosted-direct-runs.csv', 'every run, 1 caller'),
-        dl('performance/opex-coordinator-passes.csv', 'every pass of the coordinator-layer runs, with stages'),
-        dl('performance/opex-hand-written-coordinator-floor.csv', 'the hand-written lower bound'),
-        dl('performance/extract-perf-csv.py', 'rebuilds the CSV files from the raw benchmark logs'),
+        dl('README.md', 'what each file is'),
+        dl('gc-deployment-advice.md', 'JVM garbage collector settings behind the matching figures'),
         dl('verification/carddemo-programs.csv', 'CardDemo cases and tests per program'),
         dl('verification/genapp-programs.csv', 'GENAPP operations per program and lifecycle'),
         dl('verification/opex-checkpoints.csv', 'OPEX checkpoints per suite'),
@@ -628,73 +597,34 @@ def performance():
 <p class="lead">What we measured, what we compared against the original systems, how, and what is not covered. Raw files are published for download.</p></div></section>
 
 <section class="band"><div class="wrap">
-<div class="notice"><p><strong>Hardware for every performance number on this page:</strong> {PERF_HARDWARE} The server was shared with other jobs, so results carry noise; we list ranges and every individual run. Data as of 2026-12-07.</p></div>
-<ul class="toc-list" style="margin-top:24px"><li><a href="#performance">Performance</a></li><li><a href="#matcher-keys">Matcher and APP performance keys</a></li><li><a href="#cpu-ladder">CPU ladder (estimate)</a></li><li><a href="#limits">Known limits</a></li><li><a href="#pending">In progress</a></li><li><a href="#correctness">Correctness data</a></li><li><a href="#method">Methodology</a></li><li><a href="#downloads">Downloads</a></li></ul>
+<div class="notice"><p><strong>Hardware for every measured number on this page:</strong> {PERF_HARDWARE} Cloud host, results vary by about &plusmn;20%. Figures marked estimated are not measured on this host and say how they were derived.</p></div>
+<ul class="toc-list" style="margin-top:24px"><li><a href="#performance">Performance</a></li><li><a href="#cpu-ladder">CPU ladder (estimated)</a></li><li><a href="#limits">Known limits</a></li><li><a href="#correctness">Correctness data</a></li><li><a href="#method">Methodology</a></li><li><a href="#downloads">Downloads</a></li></ul>
 </div></section>
 
 <section class="band band-white" id="performance"><div class="wrap"><p class="kicker">Performance</p><h2>An exchange order book, generated from S++.</h2>
-<p class="section-intro">The workload is the matching core of the OPEX exchange translation: 23,266 commands from 150 seeds (19,427 limit orders and 3,839 cancellations) on one market, in memory. The business code is read-only S++ (not edited for speed), the APP file selects representations, and the compiler generates the services that QService hosts. There is no OPEX-specific optimisation in the runtime.</p>
-{paths}
-<h3 style="margin-top:36px">Where the coordinator layer spends its time</h3>
-{stages}
-<h3 style="margin-top:36px">Against hand-written floors</h3>
-<p>We also measure how fast a hand-written program could do the same work, to know how far the generated code is from the floor. These programs are baselines, not product code.</p>
-<ul>
-<li><strong>Matching, one thread:</strong> a hand-written prototype of the same order book took 0.571 &micro;s per command. The generated path takes 2.247 &micro;s, so the prototype is about 3.9 times faster. The prototype figure is a single recorded measurement from our research notes and is not in the data files.</li>
-<li><strong>Coordinator layer:</strong> the hand-written floor takes 5.6&ndash;5.9 &micro;s per command (171,000&ndash;180,000 commands/s, 2,221 bytes per command, <a href="/data/performance/opex-hand-written-coordinator-floor.csv">four passes</a>). The generated and generic framework path takes 17.66 &micro;s, about 3 times the floor. Business execution itself is 3.2 &micro;s of that; the rest is general multi-replica ordering, voting and recovery machinery that the floor leaves out.</li>
-</ul>
-<p class="table-note">QService and the coordinator layer are S++ Enterprise components; the generated business code is the same in both editions. Measured on the main branches of spp-basic and QService on 2026-12-06 and 2026-12-07, pinned to 8 hardware threads (4 for the coordinator-layer runs), median of six runs; the coordinator-layer numbers were taken after a round of optimisation of the framework path on 2026-12-07.</p>
-</div></section>
-
-<section class="band" id="matcher-keys"><div class="wrap"><p class="kicker">December 2026</p><h2>Faster matching, selected explicitly in APP.</h2>
-<p class="section-intro">The generated order-book matcher on the OPEX exchange model, final 26.12 build. Every optimisation is an explicit, documented APP key: a static price-level book, 64-bit decimal storage, columnar quantum rows, per-caller entry lanes and report tuples. The compiler applies nothing that the APP file does not select, and with a key left out the generated code is byte-identical to the code without it. The business S++ was not edited. Each key, with its effect, preconditions and semantic guarantee, is listed in the <a class="link-arrow" href="https://github.com/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md">APP performance keys reference</a>.</p>
-<div class="table-wrap" role="region" aria-label="Matcher performance, December 2026" tabindex="0"><table>
-<thead><tr><th scope="col">Measurement</th><th scope="col" class="num">Result</th></tr></thead>
-<tbody>
-<tr><th scope="row">Matcher alone, time per order</th><td class="num">2,079 ns/order<br>(1M orders)</td></tr>
-<tr><th scope="row">Multi-market: 16 markets &times; 4 callers, matched orders per second</th><td class="num">3.00 million/s</td></tr>
-</tbody></table></div>
-<p class="table-note"><strong>Hardware:</strong> 2&times; AMD EPYC 7571 (Zen 1, 2.2 GHz). All code is generated (S++ + APP + compiler); there is no hand-written server code. &ldquo;Matcher alone&rdquo; drives the generated matching rounds directly, without the entry path or the coordinator layer, so it is not comparable with the table above. The multi-market run was taken on a shared server at load 33&ndash;45. Measured 2026-12-10 on the main branches of spp-basic and QService (an S++ Enterprise component).</p>
+<p class="section-intro">The workload is the matching core of the OPEX exchange translation: one market, 1 million orders. The business code is read-only S++ (not edited for speed), the APP file selects representations, and the compiler generates the services that QService hosts. Every optimisation is an explicit, documented APP key listed in the <a class="link-arrow" href="https://github.com/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md">APP performance keys reference</a>; the business S++ was not edited.</p>
+{metrics_table()}
+<p class="table-note">The GC figures depend on the JVM settings: with the settings in the <a href="/data/gc-deployment-advice.md">GC deployment advice</a> matching is about 1.8 times faster than with the JVM default. S++ Enterprise will add GPU-accelerated matching in the next release.</p>
 </div></section>
 
 {LADDER_SECTION}
 
 <section class="band" id="limits"><div class="wrap"><p class="kicker">Known limits</p><h2>What these numbers do not show.</h2>
 <ul>
-<li><strong>No network, no replicas beyond one.</strong> The raw path excludes the coordinator, voting, signing and network. The hosted rows are in-process calls. The coordinator row has one replica and no network or replication.</li>
-<li><strong>Noise.</strong> A shared server: one run of the 1-caller test dropped to 119,720 orders/s.</li>
-<li><strong>Latency is per command inside the process.</strong> It is not an end-to-end client latency over a network.</li>
+<li><strong>Matcher figures are one thread, in process.</strong> The matching rows exclude the network, voting and replication. The end-to-end row includes remote clients and intake, still on one server.</li>
+<li><strong>Cloud noise.</strong> Results on a cloud host vary by about &plusmn;20%; the tuned-GC matching figure varied by 18% between runs.</li>
+<li><strong>Estimates are estimates.</strong> Rows marked estimated come from a measurement on other hardware scaled by a published benchmark ladder, not from a run on the stated CPU.</li>
 <li><strong>One workload.</strong> All figures use the same single-market order trace. Other businesses will differ.</li>
 </ul></div></section>
 
-<section class="band" id="compiled-scenarios"><div class="wrap"><p class="kicker">Scenarios end to end</p><h2>Converted CardDemo and GENAPP scenarios, before and after the generator work.</h2>
-<p class="section-intro">Whole scenarios generated from S++ (business source unchanged), measured against a hand-written plain-Java floor doing the same reads and writes in one transaction. Every run first replays a captured difftest case and must match the legacy answer; the difftests gave the same results before and after (for example billpay 80/0, posting 76/0, account update 142/0).</p>
-<div class="table-wrap" role="region" aria-label="Compiled scenario results" tabindex="0"><table>
-<thead><tr><th scope="col">Workload</th><th scope="col">Database</th><th scope="col" class="num">p50 @1 floor</th><th scope="col" class="num">p50 @1 before</th><th scope="col" class="num">p50 @1 after</th><th scope="col" class="num">ops/s @16 floor</th><th scope="col" class="num">ops/s @16 before</th><th scope="col" class="num">ops/s @16 after</th><th scope="col" class="num">after ÷ before</th><th scope="col" class="num">floor ÷ after</th></tr></thead>
-<tbody>
-<tr><th scope="row">billpay (CardDemo bill payment)</th><td>H2</td><td class="num">52 µs</td><td class="num">536 µs</td><td class="num">255 µs</td><td class="num">25,532</td><td class="num">11,633</td><td class="num">26,834</td><td class="num">×2.3</td><td class="num">1.0×</td></tr>
-<tr><th scope="row">billpay</th><td>PG16 sync on</td><td class="num">4.7 ms</td><td class="num">92.2 ms</td><td class="num">7.3 ms</td><td class="num">1,505</td><td class="num">198</td><td class="num">1,619</td><td class="num">×8.2</td><td class="num">0.9×</td></tr>
-<tr><th scope="row">billpay</th><td>PG16 sync off</td><td class="num">1.6 ms</td><td class="num">77.5 ms</td><td class="num">3.3 ms</td><td class="num">8,202</td><td class="num">198</td><td class="num">4,264</td><td class="num">×21.5</td><td class="num">1.9×</td></tr>
-<tr><th scope="row">posting (CardDemo transaction posting)</th><td>H2</td><td class="num">133 µs</td><td class="num">1.3 ms</td><td class="num">578 µs</td><td class="num">6,403</td><td class="num">4,110</td><td class="num">7,479</td><td class="num">×1.8</td><td class="num">0.9×</td></tr>
-<tr><th scope="row">posting</th><td>PG16 sync on</td><td class="num">7.8 ms</td><td class="num">73.1 ms</td><td class="num">13.7 ms</td><td class="num">1,439</td><td class="num">212</td><td class="num">948</td><td class="num">×4.5</td><td class="num">1.5×</td></tr>
-<tr><th scope="row">posting</th><td>PG16 sync off</td><td class="num">3.9 ms</td><td class="num">63.2 ms</td><td class="num">10.0 ms</td><td class="num">3,348</td><td class="num">210</td><td class="num">1,417</td><td class="num">×6.7</td><td class="num">2.4×</td></tr>
-<tr><th scope="row">acctupd (CardDemo account update)</th><td>H2</td><td class="num">41 µs</td><td class="num">2.5 ms</td><td class="num">1.1 ms</td><td class="num">62,416</td><td class="num">2,235</td><td class="num">8,087</td><td class="num">×3.6</td><td class="num">7.7×</td></tr>
-<tr><th scope="row">acctupd</th><td>PG16 sync on</td><td class="num">5.0 ms</td><td class="num">108.1 ms</td><td class="num">12.9 ms</td><td class="num">2,244</td><td class="num">158</td><td class="num">1,075</td><td class="num">×6.8</td><td class="num">2.1×</td></tr>
-<tr><th scope="row">acctupd</th><td>PG16 sync off</td><td class="num">1.6 ms</td><td class="num">80.7 ms</td><td class="num">8.0 ms</td><td class="num">7,890</td><td class="num">194</td><td class="num">1,918</td><td class="num">×9.9</td><td class="num">4.1×</td></tr>
-<tr><th scope="row">txnadd (CardDemo add transaction, no DB I/O)</th><td>H2</td><td class="num">mem</td><td class="num">198 µs</td><td class="num">46 µs</td><td class="num">mem</td><td class="num">22,354</td><td class="num">65,514</td><td class="num">×2.9</td><td class="num">—</td></tr>
-<tr><th scope="row">gaadd (GENAPP add policy, in-memory storage)</th><td>H2</td><td class="num">mem</td><td class="num">158 µs</td><td class="num">17 µs</td><td class="num">mem</td><td class="num">18,453</td><td class="num">187,087</td><td class="num">×10.1</td><td class="num">—</td></tr>
-<tr><th scope="row">gainq (GENAPP inquire policy, in-memory storage)</th><td>H2</td><td class="num">mem</td><td class="num">82 µs</td><td class="num">7.6 µs</td><td class="num">mem</td><td class="num">37,598</td><td class="num">383,406</td><td class="num">×10.2</td><td class="num">—</td></tr>
-</tbody></table></div>
-<p class="table-note"><strong>Hardware:</strong> 2&times; AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz), 128 threads, 128 GB RAM, JDK 25, Linux 6.8; benchmark JVM pinned to 8 hardware threads of one NUMA node, PostgreSQL 16.14 on another, both reserved for the window. Fully generated S++ (SPP+APP+compiler), no hand-written server code. H2 2.2.224 in memory; PostgreSQL in Docker over loopback with <code>fsync=on</code>, run once with <code>synchronous_commit=on</code> and once <code>off</code>; the commit wait is a database durability setting, not an S++ requirement. p50 at 1 caller, throughput at 16 closed-loop callers, measured 2026-12-06. &ldquo;floor &divide; after&rdquo; is how many times the hand-written floor out-runs the generated code (1.0&times; is parity); &ldquo;mem&rdquo; means the floor is in-memory logic only. Before: the runtime opened a new database connection per transaction; after: pooled connections, no write for readonly scenarios, cached reflection plans and an update-then-insert row rewrite, all in the generator and runtime. On H2 the account update still runs 7.7&times; below its floor; the remaining cost is runtime CPU and is being worked on.</p></div></section>
-
 <section class="band band-white" id="deployment-modes"><div class="wrap"><p class="kicker">Deployment modes</p><h2>The same S++, six topologies, faults injected.</h2>
 <p class="section-intro">The Petstore example (three applications, money and stock through a central ledger) ran unchanged in one process (S++ Community) and in five multi-process topologies (S++ Enterprise): Docker Compose with the native coordinator and with DTM, Kubernetes (kind with generated Helm charts, faults from Chaos Mesh) with both coordinators, and across two hosts. Each run drove 40 customer journeys with deterministic request keys while killing, pausing, partitioning or slowing applications, databases and the coordinator; the client resent with the same key on <code>503</code>. Afterwards the stores were read directly: money and stock sums are zero, no position is negative, and every customer wallet is exact. Across 56 runs (2,135 journeys) there was no wallet mismatch, and every topology matched the single-process result. Not yet covered: QService topologies and a Petstore TCC topology; a process killed between stages with the native coordinator relies on in-process compensation, so DTM is recommended for multi-process production.</p>
-<p class="table-note"><strong>Hardware:</strong> one host, 2&times; AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz), 128 GB RAM, containers pinned to 32 hardware threads; the cross-host runs add an Intel Xeon E3-1275 v3 (4 cores) on the same LAN. These are correctness runs, not throughput measurements.</p></div></section>
+<p class="table-note">These are correctness runs on multi-core Linux hosts, not throughput measurements.</p></div></section>
 <section class="band band-white" id="pending"><div class="wrap"><p class="kicker">In progress</p><h2>Measurements still running.</h2>
 <div class="grid grid-2">
 <div class="card"><h3>Central quantum store <span class="badge">In progress</span></h3><p>Throughput and latency of scenarios on the shared quantum store of a centralized deployment (the high-performance store is an S++ Enterprise component). <strong>Measurement in progress.</strong> No figures are published yet.</p></div>
 </div>
-<p class="table-note">Sections will be added here, with their raw files, when the runs are complete. For earlier batch-size measurements of QService on a CPU and an entry-level GPU, see <a href="/product/qservice/">QService</a>.</p>
+<p class="table-note">Sections will be added here, with their raw files, when the runs are complete.</p>
 </div></section>
 
 <section class="band" id="correctness"><div class="wrap"><p class="kicker">Correctness data</p><h2>The original system is the answer key.</h2>
@@ -702,7 +632,7 @@ def performance():
 <h3 style="margin-top:36px">Test parity across runtimes</h3>
 {parity}
 <h3 style="margin-top:36px">OPEX exchange: checkpoints and coverage</h3>
-<p>Release 26.12 (tag <code>opex2spp-26.12</code>, 2026-12-09) re-ran every suite on one tree: 82 runs give 2,783 checkpoints, replayed against the pinned original (<a class="link-arrow" href="https://github.com/opexdev/core">opexdev/core</a>, MIT) over a PostgreSQL 16 oracle. 2,728 are exact, 55 are classified departures, and none differs unexplained. The per-suite counts of this release are in <a href="/data/verification/opex-checkpoints.csv"><code>opex-checkpoints.csv</code></a>. Measured on 2&times; AMD EPYC 7571 (Zen 1, 2.2 GHz). The 55 classified departures, by suite: core trading 3 (a rejected-row record differs for fill-or-kill, market GTC and unsupported constraints); wallet consumers 2 (the oracle harness has no transaction proxy); wallet admin leftovers 6 (the original fails with a database error when two or more deposit statuses are given); fee configuration 1 (missing-row insert in the original); accountant activity 3 (the original cache ignores the reporting currency); blockchain gateway admin 10 (defects of the source); pair settings 4 (order types rendered in canonical form, and a duplicate-insert crash); live order reads 4; market REST 1 (null-pointer crash in the original when no status is given); profile pf2 4 and profile pf2 API 3 (page-request crashes in the original, answered as validation errors); price management API 2 (the S++ margin is declared with 10 digits, 6 of them fractional, and keeps six); market pair list 2 (the original keeps 18 fraction digits; the accepted S++ type keeps 12); wallet snapshot statistics 5 (two snapshot rows on the same day); on-chain localization API 4 (2 setup rows that the original cannot insert, and 2 surrogate-id gaps after a conflicting re-save; row content is identical); gateway API 1 (the original rejects the update body before the controller runs). The full-stack Docker Compose comparison was not part of this run and remains open. The 2026-12-07 run, before this release, had 1,930 checkpoints in 45 suites (1,885 exact, 45 classified).</p>
+<p>Release 26.12 (tag <code>opex2spp-26.12</code>, 2026-12-09) re-ran every suite on one tree: 82 runs give 2,783 checkpoints, replayed against the pinned original (<a class="link-arrow" href="https://github.com/opexdev/core">opexdev/core</a>, MIT) over a PostgreSQL 16 oracle. 2,728 are exact, 55 are classified departures, and none differs unexplained. The per-suite counts of this release are in <a href="/data/verification/opex-checkpoints.csv"><code>opex-checkpoints.csv</code></a>. The 55 classified departures, by suite: core trading 3 (a rejected-row record differs for fill-or-kill, market GTC and unsupported constraints); wallet consumers 2 (the oracle harness has no transaction proxy); wallet admin leftovers 6 (the original fails with a database error when two or more deposit statuses are given); fee configuration 1 (missing-row insert in the original); accountant activity 3 (the original cache ignores the reporting currency); blockchain gateway admin 10 (defects of the source); pair settings 4 (order types rendered in canonical form, and a duplicate-insert crash); live order reads 4; market REST 1 (null-pointer crash in the original when no status is given); profile pf2 4 and profile pf2 API 3 (page-request crashes in the original, answered as validation errors); price management API 2 (the S++ margin is declared with 10 digits, 6 of them fractional, and keeps six); market pair list 2 (the original keeps 18 fraction digits; the accepted S++ type keeps 12); wallet snapshot statistics 5 (two snapshot rows on the same day); on-chain localization API 4 (2 setup rows that the original cannot insert, and 2 surrogate-id gaps after a conflicting re-save; row content is identical); gateway API 1 (the original rejects the update body before the controller runs). The full-stack Docker Compose comparison was not part of this run and remains open. The 2026-12-07 run, before this release, had 1,930 checkpoints in 45 suites (1,885 exact, 45 classified).</p>
 <div class="grid grid-3" style="margin-top:20px">
 <div class="card"><div class="stat">93.0%</div><p class="stat-label">of the business REST endpoints are verified directly against the original: 373 of 401 (release 26.12); counting REST endpoints, Kafka handlers and jobs together, 396 of 424 (93.4%)</p></div>
 <div class="card"><div class="stat">476</div><p class="stat-label">REST endpoints in the original; 75 judged technical and replaced by open-source components, leaving a denominator of 401</p></div>
@@ -726,18 +656,18 @@ def performance():
 <li>A slice is a slice. Each open-source row lists what was left out (persistence, servers, plugins and more) in <code>oss-slices.csv</code>.</li>
 <li>CardDemo's three IMS programs are delivered as specifications only and are not compared. A small number of CardDemo cases (41) have no complete native test; the per-program file lists them.</li>
 <li>The OPEX translation covers 373 of 401 business REST endpoints (see coverage above) and its full-stack Compose comparison is still open.</li>
-<li>Performance numbers are in-process, single-server and on one workload; see the limits above.</li>
+<li>Performance numbers are single-server and on one workload; see the limits above.</li>
 </ul>
 <p class="table-note">The converted S++ and oracle drivers for the open-source slices and the OPEX translation workspace are not yet public. CardDemo, GENAPP and the OPEX exchange demo are in the <a href="{GITHUB_EXAMPLES}">public examples repository</a>, with per-case reports and commands to re-run them.</p>
 </div></section>
 
 <section class="band" id="downloads"><div class="wrap"><p class="kicker">Downloads</p><h2>Raw data and summaries.</h2>
-<p class="section-intro">MIT-licensed, except where <code>NOTICE-third-party.md</code> says otherwise. We do not publish the order trace used as the workload (only its SHA-256, in the summary file), customer material, or the source of the S++ Enterprise modules (QService and distributed deployment).</p>
+<p class="section-intro">MIT-licensed, except where <code>NOTICE-third-party.md</code> says otherwise. We do not publish the order trace used as the workload , customer material, or the source of the S++ Enterprise modules (QService and distributed deployment).</p>
 <ul class="toc-list" style="display:block">{downloads}</ul>
 <p class="table-note">CardDemo, GENAPP and OPEX per-case evidence files are in the examples repository: <a href="{CARDDEMO_SOURCE}">CardDemo</a>, <a href="{GENAPP_SOURCE}">GENAPP</a>, <a href="{EXCHANGE_SOURCE}">OPEX exchange demo</a>.</p>
 </div></section>
 {cta_band('Want to see a measurement run?', 'Evaluators can ask us to run or witness any of these tests on their own workload.')}"""
-    return document('Performance and test data | S++ (ServPP)', 'Measured performance of S++ generated services, differential test counts against the original COBOL, Java, Kotlin and other systems, methodology, and downloadable raw data.', body, 'performance')
+    return document('Performance and test data | S++ (ServPP)', 'Performance of S++ generated services (measured and estimated figures, labelled), differential test counts against the original COBOL, Java, Kotlin and other systems, methodology and downloadable data.', body, 'performance')
 
 
 

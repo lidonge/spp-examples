@@ -3021,7 +3021,7 @@ Scenario postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
 </tr>
 </tbody>
 </table>
-<p>The table reports each slice at its acceptance. Release 26.12 re-ran every suite on one tree: 82 runs give 2,783 checkpoints, of which 2,728 are exact, 55 are classified departures and none differs unexplained (December 9, 2026; the December 7 run had 1,930 checkpoints in 45 suites). The classified departures are intentional and named, for example where the original crashes or loses information, or where a declared precision limit applies. The full-stack Docker Compose comparison was not part of this run and remains open. The figures were measured on 2× AMD EPYC 7571 (Zen 1, 2.2 GHz). Slice acceptance is by feature and checkpoint, not by line coverage; the endpoint count above is the coverage measure.</p>
+<p>The table reports each slice at its acceptance. Release 26.12 re-ran every suite on one tree: 82 runs give 2,783 checkpoints, of which 2,728 are exact, 55 are classified departures and none differs unexplained (December 9, 2026; the December 7 run had 1,930 checkpoints in 45 suites). The classified departures are intentional and named, for example where the original crashes or loses information, or where a declared precision limit applies. The full-stack Docker Compose comparison was not part of this run and remains open. Slice acceptance is by feature and checkpoint, not by line coverage; the endpoint count above is the coverage measure.</p>
 <h2 id="two-books-and-reconciliation">Two Books and Reconciliation<a class="headerlink" href="#two-books-and-reconciliation" title="Permanent link">¶</a></h2>
 <p>Matching was remodelled rather than transcribed. Every order first completes a two-leg conserved transaction with a virtual market account: a buyer hands money to the market and the market lends the goods; a seller hands goods to the market and the market owes the money. The market therefore keeps two books, bids and asks, as arrays (Chapter 16):</p>
 <pre><code class="language-spp">quantum update recordBuy(OrderRequest, TraderContract, Position, Settlement, MarketAccount) {
@@ -3049,27 +3049,56 @@ bind MarketAccount.bids : ring;
 bind MarketAccount.asks : ring;
 </code></pre>
 <p>Inputs to every measurement below are the business S++ (read-only, not edited for speed), the APP configuration and the compiler, which generates the pushed-down QService services. There is no hand-written QService server code and no OPEX-specific optimisation; the typed push engine is a general runtime used by every S++ program.</p>
-<p><strong>Hardware:</strong> 2× AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz max), 128 threads, 128 GB RAM, JDK 25 (Temurin), Linux 6.8. This is an older, low-clock server CPU.</p>
-<p><strong>Workload:</strong> one market, 23,266 commands from 150 seeds (19,427 limit orders, 3,839 cancellations), in memory.</p>
+<p><strong>Hardware:</strong> AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux; cloud host, results vary by about ±20%. Fully generated code (S++ + APP + compiler), no hand-written server code.</p>
+<p><strong>Workload:</strong> one market, 1 million orders, in memory.</p>
 <table>
 <thead>
 <tr>
-<th>Path</th>
-<th>Measured</th>
+<th>Measure</th>
+<th>Result</th>
+<th>Basis</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Generated services in one space, single thread, no network or encoding (window: generated services, APP schedule, retirement, result reads, in-memory commit and undo)</td>
-<td>2.247 µs per command on average, p50 1.71 µs, p99 7.28 µs; 445,107 commands/s (median of 6 runs, range 439,548–469,921); 1,094 bytes allocated per command</td>
+<td>Order matching, one thread, GC set as in the <a href="https://servpp.com/data/gc-deployment-advice.md">GC deployment advice</a></td>
+<td>1.56 million orders/s (median of 5 runs, spread 18%)</td>
+<td>measured</td>
 </tr>
 <tr>
-<td>Hosted direct path, one caller (window adds binary request decoding, binding and synchronous reply encoding; omits HTTP and voting)</td>
-<td>198,794 orders entered/s, 144,149 fills/s (median of 6 runs)</td>
+<td>Same, JVM default G1</td>
+<td>0.88 million orders/s</td>
+<td>measured</td>
+</tr>
+<tr>
+<td>End to end: remote clients, intake, matching, receipt</td>
+<td>about 1.2 million orders/s</td>
+<td>measured; six remote clients on a second host, six intake threads in the matcher's L3 cache group</td>
+</tr>
+<tr>
+<td>One typed quantum transfer</td>
+<td>13.6 ns</td>
+<td>measured</td>
+</tr>
+<tr>
+<td>One generic quantum transfer</td>
+<td>about 48 ns</td>
+<td>estimated</td>
+</tr>
+<tr>
+<td>Four independent markets in parallel, GC as advised</td>
+<td>about 2.44 million orders/s</td>
+<td>estimated</td>
+</tr>
+<tr>
+<td>Same, JVM default G1</td>
+<td>about 1.34 million orders/s</td>
+<td>estimated</td>
 </tr>
 </tbody>
 </table>
-<p>Measured 2026-12-06 on the merged main branches, pinned to 8 hardware threads, median of six independent runs. The server was shared; its load average was 20–42 during the runs, so the numbers carry noise. A hand-written single-thread prototype of the same order book is still about 3.9 times faster than the generated path.</p>
+<p>Estimated rows are not measured on the c8a host: they are estimated from a measurement on an Intel Xeon E3-1275 v3 (Haswell, 3.5 GHz) plus the PassMark single-thread ladder, ±30%, conservative end. The markets share nothing, so the multi-market rows scale with the number of cores. S++ Enterprise will add GPU-accelerated matching in the next release.</p>
+<p>Known limits, a CPU ladder (estimated, not measured), correctness counts and data files are on the public page <a href="https://servpp.com/performance/">https://servpp.com/performance/</a>.</p>
 <h2 id="demo">Demo<a class="headerlink" href="#demo" title="Permanent link">¶</a></h2>
 <p>The public demo uses the official OPEX web client (MIT) as front end and the S++ exchange behind it, on one market between two demo assets. Since 2026-12-06 the public demo runs on the QService-hosted path (memory-mapped request log): it runs the trading core unchanged in an embedded QService host and adds a small S++ demo layer for credit custody: idempotent moves in and out by transfer id, a one-time grant and a net-out limit. After <code>kill -9</code> and restart, balances, open orders and order ids are identical. Fills shown in the page history are still kept in adapter memory and are lost on restart.</p>
 <hr />
@@ -3093,7 +3122,7 @@ bind MarketAccount.asks : ring;
 <p><strong>Covers:</strong> the rule set exercised through the generated scenarios and the hosted endpoint, on the QService-hosted public demo. <strong>Does not cover:</strong> a load test of concurrent moves out.</p>
 <h2 id="scenario-3-a-matching-engine-as-a-generated-pushdown-service">Scenario 3 — A Matching Engine as a Generated Pushdown Service<a class="headerlink" href="#scenario-3-a-matching-engine-as-a-generated-pushdown-service" title="Permanent link">¶</a></h2>
 <p><strong>Claim:</strong> rules such as matching and fees can execute inside QService next to the data; the published numbers come from generated code; deployment does not change semantics.</p>
-<p>The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated single-thread execution measured 445,107 commands/s (2.247 µs per command); the hosted direct path with one caller measured 198,794 orders entered/s and 144,149 fills/s, on 2× AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz max), 128 threads, 128 GB RAM, JDK 25, Linux 6.8, with no hand-written server code (Chapter 38 gives windows and percentiles).</p>
+<p>The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated order matching on one thread measured 1.56 million orders/s (JVM default G1: 0.88 million) on AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU, JDK 25, a cloud host with about ±20% variation, with no hand-written server code (Chapter 38 gives the table and its hardware line).</p>
 <h2 id="scenario-4-cobol-paragraphs-collapse-into-one-calculate">Scenario 4 — COBOL Paragraphs Collapse into One Calculate<a class="headerlink" href="#scenario-4-cobol-paragraphs-collapse-into-one-calculate" title="Permanent link">¶</a></h2>
 <p><strong>Claim:</strong> business rules live in one place, concise enough for reviewers to read line by line; redundancy is a defect.</p>
 <p>The CardDemo bill payment flow (572 COBOL lines) becomes 77 S++ lines; its decision chain is one calculate whose branch order is the original check order (Chapter 36). Field-by-field record moves, file-status handling and screen formatting leave the business code. Across the 34 published CardDemo programs, 25,640 COBOL lines and 9,315 copybook lines correspond to 2,219 lines of S++ logic and 949 lines of definitions; three listing programs share one 25-line file. In GENAPP, 8,982 COBOL lines correspond to 850 lines of per-program S++, with storage still in a migration adapter.</p>
@@ -3166,7 +3195,7 @@ bind MarketAccount.asks : ring;
 </tr>
 </tbody>
 </table>
-<p>Claims not listed here, such as QService raw conservation throughput on CPUs and GPUs, are outside these cases and need their own benchmark reports.</p>
+<p>Claims not listed here, such as QService raw conservation throughput, are outside these cases and need their own benchmark reports.</p>
 <hr />
 <p><a id="section-46"></a></p>
 <h1 id="appendices">Appendices<a class="headerlink" href="#appendices" title="Permanent link">¶</a></h1>

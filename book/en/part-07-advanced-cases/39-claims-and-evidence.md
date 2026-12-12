@@ -34,7 +34,7 @@ A move in transfers from the gateway's `mirror` into `allowance`; a move out tra
 
 **Claim:** rules such as matching and fees can execute inside QService next to the data; the published numbers come from generated code; deployment does not change semantics.
 
-The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated single-thread execution measured 445,107 commands/s (2.247 µs per command); the hosted direct path with one caller measured 198,794 orders entered/s and 144,149 fills/s, on 2× AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz max), 128 threads, 128 GB RAM, JDK 25, Linux 6.8, with no hand-written server code (Chapter 38 gives windows and percentiles).
+The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated order matching on one thread measured 1.56 million orders/s (JVM default G1: 0.88 million) on AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU, JDK 25, a cloud host with about ±20% variation, with no hand-written server code (Chapter 38 gives the table and its hardware line).
 
 The tables, p50/p99 figures, raw files and test counts behind this chapter are published at <https://servpp.com/performance/>.
 
@@ -91,7 +91,7 @@ Each CardDemo program record states which parts of the model's draft were kept a
 |7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo 2,693 / 0 and 3,481 tests; GENAPP 746 / 0|
 |8 AI drafts, gates decide|Reviewable AI output|CardDemo per-program draft records|
 
-Claims not listed here, such as QService raw conservation throughput on CPUs and GPUs, are outside these cases and need their own benchmark reports.
+Claims not listed here, such as QService raw conservation throughput, are outside these cases and need their own benchmark reports.
 
 ---
 
