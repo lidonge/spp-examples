@@ -1,0 +1,81 @@
+LAYOUT-NEUTRAL COUNT (2026-12-10, tools/loc.py)
+Counting rule (since 2026-12-10, layout-neutral, same on both sides and in every language): blank and comment-only lines, imports and
+lines holding only delimiters ({ } ) ]; }); and Ruby end) are not counted; a statement or declaration wrapped over several physical lines
+counts as ONE line (open brackets, trailing operator or dot, leading dot-chain). Full text: header of tools/loc.py.
+
+                    decl   logic   total
+  original           77     283     360
+  S++                44     102     146
+  S++ / original   0.57    0.36    0.41
+  (earlier physical-line count: original 92/404/496, S++ 49/141/190, ratios 0.53/0.35/0.38)
+
+Tool output, original side then (after ---) the S++ files:
+   14 logic killbill/invoice/src/main/java/org/killbill/billing/invoice/generator/FixedAndRecurringInvoiceItemGenerator.java:139-146,149-165,167
+   20 logic killbill/invoice/src/main/java/org/killbill/billing/invoice/generator/FixedAndRecurringInvoiceItemGenerator.java:170-177,180-206,208
+    6 logic killbill/invoice/src/main/java/org/killbill/billing/invoice/generator/FixedAndRecurringInvoiceItemGenerator.java:211-221
+   30 logic killbill/invoice/src/main/java/org/killbill/billing/invoice/generator/FixedAndRecurringInvoiceItemGenerator.java:225-280,283-284,289-290,293-296
+   38 logic killbill/invoice/src/main/java/org/killbill/billing/invoice/generator/FixedAndRecurringInvoiceItemGenerator.java:334-374,376,378-419,421-425
+   25 logic killbill/invoice/src/main/java/org/killbill/billing/invoice/generator/FixedAndRecurringInvoiceItemGenerator.java:427-463,466-472
+   94 logic killbill/invoice/src/main/java/org/killbill/billing/invoice/generator/BillingIntervalDetail.java:47-66,76-79,92-95,102-241
+   42 logic killbill/invoice/src/main/java/org/killbill/billing/invoice/generator/InvoiceDateUtils.java:34-64,75-89,92-107
+   11 logic killbill/util/src/main/java/org/killbill/billing/util/bcd/BillCycleDayCalculator.java:74-88
+    3 logic killbill/util/src/main/java/org/killbill/billing/util/currency/KillBillMoney.java:32-35
+   19 decl  killbill/invoice/src/main/java/org/killbill/billing/invoice/generator/BillingIntervalDetail.java:27-45,68-74,81-83,97-99
+    3 decl  killbill/util/src/main/java/org/killbill/billing/util/currency/KillBillMoney.java:25-28,36
+    5 decl  killbill/util/src/main/java/org/killbill/billing/util/config/definition/InvoiceConfig.java:58-61,203,243
+   10 decl  killbill/api/src/main/java/org/killbill/billing/junction/BillingEvent.java:35,46,48,58,63,68,73,83,88,98,114
+    6 decl  killbill/api/src/main/java/org/killbill/billing/subscription/api/SubscriptionBaseTransitionType.java:22,26,34,38,50,54,71
+   16 decl  killbill-api/org/killbill/billing/catalog/api/BillingPeriod.java:26-31,35-37,39-40,44-55
+    3 decl  killbill-api/org/killbill/billing/catalog/api/BillingMode.java:19-22
+    3 decl  killbill-api/org/killbill/billing/catalog/api/PhaseType.java:19-20,23-24
+    1 decl  killbill-api/org/killbill/billing/catalog/api/Plan.java:39
+    2 decl  killbill-api/org/killbill/billing/catalog/api/PlanPhase.java:48,53
+    6 decl  killbill-api/org/killbill/billing/invoice/api/InvoiceItem.java:27,29,43,50,52,78,94
+    3 decl  killbill-api/org/killbill/billing/invoice/api/InvoiceItemType.java:19,23,25,41
+   77 decl   283 logic   360 TOTAL
+---
+   44 decl   102 logic  spp/billing.spp
+   44 decl   102 logic   146 TOTAL
+
+The per-class and per-part line numbers in the text below come from the earlier physical-line count (every wrapped line and
+brace-only line counted); only the new totals above and the tool output are current.
+--------------------------------------------------------------------------------
+
+Line counts: one rule for both sides (tools/loc.py). Code lines only: no blank lines, no comment lines,
+no import/package lines. Each line is DECL (data declarations: type headers, fields, properties, enum
+values, constants) or LOGIC (the methods or services that carry the translated behaviour).
+S++: every top-level service (calculate, Scenario) is logic; Enum, Role, Contract and domain are decl.
+
+Original Java (pinned Kill Bill 66ad031 and killbill-api 0.55.1; python3 tools/loc.py .upstream < tools/loc-slice.txt):
+  logic  FixedAndRecurringInvoiceItemGenerator   processRecurringBillingEvents, processFixedBillingEvents,
+         (203)                                   isSameDayAndSameSubscription, processRecurringEvent,
+                                                 generateInvoiceItemData, generateFixedPriceItem
+  logic  BillingIntervalDetail (128)             constructor, getFutureBillingDateFor, hasSomethingToBill, compute*
+  logic  InvoiceDateUtils (55)                   whole periods, proration, advanceByNPeriods
+  logic  BillCycleDayCalculator (14)             alignProposedBillCycleDate
+  logic  KillBillMoney (4)                       of (currency rounding)
+  decl   BillingIntervalDetail fields and getters (23), KillBillMoney constants (4), InvoiceConfig in-arrear
+         mode and proration days (6), BillingEvent (11), SubscriptionBaseTransitionType (7), BillingPeriod (19),
+         BillingMode (4), PhaseType (4), Plan/PlanPhase getters (3), InvoiceItem (7), InvoiceItemType (4)
+  Logging, notification dates and safety bounds are left out; only the enum values and getters the slice uses
+  are counted; RecurringInvoiceItemData (an intermediate type with no S++ counterpart) is not counted.
+
+                    decl   logic   total
+  Java                92     404     496
+  S++                 49     141     190      (spp/billing.spp: 6 enums, 3 roles, 2 contracts; 7 calculates, 1 scenario)
+  S++ / Java        0.53    0.35    0.38
+
+Before this rewrite the S++ was 391 lines by the same rule (80 decl, 311 logic in 19 calculates).
+
+What makes the S++ shorter: dates and their calendar operators are built in (Joda-Time calls, BillCycleDayCalculator
+and most of InvoiceDateUtils become one-line expressions); bill cycle dates are walked forward once instead of being
+recomputed from the first one and counted again with monthsBetween; the decimal types carry scale and rounding;
+items are appended with an object literal; there are no getters, constructors, logging or exception plumbing.
+
+Where the S++ still spends lines it would not need (language gap proposals, not counted against the Java):
+the billing period lengths are a 9-line conditional table, because an S++ Enum cannot carry values as Java's
+BillingPeriod does; and the proration and bill-cycle helpers exchange their inputs and result through Contract
+fields (Proration, Interval.cycle), because a calculate cannot take value parameters or return a value.
+
+Context (tokei 12.1.2, code lines, whole files): the four Kill Bill files the logic comes from hold 753 code lines;
+the whole Kill Bill repository holds 199,352 Java code lines.

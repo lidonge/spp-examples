@@ -1,0 +1,60 @@
+domain billing;
+
+Enum TransitionType { CREATE, CHANGE, PHASE, CANCEL, BCD_CHANGE }
+Enum BillingPeriod { DAILY, WEEKLY, BIWEEKLY, THIRTY_DAYS, MONTHLY, BIMESTRIAL, QUARTERLY, BIANNUAL, ANNUAL, NO_BILLING_PERIOD }
+Enum BillingMode { IN_ADVANCE, IN_ARREAR }
+Enum PhaseType { TRIAL, EVERGREEN }
+Enum ArrearMode { DEFAULT, GREEDY }
+Enum ItemKind { RECURRING, FIXED }
+
+// invoicing run settings; currencyScale is the number of decimals of the invoice currency
+Role BillingContext {
+    Date targetDay;
+    int prorationFixedDays;    // 0 = real days of the period, else fixed days per month (30)
+    ArrearMode arrearMode;
+    int currencyScale;
+    int quantity;
+}
+
+// one billing event of the subscription, in effective order, with its plan and phase data; a price is null when the phase has none
+Role BillingEvent {
+    TransitionType transition;
+    Date effectiveDay;
+    BillingPeriod period;
+    BillingMode mode;
+    decimal(15,2,HALF_UP) recurringPrice;
+    decimal(15,2,HALF_UP) fixedPrice;
+    int billCycleDay;
+    PhaseType phaseType;
+    int trialDays;
+    Date nextDay;               // set by linkEvents: the day of the next event, null for the last one
+    boolean nextIsPhase;
+    boolean replacedSameDay;    // set by linkEvents: the next event other than a BCD change falls on the same day
+}
+
+// one proposed invoice item; endDay is null when the item has no end
+Role InvoiceItem {
+    ItemKind kind;
+    Date startDay;
+    Date endDay;
+    decimal(15,2,HALF_UP) amount;
+    decimal(15,2,HALF_UP) rate;
+}
+
+// the billing interval of one event (BillingIntervalDetail); billedTo is the effective end, null when nothing is billed yet
+Contract Interval {
+    int months;
+    int days;
+    int billCycleDay;
+    Date first;
+    Date billedTo;
+    Date cycle;
+}
+
+// the part [fromDay, toDay) of one billing period to prorate
+Contract Proration {
+    Date fromDay;
+    Date toDay;
+    boolean trailing;
+    decimal(30,9,HALF_UP) ratio;
+}
