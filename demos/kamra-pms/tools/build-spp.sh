@@ -36,12 +36,9 @@ for dependency in \
     classpath="$classpath:$repo/$dependency.jar"
 done
 
-# Include the PHY adapter in both the generated project and the difftest build.
-adapter="$build/generated/src/main/java/hotel/KamraFeeNumbers.java"
-install -D -m 644 app/KamraFeeNumbers.java "$adapter"
 mkdir -p "$build/classes"
 find "$build/generated/src/main/java/demo/wave3" -name '*.java' \
     ! -name ApiUtil.java ! -name '*Api.java' ! -name '*ApiController.java' | sort > "$build/sources"
-printf '%s\n' "$adapter" "$PWD/tools/SppRunner.java" >> "$build/sources"
+printf '%s\n' "$PWD/tools/SppRunner.java" >> "$build/sources"
 javac -J-XX:ActiveProcessorCount=2 -nowarn -cp "$classpath" -d "$build/classes" "@$build/sources"
 printf '%s\n' "$build/classes:$build/generated/src/main/resources:$classpath" > "$build/classpath"

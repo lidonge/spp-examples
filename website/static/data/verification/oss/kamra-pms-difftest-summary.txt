@@ -1,4 +1,5 @@
 inventory: 1200 cases, 18664 fields, 0 differing cases, 0 differing fields
 pricing: 1200 cases, 15582 fields, 0 differing cases, 0 differing fields
 cancellation: 1246 cases, 8722 fields, 0 differing cases, 0 differing fields
+  8 cancellation fees classified as D1 (S++ equals the exact decimal in every one)
 folio: 1200 cases, 19520 fields, 0 differing cases, 0 differing fields

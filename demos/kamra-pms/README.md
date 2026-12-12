@@ -5,7 +5,7 @@ The oracle uses [Kamra PMS v2.8.9](https://github.com/Kamra-PMS/kamra-pms/releas
 | Unit | Comparison scope |
 |---|---|
 | Inventory | A single room type with zero overbooking allowance. Live assigned and unassigned stays, out-of-sale rooms, outstanding group holds, same-day stays and different remaining capacity on different nights. |
-| Pricing | Cancellation | Pre-tax estimates from non-refundable seasons, tiers and the fallback window. The first-night basis uses the locked rate. The fee's PHY numeric adapter performs multiplication and division in binary64, then rounds the exact binary result to cents with ties to even, as Python does. Both systems return 0.56 for 50% of 1.13. |
+| Pricing | Cancellation | Pre-tax estimates from non-refundable seasons, tiers and the fallback window. The first-night basis uses the locked rate. A tier fee is a percentage of the stay total. Kamra computes it in floating point and rounds the binary result, so a half-cent product such as 50% of 1.13 gives 0.56 instead of 0.57; the S++ uses exact decimal arithmetic, rounded half up to cents (classified departure D1, below). |
 | Folio | Guest charges and credits, line tax, payments and refunds, signed balance, and open or closed rounding in a two-decimal currency. |
 
 `oracle/original.py` executes unmodified pinned Python definitions. It imports the upstream booking, reservation, availability, pricing and folio modules. Selected API and ledger functions execute from their pinned AST nodes. Pricing receives the applicable season per night, and Kamra runs its selectors against the corresponding rows.
@@ -36,13 +36,26 @@ The S++ Community CLI was built from spp-basic main `e4b3928eb923feb317ad82c5663
 |---|---:|---:|---:|
 | Inventory | 1,200 | 18,664 | 0 |
 | Pricing | 1,200 | 15,582 | 0 |
-| Cancellation | 1,246 | 8,722 | 0 |
+| Cancellation | 1,246 | 8,722 | 0 (8 classified departures D1) |
 | Folio | 1,200 | 19,520 | 0 |
-| **Total** | **4,846** | **62,488** | **0** |
+| **Total** | **4,846** | **62,488** | **0** (8 classified) |
 
-The inventory oracle accepted 243 requests and refused 957. In 366 refusals, at least one room had already been saved and the transaction restored all of them to `Requested`. On the expanded grid, the prior commit differed on eight cancellation fees. The original 4,800 seeded inputs are retained. The PHY binding adds 3 lines.
+The inventory oracle accepted 243 requests and refused 957. In 366 refusals, at least one room had already been saved and the transaction restored all of them to `Requested`. The original 4,800 seeded inputs are retained.
 
-The only Java is `app/KamraFeeNumbers.java`, a PHY `numeric` binding that makes `Cancellation.fee` a binary64 number with Python's `round` behaviour (exact binary value, ties to even). It holds no fee rules, tiers or tables: every business decision is in S++. The Community SDK has no built-in binary64 type, so this adapter stands in for one; it should become a system-library numeric type.
+**Classified departure D1: floating point money in the original.** Kamra's `percent_fee` is `round(float(amount) * float(pct) / 100.0, 2)`. A product that is exactly half a cent in decimal is stored in binary64 a hair below or above the tie, so the result depends on representation error (0.565 is stored below the tie and rounds to 0.56). Deterministic decimal arithmetic is the S++ design, so the S++ keeps the exact value and there is no numeric adapter or other handwritten Java. Eight of the 1,246 cancellation cases are affected, all in the fixed half-cent cases; the oracle computes the same formula in exact decimal next to the original result (`exactFee`), and the S++ equals it in every case. Everything else, including the other 1,238 cancellation cases, matches the original exactly.
+
+| Case | Stay total | Percent | Original | Exact decimal and S++ |
+|---|---:|---:|---:|---:|
+| 1207 | 0.03 | 50 | 0.01 | 0.02 |
+| 1212 | 0.25 | 50 | 0.12 | 0.13 |
+| 1222 | 1.13 | 50 | 0.56 | 0.57 |
+| 1227 | 1.15 | 50 | 0.57 | 0.58 |
+| 1232 | 5.35 | 50 | 2.67 | 2.68 |
+| 1241 | 175.00 | 0.1 | 0.17 | 0.18 |
+| 1244 | 65.00 | 1.1 | 0.71 | 0.72 |
+| 1245 | 70.00 | 17.35 | 12.14 | 12.15 |
+
+The list is printed by `tools/difftest.py cancellation` and recorded in [`evidence/difftest.txt`](evidence/difftest.txt).
 
 ## Size
 
@@ -56,7 +69,7 @@ The S++ Community CLI rejected digit separators in numeric constants even though
 
 |
 | --- | --- |
-| S++ source | [`spp/`](spp/) with the application and physical bindings in [`app/`](app/) |
+| S++ source | [`spp/`](spp/) with the application and physical declarations in [`app/`](app/) |
 | Rule cards the S++ was written from | [`specs/`](specs/) |
 | Case generator and the driver that runs the original code | [`oracle/`](oracle/) |
 | Comparison, mutation check and line counts as recorded | [`evidence/`](evidence/) |
