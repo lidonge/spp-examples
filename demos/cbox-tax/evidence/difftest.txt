@@ -1,0 +1,13 @@
+Differential test: the original code (Cbox Tax v0.25.2, commit dd8f550953314a0bf953db2a7fc53d09f49930b4) against the generated S++ services.
+
+Original:  Cbox Tax v0.25.2, commit dd8f550953314a0bf953db2a7fc53d09f49930b4
+S++:       generated and compiled by the S++ Community CLI (spp-basic main e4b3928eb923feb317ad82c5663f042683c4efe5), JDK 25.0.5.1
+Cases:     seeded and deterministic (oracle/cases.py); the grid is regenerated on every run
+
+Command:
+  tools/fetch-upstream.sh && tools/build-spp.sh && tools/difftest.py
+
+Result:
+  split: 1280 cases, 3840 fields, 0 differences, 0 amount invariant failures
+  supply: 1280 cases, 8834 fields, 0 differences, 0 amount invariant failures
+  invoice: 1280 cases, 49024 fields, 0 differences, 0 amount invariant failures

@@ -1,0 +1,201 @@
+domain tax;
+
+Enum Country { DE, DK, FR, NL }
+Enum Category { GENERAL_GOODS, BOOK, DIGITAL_SERVICE, PROFESSIONAL_SERVICE, MEDICAL_CARE }
+Enum Pricing { EXCLUSIVE, INCLUSIVE }
+Enum Band { STANDARD, REDUCED, ZERO, EXEMPT }
+Enum Treatment { STANDARD, ZERO_RATED, EXEMPT, REVERSE_CHARGE, INTRA_COMMUNITY_SUPPLY, MISSING_RATE }
+Enum Oss { UNSTATED, BELOW, OPTED_IN, ABOVE }
+Enum Invalid { PRICE_RANGE }
+
+const int BASIS_POINTS = 10000;
+const long MAX_CENTS = 100000000;
+
+Role RateRow short rateRow, rateRows {
+    Country country;
+    Category category;
+    Band band;
+    int bps;
+}
+Contract RateBook { RateRow[] rows; }
+
+Role Line {
+    business("Invoice line identifier") String key;
+    int tieRank;
+    Category category;
+    Pricing pricing;
+    decimal(20,0) priceCents;
+    decimal(20,0) taxableCents;
+    Country place;
+    Band band;
+    Treatment treatment;
+    int rateBps;
+    decimal(20,0,HALF_UP) net;
+    decimal(20,0,HALF_UP) tax;
+    decimal(20,0) gross;
+    decimal(24,0) numerator;
+    decimal(20,0,DOWN) wholeCents;
+    decimal(24,0) remainder;
+}
+
+Role Certificate { Country country; Date starts; Date ends; }
+
+Contract Supply {
+    Country seller;
+    Country buyer;
+    Oss oss;
+    boolean businessBuyer;
+    boolean validated;
+    Date suppliedOn;
+    Certificate certificate;
+    Line line;
+}
+
+Contract Invoice {
+    Country country;
+    boolean invoiceRounding;
+    Line[] lines;
+    decimal(20,0) net;
+    decimal(20,0) tax;
+    decimal(20,0) gross;
+}
+
+atomic check validSplit(Line) {
+    require(line.priceCents.abs <= MAX_CENTS && line.taxableCents.abs <= line.priceCents.abs
+        && line.priceCents * line.taxableCents >= 0
+        && line.rateBps >= 0 && line.rateBps <= BASIS_POINTS, Invalid.PRICE_RANGE);
+}
+
+atomic check validSupply(Supply) {
+    require(supply.line.priceCents.abs <= MAX_CENTS, Invalid.PRICE_RANGE);
+}
+
+atomic check validInvoice(Invoice) {
+    require(invoice.lines.length > 0 && invoice.lines.length <= 8
+        && !invoice.lines[priceCents > MAX_CENTS || priceCents < 0 - MAX_CENTS].exists, Invalid.PRICE_RANGE);
+}
+
+atomic calculate splitPrice(Line) {
+    if (line.pricing == Pricing.INCLUSIVE) {
+        decimal(20,0,HALF_UP) taxableNet = line.taxableCents * BASIS_POINTS / (BASIS_POINTS + line.rateBps);
+        line.gross = line.priceCents;
+        line.tax = line.taxableCents - taxableNet;
+        line.net = line.gross - line.tax;
+    } else {
+        line.net = line.priceCents;
+        line.tax = line.taxableCents * line.rateBps / BASIS_POINTS;
+        line.gross = line.net + line.tax;
+    }
+}
+
+atomic calculate selectBand(Line, RateBook) {
+    RateRow row = rateBook.rows[country == line.place && category == line.category].first;
+    if (row == null) {
+        row = rateBook.rows[country == line.place && category == Category.GENERAL_GOODS].first;
+    }
+    if (row == null) {
+        line.treatment = Treatment.MISSING_RATE;
+    } else {
+        line.rateBps = row.bps;
+        line.band = row.band;
+        line.treatment = row.band == Band.EXEMPT ? Treatment.EXEMPT
+            : (row.bps == 0 ? Treatment.ZERO_RATED : Treatment.STANDARD);
+        line.taxableCents = line.priceCents;
+        splitPrice;
+    }
+}
+
+atomic calculate assessSupply(Supply, RateBook) {
+    Line item = supply.line;
+    item.place = supply.buyer;
+    boolean taxableBuyer = supply.businessBuyer && supply.validated;
+    boolean crossBorder = supply.seller != supply.buyer;
+    if (crossBorder && taxableBuyer) {
+        item.treatment = item.category in {Category.GENERAL_GOODS, Category.BOOK}
+            ? Treatment.INTRA_COMMUNITY_SUPPLY : Treatment.REVERSE_CHARGE;
+        item.band = null;
+        item.rateBps = 0;
+        item.net = item.priceCents;
+        item.gross = item.priceCents;
+        item.tax = 0;
+    } else {
+        if (!taxableBuyer && (item.category == Category.PROFESSIONAL_SERVICE
+                || (crossBorder && supply.oss == Oss.BELOW && item.category != Category.MEDICAL_CARE))) {
+            item.place = supply.seller;
+        }
+        selectBand(item, rateBook);
+        Certificate exemption = supply.certificate;
+        if (item.treatment == Treatment.STANDARD && exemption != null && exemption.country == item.place
+                && (exemption.starts == null || supply.suppliedOn >= exemption.starts)
+                && (exemption.ends == null || supply.suppliedOn <= exemption.ends)) {
+            item.treatment = Treatment.EXEMPT;
+            item.band = null;
+            item.rateBps = 0;
+            item.tax = 0;
+            item.gross = item.net;
+        }
+    }
+}
+
+atomic calculate reconcileInvoice(Invoice) {
+    Line[] remaining = invoice.lines[rateBps != 0];
+    while (remaining.exists) {
+        int rate = remaining[0].rateBps;
+        Line[] group = remaining[rateBps == rate];
+        int inclusiveDivisor = BASIS_POINTS + rate;
+        decimal(24,0) divisor = BASIS_POINTS * inclusiveDivisor;
+        for (Line item : group) {
+            int otherDivisor = item.pricing == Pricing.INCLUSIVE ? BASIS_POINTS : inclusiveDivisor;
+            item.numerator = item.priceCents * rate * otherDivisor;
+            item.wholeCents = item.numerator / divisor;
+            item.remainder = item.numerator - item.wholeCents * divisor;
+        }
+        decimal(20,0,HALF_UP) target = group.numerator.sum / divisor;
+        decimal(20,0,DOWN) residual = target - group.wholeCents.sum;
+        decimal(20,0) direction = residual.sign;
+        for (Line item : group) {
+            int ahead = 0;
+            for (Line peer : group) {
+                if (peer.remainder * direction > item.remainder * direction
+                        || (peer.remainder == item.remainder && peer.tieRank < item.tieRank)) {
+                    ahead += 1;
+                }
+            }
+            item.tax = item.wholeCents + (ahead < residual.abs ? direction : 0);
+            if (item.pricing == Pricing.INCLUSIVE) {
+                item.net = item.gross - item.tax;
+            } else {
+                item.gross = item.net + item.tax;
+            }
+        }
+        remaining = remaining[rateBps != rate];
+    }
+}
+
+atomic calculate priceInvoice(Invoice, RateBook) {
+    for (Line item : invoice.lines) {
+        item.place = invoice.country;
+        selectBand(item, rateBook);
+    }
+    if (invoice.invoiceRounding) {
+        reconcileInvoice;
+    }
+    invoice.net = invoice.lines.net.sum;
+    invoice.tax = invoice.lines.tax.sum;
+    invoice.gross = invoice.lines.gross.sum;
+}
+
+readonly Scenario runSplit(Line) {
+    validSplit;
+    splitPrice;
+}
+
+readonly Scenario runSupply(Supply, RateBook) {
+    validSupply;
+    assessSupply;
+}
+
+readonly Scenario runInvoice(Invoice, RateBook) {
+    validInvoice;
+    priceInvoice;
+}
