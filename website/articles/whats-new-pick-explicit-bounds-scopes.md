@@ -1,26 +1,26 @@
-# What's New in S++: Pick, Explicit Bounds and Scope Rules
+# What's New in S++: Choosing One Element, Explicit Bounds and Scope Rules
 
-> **Edition note (2026-12-06):** the open-source SDK called “basic” here is now **S++ Community**; the commercial edition is **S++ Enterprise** (see [editions](/editions/)). Everything described below, including plain JDBC local transactions, remains in S++ Community; distributed deployment is an S++ Enterprise feature. The rest of this article is unchanged.
+> **Edition note (2026-12-06):** the open-source SDK called “basic” here is now **S++ Community**; the commercial edition is **S++ Enterprise** (see [editions](/editions/)). Everything described below, including plain JDBC local transactions, remains in S++ Community; distributed deployment is an S++ Enterprise feature. A later syntax consolidation (December 2026) replaced the `pick` spelling this article introduced by a filter ending in `.one`; the examples below show the current form.
 
 This note follows [the previous summary](/articles/whats-new-roles-short-names-transfers/) and covers the changes that reached the public basic SDK on 29 November 2026. It describes the SDK at the time of writing; the [tutorial](/tutorial/) and [SDK user guide](/sdk/user-guide/) remain the reference for exact behaviour.
 
-## `pick`: choose one element by key
+## `.one`: choose one element by key
 
-A transfer over collections used to select its two positions with nested loops and an `if`. If no position matched, the line did nothing; if two matched, it transferred twice. `pick` states the selection directly and checks that exactly one element was found:
+A transfer over collections used to select its two positions with nested loops and an `if`. If no position matched, the line did nothing; if two matched, it transferred twice. `.one` states the selection directly and checks that exactly one element was found:
 
 ```spp
 quantum update moveSlip(Slip, Giving[], Receiving[]) {
     for (SlipLine line : slip.lines) {
-        Giving source = pick givings by owner = slip.giver and kind = line.kind;
-        Receiving target = pick receivings by owner = slip.taker and kind = line.kind;
+        Giving source = givings[owner == slip.giver && kind == line.kind].one;
+        Receiving target = receivings[owner == slip.taker && kind == line.kind].one;
         source.pieces -> target.pieces : line.units;
     }
 }
 ```
 
-The picked local is the element itself, not a copy, and it can be a transfer endpoint. In a quantum update a missing match is `QUANTUM_MATCH_MISSING` and an ambiguous one is `QUANTUM_MATCH_AMBIGUOUS`; both roll back the whole slip. The key must name every field that identifies one position, or the compiler reports `PICK_KEY_INCOMPLETE`. A field that the find hydrating the collection already fixes, such as the owner when the scenario finds one owner's positions by a scalar key, may be left out of the key.
+The chosen local is the element itself, not a copy, and it can be a transfer endpoint. In a quantum update a missing match is `QUANTUM_MATCH_MISSING` and an ambiguous one is `QUANTUM_MATCH_AMBIGUOUS`; both roll back the whole slip. The key must name every field that identifies one position, or the compiler reports `PICK_KEY_INCOMPLETE`. A field that the find hydrating the collection already fixes, such as the owner when the scenario finds one owner's positions by a scalar key, may be left out of the key.
 
-`pick first` and `pick last` say which of several matches to take. The same expression also reads one element in a calculate or check, replacing a loop that searches a collection; there the run-time codes are `PICK_MATCH_MISSING` and `PICK_MATCH_AMBIGUOUS`. `spp-basic explain` describes each code.
+`.first` and `.last` say which of several matches to take. The same expression also reads one element in a calculate or check, replacing a loop that searches a collection; there the run-time codes are `PICK_MATCH_MISSING` and `PICK_MATCH_AMBIGUOUS`. `spp-basic explain` describes each code.
 
 ## Every debited position needs an explicit bound
 

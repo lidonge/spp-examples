@@ -9,7 +9,7 @@ A Scenario expresses one defined business activity through explicit participants
 From [wallet funding source](../../../demos/petstore/src/main/spp/petshop/payment/petshop-scene-fundShopWallet.spp):
 
 ```spp
-Scenario serial fundShopWallet(
+Scenario fundShopWallet(
     Buyer, SettlementAccount, WalletFundingAgreement) {
     checkBuyerCredential; checkFundingAmount; prepareWalletFunding;
     parallel { findBuyer; findSettlementAccount; }
@@ -36,6 +36,17 @@ Later activities reference existing contracts. Payment uses an order; returns us
 Argument-free calls reduce repeated names without removing participants. The compiler finds unique type bindings; multiple instances need explicit arguments. Readability cannot depend on guessing ambiguity.
 
 Serial groups express order and parallel groups overlap execution. Inputs and effects must be established first; plans also check deployment support and recovery capabilities.
+
+## Naming an Entry: the Scenario Alias
+
+A calculation, check or query that already states a whole business activity does not need a scenario written around it. One line gives it an entry name:
+
+```spp
+readonly Scenario summary = summarize;
+Scenario sortOut = classify;
+```
+
+`summarize` and `classify` are atomic calculations. The alias exposes each as a front-end entry with its own name; `readonly` keeps its meaning, so the compiler still rejects any update behind it. An alias targets an atomic service (a check works as well); it cannot target another scenario, because scenarios are only called from the front end (`Scenario again cannot call Scenario summary; compose shared atomic services instead`). An alias adds no body, so there is nothing to review twice. Add a scenario body only when the entry orchestrates more than one service.
 
 ## A Reviewable Business Entry
 

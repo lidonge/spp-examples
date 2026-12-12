@@ -58,7 +58,7 @@
   <p>In OPEX an order request travels through the API to the accountant, which checks and reserves funds and emits financial actions, and on to the matching engine. The accountant's handlers are separate for requested, new, updated, rejected and cancelled orders.</p>
   <h3>The S++</h3>
   <p>Admission is a list of checks that fail with named diagnostics instead of exceptions. Recording the order is one update with two legs:</p>
-<pre>Scenario serial submitBuy(...) {
+<pre>Scenario submitBuy(...) {
     transaction {
         checkOrderMarket(request, config), breakTransaction;
         checkBuyFunding(request, pay), breakTransaction;
@@ -106,7 +106,7 @@ if (p &lt; bl.price) { market.cash -> bid.improvement : q * (bl.price - p); }</p
   <p>A cancel request goes to the matching engine, which removes the order, and the accountant's cancel handler releases what was reserved.</p>
   <h3>The S++</h3>
 <pre>if (item.side == OrderSide.BUY) {
-    BigDecimal remaining = -item.qty;
+    decimal remaining = -item.qty;
     item.claim -> item.qty : remaining;                              // goods claim returns
     market.cash -> item.pay.balance : remaining * level.price;       // held money returns
     if (item.improvement > 0) { item.improvement -> item.pay.balance : item.improvement; }
@@ -145,7 +145,7 @@ if (p &lt; bl.price) { market.cash -> bid.improvement : q * (bl.price - p); }</p
   <p>What a user may move out is limited to what the user moved in, net (rule CR007). The limit is a quantum position, not only a computed check:</p>
 <pre>Entity CreditLedger short ledger {
     String(64) trader;
-    quantum BigDecimal(32,14) allowance;
+    quantum decimal(32,14) allowance;
     TransferReceipt[] receipts ordered by transferId unique;
 }
 

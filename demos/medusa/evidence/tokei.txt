@@ -1,0 +1,13 @@
+== tokei 12.1.2, TypeScript code lines, pinned commit f3d5606e1913720219ac1c0d8cbf151763ffe78b (Enterprise Edition directories excluded)
+-- whole repository (TypeScript + TSX + JavaScript)
+ Language            Files        Lines         Code     Comments       Blanks
+ Total               12471      1415452      1033987       266119       115346
+-- packages/core/utils/src/totals
+ Language            Files        Lines         Code     Comments       Blanks
+ TypeScript             19         3294         2837          117          340
+-- packages/modules/promotion/src
+ Language            Files        Lines         Code     Comments       Blanks
+ TypeScript             47         5556         4585          249          722
+-- the 12 files of the slice
+ Language            Files        Lines         Code     Comments       Blanks
+ TypeScript             12         1876         1468          122          286

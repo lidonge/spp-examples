@@ -17,7 +17,7 @@ Role Book { String code; int edition; }
 Role Selection { String requestedCode; }
 take Selection as Book { String code = requestedCode; }
 
-readonly Scenario serial readSelectedBook(Book, Selection) {
+readonly Scenario readSelectedBook(Book, Selection) {
     findBook by selection, book.edition = 3;
 }
 ```
@@ -36,8 +36,7 @@ calculate changes candidate facts through formulas. It may call pure calculation
 
 ```spp
 atomic calculate priceLine(OrderLine) {
-    orderLine.amount = roundHalfUp(
-        orderLine.unitPrice * orderLine.quantity, 2);
+    orderLine.amount = (orderLine.unitPrice * orderLine.quantity).roundHalfUp(2);
 }
 ```
 

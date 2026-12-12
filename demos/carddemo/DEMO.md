@@ -17,9 +17,9 @@ The S++ version makes the receiving width explicit in integer cents. It gives ex
 ```spp
 long exposure = (PostingFacts.cycleCredit - PostingFacts.cycleDebit + PostingFacts.amount) % categoryModulus;
 if (PostingFacts.expired) {
-    PostingPlan.outcome = PostingOutcome.Expired;
+    PostingPlan.outcome = PostingOutcome.EXPIRED;
 } else if (exposure > PostingFacts.creditLimit) {
-    PostingPlan.outcome = PostingOutcome.OverLimit;
+    PostingPlan.outcome = PostingOutcome.OVER_LIMIT;
 }
 ```
 
@@ -35,7 +35,7 @@ PERFORM 1110-WRITE-GRAND-TOTALS
 ```
 
 ```spp
-DailyReportPlan.outcome = DailyReportOutcome.Done;
+DailyReportPlan.outcome = DailyReportOutcome.DONE;
 DailyReportPlan.closedPage = (DailyReportState.pageTotal + DailyReportFacts.amount) % amountModulus;
 DailyReportState.grandTotal = (DailyReportState.grandTotal + DailyReportPlan.closedPage) % amountModulus;
 ```
@@ -56,7 +56,7 @@ PERFORM 2750-WRITE-ERROR
 
 ```spp
 ImportPlan.destination = ImportFacts.kind;
-if (ImportFacts.kind == ImportDestination.Error) {
+if (ImportFacts.kind == ImportDestination.ERROR) {
     ImportState.unknownCount = (ImportState.unknownCount + 1) % DisplayBase;
     ImportPlan.errorSequence = ImportFacts.sequence % ImportErrorSequenceModulus;
 }
@@ -184,9 +184,9 @@ The `confirm_changed_name` fixture returns the refreshed holder for review and p
 The COBOL sign-on uppercases both submitted fields before an exact keyed read and compares the normalized password with the stored bytes. It selects administration only for the exact administrator user type. [COSGN00C source](https://github.com/aws-samples/aws-mainframe-modernization-carddemo/blob/59cc6c2fd7ebd7ef7925cad552a01a4b8b6e4d5e/app/cbl/COSGN00C.cbl#L117-L139)
 
 ```spp
-readonly Scenario serial signOn(SignOnCredentials, UserSecurityRow, UserSecurityRow[], SignOnResult) {
+readonly Scenario signOn(SignOnCredentials, UserSecurityRow, UserSecurityRow[], SignOnResult) {
     assessSignOnCredentials;
-    if (SignOnResult.outcome == SignOnOutcome.Lookup) {
+    if (SignOnResult.outcome == SignOnOutcome.LOOKUP) {
         findSignOnUser;
         verifySignOnPassword;
     }
@@ -203,7 +203,7 @@ The COBOL update path reads the user for update, compares four editable values i
 transaction {
     lockUserSecurityRow;
     compareUserUpdate;
-    if (UserUpdateResult.outcome == UserUpdateOutcome.Save) {
+    if (UserUpdateResult.outcome == UserUpdateOutcome.SAVE) {
         applyUserSecurityPatch(UserSecurityRow, UserUpdateRequest);
         writeUserSecurityRow;
         reportUserUpdated;
