@@ -730,7 +730,9 @@ def editions():
 <p class="lead">S++ Community is the open-source edition: the full compiler, the single-process runtime, the tools and the public extension interfaces. S++ Enterprise is the commercial edition: everything in Community plus distributed deployment, QService and the high-performance central quantum store. Both editions share the same reviewable language and the same machine-checked conservation.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Comparison</p><h2>What each edition contains.</h2>
-{editions_table()}</div></section>
+{editions_table()}
+<p class="table-note"><strong>Plans and editions:</strong> S++ Community is free and open source (single process). S++ Enterprise features, distributed deployment with transaction coordinators and QService, are included in the PRO, ULTRA and TEAM plans. ULTRA and TEAM also include cloud containers. <a class="link-arrow" href="/pricing/">Pricing</a></p>
+</div></section>
 
 <section class="band band-white"><div class="wrap"><div class="grid grid-2">
 <div class="card"><h3>S++ Community</h3><p>Write, compile, generate, test and run your own S++ in production with no metering and no account. One process can host several application domains and settle quanta in the same process. The generator is the one Enterprise uses, with every optimisation turned on. Formerly called the basic SDK; the source is at <a class="link-arrow" href="{GITHUB_BASIC}">github.com/lidonge/spp-basic</a> (to be renamed spp-community, with the old address redirecting).</p></div>
