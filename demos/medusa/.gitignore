@@ -1,0 +1,7 @@
+.scratch/
+.upstream/
+oracle/node_modules/
+oracle/medusa-bundle.cjs
+oracle/entry.ts
+oracle/shim-utils.ts
+oracle/shim-common.ts

@@ -30,25 +30,25 @@ The policy insert program LGAPDB01 has 595 COBOL lines, including the SQL for fo
 
 ```spp
 atomic calculate decideLGAPDB01(StoreFacts, StoreDecision) {
-    StoreDecision.returnCode = ReturnCode.Ok;
-    StoreDecision.applyChanges = false;
-    if (StoreFacts.requestKind != RequestKind.Motor && StoreFacts.requestKind != RequestKind.House &&
-        StoreFacts.requestKind != RequestKind.Endowment && StoreFacts.requestKind != RequestKind.Commercial) {
-        StoreDecision.returnCode = ReturnCode.Unsupported;
-    } else if ((StoreFacts.requestKind == RequestKind.Motor && StoreFacts.areaLength < MotorLength) ||
+    storeDecision.returnCode = ReturnCode.OK;
+    storeDecision.applyChanges = false;
+    if (storeFacts.requestKind != RequestKind.MOTOR && storeFacts.requestKind != RequestKind.HOUSE &&
+        storeFacts.requestKind != RequestKind.ENDOWMENT && storeFacts.requestKind != RequestKind.COMMERCIAL) {
+        storeDecision.returnCode = ReturnCode.UNSUPPORTED;
+    } else if ((storeFacts.requestKind == RequestKind.MOTOR && storeFacts.areaLength < MotorLength) ||
                /* the same length check for House, Endowment and Commercial */) {
-        StoreDecision.returnCode = ReturnCode.ShortArea;
-    } else if (StoreFacts.sql == StoreResult.ForeignKey) {
-        StoreDecision.returnCode = ReturnCode.MissingCustomer;
-    } else if (StoreFacts.sql != StoreResult.Success) {
-        StoreDecision.returnCode = ReturnCode.SqlError;
+        storeDecision.returnCode = ReturnCode.SHORT_AREA;
+    } else if (storeFacts.sql == StoreResult.FOREIGN_KEY) {
+        storeDecision.returnCode = ReturnCode.MISSING_CUSTOMER;
+    } else if (storeFacts.sql != StoreResult.SUCCESS) {
+        storeDecision.returnCode = ReturnCode.SQL_ERROR;
     } else {
-        StoreDecision.applyChanges = true;
+        storeDecision.applyChanges = true;
     }
 }
 ```
 
-The scenario that exposes it is read-only: `readonly Scenario serial policyInsertResult(StoreFacts, StoreDecision) { decideLGAPDB01; }`. Storage outcomes enter as the enum `StoreResult`, so the rule reads as insurance logic rather than SQLCODE handling.
+The scenario that exposes it is read-only: `readonly Scenario policyInsertResult(StoreFacts, StoreDecision) { decideLGAPDB01; }`. Storage outcomes enter as the enum `StoreResult`, so the rule reads as insurance logic rather than SQLCODE handling.
 
 ## Size and Structure
 

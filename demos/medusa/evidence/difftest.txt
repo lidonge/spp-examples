@@ -1,0 +1,3 @@
+Differential test: the original Medusa totals and promotion code against the generated S++ services.
+
+cases 10500  results 10500  fields compared 472066  differing cases 0  differing fields 0

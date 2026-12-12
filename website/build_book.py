@@ -82,7 +82,17 @@ def article_entries():
 def build_policy_pages(output):
     for slug, (title, description) in POLICY_PAGES.items():
         source = BASE / 'policies' / f'{slug}.md'
-        body = markdown.markdown(source.read_text(encoding='utf-8'), extensions=['tables'])
+        source_text = source.read_text(encoding='utf-8')
+        if slug == 'pricing':
+            if json.loads((BASE / 'site_config.json').read_text()).get('show_pack_prices'):
+                packs = ('You can buy extra credits as a one-time pack:\n\n'
+                         '| Pack | Price (USD) | Credits |\n| --- | --- | --- |\n'
+                         '| Pack 1 | $100 | 200 |\n| Pack 2 | $200 | 500 |\n| Pack 3 | $500 | 1,500 |\n\n'
+                         'Pack credits stay valid for 12 months from the date of purchase.')
+            else:
+                packs = 'You can buy extra credits as a one-time pack. Pack credits stay valid for 12 months from the date of purchase.'
+            source_text = source_text.replace('{{CREDIT_PACKS}}', packs)
+        body = markdown.markdown(source_text, extensions=['tables'])
         document = f'''<!doctype html>
 <html lang="en">
 <head>

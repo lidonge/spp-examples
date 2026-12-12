@@ -1,0 +1,371 @@
+domain xcore;
+
+// exchange-core, one CURRENCY_EXCHANGE_PAIR symbol: order entry into the two books, closing the books (matching and settlement),
+// cancel, reduce and move, and the spot risk checks (hold on entry, not enough funds).
+Enum Side { BID, ASK }
+Enum OrderKind { GTC, IOC, FOK, FOK_BUDGET }
+Enum Currency { BASE, QUOTE }
+Enum Failure {
+    RISK_NSF, MATCHING_UNKNOWN_ORDER_ID, MATCHING_REDUCE_FAILED_WRONG_SIZE,
+    MATCHING_MOVE_FAILED_PRICE_OVER_RISK_LIMIT, RISK_ASK_PRICE_LOWER_THAN_FEE, INVALID_PRICE_STEP
+}
+
+// a budget bid sweeps the whole ask side, a budget ask the whole bid side
+const long NO_LIMIT = 4000000000;
+
+// one currency account of a user: the conserved quantum
+Entity Position short account { long uid; Currency currency; quantum long balance; }
+Role PayPosition short pay;
+Role ReceivePosition short receive;
+take Position as PayPosition;
+take Position as ReceivePosition;
+
+Entity Market short market {
+    String(16) symbol;
+    long baseScaleK;      // base units per lot
+    long quoteScaleK;     // quote units per price step
+    long takerFee;        // quote units per lot
+    long makerFee;
+    quantum long fees;    // the exchange's fee account, in quote units
+}
+
+// An order in a book (the book is this table, read in price order, oldest first within a price).
+// hold = the funds it reserves: quote for a bid, base for an ask. For a resting order it equals left * unit;
+// a budget order holds its whole budget and a fee per lot. fresh = entered since the last closing of the books.
+Entity Order short rest, placed {
+    long seq;
+    business("Order identifier") long orderId;
+    long uid;
+    Side side;
+    OrderKind kind;
+    long price;
+    long budget;
+    long reserve;
+    long unit;
+    long left;
+    long filled;
+    long paid;            // hold already paid out by fills
+    boolean live;
+    boolean fresh;
+    Position pay;
+    Position receive;
+    quantum long hold;
+}
+Role AskOrder short ask, asks;
+Role BidOrder short bid, bids;
+take Order as AskOrder;
+take Order as BidOrder;
+
+Contract Cmd short cmd {
+    String(16) symbol;
+    long seq;             // acceptance number, assigned when the command is accepted
+    business("Order identifier") long orderId;
+    long uid;
+    Side side;
+    OrderKind kind;
+    long price;
+    long reserve;
+    long size;
+    boolean live;         // the order looked up is an open one
+    long limit;
+    long unit;
+    long hold;
+    long floor;
+    Currency payCurrency;
+    Currency receiveCurrency;
+}
+
+// the whole book: every price from 0 up to NO_LIMIT
+Contract BookRange short range {
+    String(16) symbol;
+    Side askSide;
+    Side bidSide;
+    boolean live;
+    long low;
+    long high;
+}
+
+Role Fill {
+    long bidId;
+    long askId;
+    long price;
+    long size;
+    boolean bidFirst;
+    boolean bidDone;
+    boolean askDone;
+}
+
+Role Rejected {
+    long orderId;
+    long size;
+}
+
+Role Report short report {
+    Fill[] fills;
+    Rejected[] rejects;
+    long reduced;
+    boolean done;
+}
+
+atomic query findMarket(Market, Cmd);
+atomic query findBookMarket(Market, BookRange);
+atomic query findPayPosition(PayPosition, Cmd);
+atomic query findReceivePosition(ReceivePosition, Cmd);
+atomic query findResting(Order, Cmd);
+atomic query findAsks(AskOrder[], BookRange);
+atomic query findBids(BidOrder[], BookRange);
+atomic update insertOrders(Order[]);
+atomic update updateResting(Order);
+atomic update updateAsks(AskOrder[]);
+atomic update updateBids(BidOrder[]);
+
+// what the order has to hold, the level it enters at, and the lowest ask price that still covers the fee
+atomic calculate planHold(Cmd, Market) {
+    long fee = cmd.kind == OrderKind.GTC ? max(market.takerFee, market.makerFee) : market.takerFee;
+    boolean budget = cmd.kind == OrderKind.FOK_BUDGET;
+    if (cmd.side == Side.BID) {
+        cmd.payCurrency = Currency.QUOTE;
+        cmd.receiveCurrency = Currency.BASE;
+        cmd.unit = cmd.reserve * market.quoteScaleK + fee;
+        cmd.hold = budget ? cmd.price * market.quoteScaleK + cmd.size * fee : cmd.size * cmd.unit;
+        cmd.limit = budget ? NO_LIMIT : cmd.price;
+    } else {
+        cmd.payCurrency = Currency.BASE;
+        cmd.receiveCurrency = Currency.QUOTE;
+        cmd.unit = market.baseScaleK;
+        cmd.hold = cmd.size * cmd.unit;
+        cmd.limit = budget ? 0 : cmd.price;
+        cmd.floor = budget ? cmd.size * fee : fee;
+    }
+}
+
+// the range of the whole book: asks from price 0 up, bids from NO_LIMIT down
+atomic calculate openRange(BookRange) {
+    range.askSide = Side.ASK;
+    range.bidSide = Side.BID;
+    range.live = true;
+    range.low = 0;
+    range.high = NO_LIMIT;
+}
+
+atomic check checkRisk(Cmd, Market, PayPosition) {
+    require(cmd.size > 0 && cmd.price >= 0, Failure.RISK_NSF);
+    require(cmd.side == Side.ASK || (cmd.reserve >= cmd.price && (cmd.kind != OrderKind.FOK_BUDGET || cmd.reserve == cmd.price)), Failure.RISK_NSF);
+    require(cmd.side == Side.BID || cmd.price * market.quoteScaleK >= cmd.floor, Failure.RISK_NSF);
+    require(cmd.hold <= pay.balance, Failure.RISK_NSF);
+}
+
+// order entry: straight into the book; the funds move into the order's hold
+quantum update record(Cmd, PayPosition, ReceivePosition, Order[]) {
+    Order order = new Order();
+    order.seq = cmd.seq;
+    order.orderId = cmd.orderId;
+    order.uid = cmd.uid;
+    order.side = cmd.side;
+    order.kind = cmd.kind;
+    order.price = cmd.limit;
+    order.budget = cmd.price;
+    order.reserve = cmd.reserve;
+    order.unit = cmd.unit;
+    order.left = cmd.size;
+    order.filled = 0;
+    order.paid = 0;
+    order.live = true;
+    order.fresh = true;
+    order.pay = pay;
+    order.receive = receive;
+    placed += order;
+    pay.balance -> order.hold : cmd.hold;
+}
+
+// Closing the books. FOK orders that cannot fill die first. Then each ask, from the lowest price up, meets the bids from the
+// highest price down while they cross. The older order of a pair is the maker and sets the price. Whatever is left of an IOC or
+// FOK order is released.
+quantum update settleBooks(Market, AskOrder[], BidOrder[], Report) {
+    for (BidOrder t : bids) {
+        if (t.fresh && (t.kind == OrderKind.FOK || t.kind == OrderKind.FOK_BUDGET)) {
+            long need = t.left;
+            long cost = 0;
+            for (AskOrder a : asks) {
+                if (need == 0 || a.price > t.price) { break; }
+                long take = min(need, a.left);
+                need -= take;
+                cost += take * a.price;
+            }
+            if (need > 0 || (t.kind == OrderKind.FOK_BUDGET && cost > t.budget)) {
+                report.rejects += {orderId: t.orderId, size: t.left};
+                t.left = 0;
+            }
+        }
+    }
+    for (AskOrder t : asks) {
+        if (t.fresh && (t.kind == OrderKind.FOK || t.kind == OrderKind.FOK_BUDGET)) {
+            long need = t.left;
+            long cost = 0;
+            for (BidOrder b : bids) {
+                if (need == 0 || b.price < t.price) { break; }
+                long take = min(need, b.left);
+                need -= take;
+                cost += take * b.price;
+            }
+            if (need > 0 || (t.kind == OrderKind.FOK_BUDGET && cost < t.budget)) {
+                report.rejects += {orderId: t.orderId, size: t.left};
+                t.left = 0;
+            }
+        }
+    }
+    for (AskOrder ask : asks) {
+        for (BidOrder bid : bids) {
+            if (ask.left == 0 || bid.price < ask.price) { break; }
+            if (bid.left == 0) { continue; }
+            boolean bidFirst = bid.seq < ask.seq;
+            long p = bidFirst ? bid.price : ask.price;
+            long q = min(bid.left, ask.left);
+            long bidFee = bidFirst ? market.makerFee : market.takerFee;
+            long askFee = bidFirst ? market.takerFee : market.makerFee;
+            bid.hold -> ask.receive.balance : q * p * market.quoteScaleK;
+            bid.hold -> market.fees : q * bidFee;
+            ask.receive.balance -> market.fees : q * askFee;
+            ask.hold -> bid.receive.balance : q * market.baseScaleK;
+            if (bid.kind == OrderKind.GTC) {
+                bid.hold -> bid.pay.balance : q * (bid.unit - p * market.quoteScaleK - bidFee);
+            }
+            bid.left -= q;
+            ask.left -= q;
+            bid.filled += q;
+            ask.filled += q;
+            bid.paid += q * (p * market.quoteScaleK + bidFee);
+            ask.paid += q * market.baseScaleK;
+            report.fills += {bidId: bid.orderId, askId: ask.orderId, price: p, size: q, bidFirst: bidFirst, bidDone: bid.left == 0, askDone: ask.left == 0};
+        }
+    }
+    for (BidOrder t : bids) {
+        if (t.fresh && t.kind != OrderKind.GTC) {
+            if (t.left > 0) { report.rejects += {orderId: t.orderId, size: t.left}; }
+            t.hold -> t.pay.balance : t.hold - t.paid;
+            t.left = 0;
+        }
+        t.live = t.left > 0;
+        t.fresh = false;
+    }
+    for (AskOrder t : asks) {
+        if (t.fresh && t.kind != OrderKind.GTC) {
+            if (t.left > 0) { report.rejects += {orderId: t.orderId, size: t.left}; }
+            t.hold -> t.pay.balance : t.hold - t.paid;
+            t.left = 0;
+        }
+        t.live = t.left > 0;
+        t.fresh = false;
+    }
+}
+
+atomic check checkFound(Cmd, Order) {
+    require(rest != null && rest.live && rest.uid == cmd.uid, Failure.MATCHING_UNKNOWN_ORDER_ID);
+}
+
+atomic check checkReduceSize(Cmd) {
+    require(cmd.size > 0, Failure.MATCHING_REDUCE_FAILED_WRONG_SIZE);
+}
+
+// a move may not go above the bid's reserve price, nor below the fee for an ask
+atomic check checkMovePrice(Cmd, Market, Order) {
+    require(cmd.price >= 0, Failure.INVALID_PRICE_STEP);
+    require(rest.side == Side.ASK || cmd.price <= rest.reserve, Failure.MATCHING_MOVE_FAILED_PRICE_OVER_RISK_LIMIT);
+    require(rest.side == Side.BID || cmd.price * market.quoteScaleK >= max(market.takerFee, market.makerFee), Failure.RISK_ASK_PRICE_LOWER_THAN_FEE);
+}
+
+// the order leaves its queue entry and queues again at the new price, behind the orders already there; its hold goes with it
+quantum update requeue(Cmd, Order, Order[]) {
+    Order moved = new Order();
+    moved.seq = cmd.seq;
+    moved.orderId = rest.orderId;
+    moved.uid = rest.uid;
+    moved.side = rest.side;
+    moved.kind = rest.kind;
+    moved.price = cmd.price;
+    moved.budget = rest.budget;
+    moved.reserve = rest.reserve;
+    moved.unit = rest.unit;
+    moved.left = rest.left;
+    moved.filled = rest.filled;
+    moved.paid = rest.paid;
+    moved.live = true;
+    moved.fresh = true;
+    moved.pay = rest.pay;
+    moved.receive = rest.receive;
+    placed += moved;
+    rest.hold -> moved.hold : rest.hold;
+    rest.live = false;
+    rest.left = 0;
+}
+
+quantum update releaseAll(Order, Report) {
+    report.reduced = rest.left;
+    report.done = true;
+    rest.hold -> rest.pay.balance : rest.hold;
+    rest.left = 0;
+    rest.live = false;
+}
+
+quantum update releaseLots(Cmd, Order, Report) {
+    report.reduced = min(rest.left, cmd.size);
+    report.done = report.reduced == rest.left;
+    rest.hold -> rest.pay.balance : report.reduced * rest.unit;
+    rest.left -= report.reduced;
+    rest.live = rest.left > 0;
+}
+
+Scenario placeOrder(Cmd, Market, PayPosition, ReceivePosition, Order[]) {
+    transaction {
+        findMarket(market, cmd);
+        planHold(cmd, market);
+        findPayPosition(pay, cmd);
+        findReceivePosition(receive, cmd);
+        checkRisk(cmd, market, pay), breakTransaction;
+        record(cmd, pay, receive, placed) bounds { pay.balance: [0, null]; };
+        insertOrders(placed);
+    }
+}
+
+Scenario closeBooks(Market, BookRange, AskOrder[], BidOrder[], Report) {
+    transaction {
+        findBookMarket(market, range);
+        openRange(range);
+        findAsks(asks, range);
+        findBids(bids, range);
+        settleBooks(market, asks, bids, report) bounds { asks.hold: [0, null]; bids.hold: [0, null]; market.fees: [null, null]; };
+        updateAsks(asks);
+        updateBids(bids);
+    }
+}
+
+Scenario moveOrder(Cmd, Market, Order, Order[]) {
+    transaction {
+        findMarket(market, cmd);
+        findResting(rest, cmd);
+        checkFound(cmd, rest), breakTransaction;
+        checkMovePrice(cmd, market, rest), breakTransaction;
+        requeue(cmd, rest, placed) bounds { rest.hold: [0, null]; };
+        updateResting(rest);
+        insertOrders(placed);
+    }
+}
+
+Scenario cancelOrder(Cmd, Order, Report) {
+    transaction {
+        findResting(rest, cmd);
+        checkFound(cmd, rest), breakTransaction;
+        releaseAll(rest, report) bounds { rest.hold: [0, null]; };
+        updateResting(rest);
+    }
+}
+
+Scenario reduceOrder(Cmd, Order, Report) {
+    transaction {
+        checkReduceSize(cmd), breakTransaction;
+        findResting(rest, cmd);
+        checkFound(cmd, rest), breakTransaction;
+        releaseLots(cmd, rest, report) bounds { rest.hold: [0, null]; };
+        updateResting(rest);
+    }
+}
