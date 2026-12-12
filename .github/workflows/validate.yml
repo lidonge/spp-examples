@@ -16,4 +16,5 @@ jobs:
       - run: python website/format_demo_sources.py --check
       - run: python website/build_book.py
       - run: python website/check_site.py
+      - run: python tools/demo_facts.py
       - run: python tools/check_public_sources.py

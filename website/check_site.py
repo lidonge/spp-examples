@@ -61,6 +61,8 @@ ALLOWED_GITHUB_PATHS = {
     '/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/' + document
     for document in ARCHIVED_DEMO_DOCUMENTS
 }
+ALLOWED_GITHUB_PATHS |= {'/lidonge/spp-examples/tree/main/demos/' + _name
+                         for _name in json.loads((Path(__file__).resolve().parent.parent / 'demos' / 'facts.json').read_text())['demos']}
 # Live demos are deployed separately from this build; their routes are not expected in dist.
 EXTERNAL_ROUTES = ('/demo/',)
 FORBIDDEN = re.compile(r'XBOD|CBOD', re.I)
@@ -159,6 +161,14 @@ for page, parsed in pages.items():
             errors.append(f'{page.relative_to(root)}: missing {href}')
         elif link.fragment and target in pages and unquote(link.fragment) not in pages[target].ids:
             errors.append(f'{page.relative_to(root)}: missing fragment {href}')
+demos_page = root / 'demos' / 'index.html'
+if demos_page in pages:
+    demos_text = demos_page.read_text()
+    for demo in json.loads((Path(__file__).resolve().parent.parent / 'demos' / 'facts.json').read_text())['demos']:
+        if f'id="facts-{demo}"' not in demos_text:
+            errors.append(f'/demos/: missing S++ at a glance box for {demo}')
+else:
+    errors.append('Missing /demos/ page')
 if errors:
     raise SystemExit('\n'.join(errors))
 print(f'Checked {len(pages)} pages and {checked} local links/resources; no missing targets.')
