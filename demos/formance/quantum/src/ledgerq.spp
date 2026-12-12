@@ -4,7 +4,7 @@ domain ledgerq;
 Entity Account short account, accounts {
     String(40) address;
     String(16) asset;
-    quantum BigDecimal(60,0) balance;
+    quantum decimal(60,0) balance;
 }
 // ordinary accounts: bounded below; the world account has no lower limit and gets its own role
 Role Ordinary short ordinary, ordinaries;
@@ -19,12 +19,12 @@ Role Leg short leg, legs {
     String(40) source;
     String(40) destination;
     String(16) asset;
-    BigDecimal(60,0) amount;
+    decimal(60,0) amount;
 }
 
 // the postings of one run, sorted by what they touch; floor is the lowest balance the program allows an ordinary account to reach (negative = overdraft)
 Contract Settlement short settlement {
-    BigDecimal(60,0) floor;
+    decimal(60,0) floor;
     Leg[] between;
     Leg[] issued;
     Leg[] burned;
@@ -64,23 +64,23 @@ atomic calculate keySettlement(Settlement, Ordinary[], Reserve[]) {
 // pull -> posting: every posting is one transfer, several postings of one run are several transfers of one update
 quantum update settleLegs(Settlement, Ordinary[], Reserve[]) {
     for (Leg leg : settlement.between) {
-        Ordinary payer = pick ordinaries by address = leg.source and asset = leg.asset;
-        Ordinary payee = pick ordinaries by address = leg.destination and asset = leg.asset;
+        Ordinary payer = ordinaries[address == leg.source && asset == leg.asset].one;
+        Ordinary payee = ordinaries[address == leg.destination && asset == leg.asset].one;
         payer.balance -> payee.balance : leg.amount;
     }
     for (Leg leg : settlement.issued) {
-        Reserve source = pick reserves by address = WORLD and asset = leg.asset;
-        Ordinary payee = pick ordinaries by address = leg.destination and asset = leg.asset;
+        Reserve source = reserves[address == WORLD && asset == leg.asset].one;
+        Ordinary payee = ordinaries[address == leg.destination && asset == leg.asset].one;
         source.balance -> payee.balance : leg.amount;
     }
     for (Leg leg : settlement.burned) {
-        Ordinary payer = pick ordinaries by address = leg.source and asset = leg.asset;
-        Reserve sink = pick reserves by address = WORLD and asset = leg.asset;
+        Ordinary payer = ordinaries[address == leg.source && asset == leg.asset].one;
+        Reserve sink = reserves[address == WORLD && asset == leg.asset].one;
         payer.balance -> sink.balance : leg.amount;
     }
 }
 
-Scenario serial settlePostings(Settlement, Ordinary[], Reserve[]) {
+Scenario settlePostings(Settlement, Ordinary[], Reserve[]) {
     transaction {
         keySettlement(settlement, ordinaries, reserves);
         findOrdinaries(ordinaries);

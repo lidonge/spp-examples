@@ -9,8 +9,6 @@ tables entities {
 }
 quantumStore values { attribute Account.balance; }
 scope { local {
-    repository(argument(0, Account.ledger), argument(0, Account.address), argument(0, Account.asset), ordinaries) using records findOrdinaries;
-    repository(argument(0, Account.ledger), argument(0, Account.address), argument(0, Account.asset), reserves) using records findReserves;
     quantum resource(movement, Account.balance) settleLegs;
     at resource(records) persist ordinaries insertIfAbsent keys (ledger, address, asset) openOrdinaries;
     at resource(records) persist reserves insertIfAbsent keys (ledger, address, asset) openReserves;
