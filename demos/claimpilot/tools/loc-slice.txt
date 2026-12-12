@@ -1,0 +1,21 @@
+# Original-side line count for tools/loc.py: tools/loc.py .scratch/upstream < tools/loc-slice.txt
+# (.scratch/upstream = the pinned upstream tree from tools/fetch-upstream.sh). Line ranges are inclusive.
+# Every listed range is KIND logic: the Java definitions the S++ translates, as the comparison uses them
+# (docstrings and comments are not counted by the rule). Data declarations of the original (records, classes, types) are
+# not listed, so the S++ declarations are reported separately and the comparison is logic against logic.
+logic src/main/java/com/claimpilot/claim/application/ClaimService.java:392-403,420-455
+logic src/main/java/com/claimpilot/claim/domain/Claim.java:49-51,53-59,62-75,77-79,81-89,98-103,116-120
+logic src/main/java/com/claimpilot/claim/domain/ClaimStatus.java:33-42,44-46,48-53,56-58,60-62
+logic src/main/java/com/claimpilot/claim/domain/Triage.java:23-56
+logic src/main/java/com/claimpilot/payment/application/PaymentService.java:43-45
+logic src/main/java/com/claimpilot/policy/domain/EndorsementChange.java:24-43,45-47,53-75
+logic src/main/java/com/claimpilot/policy/domain/EndorsementPlan.java:22-22,24-70
+logic src/main/java/com/claimpilot/policy/domain/PolicyVersion.java:27-29,35-38
+logic src/main/java/com/claimpilot/product/domain/Band.java:14-16
+logic src/main/java/com/claimpilot/product/domain/BandTable.java:29-47
+logic src/main/java/com/claimpilot/product/domain/rating/HealthRating.java:18-21,24-31
+logic src/main/java/com/claimpilot/product/domain/rating/MotorRating.java:16-16,24-27,29-31,33-46
+logic src/main/java/com/claimpilot/product/domain/rating/RatingContext.java:35-38,40-42
+logic src/main/java/com/claimpilot/product/domain/rating/RatingEngine.java:25-27,29-42
+logic src/main/java/com/claimpilot/product/domain/rating/RatingInput.java:13-21
+logic src/main/java/com/claimpilot/product/domain/rating/Steps.java:20-28,31-42,44-59,62-72,74-81,83-85

@@ -23,25 +23,25 @@ for unit in rating endorsement claim; do
 done
 tools/difftest.py claim --check-bounds
 tools/mutants.py
-tools/line-counts.py
+tools/loc.py .scratch/upstream < tools/loc-slice.txt
 ```
 
 `oracle/cases.py` generates 1,440 deterministic cases per unit. The two runtimes consume equivalent input from the same fixture. The comparison checks scalar fields and ordered array contents and lengths. `specs/` contains the rule cards. The 22 upstream tests in `RatingEngineTest`, `EndorsementPlanTest`, `TriageTest` and `ClaimStatusTest` passed.
 
 ## Results
 
-| Unit | Cases | Compared fields | Differences | S++ lines | Selected Java definitions | Whole Java files |
-|---|---:|---:|---:|---:|---:|---:|
-| Rating | 1,440 | 19,166 | 0 | 119 | 147 | 276 |
-| Endorsement | 1,440 | 25,004 | 0 | 96 | 98 | 150 |
-| Claim | 1,440 | 18,633 | 0 | 111 | 157 | 707 |
-| **Total** | **4,320** | **62,803** | **0** | **326** | **402** | **1,133** |
+| Unit | Cases | Compared fields | Differences |
+|---|---:|---:|---:|
+| Rating | 1,440 | 19,166 | 0 |
+| Endorsement | 1,440 | 25,004 | 0 |
+| Claim | 1,440 | 18,633 | 0 |
+| **Total** | **4,320** | **62,803** | **0** |
 
-The counter excludes blank and comment-only lines and includes S++ declarations, calculations and scenarios. In the original `src/main/java/com/claimpilot` tree it counts the selected definitions named in `tools/line-counts.py` and the corresponding full files.
+## Size
 
-- Rating uses `product/domain/rating/{RatingEngine,HealthRating,MotorRating,Steps,RatingContext,RatingInput}.java` and `product/domain/{Band,BandTable}.java`.
-- Endorsement uses `policy/domain/{EndorsementPlan,EndorsementChange,PolicyVersion}.java`.
-- Claim uses `claim/domain/{Triage,Claim,ClaimStatus}.java`, `claim/application/ClaimService.java` and `payment/application/PaymentService.java`.
+Counted by one layout-neutral rule for both sides ([`tools/loc.py`](tools/loc.py): code lines only, comments, imports and delimiter-only lines not counted, a wrapped statement counts once). The original side is the Java definitions listed in [`tools/loc-slice.txt`](tools/loc-slice.txt), logic only; its data declarations are not counted. The S++ is 107 declaration lines and 168 logic lines (275 in total). **S++ logic is 168 lines against 267 for the original (0.63).** See [`evidence/loc.txt`](evidence/loc.txt). Command: `tools/loc.py .scratch/upstream < tools/loc-slice.txt` and `tools/loc.py --spp spp/*.spp`.
+
+The original definitions come from `product/domain/rating`, `product/domain/{Band,BandTable}`, `policy/domain/{EndorsementPlan,EndorsementChange,PolicyVersion}`, `claim/domain/{Triage,Claim,ClaimStatus}`, `claim/application/ClaimService` and `payment/application/PaymentService` of the pinned tree.
 
 All three compiled hand mutants were caught on the first 120 cases of their unit.
 
@@ -73,4 +73,4 @@ readonly Scenario runProbe(Number) { assignValue; }
 | Comparison, mutation check and line counts as recorded | [`evidence/`](evidence/) |
 | Scripts | [`tools/`](tools/) |
 
-ClaimPilot (https://github.com/dkunall/claimpilot) is licensed under the MIT License, and so is this translation. The original source is not copied into this repository: `tools/fetch-upstream.sh` downloads it at the pinned commit `384ae7bdab4ce1251df3a123f4bac10ed1aba81b` and checks the pin and the license text. The upstream license is in [`LICENSE`](LICENSE); attribution is in [`NOTICE`](NOTICE). The case grid is generated deterministically by `oracle/cases.py` on every run, so it is not stored. The line counts use the rule in `tools/line-counts.py` (blank and comment-only lines excluded, original side limited to the selected definitions); it is an earlier and simpler rule than the layout-neutral counter of the other demos, so the ratios are not directly comparable with theirs. The comparison covers the synthetic grid. It is evidence, not a proof of equivalence.
+ClaimPilot (https://github.com/dkunall/claimpilot) is licensed under the MIT License, and so is this translation. The original source is not copied into this repository: `tools/fetch-upstream.sh` downloads it at the pinned commit `384ae7bdab4ce1251df3a123f4bac10ed1aba81b` and checks the pin and the license text. The upstream license is in [`LICENSE`](LICENSE); attribution is in [`NOTICE`](NOTICE). The case grid is generated deterministically by `oracle/cases.py` on every run, so it is not stored. The line counts use the same layout-neutral rule as the other demos (`tools/loc.py`). The comparison covers the synthetic grid. It is evidence, not a proof of equivalence.

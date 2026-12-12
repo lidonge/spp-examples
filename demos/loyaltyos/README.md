@@ -29,7 +29,7 @@ From this demo directory, point BASIC_CLI_JAR at that build and SDK_M2 at a Mave
     tools/run-oracle.sh .scratch/cases.jsonl .scratch/oracle.jsonl
     tools/difftest.py .scratch/cases.jsonl .scratch/oracle.jsonl
     tools/mutants.py .scratch/smoke.jsonl .scratch/smoke-oracle.jsonl
-    tools/line-counts.py
+    tools/loc.py .scratch/upstream < tools/loc-slice.txt
 
 Use one of earn, redeem, expire or reverse in place of all for a single unit. The smoke script calls tools/build-spp.sh and runs 24 cases per unit plus the upper-bound check. The oracle launcher removes its database container when it exits.
 
@@ -45,17 +45,9 @@ Use one of earn, redeem, expire or reverse in place of all for a single unit. Th
 
 The 96-case smoke grid detected all four built-in S++ mutants. Ignoring the tier predicate produced 55 differences. Breaking deadline ties by newer creation time produced 10. Excluding the expiry cutoff instant produced 35. Ignoring original-lot priority for a refund produced 5. On the full grid, rejecting a redemption equal to the available balance produced 1,471 field differences. The upper-bound test rejects a redemption into a full destination and preserves all opening quantum positions.
 
-| Source | Selected definitions | Whole file |
-|---|---:|---:|
-| packages/core/src/service.ts | 458 | 765 |
-| packages/core/src/repository.ts | 60 | 186 |
-| packages/core/src/rules.ts | 55 | 60 |
-| packages/core/src/expiry.ts | 12 | 13 |
-| packages/core/src/ledger.ts | 15 | 85 |
-| **Original total** | **600** | **1,109** |
-| **spp/loyalty.spp** | | **273** |
+## Size
 
-The counter excludes blank and comment-only lines and lists each counted upstream definition. Selected upstream methods retain branches outside the fixture scope.
+Counted by one layout-neutral rule for both sides ([`tools/loc.py`](tools/loc.py): code lines only, comments, imports and delimiter-only lines not counted, a wrapped statement counts once). The original side is the TypeScript definitions listed in [`tools/loc-slice.txt`](tools/loc-slice.txt), logic only; its data declarations are not counted. The S++ is 78 declaration lines and 133 logic lines (211 in total). **S++ logic is 133 lines against 432 for the original (0.31).** See [`evidence/loc.txt`](evidence/loc.txt). Command: `tools/loc.py .scratch/upstream < tools/loc-slice.txt` and `tools/loc.py --spp spp/loyalty.spp`.
 
 ## Scope and compiler findings
 
@@ -73,4 +65,4 @@ The S++ Community CLI at that build rejects a numeric separator in a constant de
 | Comparison, mutation check and line counts as recorded | [`evidence/`](evidence/) |
 | Scripts | [`tools/`](tools/) |
 
-LoyaltyOS (https://github.com/jvillatox/loyaltyos) is licensed under the MIT License, and so is this translation. The original source is not copied into this repository: `tools/fetch-upstream.sh` downloads it at the pinned tag `v1.9.3`, commit `1387117be3035df4ae0ff4b347d2cd4b34f50fa4` and checks the pin and the license text. The upstream license is in [`LICENSE`](LICENSE); attribution is in [`NOTICE`](NOTICE). The case grid is generated deterministically by `oracle/cases.py` on every run, so it is not stored. The line counts use the rule in `tools/line-counts.py` (blank and comment-only lines excluded, original side limited to the selected definitions); it is an earlier and simpler rule than the layout-neutral counter of the other demos, so the ratios are not directly comparable with theirs. The comparison covers the synthetic grid. It is evidence, not a proof of equivalence.
+LoyaltyOS (https://github.com/jvillatox/loyaltyos) is licensed under the MIT License, and so is this translation. The original source is not copied into this repository: `tools/fetch-upstream.sh` downloads it at the pinned tag `v1.9.3`, commit `1387117be3035df4ae0ff4b347d2cd4b34f50fa4` and checks the pin and the license text. The upstream license is in [`LICENSE`](LICENSE); attribution is in [`NOTICE`](NOTICE). The case grid is generated deterministically by `oracle/cases.py` on every run, so it is not stored. The line counts use the same layout-neutral rule as the other demos (`tools/loc.py`). The comparison covers the synthetic grid. It is evidence, not a proof of equivalence.

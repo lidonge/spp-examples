@@ -1,19 +1,13 @@
-Line counts, original definitions against S++ (rule: tools/line-counts.py).
+Line counts, original against S++, by one layout-neutral rule (tools/loc.py: code lines only, delimiter-only lines
+and comments not counted, a wrapped statement counts once; identical on both sides).
 
-  Unit	S++	Original definitions
-  inventory	52	577
-  pricing	51	542
-  cancellation	61	176
-  folio	64	39
-  
-  Original file	Selected definitions	Whole file
-  kamra/siu/availability.py	103	548
-  kamra/api.py	150	9171
-  kamra/booking_requests.py	75	235
-  kamra/kamra/doctype/reservation/reservation.py	282	1435
-  kamra/reservation_state.py	35	158
-  kamra/pricing.py	603	1387
-  kamra/folio.py	69	2150
-  kamra/ledger.py	17	2346
-  
-  S++ 228, original selected 1334, original whole 17430
+Command:
+  tools/loc.py .scratch/upstream < tools/loc-slice.txt      original side (Python definitions listed in tools/loc-slice.txt)
+  tools/loc.py --spp parts/*.spp spp/*.spp      S++ side
+
+Result:
+  original logic          703
+  S++ declarations        81
+  S++ logic               103
+  S++ total               184
+  S++ logic / original logic = 0.15

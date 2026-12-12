@@ -1,22 +1,13 @@
-Line counts, original definitions against S++ (rule: tools/line-counts.py).
+Line counts, original against S++, by one layout-neutral rule (tools/loc.py: code lines only, delimiter-only lines
+and comments not counted, a wrapped statement counts once; identical on both sides).
 
-    product/domain/rating/RatingEngine.java selected=17 whole=32
-    product/domain/rating/HealthRating.java selected=12 whole=24
-    product/domain/rating/MotorRating.java selected=22 whole=34
-    product/domain/rating/Steps.java selected=59 whole=71
-    product/domain/rating/RatingContext.java selected=7 whole=35
-    product/domain/rating/RatingInput.java selected=8 whole=29
-    product/domain/Band.java selected=3 whole=12
-    product/domain/BandTable.java selected=19 whole=39
-  rating spp=119 selected=147 whole=276
-    policy/domain/EndorsementPlan.java selected=46 whole=57
-    policy/domain/EndorsementChange.java selected=45 whole=64
-    policy/domain/PolicyVersion.java selected=7 whole=29
-  endorsement spp=96 selected=98 whole=150
-    claim/domain/Triage.java selected=34 whole=50
-    claim/domain/Claim.java selected=47 whole=102
-    claim/domain/ClaimStatus.java selected=25 whole=45
-    claim/application/ClaimService.java selected=48 whole=464
-    payment/application/PaymentService.java selected=3 whole=46
-  claim spp=111 selected=157 whole=707
-  total spp=326 selected=402 whole=1133
+Command:
+  tools/loc.py .scratch/upstream < tools/loc-slice.txt      original side (Java definitions listed in tools/loc-slice.txt)
+  tools/loc.py --spp spp/*.spp      S++ side
+
+Result:
+  original logic          267
+  S++ declarations        107
+  S++ logic               168
+  S++ total               275
+  S++ logic / original logic = 0.63

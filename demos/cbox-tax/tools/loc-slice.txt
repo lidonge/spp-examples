@@ -1,0 +1,18 @@
+# Original-side line count for tools/loc.py: tools/loc.py .scratch/upstream < tools/loc-slice.txt
+# (.scratch/upstream = the pinned upstream tree from tools/fetch-upstream.sh). Line ranges are inclusive.
+# Every listed range is KIND logic: the PHP definitions the S++ translates, as the comparison uses them
+# (docstrings and comments are not counted by the rule). Data declarations of the original (records, classes, types) are
+# not listed, so the S++ declarations are reported separately and the comparison is logic against logic.
+logic src/Concerns/AssessesOrders.php:38-78
+logic src/Concerns/RoundsInvoices.php:30-85,162-292
+logic src/DefaultTaxCalculator.php:100-108,187-204,211-214,217-234,278-297,402-464,665-690,715-752
+logic src/Enums/TaxClass.php:219-249
+logic src/RateSource/ResolvesRates.php:31-61
+logic src/Regime/Concerns/AppliesTaxRate.php:37-71,81-87,98-112,129-136
+logic src/Regime/DestinationTaxRegime.php:62-69,72-81,108-120,140-190
+logic src/Regime/EuVatRegime.php:74-143,550-559,587-590,593-598,613-626,638-674,689-702,710-738
+logic src/Register/Reader/CategoryMap.php:46-51,56-134
+logic src/ValueObjects/OrderAssessment.php:40-43,45-48,81-84,274-286
+logic src/ValueObjects/OssStatus.php:33-36
+logic src/ValueObjects/TaxExemption.php:52-55,64-76,83-96
+logic src/ValueObjects/TaxRate.php:150-158,190-193,262-280,290-305

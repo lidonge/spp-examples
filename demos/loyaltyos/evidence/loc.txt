@@ -1,14 +1,13 @@
-Line counts, original definitions against S++ (rule: tools/line-counts.py).
+Line counts, original against S++, by one layout-neutral rule (tools/loc.py: code lines only, delimiter-only lines
+and comments not counted, a wrapped statement counts once; identical on both sides).
 
-  S++ 273 spp/loyalty.spp
-   458 selected,  765 whole  packages/core/src/service.ts
-      isUniqueViolation, PointsService.earn, PointsService.redeem, PointsService.reverse, PointsService.expire, PointsService.backfillLotExpiry, PointsService.expireLots, PointsService.expireInactiveAccounts, PointsService.lockAccount, PointsService.consumeLots, PointsService.programHoldDays, PointsService.programExpiry, PointsService.ensureAccount, PointsService.idempotentEarn, PointsService.idempotentResult
-    60 selected,  186 whole  packages/core/src/repository.ts
-      createRepository.findProgramHoldDays, createRepository.findProgramExpiry, createRepository.findTxByIdempotencyKey, createRepository.findTxById, createRepository.findActiveRules, createRepository.findExpiredLots, createRepository.findActiveAccounts, createRepository.findLotsWithoutExpiry
-    55 selected,   60 whole  packages/core/src/rules.ts
-      evaluateRules, matchesConditions, calculateEffectiveAmount
-    12 selected,   13 whole  packages/core/src/expiry.ts
-      addMonths, lotExpiresAt
-    15 selected,   85 whole  packages/core/src/ledger.ts
-      applyTxToBalance
-   600 selected, 1109 whole  total
+Command:
+  tools/loc.py .scratch/upstream < tools/loc-slice.txt      original side (TypeScript definitions listed in tools/loc-slice.txt)
+  tools/loc.py --spp spp/loyalty.spp      S++ side
+
+Result:
+  original logic          432
+  S++ declarations        78
+  S++ logic               133
+  S++ total               211
+  S++ logic / original logic = 0.31
