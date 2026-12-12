@@ -2849,7 +2849,7 @@ AWS CardDemo is a public COBOL sample of credit-card processing (Apache-2.0). It
 
 The upstream is pinned at commit `59cc6c2f`. Its tracked files contain 44 COBOL sources (30,175 physical lines; 25 use `EXEC CICS`, 12 are core batch), 62 copybooks, 55 JCL members and 21 BMS maps. Data lives in VSAM key-sequenced files and, for an extension, in Db2 tables.
 
-The published conversion covers 34 programs: the 12 core batch jobs and 22 online flows, three of which use Db2. These 34 programs have 25,640 COBOL lines and use 52 copybooks with 9,315 lines. Three IMS authorization programs are delivered as rule specifications only, because no IMS runtime is available for the oracle. After the public summary, a 35th program, the date-validation utility CSUTLDTC, was converted in the working repository (94 cases, 0 differences).
+The published conversion covers 34 programs: the 12 core batch jobs and 22 online flows, three of which use Db2. These 34 programs have 25,640 COBOL lines and use 52 copybooks with 9,315 lines. Ten further programs were added later, each with its own difftest suite and 0 differences: the three IMS authorization programs, the IMS batch utilities (PAUDBUNL, DBUNLDGS, PAUDBLOD, CBPAUP0C), the date-validation utility CSUTLDTC, the wait utility COBSWAIT and the Db2 batch COBTUPDT. The IMS programs run against a DL/I call shim in the oracle, because no IMS runtime is available. The COBOL and copybook line counts above cover the first 34 programs.
 
 ## Approach
 
@@ -2861,9 +2861,9 @@ The oracle is the original program compiled with GnuCOBOL 3.1.2 (IBM dialect, Be
 
 |Evidence|Result|
 |---|---|
-|Differential cases, 34 programs|2,693 cases, 0 differences|
-|Native `.spptest` suites exported from the archived runs|115 files, 3,481 tests, all pass|
-|Case IDs with a complete native projection|2,652 of 2,693 (13 partial, 28 none)|
+|Differential cases, 44 programs|3,558 cases, 0 differences|
+|Native `.spptest` suites exported from the archived runs|146 files, 4,404 tests, all pass|
+|Case IDs with a complete native projection|3,467 of 3,558 (13 partial, 78 none)|
 
 Source defects are reproduced, not fixed. In the daily transaction report (CBTRN03C) the last amount is added twice at end of file; in the interest job (CBACT04C) the last account group's totals are not rolled forward. Each such behaviour is listed per program and covered by cases. The fixtures are synthetic and finite: this is differential evidence, not a proof, and z/OS record framing and real CICS/IMS behaviour are outside it.
 
@@ -3155,7 +3155,7 @@ OPEX slices 4 and 13 stop the writer JVM abruptly after committed trades. On reo
 
 **Claim:** legacy code is converted verifiably, every difference is classified, and the delivery includes an S++ test suite that no longer needs the old system.
 
-CardDemo: 2,693 differential cases, 0 differences, then 3,481 native `.spptest` tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. OPEX shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
+CardDemo: 3,558 differential cases, 0 differences, then 4,404 native `.spptest` tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. OPEX shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
 
 **Does not cover:** proof of equivalence. Fixtures are synthetic and finite, and IMS and real CICS behaviour are outside them.
 
@@ -3177,7 +3177,7 @@ Each CardDemo program record states which parts of the model's draft were kept a
 |4 Paragraphs into one calculate|Rules in one reviewable place|CardDemo 2,219 + 949 S++ lines for 34 programs; GENAPP 850 lines for 31 programs|
 |5 Reversal as transfers back|Money is never created or lost|Per-command conservation over 23,266 commands|
 |6 Crash and restart|Asynchronous coordinator flow and recovery|OPEX slices 4, 5, 13; demo `kill -9` restart|
-|7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo 2,693 / 0 and 3,481 tests; GENAPP 746 / 0|
+|7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo 3,558 / 0 and 4,404 tests; GENAPP 746 / 0|
 |8 AI drafts, gates decide|Reviewable AI output|CardDemo per-program draft records|
 
 Claims not listed here, such as QService raw conservation throughput, are outside these cases and need their own benchmark reports.
@@ -4285,11 +4285,11 @@ Mature accounting, idempotency and coordination middleware reduces handwritten c
 
 ## F8 Test Parity Across Runtimes
 
-Tests passing, with 0 differences against the native run (S++ Community runtime). Measured on the full CardDemo suite (126 files, 3,823 tests). The public demo in this repo contains 115 of those files, 3,481 tests, all passing (tools/run-spptest.sh, Basic 26.12).
+Tests passing, with 0 differences against the native run (S++ Community runtime). The Native column was measured on the full CardDemo suite (146 files, 4,404 tests), all of which is in the public demo in this repo, all passing (tools/run-spptest.sh, Basic 26.12). The Spring Boot and TypeScript columns were last measured on the earlier 3,823-test suite (126 files) and have not been re-run.
 
 |Demo|Native|Spring Boot, H2|Spring Boot, PostgreSQL|TypeScript|
 |---|---|---|---|---|
-|AWS CardDemo|3,823|3,823|3,823|3,823|
+|AWS CardDemo|4,404|3,823|3,823|3,823|
 |IBM GENAPP|842|842|842|842|
 |Bank deposit|90|90|90|90|
 |Petstore|42 (+1 skipped)|68|68|28|

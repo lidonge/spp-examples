@@ -8,7 +8,7 @@ AWS CardDemo is a public COBOL sample of credit-card processing (Apache-2.0). It
 
 The upstream is pinned at commit `59cc6c2f`. Its tracked files contain 44 COBOL sources (30,175 physical lines; 25 use `EXEC CICS`, 12 are core batch), 62 copybooks, 55 JCL members and 21 BMS maps. Data lives in VSAM key-sequenced files and, for an extension, in Db2 tables.
 
-The published conversion covers 34 programs: the 12 core batch jobs and 22 online flows, three of which use Db2. These 34 programs have 25,640 COBOL lines and use 52 copybooks with 9,315 lines. Three IMS authorization programs are delivered as rule specifications only, because no IMS runtime is available for the oracle. After the public summary, a 35th program, the date-validation utility CSUTLDTC, was converted in the working repository (94 cases, 0 differences).
+The published conversion covers 34 programs: the 12 core batch jobs and 22 online flows, three of which use Db2. These 34 programs have 25,640 COBOL lines and use 52 copybooks with 9,315 lines. Ten further programs were added later, each with its own difftest suite and 0 differences: the three IMS authorization programs, the IMS batch utilities (PAUDBUNL, DBUNLDGS, PAUDBLOD, CBPAUP0C), the date-validation utility CSUTLDTC, the wait utility COBSWAIT and the Db2 batch COBTUPDT. The IMS programs run against a DL/I call shim in the oracle, because no IMS runtime is available. The COBOL and copybook line counts above cover the first 34 programs.
 
 ## Approach
 
@@ -20,9 +20,9 @@ The oracle is the original program compiled with GnuCOBOL 3.1.2 (IBM dialect, Be
 
 |Evidence|Result|
 |---|---|
-|Differential cases, 34 programs|2,693 cases, 0 differences|
-|Native `.spptest` suites exported from the archived runs|115 files, 3,481 tests, all pass|
-|Case IDs with a complete native projection|2,652 of 2,693 (13 partial, 28 none)|
+|Differential cases, 44 programs|3,558 cases, 0 differences|
+|Native `.spptest` suites exported from the archived runs|146 files, 4,404 tests, all pass|
+|Case IDs with a complete native projection|3,467 of 3,558 (13 partial, 78 none)|
 
 Source defects are reproduced, not fixed. In the daily transaction report (CBTRN03C) the last amount is added twice at end of file; in the interest job (CBACT04C) the last account group's totals are not rolled forward. Each such behaviour is listed per program and covered by cases. The fixtures are synthetic and finite: this is differential evidence, not a proof, and z/OS record framing and real CICS/IMS behaviour are outside it.
 

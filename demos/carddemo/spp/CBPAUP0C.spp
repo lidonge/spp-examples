@@ -1,0 +1,92 @@
+domain carddemo;
+
+// CBPAUP0C purges expired pending authorizations. A detail expires when its age in days reaches the expiry
+// parameter (5 when none is given); an expired detail is deleted and taken off its summary's counters.
+// A summary is deleted when no approved authorization is left. A checkpoint follows every summary once more
+// summaries than the checkpoint parameter have been processed since the last one, and one ends the run;
+// every reportAt-th checkpoint is reported.
+// Source behaviour kept:
+//  - the age is today minus the authorization date, both as YYDDD numbers, not calendar days
+//  - the delete rule tests the approved count twice and never the declined count
+//  - the adjusted counters are never written back to the summary
+Role PurgeParameters {
+    int today;
+    boolean expiryGiven;
+    int expiryDays;
+    int checkpointAfter;
+    int reportAt;
+}
+Role PurgeDetail {
+    int authDateComplement;
+    boolean approved;
+    long approvedCents;
+    long transactionCents;
+}
+Contract SummaryCounters {
+    int approvedCount;
+    int declinedCount;
+    long approvedAmountCents;
+    long declinedAmountCents;
+}
+Contract PurgeRun {
+    int summariesRead;
+    int detailsRead;
+    int detailsDeleted;
+    int sinceCheckpoint;
+    int checkpoints;
+}
+Contract DetailPurge { boolean expired; }
+Contract SummaryPurge {
+    boolean deleteSummary;
+    boolean takeCheckpoint;
+}
+Contract CheckpointResult { boolean report; }
+
+const int DefaultExpiryDays = 5;
+
+atomic calculate countPurgeSummary(PurgeRun) {
+    purgeRun.summariesRead = purgeRun.summariesRead + 1;
+    purgeRun.sinceCheckpoint = purgeRun.sinceCheckpoint + 1;
+}
+
+atomic calculate expireDetail(PurgeParameters, PurgeDetail, DetailPurge, SummaryCounters, PurgeRun) {
+    int expiry = DefaultExpiryDays;
+    if (purgeParameters.expiryGiven) {
+        expiry = purgeParameters.expiryDays;
+    }
+    int age = purgeParameters.today - (DateComplementBase - purgeDetail.authDateComplement);
+    purgeRun.detailsRead = purgeRun.detailsRead + 1;
+    detailPurge.expired = age >= expiry;
+    if (detailPurge.expired) {
+        purgeRun.detailsDeleted = purgeRun.detailsDeleted + 1;
+        if (purgeDetail.approved) {
+            summaryCounters.approvedCount = summaryCounters.approvedCount - 1;
+            summaryCounters.approvedAmountCents = summaryCounters.approvedAmountCents - purgeDetail.approvedCents;
+        } else {
+            summaryCounters.declinedCount = summaryCounters.declinedCount - 1;
+            summaryCounters.declinedAmountCents = summaryCounters.declinedAmountCents - purgeDetail.transactionCents;
+        }
+    }
+}
+
+atomic calculate settleSummaryPurge(PurgeParameters, SummaryCounters, SummaryPurge, PurgeRun) {
+    summaryPurge.deleteSummary = summaryCounters.approvedCount <= 0;
+    summaryPurge.takeCheckpoint = purgeRun.sinceCheckpoint > purgeParameters.checkpointAfter;
+}
+
+atomic calculate recordCheckpoint(PurgeParameters, PurgeRun, CheckpointResult) {
+    purgeRun.sinceCheckpoint = 0;
+    purgeRun.checkpoints = purgeRun.checkpoints + 1;
+    checkpointResult.report = purgeRun.checkpoints >= purgeParameters.reportAt;
+    if (checkpointResult.report) {
+        purgeRun.checkpoints = 0;
+    }
+}
+
+readonly Scenario openPurgeSummary = countPurgeSummary;
+
+readonly Scenario purgeAuthorizationDetail = expireDetail;
+
+readonly Scenario closePurgeSummary = settleSummaryPurge;
+
+readonly Scenario takePurgeCheckpoint = recordCheckpoint;

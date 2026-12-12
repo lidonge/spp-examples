@@ -4,11 +4,11 @@
 
 | What | Where |
 | --- | --- |
-| S++ source (32 `.spp` files, shared APP and PHY) | [`spp/`](spp/) |
+| S++ source (41 `.spp` files, shared APP and PHY) | [`spp/`](spp/) |
 | Business-rule specifications (one card per program) | [`specs/`](specs/) |
 | Live demo app (static page + small Java server over the generated services) | [`web/`](web/) |
-| Differential test evidence (2,693 cases, 0 differences) | [`evidence/`](evidence/) |
-| Native S++ functional tests (115 `.spptest` files, 3,481 tests, all pass) | [`tests/`](tests/) |
+| Differential test evidence (3,558 cases, 0 differences) | [`evidence/`](evidence/) |
+| Native S++ functional tests (146 `.spptest` files, 4,404 tests, all pass) | [`tests/`](tests/) |
 | GnuCOBOL oracle harness (compiler shims, entry patches, fixtures, comparison drivers) | [`oracle/`](oracle/), [`tools/`](tools/) |
 | Report on method, scope and results | [`REPORT.md`](REPORT.md) |
 | One-page narrative with before/after snippets | [`DEMO.md`](DEMO.md) |
@@ -17,11 +17,11 @@ The original COBOL is not copied into this repository. It is fetched from the up
 
 ## Results
 
-**Summary:** 34 business programs (25,640 lines of COBOL plus 9,315 lines in the 52 copybooks they use; system copybooks such as DFHAID, SQLCA and the MQ copybooks are not in the upstream repository and are not counted) became 32 S++ files with 3,422 lines: 2,219 lines of business logic (scenarios and calculations), 949 lines of entity/role/contract/enum definitions, 254 blank. The shared APP/PHY binding adds 11 files with 268 lines.
+**Summary:** 44 programs are converted. The first 34 (25,640 lines of COBOL plus 9,315 lines in the 52 copybooks they use; system copybooks such as DFHAID, SQLCA and the MQ copybooks are not in the upstream repository and are not counted) became 32 S++ files with 3,422 lines: 2,219 lines of business logic (scenarios and calculations), 949 lines of entity/role/contract/enum definitions, 254 blank. The shared APP/PHY binding adds 11 files with 268 lines.
 
-* 12 core batch programs and 22 online flows are translated: 34 programs with a difftest suite, 3 further programs (the IMS authorization flows) delivered as specifications only.
-* **2,693 differential cases, 0 differences.** Each case runs the original COBOL program under GnuCOBOL 3.1.2 (IBM dialect, Berkeley DB indexed files; OCESQL and PostgreSQL for the three Db2 programs) and the generated S++ service on the same synthetic input, and compares response records, file after-images, COMMAREA bytes, exit status and abend class. Per-case SHA-256 digests are in `evidence/*-difftest.json`.
-* **3,481 native `.spptest` tests pass** (0 failures, 0 skips, 115 files). The suites are exported from the archived differential runs and executed by the stock Basic `spp test --functional` command. Expected values that go beyond the business outputs (intermediate typed facts) are S++ snapshots; they are gated by the archived oracle fingerprints of the enclosing business output. See [`evidence/spptest.md`](evidence/spptest.md).
+* 44 programs are translated, each with a difftest suite: 12 core batch programs, the online flows (including four Db2 programs), the IMS authorization flows (COPAUA0C, COPAUS0C, COPAUS1C) and the IMS batch utilities (PAUDBUNL, DBUNLDGS, PAUDBLOD, CBPAUP0C). The line counts above and in `REPORT.md` cover the first 34; the ten added later are listed separately in the report.
+* **3,558 differential cases, 0 differences.** Each case runs the original COBOL program under GnuCOBOL 3.1.2 (IBM dialect, Berkeley DB indexed files; OCESQL and PostgreSQL for the Db2 programs) and the generated S++ service on the same synthetic input, and compares response records, file after-images, COMMAREA bytes, exit status and abend class. Per-case SHA-256 digests are in `evidence/*-difftest.json`.
+* **4,404 native `.spptest` tests pass** (0 failures, 0 skips, 146 files). The suites are exported from the archived differential runs and executed by the stock Basic `spp test --functional` command. Expected values that go beyond the business outputs (intermediate typed facts) are S++ snapshots; they are gated by the archived oracle fingerprints of the enclosing business output. See [`evidence/spptest.md`](evidence/spptest.md).
 * S++ is much shorter than the COBOL it replaces for the same behaviour, see the table in [`REPORT.md`](REPORT.md). Source defects are preserved on purpose (for example the end-of-file re-count in the daily transaction report) and documented per program.
 
 ## How the live demo is built
@@ -72,6 +72,6 @@ done
 ## Limits, stated honestly
 
 * The differential result covers the synthetic fixtures in `tools/cases.py` and the behaviours listed in the report. It is evidence, not a proof of equivalence, and z/OS-specific behaviour (BDW/RDW records, real CICS, IMS) is out of scope.
-* The three IMS authorization programs (COPAUA0C, COPAUS0C, COPAUS1C) are specifications only.
+* The IMS programs run against a small in-repo DL/I call shim (`oracle/CBLTDLI.c` and the Java runtime in `oracle/java`), not a real IMS runtime.
 * The live demo covers sign-on, account view, card list/view/update, transaction list/view/add, bill payment and transaction-type browse. Report submission, user administration and the batch jobs are covered by the differential and `.spptest` suites but have no page.
 * The S++ toolchain (Basic CLI) is not part of this repository.

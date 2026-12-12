@@ -12,7 +12,7 @@ Contract UserDeleteResult {
     String lastName;
     String userType;
 }
-atomic delete deleteUserSecurityRow(UserSecurityRow);
+take UserSecurityRow as UserDeleteResult { mapsame; }
 
 atomic calculate assessUserDelete(UserDeleteRequest, UserSecurityRow, UserDeleteResult) {
     userSecurityRow.userId = userDeleteRequest.userId;
@@ -35,9 +35,7 @@ atomic calculate reportUserDeleteLookup(UserSecurityRow[], UserDeleteResult) {
     userDeleteResult.outcome = UserDeleteOutcome.USER_NOT_FOUND;
     for (UserSecurityRow user : userSecurityRows) {
         userDeleteResult.outcome = UserDeleteOutcome.FOUND;
-        userDeleteResult.firstName = user.firstName;
-        userDeleteResult.lastName = user.lastName;
-        userDeleteResult.userType = user.userType;
+        userDeleteResult = user;
     }
 }
 
@@ -65,7 +63,7 @@ Scenario deleteSecurityUser(UserDeleteRequest, UserSecurityRow, UserSecurityRow[
             lockUserSecurityRow;
             requireLockedUserForDelete;
             if (userDeleteResult.outcome == UserDeleteOutcome.DELETE) {
-                deleteUserSecurityRow;
+                deleteUserSecurityRow(userSecurityRow);
                 reportUserDeleted;
             }
         } fail(userDeleteResult) {

@@ -6,7 +6,7 @@ The target is the public [AWS CardDemo](https://github.com/aws-samples/aws-mainf
 
 Inventory of the pinned upstream (tracked files, physical lines): 44 COBOL sources with 30,175 lines (25 with `EXEC CICS`, 12 core batch, 7 other non-CICS), 62 copybooks with 10,651 lines, 55 JCL members with 3,388 lines, 21 BMS maps with 5,756 lines. See [evidence/inventory.md](evidence/inventory.md).
 
-Translated: the 12 core batch programs (CBACT01C-04C, CBCUS01C, CBEXPORT, CBIMPORT, CBSTM03A/B, CBTRN01C-03C), 22 online flows including three Db2 programs (COTRTLIC, COTRTUPC, COPAUS2C), and the specifications of three IMS authorization programs (COPAUA0C, COPAUS0C, COPAUS1C), which are specifications only.
+Translated: the 12 core batch programs (CBACT01C-04C, CBCUS01C, CBEXPORT, CBIMPORT, CBSTM03A/B, CBTRN01C-03C), 22 online flows including three Db2 programs (COTRTLIC, COTRTUPC, COPAUS2C), and, added later with their own difftest suites, the three IMS authorization programs (COPAUA0C, COPAUS0C, COPAUS1C), the IMS batch utilities (PAUDBUNL, DBUNLDGS, PAUDBLOD, CBPAUP0C), the date-validation utility CSUTLDTC, the wait utility COBSWAIT and the Db2 batch COBTUPDT.
 
 ## Method
 
@@ -19,7 +19,7 @@ Translated: the 12 core batch programs (CBACT01C-04C, CBCUS01C, CBEXPORT, CBIMPO
 
 ## Results
 
-2,693 differential cases, 0 differences; 3,481 native tests, all passing. The native count exceeds the case count for some programs because larger batch cases are split into named parts and Db2 request sequences are kept together with their seeded rows. Across the 2,693 case IDs, 2,652 have a complete native projection, 13 a partial one and 28 none; the remaining cases are covered by the differential evidence only.
+3,558 differential cases, 0 differences; 4,404 native tests, all passing. The native count exceeds the case count for some programs because larger batch cases are split into named parts and Db2 request sequences are kept together with their seeded rows. Across the 3,558 case IDs, 2,652 have a complete native projection, 13 a partial one and 28 none; the remaining cases are covered by the differential evidence only.
 
 Line counts are physical lines of the whole COBOL program (declarations, file handling, diagnostics, comments) against the S++ file that holds the business rules. Shared S++ files (`indexed-listing.spp`) serve several programs. The adapters are not counted on the S++ side; they are test and demo infrastructure.
 
@@ -59,7 +59,26 @@ Line counts are physical lines of the whole COBOL program (declarations, file ha
 | COUSR01C | 299 | COUSR01C.spp | 65 | 82 | 0 | 81 |
 | COUSR02C | 414 | COUSR02C.spp | 116 | 85 | 0 | 84 |
 | COUSR03C | 359 | COUSR03C.spp | 75 | 78 | 0 | 77 |
-| **Total** | | | | **2693** | **0** | **3481** |
+| **Total, first 34 programs** | | | | **2693** | **0** | **3481** |
+
+### Programs added later
+
+These ten programs have no COBOL/S++ line counts in this table.
+
+| Program | Difftest cases | Differences | Native tests passing |
+| --- | ---: | ---: | ---: |
+| COPAUA0C | 93 | 0 | 164 |
+| COPAUS0C | 102 | 0 | 96 |
+| COPAUS1C | 86 | 0 | 82 |
+| CSUTLDTC | 94 | 0 | 94 |
+| COBSWAIT | 87 | 0 | 87 |
+| COBTUPDT | 84 | 0 | 83 |
+| PAUDBUNL | 77 | 0 | 68 |
+| DBUNLDGS | 77 | 0 | 63 |
+| PAUDBLOD | 78 | 0 | 76 |
+| CBPAUP0C | 87 | 0 | 110 |
+| **Total, ten added programs** | **865** | **0** | **923** |
+| **Total, all 44 programs** | **3558** | **0** | **4404** |
 
 ## Behaviour preserved on purpose
 
@@ -75,6 +94,6 @@ The original's quirks are reproduced, not fixed, so that the comparison stays by
 
 * The synthetic fixtures are broad but finite; the result is differential evidence, not a proof.
 * z/OS specifics (BDW/RDW record framing, real CICS and IMS runtime, unexercised physical I/O faults) are not covered. Diagnostics such as run-time start/end banners are compared only where the original's business output depends on them.
-* Three IMS programs are specifications only.
+* The IMS programs are exercised through a DL/I call shim, not a real IMS runtime.
 * Intermediate typed expectations in some `.spptest` files are S++ snapshots; the archived oracle hashes gate the business output they belong to.
 * The S++ toolchain is not part of this repository.

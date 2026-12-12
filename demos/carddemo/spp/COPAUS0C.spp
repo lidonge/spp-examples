@@ -1,0 +1,116 @@
+domain carddemo;
+
+Enum AccountEntryOutcome { ACCEPTED:"Accepted", MISSING:"Missing", NOT_NUMERIC:"NotNumeric" }
+Enum SelectionAction { NO_SELECTION:"NoSelection", OPEN_DETAIL:"OpenDetail", INVALID_SELECTION:"InvalidSelection" }
+Enum PageMoveDirection { BACKWARD:"Backward", FORWARD:"Forward" }
+Enum PageMoveAction { ALREADY_AT_TOP:"AlreadyAtTop", SHOW_PREVIOUS:"ShowPrevious", ALREADY_AT_BOTTOM:"AlreadyAtBottom", SHOW_NEXT:"ShowNext" }
+
+Role AccountEntry {
+    boolean blank;
+    boolean numeric;
+}
+
+Contract AccountEntryResult {
+    AccountEntryOutcome outcome;
+}
+
+Role SelectionFacts {
+    String selector1;
+    String selector2;
+    String selector3;
+    String selector4;
+    String selector5;
+    boolean rowPresent1;
+    boolean rowPresent2;
+    boolean rowPresent3;
+    boolean rowPresent4;
+    boolean rowPresent5;
+}
+
+Contract SelectionResult {
+    SelectionAction action;
+    int row;
+}
+
+Role PageMoveFacts {
+    PageMoveDirection direction;
+    int pageNumber;
+    boolean nextPageAvailable;
+    boolean lastKeyKnown;
+}
+
+Contract PageMoveResult {
+    PageMoveAction action;
+    int pageNumber;
+    boolean repositionFromLastKey;
+}
+
+atomic calculate validateAccountEntry(AccountEntry, AccountEntryResult) {
+    if (accountEntry.blank) {
+        accountEntryResult.outcome = AccountEntryOutcome.MISSING;
+    } else if (!accountEntry.numeric) {
+        accountEntryResult.outcome = AccountEntryOutcome.NOT_NUMERIC;
+    } else {
+        accountEntryResult.outcome = AccountEntryOutcome.ACCEPTED;
+    }
+}
+
+atomic calculate resolveSelection(SelectionFacts, SelectionResult) {
+    int row = 0;
+    String selector = "";
+    boolean present = false;
+    if (selectionFacts.selector1 != "") {
+        row = 1;
+        selector = selectionFacts.selector1;
+        present = selectionFacts.rowPresent1;
+    } else if (selectionFacts.selector2 != "") {
+        row = 2;
+        selector = selectionFacts.selector2;
+        present = selectionFacts.rowPresent2;
+    } else if (selectionFacts.selector3 != "") {
+        row = 3;
+        selector = selectionFacts.selector3;
+        present = selectionFacts.rowPresent3;
+    } else if (selectionFacts.selector4 != "") {
+        row = 4;
+        selector = selectionFacts.selector4;
+        present = selectionFacts.rowPresent4;
+    } else if (selectionFacts.selector5 != "") {
+        row = 5;
+        selector = selectionFacts.selector5;
+        present = selectionFacts.rowPresent5;
+    }
+    selectionResult.row = row;
+    selectionResult.action = SelectionAction.NO_SELECTION;
+    if (row > 0 && present) {
+        if (selector == "S" || selector == "s") {
+            selectionResult.action = SelectionAction.OPEN_DETAIL;
+        } else {
+            selectionResult.action = SelectionAction.INVALID_SELECTION;
+        }
+    }
+}
+
+atomic calculate planPageMove(PageMoveFacts, PageMoveResult) {
+    pageMoveResult.pageNumber = pageMoveFacts.pageNumber;
+    pageMoveResult.repositionFromLastKey = false;
+    if (pageMoveFacts.direction == PageMoveDirection.BACKWARD) {
+        if (pageMoveFacts.pageNumber > 1) {
+            pageMoveResult.action = PageMoveAction.SHOW_PREVIOUS;
+            pageMoveResult.pageNumber = pageMoveFacts.pageNumber - 1;
+        } else {
+            pageMoveResult.action = PageMoveAction.ALREADY_AT_TOP;
+        }
+    } else if (pageMoveFacts.nextPageAvailable) {
+        pageMoveResult.action = PageMoveAction.SHOW_NEXT;
+        pageMoveResult.repositionFromLastKey = pageMoveFacts.lastKeyKnown;
+    } else {
+        pageMoveResult.action = PageMoveAction.ALREADY_AT_BOTTOM;
+    }
+}
+
+readonly Scenario validateSummaryAccount = validateAccountEntry;
+
+readonly Scenario selectSummaryRow = resolveSelection;
+
+readonly Scenario moveSummaryPage = planPageMove;

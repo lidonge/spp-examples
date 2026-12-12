@@ -1,3 +1,5 @@
 .pilot-scratch/
 out/
 *.class
+__pycache__/
+evidence/auth-oracle-COPAU*.json
