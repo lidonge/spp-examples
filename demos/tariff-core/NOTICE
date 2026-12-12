@@ -1,0 +1,10 @@
+tariff-core
+Copyright (c) 2026 Chris Abberley
+Original source: https://github.com/cabberley/tariff-core
+Pinned version: commit 28e9335d6dd9eecdf7fa384ceb9141db8d6a746d
+
+The S++ translation (spp/), the case generator (oracle/cases.py), the oracle driver (oracle/original.py), the scripts (tools/) and the
+comparison results (evidence/) are derived from the tariff-core sources and are supplied under the MIT License of the original (see LICENSE).
+Where this directory is distributed, keep this NOTICE and the LICENSE.
+
+The original Python is not stored in this repository. tools/fetch-upstream.sh downloads it at the pinned commit and checks its licence file.

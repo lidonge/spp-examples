@@ -1,0 +1,11 @@
+domain repro;
+Role Crate { String name; int[] placed; }
+Contract Pack { Crate[] crates; int total; }
+atomic calculate sumPlaced(Pack) {
+    for (Crate c : pack.crates) {
+        for (int k : c.placed) {
+            pack.total += k;
+        }
+    }
+}
+readonly Scenario sumIt = sumPlaced;
