@@ -32,7 +32,7 @@ atomic calculate initializeCatalog(
     settlementAccount.accountNumber = "EXTERNAL-SETTLEMENT";
 }
 
-Scenario serial initializeStore(
+Scenario initializeStore(
     Goods,
     Goods[],
     StockLine[],
