@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, unquote
 import json
 import re
+import sys
 
 
 ARCHIVED_DEMO_DOCUMENTS = {
@@ -161,6 +162,9 @@ for page, parsed in pages.items():
             errors.append(f'{page.relative_to(root)}: missing {href}')
         elif link.fragment and target in pages and unquote(link.fragment) not in pages[target].ids:
             errors.append(f'{page.relative_to(root)}: missing fragment {href}')
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
+import demo_facts  # noqa: E402
+errors.extend(demo_facts.check())  # every demo README must carry the current fact box
 demos_page = root / 'demos' / 'index.html'
 if demos_page in pages:
     demos_text = demos_page.read_text()
