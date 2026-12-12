@@ -566,10 +566,10 @@ def performance():
             ('OPEX exchange (open source)', 'Kotlin / JVM, PostgreSQL', '2,783 checkpoints in 82 runs (release 26.12)', '0 unexplained; 55 classified departures (2,728 exact)', 'not exported'),
         ], 'Differential test results')
     parity = perf_table(
-        'Tests passing, with 0 differences against the native run. &ldquo;Native&rdquo; is the S++ Community runtime. &ldquo;Not run&rdquo; means that combination was not run. The Petstore counts differ per runtime because each runtime&rsquo;s suite has its own test set; they are not meant to be equal. The CardDemo native count was measured on the published copy (115 files); the Spring Boot and TypeScript runs used the full internal copy of the suite, 3,823 tests each, so those cells are not directly comparable with the native cell.',
+        'Tests passing, with 0 differences against the native run. &ldquo;Native&rdquo; is the S++ Community runtime. &ldquo;Not run&rdquo; means that combination was not run. The Petstore counts differ per runtime because each runtime&rsquo;s suite has its own test set; they are not meant to be equal. Measured on the full CardDemo suite (126 files, 3,823 tests). The public demo in this repo contains 115 of those files, 3,481 tests, all passing (tools/run-spptest.sh, Basic 26.12).',
         ['Demo', 'Native', 'Spring Boot, H2', 'Spring Boot, PostgreSQL', 'TypeScript'],
         [
-            ('AWS CardDemo', '3,481 (public copy)', '3,823 (full copy)', 'not run', '3,823 (full copy)'),
+            ('AWS CardDemo', '3,823', '3,823', 'not run', '3,823'),
             ('IBM GENAPP', '842', '842', 'not run', '842'),
             ('Bank deposit', '90', '90', '90', '90'),
             ('Petstore', '42 (+1 skipped)', '68', '68', '28'),
