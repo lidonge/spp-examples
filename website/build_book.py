@@ -66,6 +66,11 @@ class PublicLinksExtension(Extension):
         md.treeprocessors.register(PublicLinks(md), 'public_links', 5)
 
 
+def wrap_tables(html_text):
+    """Wrap bare tables so wide ones scroll on small screens instead of being clipped."""
+    return re.sub(r'<table>(.*?)</table>', lambda m: '<div class="table-wrap" tabindex="0"><table>' + m.group(1) + '</table></div>', html_text, flags=re.S)
+
+
 def title_of(path):
     return re.search(r'^# (.+)$', path.read_text(), re.M).group(1)
 
@@ -92,7 +97,7 @@ def build_policy_pages(output):
             else:
                 packs = 'You can buy extra credits as a one-time pack. Pack credits stay valid for 12 months from the date of purchase.'
             source_text = source_text.replace('{{CREDIT_PACKS}}', packs)
-        body = markdown.markdown(source_text, extensions=['tables'])
+        body = wrap_tables(markdown.markdown(source_text, extensions=['tables']))
         document = f'''<!doctype html>
 <html lang="en">
 <head>
@@ -130,7 +135,7 @@ def build_articles(output):
     for entry in entries:
         url = f'/articles/{entry["slug"]}/'
         text = (BASE / 'articles' / entry['file']).read_text()
-        body = markdown.markdown(text, extensions=['tables', 'fenced_code', 'toc'])
+        body = wrap_tables(markdown.markdown(text, extensions=['tables', 'fenced_code', 'toc']))
         cards.append(f'<h2><a href="{url}">{html.escape(entry["title"])}</a></h2><p>{html.escape(entry["description"])}</p>')
         article_page(output, url, entry['title'], body, sidebar, entry['date'])
     body = '<h1>Articles on business modeling and role-oriented programming</h1><p>Practical introductions to S++ (ServPP), grounded in the Petstore and bank-deposit demonstrations. Explore participants, business facts and transaction boundaries, then follow links to the actual source.</p>' + ''.join(cards)
