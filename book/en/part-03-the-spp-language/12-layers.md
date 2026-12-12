@@ -10,6 +10,8 @@ SPP defines participants, roles, contracts, calculations, validations, scenarios
 
 APP organizes repository mappings, bindings, interfaces, duplicate protection, numbering, logical resources and environment deployment. PHY selects databases, protocols, numeric representations, endpoints and runtime resources. Developers implement or adapt capabilities; operators configure them. A new protocol or representation may first require an adapter before PHY can select it.
 
+A repository where-term in APP may compare a column with a named `const` of the column's type, in place of a parameter field. This fixes part of the selection in the declaration, for example `repository rows where (groupCode == HOME and sequence >= FIRST) homeFrom;` with `const String HOME = "H";` and `const int FIRST = 2;` in the SPP source. The constant may be a string, a number or a boolean; it is not combined with `in`, and there is no inline literal.
+
 ## How Three Layers Complete Payment
 
 |Layer|Content|Primary Responsibility|

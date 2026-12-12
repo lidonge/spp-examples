@@ -1,0 +1,22 @@
+LAYOUT-NEUTRAL COUNT (2026-12-10, tools/loc.py; rule in its header, same on both sides)
+--- original (TypeScript), spec tools/loc-slice.txt
+   38 decl  packages/core/utils/src/totals/line-item/index.ts:8-57
+   81 logic packages/core/utils/src/totals/line-item/index.ts:59-259
+   19 decl  packages/core/utils/src/totals/shipping-method/index.ts:7-34
+   41 logic packages/core/utils/src/totals/shipping-method/index.ts:36-123
+   37 logic packages/core/utils/src/totals/adjustment/index.ts:6-68
+   20 logic packages/core/utils/src/totals/tax/index.ts:5-33
+   36 logic packages/core/utils/src/totals/credit-lines/index.ts:7-63
+   23 decl  packages/core/utils/src/totals/cart/index.ts:13-44
+  131 logic packages/core/utils/src/totals/cart/index.ts:46-303
+    2 decl  packages/core/utils/src/totals/big-number.ts:163-169
+    5 logic packages/core/utils/src/totals/big-number.ts:171-180
+   51 logic packages/core/utils/src/totals/promotion/index.ts:9-219
+   87 logic packages/modules/promotion/src/utils/compute-actions/line-items.ts:34-257
+   75 logic packages/modules/promotion/src/utils/compute-actions/shipping-methods.ts:20-212
+   12 logic packages/modules/promotion/src/utils/compute-actions/sort-by-price.ts:7-36
+   17 logic packages/modules/promotion/src/utils/compute-actions/usage.ts:30-81
+   82 decl   593 logic   675 TOTAL
+--- S++
+  137 decl   196 logic  spp/medusa.spp
+  137 decl   196 logic   333 TOTAL

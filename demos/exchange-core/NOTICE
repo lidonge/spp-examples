@@ -1,0 +1,15 @@
+exchange-core
+Copyright (c) exchange-core contributors (https://github.com/exchange-core/exchange-core)
+Pinned version: commit 400eacc95e322a39514efa302396a3f941328c0f (0.7.0-SNAPSHOT, main 2026-12-09).
+Licensed under the Apache License, Version 2.0; the full text is in licenses/exchange-core-LICENSE.
+
+The S++ rewrite (spp/) follows the order book, matching, risk-hold and settlement semantics of
+exchange-core (OrderBookNaiveImpl, OrdersBucketNaive, IOrderBook, RiskEngine, CoreArithmeticUtils).
+It is a derived work and is supplied under the Apache License, Version 2.0.
+The oracle driver (oracle/driver/Oracle.java) is compiled against the pinned exchange-core
+and drives its ExchangeCore in-process.
+
+The exchange-core source code is not stored in this repository. tools/fetch-upstream.sh clones and builds the pinned commit.
+
+The test cases (cases/), the recorded oracle outputs (expected/), the harness (tools/) and the results
+(evidence/) are original work under the licence of this repository.

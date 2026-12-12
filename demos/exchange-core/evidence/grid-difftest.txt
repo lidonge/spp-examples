@@ -1,0 +1,1 @@
+cases 5006  commands 97359  fields compared 302089  differing cases 0  differing fields 0  classified 0  store mismatches 0

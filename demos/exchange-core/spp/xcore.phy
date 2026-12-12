@@ -1,0 +1,29 @@
+domain xcore;
+phy {
+    repository orderPool {
+        adapter jdbcObjectRepository;
+        config default = true;
+        config appDdlTables = true;
+        config persistenceMode = LOCAL; config persistenceResource = orderPool;
+        config datasourceUrl = "jdbc:h2:mem:xcore;DB_CLOSE_DELAY=-1";
+        config driverClassName = "org.h2.Driver";
+    }
+    backend tradingCore {
+        adapter localJdbc;
+        at orderPool;
+        at closing;
+        at requeuing;
+        repository orderPool;
+        quantumStore values;
+        config datasourceUrl = "jdbc:h2:mem:xcore;DB_CLOSE_DELAY=-1";
+        config driverClassName = "org.h2.Driver";
+    }
+    quantumStore values {
+        adapter jdbcQuantum;
+        config datasourceUrl = "jdbc:h2:mem:xcore;DB_CLOSE_DELAY=-1";
+        config driverClassName = "org.h2.Driver";
+        config journalTable = "xcore_journal";
+        config valueTable = "xcore_value";
+        config journalStore = "com.servpp.service.transaction.JdbcQuantumJournalStore";
+    }
+}

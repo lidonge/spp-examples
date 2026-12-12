@@ -1,0 +1,40 @@
+inclusive-item-not-divided: cases 10500  results 10500  fields compared 472066  differing cases 902  differing fields 4394
+default-tax-mode-ignores-cart: cases 10500  results 10500  fields compared 472066  differing cases 1116  differing fields 28876
+automatic-taxes-ignored: cases 10500  results 10500  fields compared 472066  differing cases 648  differing fields 17359
+returned-includes-requested: cases 10500  results 10500  fields compared 472066  differing cases 1046  differing fields 24650
+discount-per-unit-12-places: cases 10500  results 10500  fields compared 472066  differing cases 2931  differing fields 45022
+item-tax-on-undiscounted: cases 10500  results 10500  fields compared 472066  differing cases 3213  differing fields 48083
+original-tax-on-discounted: cases 10500  results 10500  fields compared 472066  differing cases 3213  differing fields 44546
+refundable-inclusive-taxed: cases 10500  results 10500  fields compared 472066  differing cases 448  differing fields 916
+refundable-discount-subtotal-only: cases 10500  results 10500  fields compared 472066  differing cases 297  differing fields 602
+per-unit-zero-quantity: run failed 
+adjustment-inclusive-ignored: cases 10500  results 10500  fields compared 472066  differing cases 1906  differing fields 37821
+credit-epsilon-strict: cases 10500  results 10500  fields compared 472066  differing cases 63  differing fields 202
+kwd-two-decimals: cases 10500  results 10500  fields compared 472066  differing cases 17  differing fields 29
+shipping-original-subtotal: cases 10500  results 10500  fields compared 472066  differing cases 2667  differing fields 3035
+shipping-discount-tax-zero: cases 10500  results 10500  fields compared 472066  differing cases 1401  differing fields 2896
+original-item-subtotal: cases 10500  results 10500  fields compared 472066  differing cases 2156  differing fields 4312
+pending-epsilon-inclusive: cases 10500  results 10500  fields compared 472066  differing cases 46  differing fields 46
+budget-zero-limit-counts: cases 10500  results 10500  fields compared 472066  differing cases 82  differing fields 562
+budget-ignores-allotted: run failed t.py", line 27, in get
+    o = len(o) if isinstance(o, list) and k == "length" else o[int(k)] if isinstance(o, list) else o.get(k) if isinstance(o, dict) else None
+IndexError: list index out of range
+
+budget-spend-by-attribute-used: cases 10500  results 10500  fields compared 472066  differing cases 8  differing fields 62
+once-ties-last-first: run failed t.py", line 27, in get
+    o = len(o) if isinstance(o, list) and k == "length" else o[int(k)] if isinstance(o, list) else o.get(k) if isinstance(o, dict) else None
+IndexError: list index out of range
+
+across-empty-pool-not-skipped: cases 10500  results 10500  fields compared 472066  differing cases 1  differing fields 2
+applied-ratio-inverted: cases 10500  results 10500  fields compared 472066  differing cases 515  differing fields 709
+fixed-across-cap: cases 10500  results 10500  fields compared 472066  differing cases 5  differing fields 11
+once-quota-one-per-item: cases 10500  results 10500  fields compared 472066  differing cases 199  differing fields 470
+undiscountable-ignored: run failed t.py", line 27, in get
+    o = len(o) if isinstance(o, list) and k == "length" else o[int(k)] if isinstance(o, list) else o.get(k) if isinstance(o, dict) else None
+IndexError: list index out of range
+
+shipping-once-quota: cases 10500  results 10500  fields compared 472066  differing cases 107  differing fields 259
+shipping-missing-subtotal-sorts-last: cases 10500  results 10500  fields compared 472066  differing cases 0  differing fields 0
+shipping-across-not-shared: cases 10500  results 10500  fields compared 472066  differing cases 115  differing fields 512
+usage-budget-counts-amount: cases 10500  results 10500  fields compared 472066  differing cases 156  differing fields 897
+mutants 30, caught 29
