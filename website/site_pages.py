@@ -452,7 +452,7 @@ def demos():
 <tr><th scope="row">Exchange, one order (matching and settlement)</th><td class="num">2.68 ms</td></tr>
 <tr><th scope="row">Bank deposit: <code>depositCash</code></th><td class="num">6.99 ms</td></tr>
 </tbody></table></div>
-<p class="table-note"><strong>Hardware:</strong> Intel Xeon E3-1275 v3 (Haswell, 3.5 GHz), one thread, H2 in memory. All code is generated (SPP+APP+compiler), run as a local single process. These are single-thread averages of warm runs, not network latencies and not throughput claims; the large-batch QService figures elsewhere on this site are a different workload on different hardware, and the two sets of numbers are not comparable.</p></div></section>
+<p class="table-note"><strong>Hardware:</strong> Intel Xeon E3-1275 v3 (Haswell, 3.5 GHz), one thread, H2 in memory. All code is generated (SPP+APP+compiler), run as a local single process. These are single-thread steady-state figures, not network latencies and not throughput claims; the large-batch QService figures elsewhere on this site are a different workload on different hardware, and the two sets of numbers are not comparable.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">More examples</p><h2>Petstore and deposit transactions.</h2>
 <p class="section-intro">Both COBOL demos come from <a class="link-arrow" href="/cics-db2-migration/">CICS to Java migration</a> work; the method is described in <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion</a>. The original examples remain available: an end-to-end commerce journey and bank-deposit transactions, with browsable source.</p>
