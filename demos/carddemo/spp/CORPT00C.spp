@@ -113,7 +113,7 @@ atomic calculate planReportDates(ReportSubmissionFacts, ReportSubmissionPlan) {
         if (startYear % 4 == 0 && (startYear % 100 != 0 || startYear % 400 == 0)) {
             startLimit = 29;
         }
-    } else if (startMonth == 4 || startMonth == 6 || startMonth == 9 || startMonth == 11) {
+    } else if (startMonth in {4, 6, 9, 11}) {
         startLimit = 30;
     }
     if (endMonth == 2) {
@@ -121,7 +121,7 @@ atomic calculate planReportDates(ReportSubmissionFacts, ReportSubmissionPlan) {
         if (endYear % 4 == 0 && (endYear % 100 != 0 || endYear % 400 == 0)) {
             endLimit = 29;
         }
-    } else if (endMonth == 4 || endMonth == 6 || endMonth == 9 || endMonth == 11) {
+    } else if (endMonth in {4, 6, 9, 11}) {
         endLimit = 30;
     }
     if (reportSubmissionPlan.period == ReportPeriod.MONTHLY) {

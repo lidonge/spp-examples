@@ -5,8 +5,8 @@ domain genapp;
 atomic calculate decideLGAPDB01(StoreFacts, StoreDecision) {
     storeDecision.returnCode = ReturnCode.OK;
     storeDecision.applyChanges = false;
-    if (storeFacts.requestKind != RequestKind.MOTOR && storeFacts.requestKind != RequestKind.HOUSE &&
-        storeFacts.requestKind != RequestKind.ENDOWMENT && storeFacts.requestKind != RequestKind.COMMERCIAL) {
+    if (storeFacts.requestKind not in {RequestKind.MOTOR, RequestKind.HOUSE, RequestKind.ENDOWMENT,
+                                   RequestKind.COMMERCIAL}) {
         storeDecision.returnCode = ReturnCode.UNSUPPORTED;
     } else if ((storeFacts.requestKind == RequestKind.MOTOR && storeFacts.areaLength < MotorLength) ||
                (storeFacts.requestKind == RequestKind.HOUSE && storeFacts.areaLength < HouseLength) ||

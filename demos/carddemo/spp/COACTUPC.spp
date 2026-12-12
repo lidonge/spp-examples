@@ -95,16 +95,8 @@ atomic calculate loadAccountUpdate(AccountUpdateFacts, AccountUpdatePlan) {
 }
 
 atomic calculate compareAccountUpdate(AccountUpdateComparison[], AccountUpdatePlan) {
-    accountUpdatePlan.different = false;
-    accountUpdatePlan.stale = false;
-    for (AccountUpdateComparison field : accountUpdateComparisons) {
-        if (field.previous != field.proposed) {
-            accountUpdatePlan.different = true;
-        }
-        if (field.original != field.current) {
-            accountUpdatePlan.stale = true;
-        }
-    }
+    accountUpdatePlan.different = accountUpdateComparisons[previous != proposed].exists;
+    accountUpdatePlan.stale = accountUpdateComparisons[original != current].exists;
 }
 
 atomic calculate editAccountUpdate(AccountUpdateEdit[], AccountUpdatePlan) {
@@ -135,7 +127,7 @@ atomic calculate editAccountUpdate(AccountUpdateEdit[], AccountUpdatePlan) {
             }
         } else if (edit.rule == AccountUpdateCheck.DATE_CALENDAR) {
             int month = edit.month;
-            if (edit.day == 31 && (month == 2 || month == 4 || month == 6 || month == 9 || month == 11)) {
+            if (edit.day == 31 && month in {2, 4, 6, 9, 11}) {
                 issue = AccountUpdateIssue.MONTH_LENGTH;
             } else if (month == 2 && edit.day == 30) {
                 issue = AccountUpdateIssue.FEBRUARY_LENGTH;
@@ -190,8 +182,7 @@ atomic calculate editAccountUpdate(AccountUpdateEdit[], AccountUpdatePlan) {
                 if (!edit.validShape) {
                     issue = AccountUpdateIssue.MONEY;
                 }
-            } else if (edit.rule == AccountUpdateCheck.ALPHA || edit.rule == AccountUpdateCheck.OPTIONAL_ALPHA
-                       || edit.rule == AccountUpdateCheck.STATE) {
+            } else if (edit.rule in {AccountUpdateCheck.ALPHA, AccountUpdateCheck.OPTIONAL_ALPHA, AccountUpdateCheck.STATE}) {
                 if (!edit.validShape) {
                     issue = AccountUpdateIssue.ALPHA;
                 } else if (edit.rule == AccountUpdateCheck.STATE && !edit.inReferenceData) {

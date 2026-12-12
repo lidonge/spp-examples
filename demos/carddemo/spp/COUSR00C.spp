@@ -91,7 +91,7 @@ atomic calculate completeUserBrowse(UserBrowseFacts, UserBrowsePlan) {
             userBrowsePlan.saveFirst = full;
             userBrowsePlan.saveLast = rows > 0;
             if (more) {
-                userBrowsePlan.page = userBrowsePlan.page - 1;
+                userBrowsePlan.page -= 1;
             } else {
                 userBrowsePlan.outcome = UserBrowseOutcome.REACHED_TOP;
                 if (full) {

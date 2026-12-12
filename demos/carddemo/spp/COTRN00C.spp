@@ -81,7 +81,7 @@ atomic calculate finishTransactionBrowse(TransactionBrowseFacts, TransactionBrow
                 transactionBrowsePlan.page = 1;
             }
         } else {
-            transactionBrowsePlan.page = transactionBrowsePlan.page - 1;
+            transactionBrowsePlan.page -= 1;
         }
     } else {
         transactionBrowsePlan.saveFirst = nonempty;

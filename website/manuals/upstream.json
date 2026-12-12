@@ -67,7 +67,9 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger-tariffs-keys.spp",
-      "sha256": "2b30573d1a049549c6e32b999061f975a7e7111e4db590fda312d80a0417b9e6"
+      "sha256": "631c2cbb2d04609e6bc65c85df3306f89de18beef1eb1ab98dbdf9b63831dcd1",
+      "upstreamSha256": "2b30573d1a049549c6e32b999061f975a7e7111e4db590fda312d80a0417b9e6",
+      "localPatch": "quoteByEntity finds the quote with findQuote by quoteQuestion; the keyQuote calculate that only copied the two key fields is removed."
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger-tariffs.app",
