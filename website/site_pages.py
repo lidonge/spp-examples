@@ -1138,7 +1138,7 @@ def cobol_to_java():
 <thead><tr><th scope="col">Public sample</th><th scope="col" class="num">COBOL lines</th><th scope="col" class="num">S++ lines</th></tr></thead>
 <tbody>
 <tr><th scope="row">CardDemo CBTRN02C (daily posting)</th><td class="num">731</td><td class="num">102</td></tr>
-<tr><th scope="row">CardDemo COADM01C (admin menu)</th><td class="num">288</td><td class="num">19</td></tr>
+<tr><th scope="row">CardDemo COADM01C (admin menu)</th><td class="num">288</td><td class="num">17</td></tr>
 <tr><th scope="row">GENAPP, all 31 programs</th><td class="num">8,982</td><td class="num">850</td></tr>
 </tbody></table></div>
 
@@ -1303,7 +1303,7 @@ def cics_db2_migration():
 </div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">What the S++ looks like</p><h2>Rules in SPP, access in APP and PHY.</h2>
-<div class="split"><div>{code(SNIPPET_ADMIN_MENU, 'SPP: CardDemo COADM01C (19 S++ lines, 288 COBOL lines)')}</div>
+<div class="split"><div>{code(SNIPPET_ADMIN_MENU, 'SPP: CardDemo COADM01C (17 S++ lines, 288 COBOL lines)')}</div>
 <div>{code(SNIPPET_PHY_JDBC, 'PHY: the demo repository on JDBC')}</div></div>
 
 <p class="table-note">The same SPP runs unchanged when the PHY changes. See the <a class="link-arrow" href="/product/">language overview</a>.</p></div></section>
