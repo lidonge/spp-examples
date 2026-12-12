@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "unit": {
+    "name": "_recalculate",
+    "kind": "function",
+    "language": "python",
+    "file": "kamra/folio.py"
+  },
+  "purpose": "Recalculate an existing guest folio from charge lines, taxes and payments in a two-decimal currency.",
+  "inputs": [
+    {
+      "name": "folio",
+      "type_or_field": "Open or closed status, saved rounding adjustment and two-decimal rounding policy"
+    },
+    {
+      "name": "charges",
+      "type_or_field": "Signed net charge and tax rate for each line"
+    },
+    {
+      "name": "payments",
+      "type_or_field": "Signed payment or refund for each line"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "charges",
+      "type_or_field": "Tax and total for each line"
+    },
+    {
+      "name": "folio",
+      "type_or_field": "Net charges, tax, rounding, total and payments"
+    },
+    {
+      "name": "balance",
+      "type_or_field": "Signed ending balance read from the quantum journal"
+    }
+  ],
+  "rules": [
+    {
+      "when": "For every charge",
+      "then": "Compute tax on the signed amount at the line's rate. Add tax to its line total without rounding to cents."
+    },
+    {
+      "when": "For a closed folio",
+      "then": "Keep the saved adjustment. For an open folio with rounding enabled, round the raw total half up first to four decimal places, then to two. The difference is the adjustment."
+    },
+    {
+      "when": "Once totals are known",
+      "then": "Charges and their tax and adjustment increase the balance. Payments decrease it. Negative totals move those quantities in the reverse direction."
+    }
+  ],
+  "branches": [],
+  "errors": [],
+  "quantum": [
+    {
+      "from": "charge pool",
+      "to": "folio balance",
+      "amount": "Signed grand total, reverse for a negative total",
+      "when": "When calculating a new snapshot"
+    },
+    {
+      "from": "folio balance",
+      "to": "payment pool",
+      "amount": "Signed payments total, reverse for a negative total",
+      "when": "When calculating a new snapshot"
+    }
+  ],
+  "persistence": [],
+  "calls": [],
+  "invariants": [
+    "An overpayment leaves a negative balance. Positive and negative postings conserve the signed balance plus the two bounded counterparties."
+  ],
+  "differences": [],
+  "target": {
+    "header": "atomic calculate calculateFolio(Folio)"
+  }
+}

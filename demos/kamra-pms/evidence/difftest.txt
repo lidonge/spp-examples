@@ -1,0 +1,14 @@
+Differential test: the original code (Kamra PMS v2.8.9, commit 3e6c39c3757b67393ff9447178771ad81354f281) against the generated S++ services.
+
+Original:  Kamra PMS v2.8.9, commit 3e6c39c3757b67393ff9447178771ad81354f281
+S++:       generated and compiled by the S++ Community CLI (spp-basic main e4b3928eb923feb317ad82c5663f042683c4efe5), JDK 25.0.5.1
+Cases:     seeded and deterministic (oracle/cases.py); the grid is regenerated on every run
+
+Command:
+  tools/fetch-upstream.sh && tools/build-spp.sh && tools/difftest.py all
+
+Result:
+  inventory: 1200 cases, 18664 fields, 0 differing cases, 0 differing fields
+  pricing: 1200 cases, 15582 fields, 0 differing cases, 0 differing fields
+  cancellation: 1246 cases, 8722 fields, 0 differing cases, 0 differing fields
+  folio: 1200 cases, 19520 fields, 0 differing cases, 0 differing fields

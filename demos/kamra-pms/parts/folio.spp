@@ -1,0 +1,36 @@
+domain hospitality;
+
+const long MONEY_BOUND = 1000000;
+const long NEGATIVE_MONEY_BOUND = -1000000;
+const long POOL_BOUND = 2000000;
+
+Contract Folio {
+    boolean closed;
+    boolean roundTotal;
+    decimal(22,8) savedAdjustment;
+    Charge[] charges;
+    Payment[] payments;
+    decimal(22,8) chargesTotal;
+    decimal(22,8) taxTotal;
+    decimal(22,8) adjustment;
+    decimal(22,8) grandTotal;
+    decimal(22,8) paymentsTotal;
+}
+
+Role Charge {
+    decimal(16,2) amount;
+    decimal(6,2) taxRate;
+    decimal(22,8) tax;
+    decimal(22,8) total;
+}
+
+Role Payment {
+    decimal(16,2) amount;
+}
+
+Entity FolioBook short book {
+    business("Guest folio number") String(64) folioKey;
+    quantum decimal(22,8) chargePool;
+    quantum decimal(22,8) paymentPool;
+    quantum decimal(22,8) balance;
+}

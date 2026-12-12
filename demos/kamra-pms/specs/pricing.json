@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "unit": {
+    "name": "quote",
+    "kind": "function",
+    "language": "python",
+    "file": "kamra/pricing.py"
+  },
+  "purpose": "Price the accommodation component of an overnight stay at a tax-exclusive zero-tax property.",
+  "inputs": [
+    {
+      "name": "quote",
+      "type_or_field": "Check-in date, base rate, agreed rate if present, plan modifier and value"
+    },
+    {
+      "name": "priceNights",
+      "type_or_field": "Per-date active season modifier and value"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "nights",
+      "type_or_field": "Number of nights"
+    },
+    {
+      "name": "nightly",
+      "type_or_field": "Dates and pre-plan nightly rates"
+    },
+    {
+      "name": "roomTotal",
+      "type_or_field": "Adjusted total for accommodation"
+    }
+  ],
+  "rules": [
+    {
+      "when": "For each night",
+      "then": "A percent season scales its base price, an amount season adds to it, and an absolute season replaces it."
+    },
+    {
+      "when": "When the agreed price is positive",
+      "then": "Use it for each night and skip the plan."
+    },
+    {
+      "when": "Otherwise after summing nightly rates",
+      "then": "Apply the percentage, amount, or absolute plan once to the stay total. The total under a plan floors at zero."
+    }
+  ],
+  "branches": [],
+  "errors": [],
+  "quantum": [],
+  "persistence": [],
+  "calls": [],
+  "invariants": [
+    "The quote returns nightly rates before the stay-level rate plan. A date gets one row."
+  ],
+  "differences": [],
+  "target": {
+    "header": "atomic calculate priceStay(Quote)"
+  }
+}

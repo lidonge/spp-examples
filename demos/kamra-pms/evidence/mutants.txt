@@ -1,0 +1,12 @@
+Mutation check: one-line bugs put into the S++ one at a time; each must change at least one case.
+
+Command:
+  tools/mutants.py
+
+Result:
+  checkout-counted: caught in 602/1200 cases
+  one-room-transfer: caught in 70/1200 cases
+  percent-plan-reversed: caught in 237/1200 cases
+  free-window-inclusive: caught in 54/1246 cases
+  nonrefundable-99: caught in 172/1246 cases
+  closed-adjustment-replaced: caught in 155/1200 cases

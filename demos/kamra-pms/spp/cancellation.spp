@@ -1,0 +1,40 @@
+atomic calculate estimateFee(Cancellation) {
+    cancel.daysBefore = (cancel.arrival - cancel.today) / 1 day;
+    cancel.hasTier = cancel.nonRefundable || cancel.tiers.length > 0;
+    cancel.appliedBasis = cancel.basis;
+    cancel.tierDays = 0;
+    cancel.chargePercent = 0;
+    cancel.fee = 0;
+    if (cancel.nonRefundable) {
+        cancel.tierDays = cancel.daysBefore;
+        cancel.chargePercent = 100;
+    } else if (cancel.hasTier) {
+        Tier selected = cancel.tiers[0];
+        for (Tier tier : cancel.tiers) {
+            if ((tier.threshold <= cancel.daysBefore
+                    && (selected.threshold > cancel.daysBefore || tier.threshold > selected.threshold))
+                    || (selected.threshold > cancel.daysBefore && tier.threshold < selected.threshold)) {
+                selected = tier;
+            }
+        }
+        cancel.tierDays = selected.threshold;
+        cancel.chargePercent = selected.percent;
+    }
+
+    if (cancel.hasTier) {
+        cancel.appliedBasis = FeeBasis.PERCENT;
+        cancel.insideWindow = cancel.chargePercent > 0;
+        cancel.fee = (cancel.subtotal * cancel.chargePercent / 100).roundHalfUp(2);
+    } else {
+        cancel.insideWindow = cancel.daysBefore < cancel.freeDays;
+        if (cancel.insideWindow && cancel.basis == FeeBasis.FIRST_NIGHT) {
+            cancel.fee = cancel.firstNight;
+        } else if (cancel.insideWindow && cancel.basis == FeeBasis.FULL_STAY) {
+            cancel.fee = cancel.subtotal;
+        }
+    }
+}
+
+readonly Scenario quoteCancellation(Cancellation) {
+    estimateFee;
+}
