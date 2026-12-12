@@ -63,6 +63,8 @@ The first version (19 calculates, 391 lines) was drafted by a local code model t
 
 ## Run it
 
+Last checked with the S++ Community CLI built from spp-basic main 8acf569 (current syntax: `decimal(p,s,mode)`, filters `[a == b]`, `+= 1`, `x.roundHalfUp(n)`, `Scenario name = calculate;`). The recorded test counts below are unchanged by that migration.
+
 Requirements: Git, curl, Python 3.9 or newer, JDK 25, the S++ Community CLI jar, and a Maven repository with H2 2.2.224, MyBatis 3.5.15, jakarta.annotation-api 2.1.1, jakarta.validation-api 3.0.2, swagger-annotations 2.2.17 and jackson-databind-nullable 0.2.6.
 
 ```bash

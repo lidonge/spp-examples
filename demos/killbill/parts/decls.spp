@@ -22,8 +22,8 @@ Role BillingEvent {
     Date effectiveDay;
     BillingPeriod period;
     BillingMode mode;
-    BigDecimal(15,2,HALF_UP) recurringPrice;
-    BigDecimal(15,2,HALF_UP) fixedPrice;
+    decimal(15,2,HALF_UP) recurringPrice;
+    decimal(15,2,HALF_UP) fixedPrice;
     int billCycleDay;
     PhaseType phaseType;
     int trialDays;
@@ -37,8 +37,8 @@ Role InvoiceItem {
     ItemKind kind;
     Date startDay;
     Date endDay;
-    BigDecimal(15,2,HALF_UP) amount;
-    BigDecimal(15,2,HALF_UP) rate;
+    decimal(15,2,HALF_UP) amount;
+    decimal(15,2,HALF_UP) rate;
 }
 
 // the billing interval of one event (BillingIntervalDetail); billedTo is the effective end, null when nothing is billed yet
@@ -56,5 +56,5 @@ Contract Proration {
     Date fromDay;
     Date toDay;
     boolean trailing;
-    BigDecimal(30,9,HALF_UP) ratio;
+    decimal(30,9,HALF_UP) ratio;
 }
