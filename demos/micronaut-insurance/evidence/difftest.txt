@@ -1,0 +1,4 @@
+price: 1500 cases, 4365 compared fields, 0 differences, 120 classified original crashes
+terminate: 1500 cases, 84995 compared fields, 0 differences
+balance: 1500 cases, 3710 compared fields, 0 differences
+expired: 1500 cases, 1500 compared fields, 0 differences

@@ -1,0 +1,9 @@
+domain gap;
+
+Contract Bag { decimal(10,2) total; decimal(10,2)[] marks; }
+
+atomic calculate addUp(Bag) {
+    for (decimal(10,2) mark : bag.marks) { bag.total += mark; }
+}
+
+Scenario sumUp = addUp;

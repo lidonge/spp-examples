@@ -1,0 +1,12 @@
+ASC Lab micronaut-microservices-poc
+Copyright (c) the asc-lab/micronaut-microservices-poc contributors (https://github.com/asc-lab/micronaut-microservices-poc)
+Pinned version: commit 9871a2e482f6ff8a358b8f3c6caa460374e76c36
+Licensed under the Apache License, Version 2.0; the full text is in LICENSE.
+
+The S++ rewrite (spp/) follows the behaviour of the pricing, policy and payment domain classes of that project.
+It is a derived work and is supplied under the Apache License, Version 2.0. The oracle drivers (oracle/*Oracle.java,
+oracle/OracleMain.java) are compiled against the pinned project and call the unmodified domain classes.
+
+The upstream source code is not stored in this repository. tools/fetch-upstream.sh fetches the pinned commit and copies the
+compared classes into the scratch directory, tools/build-oracle.sh compiles them. The case generator (oracle/cases.py), the
+scripts (tools/) and the results (evidence/) are original work under the licence of this repository.

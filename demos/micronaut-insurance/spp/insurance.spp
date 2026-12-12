@@ -1,0 +1,108 @@
+domain insurance;
+
+Enum Product { TRI, HSI, FAI, CAR }
+Enum Destination { EUR, WORLD, OTHER: other }
+Enum Housing { APT, HOUSE, OTHER: other }
+Enum Payment { EXPECTED, RECEIVED, RELEASED }
+Enum Rej { TERMINATION_DATE_OUTSIDE_VALIDITY_PERIOD }
+
+Role Cover { String code; decimal(24,6) price; boolean priced; }
+Role Line { String code; decimal(24,2) price; }
+Role Version { long number; Date coverFrom; Date coverTo; Date validFrom; Date validTo; decimal(24,2) total; Line[] lines; }
+Role Entry { Payment kind; decimal(24,2) amount; Date date; }
+
+Contract Quote {
+    Product product; long adults; long children; Destination destination;
+    decimal(24,6) area; Housing housing; boolean flood; long claims;
+    Cover[] covers; decimal(24,6)[] markups; decimal(24,6) total;
+}
+Contract Termination { Date at; Version[] versions; }
+Contract Statement { Date at; Entry[] entries; decimal(24,2) balance; }
+Contract OfferAge { Date created; Date at; boolean expired; }
+
+atomic calculate basePrices(Quote) {
+    long people = quote.adults + quote.children;
+    for (Cover c : quote.covers) {
+        c.priced = true;
+        if (quote.product == Product.TRI) {
+            if (c.code == "C1") { c.price = quote.adults * (quote.destination == Destination.EUR ? 26 : 34); }
+            else if (c.code == "C2") { c.price = people * 26; }
+            else if (c.code == "C3") { c.price = people * 10; }
+            else { c.priced = false; }
+        } else if (quote.product == Product.HSI) {
+            if (c.code == "C1" && quote.housing == Housing.APT) { c.price = quote.area * 1.25; }
+            else if (c.code == "C1" && quote.housing == Housing.HOUSE) { c.price = quote.area * 1.50; }
+            else if (c.code == "C2" && quote.housing == Housing.APT) { c.price = quote.area * 0.25; }
+            else if (c.code == "C2" && quote.housing == Housing.HOUSE) { c.price = quote.area * 0.45; }
+            else if (c.code == "C3") { c.price = 30; }
+            else if (c.code == "C4") { c.price = 50; }
+            else { c.priced = false; }
+        } else if (quote.product == Product.FAI) {
+            if (c.code == "C1") { c.price = 10; }
+            else if (c.code == "C2") { c.price = 20; }
+            else if (c.code == "C3") { c.price = 30; }
+            else if (c.code == "C4") { c.price = 40; }
+            else { c.priced = false; }
+        } else if (c.code == "C1") {
+            c.price = 100;
+        } else {
+            c.priced = false;
+        }
+    }
+}
+
+atomic calculate markupFactors(Quote) {
+    if (quote.product == Product.TRI && quote.destination == Destination.WORLD) { quote.markups += 1.50; }
+    if (quote.product in {Product.HSI, Product.FAI} && quote.flood) { quote.markups += 1.50; }
+    if (quote.product == Product.HSI && quote.claims > 1) { quote.markups += 1.25; }
+    if (quote.product == Product.FAI && quote.claims > 2) { quote.markups += 2.00; }
+    if (quote.product == Product.CAR && quote.claims > 2) { quote.markups += 50.00; }
+}
+
+atomic calculate premium(Quote) {
+    for (decimal(24,6) factor : quote.markups) {
+        for (Cover c : quote.covers[priced]) { c.price = (c.price * factor).roundHalfUp(2); }
+    }
+    quote.total = quote.covers.price.sum;
+}
+
+atomic check terminable(Termination) {
+    Version last = termination.versions[number == termination.versions.number.max].first;
+    require(termination.at in [last.coverFrom, last.coverTo], Rej.TERMINATION_DATE_OUTSIDE_VALIDITY_PERIOD);
+}
+
+atomic calculate terminate(Termination) {
+    Version last = termination.versions[number == termination.versions.number.max].first;
+    decimal(24,20,HALF_UP) factor = ((termination.at - last.coverFrom) / 1 day + 1) / ((last.coverTo - last.coverFrom) / 1 day + 1);
+    Version next = last.copy;
+    next.number += 1;
+    next.coverTo = termination.at;
+    next.validFrom = termination.at + 1 day;
+    for (Line line : next.lines) { line.price = (line.price * factor).roundHalfUp(2); }
+    next.total = next.lines.price.sum;
+    termination.versions += next;
+}
+
+atomic calculate balanceAt(Statement) {
+    Date at = statement.at;
+    statement.balance = statement.entries[kind == Payment.RECEIVED && date <= at].amount.sum
+        - statement.entries[kind != Payment.RECEIVED && date <= at].amount.sum;
+}
+
+atomic calculate ageOffer(OfferAge) {
+    offerAge.expired = offerAge.created + 30 days < offerAge.at;
+}
+
+readonly Scenario quotePremium(Quote) {
+    basePrices;
+    markupFactors;
+    premium;
+}
+
+Scenario terminatePolicy(Termination) {
+    terminable;
+    terminate;
+}
+
+readonly Scenario balanceOn = balanceAt;
+readonly Scenario offerExpiry = ageOffer;

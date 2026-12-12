@@ -1,0 +1,12 @@
+Tania core
+Copyright (c) the tania-core contributors (https://github.com/usetania/tania-core)
+Pinned version: commit 334f10d8dd72cb095d2a1c8f16f440a7f28aaaba
+Licensed under the Apache License, Version 2.0; the full text is in LICENSE.
+
+The S++ rewrite (spp/) follows the behaviour of the Crop aggregate (src/growth/domain/crop.go).
+It is a derived work and is supplied under the Apache License, Version 2.0. The oracle driver (oracle/driver.go) is
+compiled against the pinned Tania and calls the unmodified aggregate.
+
+The Tania source code is not stored in this repository. tools/fetch-upstream.sh fetches the pinned commit and
+tools/build-oracle.sh builds the driver against it. The case generator (oracle/cases.py), the scripts (tools/) and the
+results (evidence/) are original work under the licence of this repository.

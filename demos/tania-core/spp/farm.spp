@@ -1,0 +1,134 @@
+domain farm;
+
+Enum Rej {
+    CREATE_INVALID_CROP_TYPE, CREATE_INVALID_CONTAINER, CREATE_INVALID_QUANTITY, CREATE_INVALID_TRAY_CELL,
+    MOVE_SOURCE_NOT_FOUND, MOVE_DESTINATION_NOT_FOUND, MOVE_INVALID_AREA_RULES, MOVE_SAME_AREA,
+    MOVE_INVALID_QUANTITY, MOVE_INVALID_EXISTING_AREA,
+    HARVEST_SOURCE_NOT_FOUND, HARVEST_INVALID_SOURCE, HARVEST_INVALID_TYPE, HARVEST_NOT_ENOUGH_QUANTITY,
+    DUMP_SOURCE_NOT_FOUND, DUMP_INVALID_QUANTITY, DUMP_NOT_ENOUGH_QUANTITY
+}
+Enum Stage { SEEDING, GROWING, OTHER: other }
+Enum Container { TRAY, POT, OTHER: other }
+Enum HarvestType { ALL, PARTIAL, OTHER: other }
+Enum Unit { KG, GR, OTHER: other }
+Enum Status { ACTIVE, ARCHIVED }
+
+Role Area { String uid; Stage kind; }
+
+Entity Plot short plot, plots {
+    String area; boolean initial; String source; long seeded;
+    boolean reaped; boolean discarded; decimal(18,3) grams;
+    quantum long qty; quantum long harvested; quantum long dumped;
+}
+
+Contract Seeding { Stage kind; long quantity; Container container; int cell; }
+Contract Shift { String from; String to; long quantity; }
+Contract Harvest { String area; HarvestType type; decimal(18,3) produced; Unit unit; Status status; long units; }
+Contract Dump { String area; long quantity; Status status; }
+
+atomic check validSeeding(Seeding) {
+    require(seeding.kind != Stage.OTHER, Rej.CREATE_INVALID_CROP_TYPE);
+    require(seeding.quantity > 0, Rej.CREATE_INVALID_QUANTITY);
+    require(seeding.container != Container.OTHER, Rej.CREATE_INVALID_CONTAINER);
+    require(seeding.container != Container.TRAY || seeding.cell > 0, Rej.CREATE_INVALID_TRAY_CELL);
+}
+
+atomic check shiftAllowed(Shift, Area[], Plot[]) {
+    Area src = areas[uid == shift.from].first;
+    Area dst = areas[uid == shift.to].first;
+    require(src != null, Rej.MOVE_SOURCE_NOT_FOUND);
+    require(dst != null, Rej.MOVE_DESTINATION_NOT_FOUND);
+    require(src.kind == Stage.SEEDING ? dst.kind in {Stage.SEEDING, Stage.GROWING}
+            : src.kind == Stage.GROWING && dst.kind == Stage.GROWING, Rej.MOVE_INVALID_AREA_RULES);
+    require(shift.from != shift.to, Rej.MOVE_SAME_AREA);
+    require(shift.quantity > 0, Rej.MOVE_INVALID_QUANTITY);
+    Plot plot = plots[area == shift.from].first;
+    require(plot != null, Rej.MOVE_INVALID_EXISTING_AREA);
+    require(plot.qty >= shift.quantity, Rej.MOVE_INVALID_QUANTITY);
+}
+
+atomic calculate openPlot(Shift, Plot[]) {
+    if (plots[area == shift.to].empty) {
+        plots += {area: shift.to, source: shift.from, seeded: shift.quantity};
+    }
+}
+
+quantum update movePlants(Shift, Plot[]) {
+    Plot src = plots[area == shift.from].one;
+    Plot dst = plots[area == shift.to].one;
+    src.qty -> dst.qty : shift.quantity;
+}
+
+atomic check harvestAllowed(Harvest, Area[], Plot[]) {
+    Area src = areas[uid == harvest.area].first;
+    Plot plot = plots[area == harvest.area].first;
+    require(src != null && plot != null, Rej.HARVEST_SOURCE_NOT_FOUND);
+    require(src.kind == Stage.GROWING, Rej.HARVEST_INVALID_SOURCE);
+    require(harvest.type != HarvestType.OTHER, Rej.HARVEST_INVALID_TYPE);
+    require(harvest.type == HarvestType.PARTIAL || plot.qty > 0, Rej.HARVEST_NOT_ENOUGH_QUANTITY);
+}
+
+atomic calculate planHarvest(Harvest, Plot[]) {
+    Plot plot = plots[area == harvest.area].first;
+    boolean all = harvest.type == HarvestType.ALL;
+    harvest.units = all ? plot.qty : 0;
+    plot.reaped = true;
+    plot.grams += harvest.produced * (harvest.unit == Unit.KG ? 1000 : 1);
+    boolean initialEmpty = (all && plot.initial) || plots[initial].first.qty == 0;
+    boolean movedEmpty = (all && !plot.initial) || plots[!initial && qty != 0].empty;
+    harvest.status = initialEmpty && movedEmpty ? Status.ARCHIVED : Status.ACTIVE;
+}
+
+quantum update harvestPlants(Harvest, Plot[]) {
+    Plot plot = plots[area == harvest.area].one;
+    plot.qty -> plot.harvested : harvest.units;
+}
+
+atomic check dumpAllowed(Dump, Plot[]) {
+    Plot plot = plots[area == dump.area].first;
+    require(plot != null, Rej.DUMP_SOURCE_NOT_FOUND);
+    require(plot.qty >= dump.quantity, Rej.DUMP_NOT_ENOUGH_QUANTITY);
+    require(dump.quantity > 0, Rej.DUMP_INVALID_QUANTITY);
+}
+
+atomic calculate planDump(Dump, Plot[]) {
+    Plot plot = plots[area == dump.area].first;
+    long left = plot.qty - dump.quantity;
+    plot.discarded = true;
+    boolean initialEmpty = plot.initial ? left == 0 : plots[initial].first.qty == 0;
+    boolean movedEmpty = plot.initial ? plots[!initial && qty != 0].empty : left == 0 || plots[!initial && area != dump.area].empty;
+    dump.status = initialEmpty && movedEmpty ? Status.ARCHIVED : Status.ACTIVE;
+}
+
+quantum update dumpPlants(Dump, Plot[]) {
+    Plot plot = plots[area == dump.area].one;
+    plot.qty -> plot.dumped : dump.quantity;
+}
+
+readonly Scenario sowBatch(Seeding) {
+    validSeeding;
+}
+
+Scenario moveCrop(Shift, Area[], Plot[]) {
+    shiftAllowed;
+    openPlot;
+    transaction {
+        movePlants bounds { plots.qty: [0, null]; };
+    }
+}
+
+Scenario harvestCrop(Harvest, Area[], Plot[]) {
+    harvestAllowed;
+    planHarvest;
+    transaction {
+        harvestPlants bounds { plots.qty: [0, null]; };
+    }
+}
+
+Scenario dumpCrop(Dump, Plot[]) {
+    dumpAllowed;
+    planDump;
+    transaction {
+        dumpPlants bounds { plots.qty: [0, null]; };
+    }
+}
