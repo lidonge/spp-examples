@@ -74,6 +74,7 @@ Also run the maintainer's private-name scan over `demos`, `website`, `book/en` a
 - [ ] `mvn -o clean test` in the repository: zero failures.
 - [ ] Old-syntax grep over `book/en`, `website/static`, `website/articles` is empty (type-qualified `Role.field` in snippets, `-=` / `+=` on quantum fields, named parameters, removed keywords).
 - [ ] `complete-manuscript.md` and the chapters agree (same edit applied to both).
+- [ ] Every SPP, APP and PHY block of the book compiles with the new SDK: `python3 tools/check_book_snippets.py --jar <spp-basic-cli.jar> --excerpt-root demos/petstore ... --basic-root <spp-basic checkout>` (see the tool's docstring; contexts for excerpts are in `tools/book_snippet_contexts.py`). Run it on JDK 25.
 - [ ] Manuals re-pinned; every `localPatch` still needed.
 - [ ] "What's new" article extended or a new one added, dated.
 - [ ] Unmerged-branch features not described as current.
