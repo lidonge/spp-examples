@@ -151,11 +151,11 @@ Mature accounting, idempotency and coordination middleware reduces handwritten c
 
 ## F8 Test Parity Across Runtimes
 
-Tests passing, with 0 differences against the native run (S++ Community runtime). Measured on the full CardDemo suite (126 files, 3,823 tests). The public demo in this repo contains 115 of those files, 3,481 tests, all passing (tools/run-spptest.sh, Basic 26.12).
+Tests passing, with 0 differences against the native run (S++ Community runtime). The Native column was measured on the full CardDemo suite (146 files, 4,404 tests), all of which is in the public demo in this repo, all passing (tools/run-spptest.sh, Basic 26.12). The Spring Boot and TypeScript columns were last measured on the earlier 3,823-test suite (126 files) and have not been re-run.
 
 |Demo|Native|Spring Boot, H2|Spring Boot, PostgreSQL|TypeScript|
 |---|---|---|---|---|
-|AWS CardDemo|3,823|3,823|3,823|3,823|
+|AWS CardDemo|4,404|3,823|3,823|3,823|
 |IBM GENAPP|842|842|842|842|
 |Bank deposit|90|90|90|90|
 |Petstore|42 (+1 skipped)|68|68|28|

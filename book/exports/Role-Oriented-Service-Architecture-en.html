@@ -2780,7 +2780,7 @@ Interest owed separately falls by 10: this is a debt-settlement fact.
 <p>AWS CardDemo is a public COBOL sample of credit-card processing (Apache-2.0). It applies the legacy-language route of Chapter 34 to batch jobs, CICS online flows and Db2 programs. The public material is in the repository's <span class="repository-reference" title="Repository reference (not published here): ../../demos/carddemo/README.md">CardDemo directory</span> and its <span class="repository-reference" title="Repository reference (not published here): ../../demos/carddemo/REPORT.md">report</span>.</p>
 <h2 id="source-system-and-scale">Source System and Scale<a class="headerlink" href="#source-system-and-scale" title="Permanent link">¶</a></h2>
 <p>The upstream is pinned at commit <code>59cc6c2f</code>. Its tracked files contain 44 COBOL sources (30,175 physical lines; 25 use <code>EXEC CICS</code>, 12 are core batch), 62 copybooks, 55 JCL members and 21 BMS maps. Data lives in VSAM key-sequenced files and, for an extension, in Db2 tables.</p>
-<p>The published conversion covers 34 programs: the 12 core batch jobs and 22 online flows, three of which use Db2. These 34 programs have 25,640 COBOL lines and use 52 copybooks with 9,315 lines. Three IMS authorization programs are delivered as rule specifications only, because no IMS runtime is available for the oracle. After the public summary, a 35th program, the date-validation utility CSUTLDTC, was converted in the working repository (94 cases, 0 differences).</p>
+<p>The published conversion covers 34 programs: the 12 core batch jobs and 22 online flows, three of which use Db2. These 34 programs have 25,640 COBOL lines and use 52 copybooks with 9,315 lines. Ten further programs were added later, each with its own difftest suite and 0 differences: the three IMS authorization programs, the IMS batch utilities (PAUDBUNL, DBUNLDGS, PAUDBLOD, CBPAUP0C), the date-validation utility CSUTLDTC, the wait utility COBSWAIT and the Db2 batch COBTUPDT. The IMS programs run against a DL/I call shim in the oracle, because no IMS runtime is available. The COBOL and copybook line counts above cover the first 34 programs.</p>
 <h2 id="approach">Approach<a class="headerlink" href="#approach" title="Permanent link">¶</a></h2>
 <p>Each program received a rule card and an S++ skeleton generated from its AST. The specialised model drafted S++ from them; the lead corrected the draft, and the per-program record states which parts were kept (in COACTUPC, for example, the draft mixed in Java and was rewritten). Money is integer cents with legacy field widths made explicit; outcomes are enums; balance effects are quantum transfers. A small adapter per program supplies what the original receives from files and the 3270 terminal: keyed access, fixed-width records and screen text. Adapters are migration scaffolding and are not counted as S++.</p>
 <h2 id="verification">Verification<a class="headerlink" href="#verification" title="Permanent link">¶</a></h2>
@@ -2794,16 +2794,16 @@ Interest owed separately falls by 10: this is a debt-settlement fact.
 </thead>
 <tbody>
 <tr>
-<td>Differential cases, 34 programs</td>
-<td>2,693 cases, 0 differences</td>
+<td>Differential cases, 44 programs</td>
+<td>3,558 cases, 0 differences</td>
 </tr>
 <tr>
 <td>Native <code>.spptest</code> suites exported from the archived runs</td>
-<td>115 files, 3,481 tests, all pass</td>
+<td>146 files, 4,404 tests, all pass</td>
 </tr>
 <tr>
 <td>Case IDs with a complete native projection</td>
-<td>2,652 of 2,693 (13 partial, 28 none)</td>
+<td>3,467 of 3,558 (13 partial, 78 none)</td>
 </tr>
 </tbody>
 </table>
@@ -3108,7 +3108,7 @@ bind MarketAccount.asks : ring;
 <p><strong>Does not cover:</strong> multi-space replica failure in these cases; the demo runs one space with an interim memory-mapped request log (Chapter 19).</p>
 <h2 id="scenario-7-the-old-system-as-the-answer-key">Scenario 7 — The Old System as the Answer Key<a class="headerlink" href="#scenario-7-the-old-system-as-the-answer-key" title="Permanent link">¶</a></h2>
 <p><strong>Claim:</strong> legacy code is converted verifiably, every difference is classified, and the delivery includes an S++ test suite that no longer needs the old system.</p>
-<p>CardDemo: 2,693 differential cases, 0 differences, then 3,481 native <code>.spptest</code> tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. OPEX shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.</p>
+<p>CardDemo: 3,558 differential cases, 0 differences, then 4,404 native <code>.spptest</code> tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. OPEX shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.</p>
 <p><strong>Does not cover:</strong> proof of equivalence. Fixtures are synthetic and finite, and IMS and real CICS behaviour are outside them.</p>
 <h2 id="scenario-8-ai-drafts-gates-decide-the-lead-reviews">Scenario 8 — AI Drafts, Gates Decide, the Lead Reviews<a class="headerlink" href="#scenario-8-ai-drafts-gates-decide-the-lead-reviews" title="Permanent link">¶</a></h2>
 <p><strong>Claim:</strong> AI-generated code stays short enough for line-by-line review; compiler, difftest and <code>.spptest</code> gate it; people review business meaning.</p>
@@ -3157,7 +3157,7 @@ bind MarketAccount.asks : ring;
 <tr>
 <td>7 Old system as answer key</td>
 <td>Verifiable conversion with a delivered test suite</td>
-<td>CardDemo 2,693 / 0 and 3,481 tests; GENAPP 746 / 0</td>
+<td>CardDemo 3,558 / 0 and 4,404 tests; GENAPP 746 / 0</td>
 </tr>
 <tr>
 <td>8 AI drafts, gates decide</td>
@@ -4260,7 +4260,7 @@ for suffix in (&quot;.spp&quot;, &quot;.enum&quot;, &quot;.app&quot;, &quot;.phy
 <p>A conventional monolith with local transactions, merged models, less domain adaptation and only local rollback may need 6,000–10,000 lines. That narrower scope omits domain deployment and its confirmation/recovery and is not an equivalent-capability baseline.</p>
 <p>Mature accounting, idempotency and coordination middleware reduces handwritten code; building such general facilities can exceed these ranges. Formatting also matters. Ten to twenty thousand describes maintenance scale, not an exact productivity multiplier or development time.</p>
 <h2 id="f8-test-parity-across-runtimes">F8 Test Parity Across Runtimes<a class="headerlink" href="#f8-test-parity-across-runtimes" title="Permanent link">¶</a></h2>
-<p>Tests passing, with 0 differences against the native run (S++ Community runtime). Measured on the full CardDemo suite (126 files, 3,823 tests). The public demo in this repo contains 115 of those files, 3,481 tests, all passing (tools/run-spptest.sh, Basic 26.12).</p>
+<p>Tests passing, with 0 differences against the native run (S++ Community runtime). The Native column was measured on the full CardDemo suite (146 files, 4,404 tests), all of which is in the public demo in this repo, all passing (tools/run-spptest.sh, Basic 26.12). The Spring Boot and TypeScript columns were last measured on the earlier 3,823-test suite (126 files) and have not been re-run.</p>
 <table>
 <thead>
 <tr>
@@ -4274,7 +4274,7 @@ for suffix in (&quot;.spp&quot;, &quot;.enum&quot;, &quot;.app&quot;, &quot;.phy
 <tbody>
 <tr>
 <td>AWS CardDemo</td>
-<td>3,823</td>
+<td>4,404</td>
 <td>3,823</td>
 <td>3,823</td>
 <td>3,823</td>

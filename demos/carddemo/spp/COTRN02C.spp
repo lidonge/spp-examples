@@ -8,12 +8,12 @@ Enum TransactionAddOutcome {
     MISSING_MERCHANT:"MissingMerchant", MISSING_NAME:"MissingName", MISSING_CITY:"MissingCity", MISSING_ZIP:"MissingZip", INVALID_TYPE:"InvalidType", INVALID_CATEGORY:"InvalidCategory",
     INVALID_AMOUNT:"InvalidAmount", ORIGINAL_DATE_FORMAT:"OriginalDateFormat", PROCESSED_DATE_FORMAT:"ProcessedDateFormat", ORIGINAL_DATE_INVALID:"OriginalDateInvalid",
     PROCESSED_DATE_INVALID:"ProcessedDateInvalid", INVALID_MERCHANT:"InvalidMerchant", CONFIRMATION_REQUIRED:"ConfirmationRequired", INVALID_CONFIRMATION:"InvalidConfirmation",
-    VALIDATE_FIELDS:"ValidateFields", INSERT:"Insert", ADDED:"Added", DUPLICATE_TRANSACTION:"DuplicateTransaction", WRITE_ERROR:"WriteError"
+    VALIDATE_FIELDS:"ValidateFields", INSERT:"Insert", ADDED:"Added","Written", DUPLICATE_TRANSACTION:"DuplicateTransaction","Duplicate",
+    WRITE_ERROR:"WriteError","Failed"
 }
 Enum TransactionAddLookup { FOUND:"Found", MISSING:"Missing", FAILED:"Failed" }
 Enum TransactionAddDate { VALID:"Valid", UNSUPPORTED_RANGE:"UnsupportedRange", INVALID:"Invalid" }
 Enum TransactionAddConfirmation { YES:"Yes", NO:"No", UNSPECIFIED:"Unspecified", INVALID:"Invalid" }
-Enum TransactionAddWrite { WRITTEN:"Written", DUPLICATE:"Duplicate", FAILED:"Failed" }
 
 Role TransactionAddKey {
     boolean accountPresent;
@@ -59,7 +59,7 @@ Contract TransactionAddPlan {
 }
 
 Role TransactionAddWriteResult {
-    TransactionAddWrite status;
+    TransactionAddOutcome status;
 }
 
 const int TransactionAddIdWidthFactor = 10000000;
@@ -175,13 +175,7 @@ atomic calculate assignTransactionAddId(TransactionAddFacts, TransactionAddPlan)
 }
 
 atomic calculate completeTransactionAdd(TransactionAddWriteResult, TransactionAddPlan) {
-    if (transactionAddWriteResult.status == TransactionAddWrite.DUPLICATE) {
-        transactionAddPlan.outcome = TransactionAddOutcome.DUPLICATE_TRANSACTION;
-    } else if (transactionAddWriteResult.status == TransactionAddWrite.FAILED) {
-        transactionAddPlan.outcome = TransactionAddOutcome.WRITE_ERROR;
-    } else {
-        transactionAddPlan.outcome = TransactionAddOutcome.ADDED;
-    }
+    transactionAddPlan.outcome = transactionAddWriteResult.status;
 }
 
 readonly Scenario routeTransactionAdd = selectTransactionAddKey;
