@@ -1,0 +1,12 @@
+LAYOUT-NEUTRAL COUNT (tools/loc.py; rule in its header, identical on both sides)
+
+Original side (tools/loc-slice.txt):
+   49 logic src/main/java/org/traccar/session/state/MotionProcessor.java:26-97
+   34 logic src/main/java/org/traccar/session/state/OverspeedProcessor.java:27-59,61-78
+   39 decl  src/main/java/org/traccar/session/state/MotionState.java:1-24,34-34,42-114
+   27 decl  src/main/java/org/traccar/session/state/OverspeedState.java:1-24,32-32,38-88
+   66 decl    83 logic   149 TOTAL
+
+S++ side:
+   50 decl    57 logic  spp/fleet.spp
+   50 decl    57 logic   107 TOTAL

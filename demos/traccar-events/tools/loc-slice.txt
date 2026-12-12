@@ -1,0 +1,4 @@
+logic src/main/java/org/traccar/session/state/MotionProcessor.java:26-97
+logic src/main/java/org/traccar/session/state/OverspeedProcessor.java:27-59,61-78
+decl src/main/java/org/traccar/session/state/MotionState.java:1-24,34-34,42-114
+decl src/main/java/org/traccar/session/state/OverspeedState.java:1-24,32-32,38-88
