@@ -26,6 +26,7 @@ ALLOWED_GITHUB_PATHS = {
     '/lidonge/spp-basic/tree/main/examples',
     '/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md',
     '/lidonge/spp-examples',
+    '/lidonge/spp-credit-card',
     '/lidonge/spp-examples/tree/main/demos/carddemo',
     '/lidonge/spp-examples/tree/main/demos/genapp',
     '/lidonge/spp-examples/tree/main/demos/opex-exchange',
@@ -72,6 +73,7 @@ verification_files = {p for p in root.glob('google*.html')
                       and p.read_text().strip() == f'google-site-verification: {p.name}'}
 pages = {p: Links(p.read_text()) for p in root.rglob('*.html') if p not in verification_files}
 errors = []
+RELEASE_MODE = '--release' in __import__('sys').argv
 checked = 0
 for route in POLICY_ROUTES:
     policy_page = root / route.strip('/') / 'index.html'
@@ -115,6 +117,8 @@ for page, parsed in pages.items():
             errors.append('Homepage must link to the public examples repository')
         if 'Platform registration is open; paid plans cannot be purchased yet.' not in text:
             errors.append('Homepage must disclose the current registration availability')
+    if RELEASE_MODE and re.search(r'\{\{[A-Z0-9_]+\}\}', text):
+        errors.append(f'{page.relative_to(root)}: unfilled release placeholder {{{{...}}}}')
     if FORBIDDEN.search(text):
         errors.append(f'{page.relative_to(root)}: forbidden word in public page')
     for href in parsed.targets:

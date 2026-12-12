@@ -52,6 +52,10 @@ Pending updates to apply when the source merges:
 | `website/site_pages.py` performance page | CardDemo, GENAPP, OPEX correctness tables; OPEX coverage cards; perf tables with hardware line | `website/static/data/verification/*`, `website/static/data/performance/*` |
 | Positioning (home hero, pillars, #investors, /investors/, product, QService, /conversion/, /editions/) | Four pillars: reviewable by people; conservation verified by machines; QService over two million conserving tx/s at large batch sizes (linked to the throughput table with its hardware line); legacy migration (COBOL proven, RPG/C assessed per codebase) | Approved vision text; QService throughput table; conversion evidence |
 | Performance page `#compiled-scenarios` | Before/after/floor table for CardDemo and GENAPP scenarios, hardware line, difftest gates | spp-basic `docs/perf/compiled-scenarios-2026-12-06.md` |
+| Website `/credit-card/` (home, product, nav) | Open credit card platform: Apache-2.0, issuer side, BIAN 14.0, S++ sources are the requirements; 269 native S++ tests (count of `test "` declarations under `spp/` on main, commit e2bd160, CI green 2026-12-12); runs on S++ Community native; Spring Boot, TypeScript and Enterprise targets "planned" with no date; two conservation spaces; rule sources CardDemo, Fineract, Reg Z | github.com/lidonge/spp-credit-card (`README.md`, `docs/bian-map.md`, `spp/tests/`); the repository README still says 218 tests, update the page when it changes |
+| Website `/get-started/`, `/contact/`, `/sdk/`, `/releases/` | JDK 25 baseline; S++ Community source at spp-basic (rename to spp-community pending); platform device-flow sign-in; no account needed for Community; role addresses sales/support/investors at servpp.com, billing/privacy at servpp.top as in the policy pages | Platform docs `servpp-platform/docs/65-current-client-sign-in.md`; `website/policies/*.md`; `website/site_pages.py` constants |
+| Website `/releases/26.12/` status switch | Upcoming vs Released with date | `website/site_config.json` key `release_2612_date` (null = Upcoming; "YYYY-MM-DD" = Released on that date) |
+| Performance page `#cpu-ladder` | CPU ladder: measured e3 row (Intel Xeon E3-1275 v3 (Haswell, 3.5 GHz)) plus estimates scaled by PassMark single-thread scores; always labelled "estimate, not measured, about +/-30%"; placeholders `{{E3_MEASURED}}`, `{{LADDER_TABLE}}` filled at release (`check_site.py --release` fails while any `{{...}}` remains) | e3 bench results; PassMark single-thread ratings (cpubenchmark.net) |
 | Performance page `#deployment-modes` | Six topologies, fault list, 56 runs / 2,135 journeys, 0 wallet mismatches, what is not covered | S++ Enterprise deployment-modes test report |
 | `website/static/data/verification/opex-coverage-summary.json`, `opex-checkpoints.csv` | Coverage figure (a), checkpoint totals per suite | OPEX translation inventory at the cited commit |
 | `website/static/data/verification/carddemo-programs.csv`, `genapp-programs.csv`, `oss-slices.csv` | Per-program and per-slice results | Demo evidence directories |
@@ -59,6 +63,12 @@ Pending updates to apply when the source merges:
 | `/reference/string-operators/` | Text operator rules | spp-basic `docs/requirements/string-operators-v1.md` |
 | `website/articles/*` | Dated "what's new" articles | The release they describe; not rewritten after publication except for factual errors |
 | `website/manuals/` | Imported SDK manuals pinned in `upstream.json` | spp-basic at the pinned revision; local patches listed per file |
+
+## Release-window gates (G1-G6, promo scripts)
+
+- G4 (ladder, 1 microsecond target): the hand-written ladder numbers stay internal. Allowed as a labelled estimate next to the
+  measured e3 figure (owner decision 2026-12-12): the CPU ladder on the performance page, never without the measured e3 row and its
+  hardware line. epyc numbers are not publishable.
 
 ## SDK manuals (spp-basic, imported into the site)
 
