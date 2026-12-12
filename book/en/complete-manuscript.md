@@ -2861,7 +2861,7 @@ The oracle is the original program compiled with GnuCOBOL 3.1.2 (IBM dialect, Be
 |Evidence|Result|
 |---|---|
 |Differential cases, 34 programs|2,693 cases, 0 differences|
-|Native `.spptest` suites exported from the archived runs|115 files, 3,481 tests, all pass|
+|Native `.spptest` suites exported from the archived runs|115 files, 3,823 tests, all pass|
 |Case IDs with a complete native projection|2,652 of 2,693 (13 partial, 28 none)|
 
 Source defects are reproduced, not fixed. In the daily transaction report (CBTRN03C) the last amount is added twice at end of file; in the interest job (CBACT04C) the last account group's totals are not rolled forward. Each such behaviour is listed per program and covered by cases. The fixtures are synthetic and finite: this is differential evidence, not a proof, and z/OS record framing and real CICS/IMS behaviour are outside it.
@@ -3147,7 +3147,7 @@ OPEX slices 4 and 13 stop the writer JVM abruptly after committed trades. On reo
 
 **Claim:** legacy code is converted verifiably, every difference is classified, and the delivery includes an S++ test suite that no longer needs the old system.
 
-CardDemo: 2,693 differential cases, 0 differences, then 3,481 native `.spptest` tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. OPEX shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
+CardDemo: 2,693 differential cases, 0 differences, then 3,823 native `.spptest` tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. OPEX shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
 
 **Does not cover:** proof of equivalence. Fixtures are synthetic and finite, and IMS and real CICS behaviour are outside them.
 
@@ -3169,7 +3169,7 @@ Each CardDemo program record states which parts of the model's draft were kept a
 |4 Paragraphs into one calculate|Rules in one reviewable place|CardDemo 2,219 + 949 S++ lines for 34 programs; GENAPP 850 lines for 31 programs|
 |5 Reversal as transfers back|Money is never created or lost|Per-command conservation over 23,266 commands|
 |6 Crash and restart|Asynchronous coordinator flow and recovery|OPEX slices 4, 5, 13; demo `kill -9` restart|
-|7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo 2,693 / 0 and 3,481 tests; GENAPP 746 / 0|
+|7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo 2,693 / 0 and 3,823 tests; GENAPP 746 / 0|
 |8 AI drafts, gates decide|Reviewable AI output|CardDemo per-program draft records|
 
 Claims not listed here, such as QService raw conservation throughput on CPUs and GPUs, are outside these cases and need their own benchmark reports.
@@ -4274,6 +4274,20 @@ Responsibilities are allocated to avoid duplication: business rejection belongs 
 A conventional monolith with local transactions, merged models, less domain adaptation and only local rollback may need 6,000–10,000 lines. That narrower scope omits domain deployment and its confirmation/recovery and is not an equivalent-capability baseline.
 
 Mature accounting, idempotency and coordination middleware reduces handwritten code; building such general facilities can exceed these ranges. Formatting also matters. Ten to twenty thousand describes maintenance scale, not an exact productivity multiplier or development time.
+
+## F8 Test Parity Across Runtimes
+
+Tests passing, with 0 differences against the native run (S++ Community runtime). The CardDemo figure is for the public copy (115 files).
+
+|Demo|Native|Spring Boot, H2|Spring Boot, PostgreSQL|TypeScript|
+|---|---|---|---|---|
+|AWS CardDemo (public copy)|3,823|3,823|not run|3,823|
+|IBM GENAPP|842|842|not run|842|
+|Bank deposit|90|90|90|90|
+|Petstore|42 (+1 skipped)|68|68|28|
+|Credit card platform|4,145|pending|—|269|
+
+Petstore counts differ per runtime because each runtime's suite has its own test set; they are not meant to be equal. "Not run" means the combination was not run; "pending" means the run is not finished.
 
 ---
 

@@ -149,6 +149,20 @@ A conventional monolith with local transactions, merged models, less domain adap
 
 Mature accounting, idempotency and coordination middleware reduces handwritten code; building such general facilities can exceed these ranges. Formatting also matters. Ten to twenty thousand describes maintenance scale, not an exact productivity multiplier or development time.
 
+## F8 Test Parity Across Runtimes
+
+Tests passing, with 0 differences against the native run (S++ Community runtime). The CardDemo figure is for the public copy (115 files).
+
+|Demo|Native|Spring Boot, H2|Spring Boot, PostgreSQL|TypeScript|
+|---|---|---|---|---|
+|AWS CardDemo (public copy)|3,823|3,823|not run|3,823|
+|IBM GENAPP|842|842|not run|842|
+|Bank deposit|90|90|90|90|
+|Petstore|42 (+1 skipped)|68|68|28|
+|Credit card platform|4,145|pending|—|269|
+
+Petstore counts differ per runtime because each runtime's suite has its own test set; they are not meant to be equal. "Not run" means the combination was not run; "pending" means the run is not finished.
+
 ---
 
 [Appendix Contents](README.md) · [Full Book Contents](../README.md) · [Previous](e-language-and-build.md)
