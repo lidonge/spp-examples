@@ -46,8 +46,8 @@ The [reservation scenario](/sources/petstore-demo/petshop/reservation/petshop-sc
 If inventory is insufficient, the business wants to preserve the application and record its refusal. Undoing the whole user interaction would lose a useful business fact. The scenario therefore includes a `fail` block with access to the built-in result information:
 
 ```spp
-if (ResultInfo.failure.recoveryStatus == "ROLLED_BACK"
-    || ResultInfo.failure.recoveryStatus == "REVERSED") {
+if (resultInfo.failure.recoveryStatus == "ROLLED_BACK"
+    || resultInfo.failure.recoveryStatus == "REVERSED") {
     findStockLine;
     identify(StockLine[]);
     rejectPetReservation;

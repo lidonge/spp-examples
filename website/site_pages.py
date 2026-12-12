@@ -15,6 +15,9 @@ SALES_EMAIL = 'sales@servpp.com'
 INVESTORS_EMAIL = 'investors@servpp.com'
 GITHUB_BASIC = 'https://github.com/lidonge/spp-basic'
 GITHUB_EXAMPLES = 'https://github.com/lidonge/spp-examples'
+GITHUB_CREDIT_CARD = 'https://github.com/lidonge/spp-credit-card'
+PRIVACY_EMAIL = 'privacy@servpp.top'
+BILLING_EMAIL = 'billing@servpp.top'
 CARDDEMO_SOURCE = GITHUB_EXAMPLES + '/tree/main/demos/carddemo'
 GENAPP_SOURCE = GITHUB_EXAMPLES + '/tree/main/demos/genapp'
 EXCHANGE_SOURCE = GITHUB_EXAMPLES + '/tree/main/demos/opex-exchange'
@@ -23,9 +26,11 @@ NAV = [
     ('product', '/product/', 'Product'),
     ('conversion', '/conversion/', 'Conversion'),
     ('performance', '/performance/', 'Performance'),
+    ('credit-card', '/credit-card/', 'Credit card'),
     ('demos', '/demos/', 'Live demos'),
     ('pricing', '/pricing/', 'Pricing'),
     ('resources', '/resources/', 'Docs'),
+    ('get-started', '/get-started/', 'Get started'),
     ('investors', '/investors/', 'Investors'),
 ]
 
@@ -51,8 +56,8 @@ def header(section=None):
 def footer():
     return f'''<footer class="site-footer"><div class="footer-grid">
 <div><a href="/" class="footer-logo" aria-label="S++ home">S++</a><p>S++ makes core business systems readable and reviewable by humans again.</p><p>Sales: <a href="mailto:{SALES_EMAIL}">{SALES_EMAIL}</a><br>Support: <a href="mailto:{SUPPORT_EMAIL}">{SUPPORT_EMAIL}</a></p></div>
-<div><h2>Product</h2><ul><li><a href="/product/">Language: SPP, APP, PHY</a></li><li><a href="/product/qservice/">QService</a></li><li><a href="/product/testing/">Testing and debugging</a></li><li><a href="/conversion/">Legacy conversion</a></li><li><a href="/cobol-to-java/">COBOL to Java conversion tool</a></li><li><a href="/ai-legacy-migration/">Legacy code migration using AI</a></li><li><a href="/cics-db2-migration/">CICS to Java migration</a></li><li><a href="/performance/">Performance and test data</a></li><li><a href="/editions/">Community and Enterprise</a></li><li><a href="/releases/26.12/">Release notes: S++ 26.12</a></li></ul></div>
-<div><h2>Explore</h2><ul><li><a href="/demos/">Live demos</a></li><li><a href="/resources/">Documentation</a></li><li><a href="/book/">The book</a></li><li><a href="/articles/">Articles</a></li><li><a href="/pricing/">Pricing</a></li></ul></div>
+<div><h2>Product</h2><ul><li><a href="/product/">Language: SPP, APP, PHY</a></li><li><a href="/product/qservice/">QService</a></li><li><a href="/product/testing/">Testing and debugging</a></li><li><a href="/conversion/">Legacy conversion</a></li><li><a href="/cobol-to-java/">COBOL to Java conversion tool</a></li><li><a href="/ai-legacy-migration/">Legacy code migration using AI</a></li><li><a href="/cics-db2-migration/">CICS to Java migration</a></li><li><a href="/performance/">Performance and test data</a></li><li><a href="/editions/">Community and Enterprise</a></li><li><a href="/credit-card/">Open credit card platform</a></li><li><a href="/releases/26.12/">Release notes: S++ 26.12</a></li></ul></div>
+<div><h2>Explore</h2><ul><li><a href="/demos/">Live demos</a></li><li><a href="/resources/">Documentation</a></li><li><a href="/book/">The book</a></li><li><a href="/articles/">Articles</a></li><li><a href="/pricing/">Pricing</a></li><li><a href="/get-started/">Get started</a></li><li><a href="/contact/">Contact</a></li></ul></div>
 <div><h2>Company</h2><ul><li><a href="/investors/">Investors</a></li><li><a href="{GITHUB_BASIC}">S++ Community (open source)</a></li><li><a href="{GITHUB_EXAMPLES}">Examples repository</a></li><li><a href="https://platform.servpp.top/login">ServPP Platform</a></li></ul></div>
 </div><div class="footer-bottom"><span>&copy; <span id="year">2026</span> ServPP, operated by AetherHome LLC</span><span>Demo and website code: MIT. The book: all rights reserved.</span></div></footer>'''
 
@@ -128,8 +133,8 @@ play Buyer by customer.Person {
     address = address;
 }'''
 
-SNIPPET_QUANTUM = '''A.balance -> B.balance : amount;
-A.balance -> T.balance : A.balance;   // amount evaluated server-side at transfer time'''
+SNIPPET_QUANTUM = '''a.balance -> b.balance : amount;
+a.balance -> t.balance : a.balance;   // amount evaluated server-side at transfer time'''
 
 SNIPPET_PROJECTION = '''take AccountHistory as HistoryLine {
     mapsame;
@@ -141,7 +146,7 @@ SNIPPET_TEST = '''unit test "Zero stock receipt is rejected" for checkStockRecei
     expect rejected INVALID_QUANTITY;
 }'''
 
-SNIPPET_PETSTORE = '''Scenario serial payShopOrder(
+SNIPPET_PETSTORE = '''Scenario payShopOrder(
     Buyer, Merchant, ShopOrder, PaymentAgreement
 ) {
     checkBuyerCredential;
@@ -220,6 +225,10 @@ def home():
 <div class="card"><div class="stat">93.0%</div><p class="stat-label">of the business REST endpoints of the open-source OPEX exchange verified directly against the original (373 of 401; release 26.12; the 28 remaining endpoints proxy to services absent from the open-source tree)</p></div>
 </div><p class="table-note"><a class="link-arrow" href="/conversion/">Method, evidence table and the CardDemo case study</a></p></div></section>
 
+<section class="band"><div class="wrap"><p class="kicker">Open source</p><h2>An open credit card platform, with S++ as the requirement.</h2>
+<p class="section-intro">An issuer-side credit card platform mapped to BIAN 14.0, Apache-2.0, 269 native S++ tests on S++ Community.</p>
+<div class="btn-row"><a class="btn btn-dark" href="/credit-card/">Open credit card platform</a><a class="btn btn-outline" href="/get-started/">Get started</a></div></div></section>
+
 <section class="band band-dark"><div class="wrap"><p class="kicker">Live demos</p><h2>Try it yourself.</h2>
 <div class="grid grid-3">
 <div class="card" style="background:#13324f;border-color:#2c5273"><h3>AWS CardDemo, converted from COBOL to S++ {demo_badge()}</h3><p>The public AWS credit-card sample, converted program by program and runnable in your browser.</p><p><a class="link-arrow" href="/demos/#carddemo">Details</a></p></div>
@@ -275,7 +284,7 @@ def product():
 <section class="band" id="deployment"><div class="wrap"><p class="kicker">Deployment and execution</p><h2>The same SPP runs wherever you need it.</h2>
 <p class="section-intro">Deploy as LOCAL (S++ Community), or distributed or as QService parallel spaces (S++ Enterprise), with the SPP unchanged. The same tests run on every deployment and must agree, and traces are comparable across deployments. Rules can be pushed down to QService, to the database (compiled to SQL), to stream processing, to gateways, or to GPU batch.</p>
 <p class="section-intro">The technical layer uses mature open source for storage, coordination and saga compensation. The SDK writes only thin adapters.</p>
-<div class="btn-row"><a class="btn btn-dark" href="/product/qservice/">QService</a><a class="btn btn-outline" href="/product/testing/">Testing and debugging</a><a class="btn btn-outline" href="/book/">Read the book</a></div></div></section>
+<div class="btn-row"><a class="btn btn-dark" href="/product/qservice/">QService</a><a class="btn btn-outline" href="/product/testing/">Testing and debugging</a><a class="btn btn-outline" href="/credit-card/">Open credit card platform</a><a class="btn btn-outline" href="/book/">Read the book</a></div></div></section>
 
 <section class="band band-white" id="editions"><div class="wrap"><p class="kicker">Editions</p><h2>S++ Community and S++ Enterprise.</h2>
 <p class="section-intro">S++ Community is open source under Apache-2.0: the full compiler, the single-process runtime, the CLI and editor tooling, and the public extension interfaces. Writing and running your own S++ is free, without an account. S++ Enterprise adds what a multi-process or very high-volume deployment needs.</p>
@@ -503,6 +512,22 @@ def perf_table(caption, head, rows, label):
             f'<tbody>{body}</tbody></table></div><p class="table-note">{caption}</p>')
 
 
+E3_HARDWARE = 'Intel Xeon E3-1275 v3 (Haswell, 3.5 GHz)'
+
+# Placeholders {{E3_MEASURED}} and {{LADDER_TABLE}} are filled by the release lead (numbers from the e3 bench).
+LADDER_SECTION = '''<section class="band band-white" id="cpu-ladder"><div class="wrap"><p class="kicker">Estimate, not measured</p><h2>What other CPUs would do: a single-thread ladder.</h2>
+<p class="section-intro">Only the first row was measured. The other rows scale that measurement by each CPU&rsquo;s published single-thread benchmark score relative to the e3 machine. They are labelled estimates.</p>
+<div class="table-wrap" role="region" aria-label="Estimated matcher performance on other CPUs, extrapolated from the e3 measurement" tabindex="0"><table>
+<thead><tr><th scope="col">CPU</th><th scope="col" class="num">Single-thread ratio vs e3</th><th scope="col" class="num">Estimate (conservative&ndash;optimistic)</th></tr></thead>
+<tbody>
+<tr><th scope="row">Intel Xeon E3-1275 v3 (Haswell, 3.5 GHz): <strong>measured</strong></th><td class="num">1.00</td><td class="num">{{E3_MEASURED}}</td></tr>
+{{LADDER_TABLE}}
+</tbody></table></div>
+<p class="table-note"><strong>Method:</strong> estimate = measured e3 result &times; (single-thread score of the CPU &divide; single-thread score of the e3), with a conservative and an optimistic ratio. <strong>This is an estimate, not a measurement, and is uncertain by about &plusmn;30%.</strong> Memory, cache and core count are not modelled. Measured row: <strong>Hardware:</strong> Intel Xeon E3-1275 v3 (Haswell, 3.5 GHz), all code generated (SPP+APP+compiler). Scores: <a href="https://www.cpubenchmark.net/singleThread.html">PassMark single-thread ratings</a> and the <a href="https://www.cpubenchmark.net/">PassMark CPU Benchmarks</a> pages of each listed CPU.</p>
+</div></section>
+'''
+
+
 def performance():
     paths = perf_table(
         'Median of six independent JVM runs; the range over the six runs is in brackets. Hosted paths run in one process, without a network. '
@@ -565,7 +590,7 @@ def performance():
 
 <section class="band"><div class="wrap">
 <div class="notice"><p><strong>Hardware for every performance number on this page:</strong> {PERF_HARDWARE} The server was shared with other jobs, so results carry noise; we list ranges and every individual run. Data as of 2026-12-07.</p></div>
-<ul class="toc-list" style="margin-top:24px"><li><a href="#performance">Performance</a></li><li><a href="#limits">Known limits</a></li><li><a href="#pending">In progress</a></li><li><a href="#correctness">Correctness data</a></li><li><a href="#method">Methodology</a></li><li><a href="#downloads">Downloads</a></li></ul>
+<ul class="toc-list" style="margin-top:24px"><li><a href="#performance">Performance</a></li><li><a href="#matcher-keys">Matcher and APP performance keys</a></li><li><a href="#cpu-ladder">CPU ladder (estimate)</a></li><li><a href="#limits">Known limits</a></li><li><a href="#pending">In progress</a></li><li><a href="#correctness">Correctness data</a></li><li><a href="#method">Methodology</a></li><li><a href="#downloads">Downloads</a></li></ul>
 </div></section>
 
 <section class="band band-white" id="performance"><div class="wrap"><p class="kicker">Performance</p><h2>An exchange order book, generated from S++.</h2>
@@ -581,6 +606,19 @@ def performance():
 </ul>
 <p class="table-note">QService and the coordinator layer are S++ Enterprise components; the generated business code is the same in both editions. Measured on the main branches of spp-basic and QService on 2026-12-06 and 2026-12-07, pinned to 8 hardware threads (4 for the coordinator-layer runs), median of six runs; the coordinator-layer numbers were taken after a round of optimisation of the framework path on 2026-12-07.</p>
 </div></section>
+
+<section class="band" id="matcher-keys"><div class="wrap"><p class="kicker">December 2026</p><h2>Faster matching, selected explicitly in APP.</h2>
+<p class="section-intro">A round of work on the generated order-book matcher, on the same OPEX exchange model. Every optimisation is an explicit, documented APP key: a static price-level book, 64-bit decimal storage, columnar quantum rows, per-caller entry lanes and report tuples. The compiler applies nothing that the APP file does not select, and with a key left out the generated code is byte-identical to the code without it. The business S++ was not edited. Each key, with its effect, preconditions and semantic guarantee, is listed in the <a class="link-arrow" href="https://github.com/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md">APP performance keys reference</a>.</p>
+<div class="table-wrap" role="region" aria-label="Matcher performance, December 2026" tabindex="0"><table>
+<thead><tr><th scope="col">Measurement</th><th scope="col" class="num">Before</th><th scope="col" class="num">After</th></tr></thead>
+<tbody>
+<tr><th scope="row">Matcher alone, time per order</th><td class="num">4.56 &micro;s/order<br>(start of the work, 200k orders)</td><td class="num">2,079 ns/order<br>(current main, 1M orders)</td></tr>
+<tr><th scope="row">Multi-market: 16 markets &times; 4 callers, matched orders per second</th><td class="num">1.84 million/s<br>(APP performance keys off)</td><td class="num">3.00 million/s<br>(APP performance keys on)</td></tr>
+</tbody></table></div>
+<p class="table-note"><strong>Hardware:</strong> 2&times; AMD EPYC 7571 (Zen 1, 2.2 GHz). All code is generated (S++ + APP + compiler); there is no hand-written server code. &ldquo;Matcher alone&rdquo; drives the generated matching rounds directly, without the entry path or the coordinator layer, so it is not comparable with the table above. The multi-market run was taken on a shared server at load 33&ndash;45. Measured 2026-12-10 on the main branches of spp-basic and QService (an S++ Enterprise component).</p>
+</div></section>
+
+{LADDER_SECTION}
 
 <section class="band" id="limits"><div class="wrap"><p class="kicker">Known limits</p><h2>What these numbers do not show.</h2>
 <ul>
@@ -692,7 +730,9 @@ def editions():
 <p class="lead">S++ Community is the open-source edition: the full compiler, the single-process runtime, the tools and the public extension interfaces. S++ Enterprise is the commercial edition: everything in Community plus distributed deployment, QService and the high-performance central quantum store. Both editions share the same reviewable language and the same machine-checked conservation.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Comparison</p><h2>What each edition contains.</h2>
-{editions_table()}</div></section>
+{editions_table()}
+<p class="table-note"><strong>Plans and editions:</strong> S++ Community is free and open source (single process). S++ Enterprise features, distributed deployment with transaction coordinators and QService, are included in the PRO, ULTRA and TEAM plans. ULTRA and TEAM also include cloud containers. <a class="link-arrow" href="/pricing/">Pricing</a></p>
+</div></section>
 
 <section class="band band-white"><div class="wrap"><div class="grid grid-2">
 <div class="card"><h3>S++ Community</h3><p>Write, compile, generate, test and run your own S++ in production with no metering and no account. One process can host several application domains and settle quanta in the same process. The generator is the one Enterprise uses, with every optimisation turned on. Formerly called the basic SDK; the source is at <a class="link-arrow" href="{GITHUB_BASIC}">github.com/lidonge/spp-basic</a> (to be renamed spp-community, with the old address redirecting).</p></div>
@@ -706,10 +746,28 @@ def editions():
     return document('Editions: S++ Community and S++ Enterprise | S++ (ServPP)', 'S++ Community is the open-source edition with the full compiler and the single-process runtime; S++ Enterprise adds distributed deployment, QService and the high-performance central quantum store.', body, 'product')
 
 
+def release_status():
+    """One switch: site_config.json key release_2612_date. null = Upcoming; an ISO date (YYYY-MM-DD) = Released on that date."""
+    date = CONFIG.get('release_2612_date')
+    if date:
+        return True, date
+    return False, None
+
+
 def release_2612():
+    released, date = release_status()
+    if released:
+        badge = f'<span class="badge badge-live">Released {date}</span>'
+        intro = ('The first named release of S++, the first long-term support (LTS) release, and the first to implement a versioned language: '
+                 f'S++ Language 1.0. Released on {date}. Items that were not ready in time move to a 26.12.x patch or to 27.01.')
+    else:
+        badge = '<span class="badge">Upcoming</span>'
+        intro = ('The first named release of S++, the first long-term support (LTS) release, and the first to implement a versioned language: '
+                 'S++ Language 1.0. It is not released yet; this page describes what it is planned to contain and will be updated when it ships. '
+                 'Items not ready in time move to a 26.12.x patch or to 27.01.')
     body = f'''
-<section class="hero hero-sub"><div class="wrap"><p class="kicker">Release notes &middot; <span class="badge">Upcoming</span></p><h1>S++ 26.12 &ldquo;Altair&rdquo;</h1>
-<p class="lead">The first named release of S++, the first long-term support (LTS) release, and the first to implement a versioned language: S++ Language 1.0. It is not released yet; this page describes what it is planned to contain and will be updated when it ships. Items not ready in time move to a 26.12.x patch or to 27.01.</p></div></section>
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Release notes &middot; {badge}</p><h1>S++ 26.12 &ldquo;Altair&rdquo;</h1>
+<p class="lead">{intro}</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Editions</p><h2>Two editions, one release.</h2>
 <p class="section-intro">26.12 is the first release with the two edition names: <strong>S++ Community</strong> (open source, formerly called the basic SDK) and <strong>S++ Enterprise</strong> (commercial). Distributed deployment, QService and the high-performance central quantum store move to Enterprise. The compiler stays whole and fully optimised in Community.</p>
@@ -739,7 +797,102 @@ def release_2612():
 <li>The language specification is versioned separately as S++ Language 1.x; the release notes state which version a release implements. 26.12 implements <strong>S++ Language 1.0</strong>, the first versioned language release.</li>
 </ul></div></section>
 {cta_band('Questions about 26.12?', 'Write to us about the editions, upgrades or support.')}'''
-    return document('S++ 26.12 "Altair" release notes (upcoming) | S++ (ServPP)', 'Upcoming release notes for S++ 26.12 "Altair", the first LTS release: S++ Community and S++ Enterprise editions, the new text operators, parallel updates in Community and retry semantics.', body, 'resources')
+    title = 'S++ 26.12 "Altair" release notes' + (f' (released {date})' if released else ' (upcoming)') + ' | S++ (ServPP)'
+    desc = ('Release notes' if released else 'Upcoming release notes') + ' for S++ 26.12 "Altair", the first LTS release: S++ Community and S++ Enterprise editions, the new text operators, parallel updates in Community and retry semantics.'
+    return document(title, desc, body, 'resources')
+
+
+def releases_index():
+    released, date = release_status()
+    badge = f'<span class="badge badge-live">Released {date}</span>' if released else '<span class="badge">Upcoming</span>'
+    body = f'''
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Releases</p><h1>S++ releases.</h1>
+<p class="lead">Versions are YY.MM.patch and shared by both editions. Each feature release has a star codename; the December release is LTS.</p></div></section>
+<section class="band"><div class="wrap"><div class="table-wrap" role="region" aria-label="Releases" tabindex="0"><table>
+<thead><tr><th scope="col">Version</th><th scope="col">Codename</th><th scope="col">Status</th></tr></thead>
+<tbody><tr><th scope="row"><a class="link-arrow" href="/releases/26.12/">26.12</a></th><td>Altair (LTS)</td><td>{badge}</td></tr></tbody></table></div>
+<div class="btn-row"><a class="btn btn-dark" href="/releases/26.12/">Release notes: S++ 26.12</a><a class="btn btn-outline" href="/get-started/">Get started</a></div></div></section>'''
+    return document('Releases | S++ (ServPP)', 'Release list for S++ (ServPP): versions, codenames and status.', body, 'resources')
+
+
+def sdk_index():
+    body = f'''
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">SDK</p><h1>SDK documentation.</h1>
+<p class="lead">Manuals for S++ Community and the S++ Enterprise communication services.</p></div></section>
+<section class="band"><div class="wrap"><div class="grid grid-3">
+<article class="card"><h3>User guide</h3><p>CLI, operators, rules of placement, quantum stores and client retries.</p><p><a class="link-arrow" href="/sdk/user-guide/">SDK user guide</a></p></article>
+<article class="card"><h3>Technical services</h3><p>Built-in technical services, idempotency and web ingress status codes.</p><p><a class="link-arrow" href="/sdk/technical-services/">Technical services</a></p></article>
+<article class="card"><h3>Communication services</h3><p>The integration manual for the S++ Enterprise <code>appframe-channels</code> module.</p><p><a class="link-arrow" href="/sdk/communication-services/">Communication services</a></p></article>
+<article class="card"><h3>Validation</h3><p>Validation records of the imported SDK.</p><p><a class="link-arrow" href="/sdk/validation/">Validation</a></p></article>
+</div><div class="btn-row"><a class="btn btn-dark" href="/get-started/">Get started</a><a class="btn btn-outline" href="/tutorial/">Tutorial</a></div></div></section>'''
+    return document('SDK documentation | S++ (ServPP)', 'Index of the S++ SDK manuals: user guide, technical services, communication services and validation.', body, 'resources')
+
+
+def get_started():
+    body = f'''
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Get started</p><h1>Get S++.</h1>
+<p class="lead">S++ Community is open source (Apache-2.0). Writing, compiling, testing and running your own S++ needs no account.</p></div></section>
+
+<section class="band"><div class="wrap"><div class="grid grid-3">
+<article class="card"><span class="num">01</span><h3>Install JDK 25</h3><p>The S++ toolchain and the generated code run on JDK 25 (Temurin or any JDK 25 distribution).</p></article>
+<article class="card"><span class="num">02</span><h3>Get S++ Community</h3><p>Clone the source from GitHub and follow its README to build the CLI. The repository keeps the name spp-basic until the planned rename to spp-community.</p><p><a class="btn btn-dark" href="{GITHUB_BASIC}">S++ Community on GitHub</a></p></article>
+<article class="card"><span class="num">03</span><h3>Try the examples</h3><p>The examples repository holds Petstore, bank deposit, CardDemo, GENAPP and the exchange demo, each with source and tests.</p><p><a class="btn btn-outline" href="{GITHUB_EXAMPLES}">Examples on GitHub</a></p></article>
+</div></div></section>
+
+<section class="band band-white"><div class="wrap"><p class="kicker">Platform</p><h2>Sign in from the command line or the editor.</h2>
+<p class="section-intro">The ServPP platform at <a href="https://platform.servpp.top">platform.servpp.top</a> issues SDK sign-in through a device flow: the CLI or editor plugin shows a short code, you open the platform in your browser, check that the code matches and approve the device. Conversion plans and credit packs are managed there; see <a href="/pricing/">Pricing</a>. S++ Community itself does not need a platform account.</p>
+<div class="btn-row"><a class="btn btn-dark" href="https://platform.servpp.top/login">Open the platform</a><a class="btn btn-outline" href="/pricing/">Pricing</a><a class="btn btn-outline" href="/editions/">Community and Enterprise</a></div></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Learn</p><h2>Cheat sheet, book and manuals.</h2>
+<div class="grid grid-3">
+<article class="card"><h3>Cheat sheet</h3><p>The compact language reference in the Guide, with the text operators reference.</p><p><a class="link-arrow" href="/guide/">Guide</a> &middot; <a class="link-arrow" href="/reference/string-operators/">String operators</a></p></article>
+<article class="card"><h3>The book</h3><p>The English book on business modelling, language mechanisms and engineering practice.</p><p><a class="link-arrow" href="/book/">Read the book</a></p></article>
+<article class="card"><h3>Tutorial and SDK manuals</h3><p>A first scenario, then the user guide and technical services.</p><p><a class="link-arrow" href="/tutorial/">Tutorial</a> &middot; <a class="link-arrow" href="/sdk/">SDK manuals</a></p></article>
+</div></div></section>
+{cta_band('Need help getting started?', 'Write to us and we will point you to the right material.')}'''
+    return document('Get started | S++ (ServPP)', 'How to get S++: JDK 25, the S++ Community source on GitHub, platform sign-in by device flow, the guide, the book and the SDK manuals.', body, 'get-started')
+
+
+def contact():
+    rows = [
+        (SALES_EMAIL, 'Sales: S++ Enterprise, conversion projects and evaluations'),
+        (SUPPORT_EMAIL, 'Support: questions about using S++ and the platform'),
+        (INVESTORS_EMAIL, 'Investors'),
+        (BILLING_EMAIL, 'Billing: orders and refund requests (see the Refund Policy)'),
+        (PRIVACY_EMAIL, 'Privacy: data requests (see the Privacy Policy)'),
+    ]
+    items = ''.join(f'<tr><th scope="row"><a href="mailto:{a}">{a}</a></th><td>{b}</td></tr>' for a, b in rows)
+    body = f'''
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Contact</p><h1>Contact ServPP.</h1>
+<p class="lead">ServPP is operated by AetherHome LLC. Pick the address that fits your question.</p></div></section>
+<section class="band"><div class="wrap"><div class="table-wrap" role="region" aria-label="Contact addresses" tabindex="0"><table>
+<thead><tr><th scope="col">Address</th><th scope="col">For</th></tr></thead><tbody>{items}</tbody></table></div>
+<p class="table-note">Public code issues and discussions: <a href="{GITHUB_BASIC}">S++ Community</a>, <a href="{GITHUB_EXAMPLES}">examples</a>.</p></div></section>'''
+    return document('Contact | S++ (ServPP)', 'Contact addresses for ServPP: sales, support, investors, billing and privacy.', body, 'contact')
+
+
+def credit_card():
+    body = f'''
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Open source &middot; Apache-2.0</p><h1>An open credit card platform. S++ is the requirement.</h1>
+<p class="lead">An issuer-side credit card platform written in S++ and mapped to BIAN 14.0. There is no separate rule catalogue to keep in step with the code: the S++ sources are the requirements, concise enough for a business reviewer to read. S++ is the language of value, and this is what it looks like in a regulated, value-moving industry.</p>
+<div class="btn-row"><a class="btn btn-primary" href="{GITHUB_CREDIT_CARD}">spp-credit-card on GitHub</a><a class="btn btn-outline" href="/get-started/">Get S++ Community</a></div></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Status</p><h2>Runs today on S++ Community.</h2>
+<div class="grid grid-3">
+<div class="card"><div class="stat">269</div><p class="stat-label">native S++ tests, built and run in CI against the public S++ Community SDK</p></div>
+<div class="card"><div class="stat">BIAN 14.0</div><p class="stat-label">service landscape; Card Transaction Tracking replaces the earlier Credit Card Position Keeping domain</p></div>
+<div class="card"><div class="stat">Apache-2.0</div><p class="stat-label">licence; third-party sources keep their own, listed in the licence register</p></div></div>
+<p class="section-intro" style="margin-top:24px">Runs today on S++ Community (native), 269 tests. Spring Boot, TypeScript and Enterprise deployment targets are planned.</p></div></section>
+
+<section class="band band-white"><div class="wrap"><p class="kicker">Scope</p><h2>Issuer side, end to end.</h2>
+<ul>
+<li>Card accounts, authorization decisions, transaction posting, statements, interest, fees, payments, disputes, delinquency and rewards. Acquiring, terminals, switching and network operation are out of scope.</li>
+<li><strong>Two conservation spaces.</strong> The credit line and the money are separate spaces. Authorization hold, release, posting, payment, fees and interest are transfers in those spaces, and a reversal is the reverse transfer.</li>
+<li><strong>Rule sources.</strong> The public AWS CardDemo (Apache-2.0), already converted to S++ (<a href="/demos/#carddemo">CardDemo evidence</a>), Apache Fineract concepts, and US Regulation Z (12 CFR 1026) with the Credit CARD Act, designed from the regulation text.</li>
+<li>Deliberate departures from CardDemo behaviour are documented in the repository.</li></ul>
+<div class="btn-row"><a class="btn btn-dark" href="{GITHUB_CREDIT_CARD}">Browse the source</a><a class="btn btn-outline" href="/product/">The language</a><a class="btn btn-outline" href="/editions/">Editions</a></div></div></section>
+{cta_band('Build on it, or talk to us.', 'Use the platform as a reference, contribute, or ask how S++ Enterprise fits a card issuer.')}'''
+    return document('Open credit card platform | S++ (ServPP)', 'An open-source, Apache-2.0 issuer-side credit card platform written in S++ and mapped to BIAN 14.0. S++ is the requirement: 269 native tests on S++ Community.', body, 'credit-card')
 
 
 def string_operator_table():
@@ -760,15 +913,15 @@ def string_operator_table():
 
 
 SNIPPET_TEXT = '''Enum RejectionCode { INVALID_PERCENTAGE }
-Role Pct { String text; BigDecimal(40,0,DOWN) base; BigDecimal(40,0,DOWN) amount; }
+Role Pct { String text; decimal(40,0,DOWN) base; decimal(40,0,DOWN) amount; }
 
 atomic check validPercentage(Pct) {
-    require(Pct.text.isDigital, RejectionCode.INVALID_PERCENTAGE);
-    require(#Pct.text >= 0 && #Pct.text <= 100 && roundDown(#Pct.text, 2) == #Pct.text,
+    require(pct.text.isDigital, RejectionCode.INVALID_PERCENTAGE);
+    require(#pct.text >= 0 && #pct.text <= 100 && (#pct.text).roundDown(2) == #pct.text,
             RejectionCode.INVALID_PERCENTAGE);
 }
 
-atomic calculate applyPercentage(Pct) { Pct.amount = ceil(Pct.base * #Pct.text / 100); }'''
+atomic calculate applyPercentage(Pct) { pct.amount = (pct.base * #pct.text / 100).ceil; }'''
 
 
 def string_operators():
@@ -782,7 +935,7 @@ def string_operators():
 <li>Lengths and indexes count Unicode code points. Nothing depends on the locale; only ASCII letters are case-folded.</li>
 <li>The operators are allowed in calculations, checks and scenario conditions. In a quantum transfer amount, in a quantum service and in APP expressions they are compile errors.</li>
 <li>An undefined result is a rejection, never a leaked Java exception: <code>SPP_TEXT_NOT_NUMBER</code>, <code>SPP_TEXT_RANGE</code> or <code>SPP_TEXT_NULL</code>. The transaction rolls back as for any rejection.</li>
-<li>Assigning <code>#s</code> to an integer type rejects with <code>SPP_TEXT_NOT_NUMBER</code> if the text has a fraction. Integer division still needs <code>floor()</code>.</li>
+<li>Assigning <code>#s</code> to an integer type rejects with <code>SPP_TEXT_NOT_NUMBER</code> if the text has a fraction. Integer division still needs <code>.floor</code>.</li>
 <li>There are no negative indexes and no truncation: test <code>s.length &gt;= 3 &amp;&amp; s&lt;:3&gt; == PREFIX</code> for a prefix.</li>
 </ul></div>
 <div>{code(SNIPPET_TEXT, 'SPP: validating and using a percentage held as text')}</div></div></div></section>
@@ -800,7 +953,7 @@ def string_operators():
 <ul>
 <li><code>SPP_TEXT_NUMBER_UNGUARDED</code> warns when <code>#s</code> is used without an <code>s.isDigital</code> guard.</li>
 <li><code>SPP_TEXT_DECIMAL_CONCAT</code> warns when a decimal is joined into text; format amounts for people in APP instead.</li>
-<li>The named functions <code>isAsciiDigits</code> and <code>parseUnsignedInteger</code> remain as older forms.</li>
+<li>The older named functions <code>isAsciiDigits</code> and <code>parseUnsignedInteger</code> are retired; use <code>s.isDigital</code> and <code>#s</code>.</li>
 <li>Not provided: split, trim, upper and lower case, blank tests, regular expressions, formatting and full Unicode case folding. Display formatting belongs in APP.</li>
 </ul>
 <div class="btn-row"><a class="btn btn-dark" href="/releases/26.12/">Release notes: S++ 26.12</a><a class="btn btn-outline" href="/tutorial/">Tutorial</a><a class="btn btn-outline" href="/guide/">Language guide</a></div></div></section>'''
@@ -838,29 +991,29 @@ SNIPPET_COBOL_LIMIT = '''COMPUTE WS-TEMP-BAL = ACCT-CURR-CYC-CREDIT
                     - ACCT-CURR-CYC-DEBIT
                     + DALYTRAN-AMT'''
 
-SNIPPET_SPP_LIMIT = '''long exposure = (PostingFacts.cycleCredit - PostingFacts.cycleDebit + PostingFacts.amount) % categoryModulus;
-if (PostingFacts.expired) {
-    PostingPlan.outcome = PostingOutcome.Expired;
-} else if (exposure > PostingFacts.creditLimit) {
-    PostingPlan.outcome = PostingOutcome.OverLimit;
+SNIPPET_SPP_LIMIT = '''long exposure = (postingFacts.cycleCredit - postingFacts.cycleDebit + postingFacts.amount) % CATEGORY_MODULUS;
+if (postingFacts.expired) {
+    postingPlan.outcome = PostingOutcome.EXPIRED;
+} else if (exposure > postingFacts.creditLimit) {
+    postingPlan.outcome = PostingOutcome.OVER_LIMIT;
 }'''
 
 SNIPPET_ROUNDING = '''Role AccrualBasis {
-    BigDecimal(15,2) amount;
-    BigDecimal(15,2) unit;
+    decimal(15,2) amount;
+    decimal(15,2) unit;
 }
 Role AccrualResult {
-    BigDecimal(15,0,DOWN) qualifiedUnits;
+    decimal(15,0,DOWN) qualifiedUnits;
 }
 atomic calculate accrue(AccrualBasis, AccrualResult) {
-    AccrualResult.qualifiedUnits = AccrualBasis.amount / AccrualBasis.unit;
+    accrualResult.qualifiedUnits = accrualBasis.amount / accrualBasis.unit;
 }'''
 
 SNIPPET_ADMIN_MENU = '''atomic calculate assessAdminMenuOption(AdminMenuOption, MenuOptionResult) {
-    if (AdminMenuOption.option < 1 || AdminMenuOption.option > AdminMenuOptionCount) {
-        MenuOptionResult.outcome = MenuOptionOutcome.Invalid;
+    if (adminMenuOption.option < 1 || adminMenuOption.option > ADMIN_MENU_OPTION_COUNT) {
+        menuOptionResult.outcome = MenuOptionOutcome.INVALID;
     } else {
-        MenuOptionResult.outcome = MenuOptionOutcome.Accepted;
+        menuOptionResult.outcome = MenuOptionOutcome.ACCEPTED;
     }
 }'''
 
@@ -1130,6 +1283,11 @@ PAGES = {
     '/resources/': resources,
     '/performance/': performance,
     '/editions/': editions,
+    '/credit-card/': credit_card,
+    '/get-started/': get_started,
+    '/contact/': contact,
+    '/sdk/': sdk_index,
+    '/releases/': releases_index,
     '/releases/26.12/': release_2612,
     '/reference/string-operators/': string_operators,
 }

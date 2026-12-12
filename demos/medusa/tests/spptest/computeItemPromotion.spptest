@@ -1,0 +1,1367 @@
+domain medusa;
+application medusaApp;
+
+test "pitems-0" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ONCE";
+            value = 1;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [{
+                id = "i0";
+                subtotal = 20;
+                originalTotal = 24.0000;
+                quantity = 5;
+                undiscountable = false;
+                applied = 50;
+            }, {
+                id = "i1";
+                subtotal = 100;
+                originalTotal = 100.0000;
+                quantity = 1;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i2";
+                subtotal = 1;
+                originalTotal = 1.0000;
+                quantity = 1;
+                undiscountable = false;
+                applied = 0;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 1;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 1;
+    expect reply.promotion.actions[0].target == "i2";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.items[0].applied == 50;
+    expect reply.promotion.items[1].applied == 0;
+    expect reply.promotion.items[2].applied == 1;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pitems-100" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "EACH";
+            value = 5;
+            taxInclusive = true;
+            budgetType = "USAGE";
+            used = 5;
+            allotted = 0;
+            items = [{
+                id = "i0";
+                subtotal = 33.33;
+                originalTotal = 36.0797;
+                quantity = 1;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i1";
+                subtotal = 49.99;
+                originalTotal = 54.1142;
+                quantity = 1.5;
+                undiscountable = true;
+                applied = 5;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 1;
+            limit = 1;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "CAMPAIGN_BUDGET_EXCEEDED";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.items[0].applied == 0;
+    expect reply.promotion.items[1].applied == 5;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pitems-200" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "EACH";
+            value = 0.01;
+            taxInclusive = true;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [{
+                id = "i0";
+                subtotal = 0.0002;
+                originalTotal = 0.0002;
+                quantity = 1;
+                undiscountable = false;
+                applied = 12.5;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 1;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions.size == 0;
+    expect reply.promotion.items[0].applied == 12.5;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pitems-300" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "PERCENTAGE";
+            allocation = "ONCE";
+            value = 15;
+            taxInclusive = true;
+            budgetType = "USE_BY_ATTRIBUTE";
+            used = 2;
+            allotted = 12.5;
+            items = [{
+                id = "i0";
+                subtotal = -5;
+                originalTotal = -5;
+                quantity = 1;
+                undiscountable = false;
+                applied = 12.5;
+            }, {
+                id = "i1";
+                subtotal = 250;
+                originalTotal = 270.6250;
+                quantity = 1;
+                undiscountable = false;
+                applied = 10;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 2;
+            limit = 10;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 38.97;
+    expect reply.promotion.actions[0].target == "i1";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.items[0].applied == 12.5;
+    expect reply.promotion.items[1].applied == 46.0000000000000000001458;
+    expect reply.promotion.allotted == 12.5;
+}
+
+test "pitems-400" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ACROSS";
+            value = 15;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [{
+                id = "i0";
+                subtotal = 1;
+                originalTotal = 1;
+                quantity = 1;
+                undiscountable = true;
+                applied = 10;
+            }, {
+                id = "i1";
+                subtotal = 2097151;
+                originalTotal = 2097151;
+                quantity = 1;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i2";
+                subtotal = 0;
+                originalTotal = 0.0000;
+                quantity = 1;
+                undiscountable = false;
+                applied = 5;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 2;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 15;
+    expect reply.promotion.actions[0].target == "i1";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.items[0].applied == 10;
+    expect reply.promotion.items[1].applied == 15;
+    expect reply.promotion.items[2].applied == 5;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pitems-500" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "EACH";
+            value = 0.01;
+            taxInclusive = false;
+            budgetType = "USE_BY_ATTRIBUTE";
+            used = 0;
+            allotted = 12.5;
+            items = [{
+                id = "i0";
+                subtotal = 100;
+                originalTotal = 119.0000;
+                quantity = 5;
+                undiscountable = false;
+                applied = 10;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 2;
+            limit = 100;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 0.02;
+    expect reply.promotion.actions[0].target == "i0";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.items[0].applied == 10.02;
+    expect reply.promotion.allotted == 12.5;
+}
+
+test "pitems-600" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "PERCENTAGE";
+            allocation = "EACH";
+            value = 10;
+            taxInclusive = false;
+            budgetType = "SPEND_BY_ATTRIBUTE";
+            used = 5;
+            allotted = 12.5;
+            items = [{
+                id = "i0";
+                subtotal = 0.0002;
+                originalTotal = 0.0002;
+                quantity = 10;
+                undiscountable = true;
+                applied = 12.5;
+            }, {
+                id = "i1";
+                subtotal = 1;
+                originalTotal = 1.0000;
+                quantity = 4;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i2";
+                subtotal = 250;
+                originalTotal = 297.5000;
+                quantity = 3;
+                undiscountable = false;
+                applied = 50;
+            }, {
+                id = "i3";
+                subtotal = 0.0001;
+                originalTotal = 0.0001;
+                quantity = 3;
+                undiscountable = false;
+                applied = 50;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 1;
+            limit = 2;
+            attributeUsed = 0;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "CAMPAIGN_BUDGET_EXCEEDED";
+    expect reply.promotion.actions[1].kind == "CAMPAIGN_BUDGET_EXCEEDED";
+    expect reply.promotion.actions.size == 2;
+    expect reply.promotion.items[0].applied == 12.5;
+    expect reply.promotion.items[1].applied == 0;
+    expect reply.promotion.items[2].applied == 50;
+    expect reply.promotion.items[3].applied == 50;
+    expect reply.promotion.allotted == 12.5;
+}
+
+test "pitems-700" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ACROSS";
+            value = 1;
+            taxInclusive = true;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [{
+                id = "i0";
+                subtotal = 25;
+                originalTotal = 29.7500;
+                quantity = 5;
+                undiscountable = false;
+                applied = 50;
+            }, {
+                id = "i1";
+                subtotal = 0.0001;
+                originalTotal = 0.0001;
+                quantity = 1;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i2";
+                subtotal = 0.0001;
+                originalTotal = 0.0001;
+                quantity = 1;
+                undiscountable = false;
+                applied = 10;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 1;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions.size == 0;
+    expect reply.promotion.items[0].applied == 50;
+    expect reply.promotion.items[1].applied == 0;
+    expect reply.promotion.items[2].applied == 10;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pitems-800" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ONCE";
+            value = 20;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [{
+                id = "i0";
+                subtotal = 33.33;
+                originalTotal = 39.6627;
+                quantity = 2;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i1";
+                subtotal = 0;
+                originalTotal = 0.0000;
+                quantity = 5;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i2";
+                subtotal = 75.5;
+                originalTotal = 79.2750;
+                quantity = 4;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i3";
+                subtotal = 49.99;
+                originalTotal = 49.9900;
+                quantity = 1.5;
+                undiscountable = false;
+                applied = 12.5;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 2;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 33.33;
+    expect reply.promotion.actions[0].target == "i0";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.items[0].applied == 33.33;
+    expect reply.promotion.items[1].applied == 0;
+    expect reply.promotion.items[2].applied == 0;
+    expect reply.promotion.items[3].applied == 12.5;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pitems-900" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "PERCENTAGE";
+            allocation = "ONCE";
+            value = 25.5;
+            taxInclusive = true;
+            budgetType = "USAGE";
+            used = 2;
+            allotted = 12.5;
+            items = [{
+                id = "i0";
+                subtotal = 250;
+                originalTotal = 270.6250;
+                quantity = 1;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i1";
+                subtotal = 199.99;
+                originalTotal = 239.9880;
+                quantity = 1;
+                undiscountable = false;
+                applied = 10;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 1;
+            limit = 60.5;
+            attributeUsed = 3;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 58.13694;
+    expect reply.promotion.actions[0].target == "i1";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.items[0].applied == 0;
+    expect reply.promotion.items[1].applied == 58.4474499999999999998062102;
+    expect reply.promotion.allotted == 12.5;
+}
+
+test "pitems-1000" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "PERCENTAGE";
+            allocation = "ACROSS";
+            value = 25.5;
+            taxInclusive = false;
+            budgetType = "SPEND";
+            used = 1;
+            allotted = 12.5;
+            items = [{
+                id = "i0";
+                subtotal = -5;
+                originalTotal = -5.0000;
+                quantity = 10;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i1";
+                subtotal = 0.0001;
+                originalTotal = 0.0001;
+                quantity = 1.5;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i2";
+                subtotal = 0.0001;
+                originalTotal = 0.0001;
+                quantity = 2;
+                undiscountable = true;
+                applied = 12.5;
+            }, {
+                id = "i3";
+                subtotal = 0.0002;
+                originalTotal = 0.0002;
+                quantity = 5;
+                undiscountable = true;
+                applied = 0;
+            }, {
+                id = "i4";
+                subtotal = 49.99;
+                originalTotal = 49.9900;
+                quantity = 1.5;
+                undiscountable = false;
+                applied = 0;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 5;
+            limit = 1000;
+            attributeUsed = 1;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 12.747450000000000000001275;
+    expect reply.promotion.actions[0].target == "i4";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.items[0].applied == 0;
+    expect reply.promotion.items[1].applied == 0;
+    expect reply.promotion.items[2].applied == 12.5;
+    expect reply.promotion.items[3].applied == 0;
+    expect reply.promotion.items[4].applied == 12.747450000000000000001275;
+    expect reply.promotion.allotted == 25.247450000000000000001275;
+}
+
+test "pitems-1100" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "PERCENTAGE";
+            allocation = "EACH";
+            value = 33.3333;
+            taxInclusive = false;
+            budgetType = "USE_BY_ATTRIBUTE";
+            used = 0;
+            allotted = 5;
+            items = [{
+                id = "i0";
+                subtotal = 33.33;
+                originalTotal = 39.9960;
+                quantity = 10;
+                undiscountable = false;
+                applied = 10;
+            }, {
+                id = "i1";
+                subtotal = 100;
+                originalTotal = 105.0000;
+                quantity = 5;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i2";
+                subtotal = 0.0002;
+                originalTotal = 0.0002;
+                quantity = 10;
+                undiscountable = false;
+                applied = 12.5;
+            }];
+            methods = [];
+            actions = [];
+            limit = 60.5;
+            attributeUsed = 1;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 1.110998889;
+    expect reply.promotion.actions[0].target == "i0";
+    expect reply.promotion.actions[1].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[1].amount == 6.66666;
+    expect reply.promotion.actions[1].target == "i1";
+    expect reply.promotion.actions.size == 2;
+    expect reply.promotion.items[0].applied == 11.110998889;
+    expect reply.promotion.items[1].applied == 6.66666;
+    expect reply.promotion.items[2].applied == 12.5;
+    expect reply.promotion.allotted == 5;
+}
+
+test "pitems-1200" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ACROSS";
+            value = 10;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [{
+                id = "i0";
+                subtotal = 199.99;
+                originalTotal = 199.9900;
+                quantity = 1.5;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i1";
+                subtotal = 10;
+                originalTotal = 12.0000;
+                quantity = 1;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i2";
+                subtotal = 0;
+                originalTotal = 0.0000;
+                quantity = 4;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i3";
+                subtotal = 0.0001;
+                originalTotal = 0.0001;
+                quantity = 3;
+                undiscountable = false;
+                applied = 0;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 0;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 9.5237823116423107566;
+    expect reply.promotion.actions[0].target == "i0";
+    expect reply.promotion.actions[1].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[1].amount == 0.4762129262284269592;
+    expect reply.promotion.actions[1].target == "i1";
+    expect reply.promotion.actions.size == 2;
+    expect reply.promotion.items[0].applied == 9.5237823116423107566;
+    expect reply.promotion.items[1].applied == 0.4762129262284269592;
+    expect reply.promotion.items[2].applied == 0;
+    expect reply.promotion.items[3].applied == 0;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pitems-1300" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ACROSS";
+            value = 20;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [{
+                id = "i0";
+                subtotal = 1;
+                originalTotal = 1;
+                quantity = 1;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i1";
+                subtotal = 2097151;
+                originalTotal = 2097151;
+                quantity = 1;
+                undiscountable = false;
+                applied = 10;
+            }, {
+                id = "i2";
+                subtotal = 2097151;
+                originalTotal = 2495609.6900;
+                quantity = 10;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i3";
+                subtotal = 0.0002;
+                originalTotal = 0.0002;
+                quantity = 1.5;
+                undiscountable = false;
+                applied = 12.5;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 5;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 10.0000035758218839404;
+    expect reply.promotion.actions[0].target == "i1";
+    expect reply.promotion.actions[1].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[1].amount == 5.0000256299024337724;
+    expect reply.promotion.actions[1].target == "i2";
+    expect reply.promotion.actions.size == 2;
+    expect reply.promotion.items[0].applied == 0;
+    expect reply.promotion.items[1].applied == 20.0000035758218839404;
+    expect reply.promotion.items[2].applied == 5.0000256299024337724;
+    expect reply.promotion.items[3].applied == 12.5;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pitems-1400" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ACROSS";
+            value = 5;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [{
+                id = "i0";
+                subtotal = 1;
+                originalTotal = 1;
+                quantity = 1;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i1";
+                subtotal = 2097151;
+                originalTotal = 2097151;
+                quantity = 1;
+                undiscountable = false;
+                applied = 0;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 1;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 4.9999976158142089844;
+    expect reply.promotion.actions[0].target == "i1";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.items[0].applied == 0;
+    expect reply.promotion.items[1].applied == 4.9999976158142089844;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pitems-1500" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ACROSS";
+            value = 100;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [{
+                id = "i0";
+                subtotal = 300;
+                originalTotal = 300.0000;
+                quantity = 1;
+                undiscountable = false;
+                applied = 50;
+            }, {
+                id = "i1";
+                subtotal = 0.00015;
+                originalTotal = 0.0002;
+                quantity = 3;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i2";
+                subtotal = 250;
+                originalTotal = 300.0000;
+                quantity = 4;
+                undiscountable = false;
+                applied = 10;
+            }, {
+                id = "i3";
+                subtotal = 25;
+                originalTotal = 30.0000;
+                quantity = 4;
+                undiscountable = true;
+                applied = 0;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 5;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 51.020392544777792415;
+    expect reply.promotion.actions[0].target == "i0";
+    expect reply.promotion.actions[1].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[1].amount == 48.979576842986680718;
+    expect reply.promotion.actions[1].target == "i2";
+    expect reply.promotion.actions.size == 2;
+    expect reply.promotion.items[0].applied == 101.020392544777792415;
+    expect reply.promotion.items[1].applied == 0;
+    expect reply.promotion.items[2].applied == 58.979576842986680718;
+    expect reply.promotion.items[3].applied == 0;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pitems-1600" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ACROSS";
+            value = 5;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [{
+                id = "i0";
+                subtotal = 1;
+                originalTotal = 1;
+                quantity = 1;
+                undiscountable = false;
+                applied = 5;
+            }, {
+                id = "i1";
+                subtotal = 2097151;
+                originalTotal = 2097151;
+                quantity = 1;
+                undiscountable = false;
+                applied = 5;
+            }, {
+                id = "i2";
+                subtotal = 33.33;
+                originalTotal = 33.3300;
+                quantity = 5;
+                undiscountable = true;
+                applied = 5;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 1;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 5.00000953678863901445;
+    expect reply.promotion.actions[0].target == "i1";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.items[0].applied == 5;
+    expect reply.promotion.items[1].applied == 10.00000953678863901445;
+    expect reply.promotion.items[2].applied == 5;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pitems-1700" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ACROSS";
+            value = 0.0001;
+            taxInclusive = false;
+            budgetType = "SPEND";
+            used = 1;
+            allotted = 0;
+            items = [{
+                id = "i0";
+                subtotal = 250;
+                originalTotal = 270.6250;
+                quantity = 10;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i1";
+                subtotal = 20;
+                originalTotal = 20.0000;
+                quantity = 3;
+                undiscountable = true;
+                applied = 0;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 0;
+            limit = 10;
+            attributeUsed = 0;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions.size == 0;
+    expect reply.promotion.items[0].applied == 0;
+    expect reply.promotion.items[1].applied == 0;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pitems-1800" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ONCE";
+            value = 50;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [{
+                id = "i0";
+                subtotal = 0.0002;
+                originalTotal = 0.0002;
+                quantity = 1;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i1";
+                subtotal = 1;
+                originalTotal = 1.2000;
+                quantity = 4;
+                undiscountable = false;
+                applied = 0;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 3;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 0.0002;
+    expect reply.promotion.actions[0].target == "i0";
+    expect reply.promotion.actions[1].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[1].amount == 0.5;
+    expect reply.promotion.actions[1].target == "i1";
+    expect reply.promotion.actions.size == 2;
+    expect reply.promotion.items[0].applied == 0.0002;
+    expect reply.promotion.items[1].applied == 0.5;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pitems-1900" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ACROSS";
+            value = 15;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [{
+                id = "i0";
+                subtotal = 1;
+                originalTotal = 1;
+                quantity = 1;
+                undiscountable = false;
+                applied = 5;
+            }, {
+                id = "i1";
+                subtotal = 2097151;
+                originalTotal = 2097151;
+                quantity = 1;
+                undiscountable = true;
+                applied = 5;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 1;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions.size == 0;
+    expect reply.promotion.items[0].applied == 5;
+    expect reply.promotion.items[1].applied == 5;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pitems-2000" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ACROSS";
+            value = 2.5;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [{
+                id = "i0";
+                subtotal = 0.0002;
+                originalTotal = 0.0002;
+                quantity = 1;
+                undiscountable = false;
+                applied = 5;
+            }, {
+                id = "i1";
+                subtotal = 20;
+                originalTotal = 20.0000;
+                quantity = 2;
+                undiscountable = false;
+                applied = 10;
+            }, {
+                id = "i2";
+                subtotal = 20;
+                originalTotal = 20.0000;
+                quantity = 1.5;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i3";
+                subtotal = 0.01;
+                originalTotal = 0.0100;
+                quantity = 5;
+                undiscountable = true;
+                applied = 50;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 1;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 1.33332266675199931735;
+    expect reply.promotion.actions[0].target == "i2";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.items[0].applied == 5;
+    expect reply.promotion.items[1].applied == 10;
+    expect reply.promotion.items[2].applied == 1.33332266675199931735;
+    expect reply.promotion.items[3].applied == 50;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pitems-2100" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "PERCENTAGE";
+            allocation = "ONCE";
+            value = 100;
+            taxInclusive = true;
+            budgetType = "USAGE";
+            used = 0;
+            allotted = 5;
+            items = [{
+                id = "i0";
+                subtotal = 49.99;
+                originalTotal = 49.9900;
+                quantity = 3;
+                undiscountable = false;
+                applied = 0;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 2;
+            limit = 2;
+            attributeUsed = 40;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "CAMPAIGN_BUDGET_EXCEEDED";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.items[0].applied == 0;
+    expect reply.promotion.allotted == 5;
+}
+
+test "pitems-2200" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ACROSS";
+            value = 10;
+            taxInclusive = true;
+            budgetType = "SPEND";
+            used = 1;
+            allotted = 12.5;
+            items = [{
+                id = "i0";
+                subtotal = 1;
+                originalTotal = 1.0825;
+                quantity = 1.5;
+                undiscountable = true;
+                applied = 0;
+            }, {
+                id = "i1";
+                subtotal = 199.99;
+                originalTotal = 237.9881;
+                quantity = 5;
+                undiscountable = false;
+                applied = 0;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 1;
+            limit = 3;
+            attributeUsed = 0;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "CAMPAIGN_BUDGET_EXCEEDED";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.items[0].applied == 0;
+    expect reply.promotion.items[1].applied == 0;
+    expect reply.promotion.allotted == 12.5;
+}
+
+test "pitems-2300" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "PERCENTAGE";
+            allocation = "ONCE";
+            value = 100;
+            taxInclusive = true;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [{
+                id = "i0";
+                subtotal = 100;
+                originalTotal = 108.2500;
+                quantity = 2;
+                undiscountable = false;
+                applied = 50;
+            }, {
+                id = "i1";
+                subtotal = 199.99;
+                originalTotal = 199.9900;
+                quantity = 10;
+                undiscountable = false;
+                applied = 0;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 3;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 59.997;
+    expect reply.promotion.actions[0].target == "i1";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.items[0].applied == 50;
+    expect reply.promotion.items[1].applied == 59.997;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pitems-2400" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "PERCENTAGE";
+            allocation = "ONCE";
+            value = 33.3333;
+            taxInclusive = true;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [{
+                id = "i0";
+                subtotal = 0.0001;
+                originalTotal = 0.0001;
+                quantity = 1;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i1";
+                subtotal = 150;
+                originalTotal = 162.3750;
+                quantity = 2;
+                undiscountable = true;
+                applied = 12.5;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 1;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions.size == 0;
+    expect reply.promotion.items[0].applied == 0;
+    expect reply.promotion.items[1].applied == 12.5;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pitems-2500" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "PERCENTAGE";
+            allocation = "EACH";
+            value = 20;
+            taxInclusive = false;
+            budgetType = "SPEND_BY_ATTRIBUTE";
+            used = 0;
+            allotted = 5;
+            items = [{
+                id = "i0";
+                subtotal = 20;
+                originalTotal = 23.8000;
+                quantity = 2;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i1";
+                subtotal = 2097151;
+                originalTotal = 2202008.5500;
+                quantity = 1;
+                undiscountable = false;
+                applied = 12.5;
+            }, {
+                id = "i2";
+                subtotal = 75.5;
+                originalTotal = 75.5000;
+                quantity = 5;
+                undiscountable = false;
+                applied = 12.5;
+            }, {
+                id = "i3";
+                subtotal = 20;
+                originalTotal = 24.0000;
+                quantity = 2;
+                undiscountable = false;
+                applied = 10;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 3;
+            attributeUsed = 0;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 4;
+    expect reply.promotion.actions[0].target == "i0";
+    expect reply.promotion.actions[1].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[1].amount == 419427.7;
+    expect reply.promotion.actions[1].target == "i1";
+    expect reply.promotion.actions[2].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[2].amount == 9.06;
+    expect reply.promotion.actions[2].target == "i2";
+    expect reply.promotion.actions[3].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[3].amount == 2;
+    expect reply.promotion.actions[3].target == "i3";
+    expect reply.promotion.actions.size == 4;
+    expect reply.promotion.items[0].applied == 4;
+    expect reply.promotion.items[1].applied == 419440.2;
+    expect reply.promotion.items[2].applied == 21.56;
+    expect reply.promotion.items[3].applied == 12;
+    expect reply.promotion.allotted == 419447.76;
+}
+
+test "pitems-2600" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ONCE";
+            value = 250;
+            taxInclusive = false;
+            budgetType = "USAGE";
+            used = 1;
+            allotted = 0;
+            items = [{
+                id = "i0";
+                subtotal = 2097151;
+                originalTotal = 2097151.0000;
+                quantity = 1;
+                undiscountable = false;
+                applied = 10;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 1;
+            limit = 1;
+            attributeUsed = 3;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "CAMPAIGN_BUDGET_EXCEEDED";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.items[0].applied == 10;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pitems-2700" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ONCE";
+            value = 0.0002;
+            taxInclusive = false;
+            budgetType = "SPEND";
+            used = 20.25;
+            allotted = 0;
+            items = [{
+                id = "i0";
+                subtotal = 0.0002;
+                originalTotal = 0.0002;
+                quantity = 3;
+                undiscountable = false;
+                applied = 5;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 2;
+            limit = 60.5;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions.size == 0;
+    expect reply.promotion.items[0].applied == 5;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pitems-2800" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "PERCENTAGE";
+            allocation = "EACH";
+            value = 15;
+            taxInclusive = false;
+            budgetType = "SPEND_BY_ATTRIBUTE";
+            used = 20.25;
+            allotted = 12.5;
+            items = [{
+                id = "i0";
+                subtotal = 250;
+                originalTotal = 262.5000;
+                quantity = 5;
+                undiscountable = false;
+                applied = 5;
+            }, {
+                id = "i1";
+                subtotal = 250;
+                originalTotal = 297.5000;
+                quantity = 1.5;
+                undiscountable = false;
+                applied = 0;
+            }, {
+                id = "i2";
+                subtotal = 100;
+                originalTotal = 108.2500;
+                quantity = 3;
+                undiscountable = false;
+                applied = 10;
+            }];
+            methods = [];
+            actions = [];
+            limit = 25;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 7.5;
+    expect reply.promotion.actions[0].target == "i0";
+    expect reply.promotion.actions[1].kind == "CAMPAIGN_BUDGET_EXCEEDED";
+    expect reply.promotion.actions[2].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[2].amount == 4.9999999999999999999995;
+    expect reply.promotion.actions[2].target == "i2";
+    expect reply.promotion.actions.size == 3;
+    expect reply.promotion.items[0].applied == 12.5;
+    expect reply.promotion.items[1].applied == 0;
+    expect reply.promotion.items[2].applied == 14.9999999999999999999995;
+    expect reply.promotion.allotted == 24.9999999999999999999995;
+}
+
+test "pitems-2900" scenario computeItemPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ACROSS";
+            value = 5;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [{
+                id = "i0";
+                subtotal = 1;
+                originalTotal = 1;
+                quantity = 1;
+                undiscountable = true;
+                applied = 0;
+            }, {
+                id = "i1";
+                subtotal = 2097151;
+                originalTotal = 2097151;
+                quantity = 1;
+                undiscountable = false;
+                applied = 50;
+            }];
+            methods = [];
+            actions = [];
+            maxQuantity = 0;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_ITEM_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 5;
+    expect reply.promotion.actions[0].target == "i1";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.items[0].applied == 0;
+    expect reply.promotion.items[1].applied == 55;
+    expect reply.promotion.allotted == 0;
+}

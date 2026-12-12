@@ -65,13 +65,13 @@ A unique match between an existing member and its player produces an automatic w
 Role OrderLine {
     Goods;
     String name;
-    BigDecimal(19, 2) unitPrice;
+    decimal(19, 2) unitPrice;
     int quantity;
 }
 
 take Goods as OrderLine {
     String name = name;
-    BigDecimal unitPrice = price;
+    decimal unitPrice = price;
 }
 ```
 
