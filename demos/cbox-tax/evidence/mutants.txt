@@ -1,0 +1,9 @@
+Mutation check: one-line bugs put into the S++ one at a time; each must change at least one case.
+
+Command:
+  tools/mutate.py
+
+Result:
+  inclusive-round-tax: caught (30 field differences)
+  oss-ignores-threshold: caught (954 field differences)
+  invoice-reverses-tie: caught (328 field differences)

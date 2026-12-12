@@ -1,0 +1,6 @@
+{
+    "name": "oss2spp/laravel-tax-oracle",
+    "repositories": [{"type": "path", "url": "../.scratch/upstream", "options": {"symlink": true, "versions": {"cboxdk/laravel-tax": "0.25.2"}}}],
+    "require": {"cboxdk/laravel-tax": "0.25.2"},
+    "config": {"vendor-dir": "../.scratch/vendor", "allow-plugins": false}
+}

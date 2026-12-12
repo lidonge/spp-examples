@@ -1,0 +1,14 @@
+[
+    {"country":"DE","category":"GENERAL_GOODS","band":"STANDARD","bps":1900},
+    {"country":"DK","category":"GENERAL_GOODS","band":"STANDARD","bps":2500},
+    {"country":"FR","category":"GENERAL_GOODS","band":"STANDARD","bps":2000},
+    {"country":"NL","category":"GENERAL_GOODS","band":"STANDARD","bps":2100},
+    {"country":"DE","category":"BOOK","band":"REDUCED","bps":700},
+    {"country":"FR","category":"BOOK","band":"REDUCED","bps":550},
+    {"country":"NL","category":"BOOK","band":"REDUCED","bps":900},
+    {"country":"DK","category":"DIGITAL_SERVICE","band":"ZERO","bps":0},
+    {"country":"DE","category":"MEDICAL_CARE","band":"EXEMPT","bps":0},
+    {"country":"DK","category":"MEDICAL_CARE","band":"EXEMPT","bps":0},
+    {"country":"FR","category":"MEDICAL_CARE","band":"EXEMPT","bps":0},
+    {"country":"NL","category":"MEDICAL_CARE","band":"EXEMPT","bps":0}
+]

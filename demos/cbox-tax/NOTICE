@@ -1,0 +1,12 @@
+Cbox Tax (cboxdk/laravel-tax)
+Copyright (c) 2026 Cbox
+Original source: https://github.com/cboxdk/laravel-tax
+Pinned version: tag v0.25.2, commit dd8f550953314a0bf953db2a7fc53d09f49930b4
+
+The S++ translation (spp/ and parts/, where present), the application and physical bindings (app/),
+the rule cards (specs/), the case generator and oracle driver (oracle/), the scripts (tools/) and the
+comparison results (evidence/) are derived from the Cbox Tax (cboxdk/laravel-tax) sources and are supplied under the
+MIT License of the original (see LICENSE). Where this directory is distributed, keep this NOTICE and the license file.
+
+The original source code is not stored in this repository. tools/fetch-upstream.sh downloads it from
+the URL above at the pinned version and checks it against the pin. The oracle installs the locked PHP dependencies (oracle/composer.lock) from Packagist; each keeps its own license.
