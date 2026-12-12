@@ -532,6 +532,8 @@ SPP defines participants, roles, contracts, calculations, validations, scenarios
 
 APP organizes repository mappings, bindings, interfaces, duplicate protection, numbering, logical resources and environment deployment. PHY selects databases, protocols, numeric representations, endpoints and runtime resources. Developers implement or adapt capabilities; operators configure them. A new protocol or representation may first require an adapter before PHY can select it.
 
+A repository where-term in APP may compare a column with a named `const` of the column's type, in place of a parameter field. This fixes part of the selection in the declaration, for example `repository rows where (groupCode == HOME and sequence >= FIRST) homeFrom;` with `const String HOME = "H";` and `const int FIRST = 2;` in the SPP source. The constant may be a string, a number or a boolean; it is not combined with `in`, and there is no inline literal.
+
 ## How Three Layers Complete Payment
 
 |Layer|Content|Primary Responsibility|
@@ -583,7 +585,7 @@ A short Petstore contract is:
 Contract WalletFundingAgreement {
     Buyer buyer;
     SettlementAccount source;
-    BigDecimal(19, 2) amount;
+    decimal(19, 2) amount;
 }
 ```
 
@@ -599,7 +601,7 @@ Aggregating lines in a contract does not mean the contract plays each line. Comp
 
 S++ provides a business-invisible internal entity key for technical identity. Database uniqueness alone does not justify declaring a business `id`.
 
-Habitual fields such as `id` or `customerId` can imply nonexistent business credentials. The compiler checks suspicious habitual IDs and warns developers to confirm real meaning.
+Habitual fields such as `id` or `customerId` can imply nonexistent business credentials. The compiler checks suspicious habitual IDs (`id`, `version`, `rowKey`, `rowId`, `requestId`, `recordId` and any name ending in `Id`) and warns with `SPP_TECHNICAL_FIELD_NAME`. It is a warning, not an error: the build continues, and a blank `business("")` is still an error.
 
 Where an ID truly serves business, `business` explains its purpose and removes the warning. A receipt identifier used by customers to query results is one example:
 
@@ -610,6 +612,18 @@ Entity Receipt {
 ```
 
 Review asks who uses the number, in which activity and how it supports processing or verification. The `business` annotation explains that purpose rather than merely asserting uniqueness.
+
+## Names and Keywords
+
+Keywords are contextual. A word that starts a declaration or a statement (`transaction`, `check`, `query`, `update`, `default`, `domain`, `quantum`, `other` and the type names) is also a legal name for a field, a local variable, a member (`order.update`), an enum value or an argument, so a business term never has to be bent to avoid the language:
+
+```spp
+Contract Ticket { String check; String default; Mode mode; }
+Enum Mode { transaction, update, other }
+atomic calculate relabel(Ticket) { String delete = ticket.check; ticket.default = delete; }
+```
+
+Only the literals `null`, `true` and `false` stay reserved, plus a field named `class` (its Java accessor would override `getClass()`). A type, entity or service still cannot be named after a keyword. Generated code escapes the name for the target language and quotes it for SQL, so a column called `limit`, `order`, `group` or `user` is created and queried as a quoted identifier on H2 and PostgreSQL.
 
 Models are organized by membership, goods, cart, orders and other functions. See the [Petstore source guide](../../demos/petstore/docs/language-tour.md).
 
@@ -683,13 +697,13 @@ A unique match between an existing member and its player produces an automatic w
 Role OrderLine {
     Goods;
     String name;
-    BigDecimal(19, 2) unitPrice;
+    decimal(19, 2) unitPrice;
     int quantity;
 }
 
 take Goods as OrderLine {
     String name = name;
-    BigDecimal unitPrice = price;
+    decimal unitPrice = price;
 }
 ```
 
@@ -760,7 +774,7 @@ Role Book { String code; int edition; }
 Role Selection { String requestedCode; }
 take Selection as Book { String code = requestedCode; }
 
-readonly Scenario serial readSelectedBook(Book, Selection) {
+readonly Scenario readSelectedBook(Book, Selection) {
     findBook by selection, book.edition = 3;
 }
 ```
@@ -779,8 +793,7 @@ calculate changes candidate facts through formulas. It may call pure calculation
 
 ```spp
 atomic calculate priceLine(OrderLine) {
-    orderLine.amount = roundHalfUp(
-        orderLine.unitPrice * orderLine.quantity, 2);
+    orderLine.amount = (orderLine.unitPrice * orderLine.quantity).roundHalfUp(2);
 }
 ```
 
@@ -807,7 +820,7 @@ Line amount uses unit price times quantity, rounded to two decimals as agreed. `
 
 BigDecimal is one physical option. Some operations still require explicit rounding or another representation; exact decimal does not finitely represent all mathematical results.
 
-A result can also declare its precision, scale and rounding mode, such as `BigDecimal(15,0,DOWN) qualifiedUnits;`, and the calculation then uses ordinary division: the repeating quotient of 0.29 by 0.03 is computed at high precision and the assignment rounds it toward zero to 9. A calculation local can declare the mode the same way, for example `BigDecimal(18,6,HALF_UP) rate`. If a calculation may lose fractional digits at a target that has a scale but no rounding mode, the compiler warns and uses `DOWN`. Choosing the mode in SPP keeps the business rule the same across PHY representations.
+A result can also declare its precision, scale and rounding mode, such as `decimal(15,0,DOWN) qualifiedUnits;`, and the calculation then uses ordinary division: the repeating quotient of 0.29 by 0.03 is computed at high precision and the assignment rounds it toward zero to 9. A calculation local can declare the mode the same way, for example `decimal(18,6,HALF_UP) rate`. If a calculation may lose fractional digits at a target that has a scale but no rounding mode, the compiler warns and uses `DOWN`. Choosing the mode in SPP keeps the business rule the same across PHY representations.
 
 ## Rules Execute in Defined Order
 
@@ -826,7 +839,7 @@ A schematic subtotal service, omitting domain and other definitions:
 ```spp
 atomic calculate sumOrderLines(ShopOrder) {
     shopOrder.subtotal = 0;
-    for (OrderLine line : ShopOrder.lines) {
+    for (OrderLine line : shopOrder.lines) {
         shopOrder.subtotal += line.amount;
     }
 }
@@ -841,14 +854,14 @@ A participant field can itself be an array with declared order and identity, so 
 ```spp
 Entity MarketAccount short market {
     String(16) symbol;
-    quantum BigDecimal(32,14) cash;
+    quantum decimal(32,14) cash;
     BookQueue[] bids ordered by price unique;
     BookQueue[] asks ordered by price unique;
     QueueItem[] fresh;
 }
 
 Role BookQueue {
-    BigDecimal(18,10) price;
+    decimal(18,10) price;
     QueueItem[] items ordered by acceptNo;
     retire when items.length == 0;
 }
@@ -859,11 +872,74 @@ Role BookQueue {
 |`xs += x`, `xs -= x`|Append (an ordered array inserts by key; `unique` rejects a duplicate key); remove by element identity|
 |`xs += {amount: fee}`|Append a new element with the listed fields set; unlisted fields keep their defaults and quantum fields start at zero; field names and types are checked at compile time|
 |`xs.first`, `xs.last`, `xs.length`|End elements (null when empty) and length|
-|`xs[price <= limit]`|Filtered sub-array in the original order; elements are references|
+|`xs[price <= limit]`|Filtered sub-array in the original order; elements are references (see "Set Membership, Filters and Aggregates" below)|
 |`for (X x : xs)`, `for (X x : -xs)`|Forward and reverse traversal|
 |`retire when ...`|Elements that satisfy the condition at the end of the service are removed; their quantum fields must be zero|
 
-The language offers no sum or average functions; aggregation is an explicit loop. A new element's quantum fields start at zero and change only through transfers in the same service, and an array being traversed cannot be appended to or removed from. Iteration order is deterministic, so replicas that execute the same command reach the same result. APP may bind an array to a physical structure (Chapter 24) without changing these semantics.
+Sums, minima and maxima are operators on a filtered projection (next section); other aggregation is an explicit loop. A new element's quantum fields start at zero and change only through transfers in the same service, and an array being traversed cannot be appended to or removed from. Iteration order is deterministic, so replicas that execute the same command reach the same result. APP may bind an array to a physical structure (Chapter 24) without changing these semantics.
+
+## Set Membership, Filters and Aggregates
+
+`x in {A, B, C}` and `x not in {A, B, C}` test a scalar against constants. The elements are enum values, literals or named constants of the type of `x`; a mixed set or a non-constant element is a compile error. The compiler emits the equality chain a person would write by hand, on every target, so there is no run-time set object:
+
+```spp
+if (order.phase in {Phase.SAVED, Phase.DELETED}) { reset; }
+order.known = order.kind not in {"retail", "wholesale"};
+```
+
+`a[cond]` filters an array of participants. Inside the brackets a bare name is a field of the element, `==` is the only equality, and the condition must be boolean (`a[i]` positional access is not supported). A local variable that has the same name as an element field is a compile error; rename the local. A chain of `a[cond]` and the members below compiles to one loop with no intermediate array:
+
+|Form|Result|
+|---|---|
+|`lines[status == OPEN]`|The matching elements, in order|
+|`lines[status == OPEN].first`, `.last`|One element, or no value (null) when nothing matches|
+|`lines[status == OPEN].first.code`|The field of the first match, or no value|
+|`lines[status == OPEN].exists`, `.empty`|Boolean|
+|`lines[status == OPEN].length`|The number of matches|
+|`lines.amount`, `lines[status == OPEN].amount`|Projection: the field values as an array|
+|`lines[status == OPEN].amount.sum`|Exact decimal sum; 0 when nothing matches; a null field counts as 0|
+|`.min`, `.max` on a numeric projection|Smallest or largest value; no value when nothing matches|
+
+An array member (`length`, `first`, `last`, `exists`, `empty`, `sum`, `min`, `max`) wins over an element field of the same name. Assigning no value to a number is a business rejection, so guard `.min`, `.max` and `.first.field` with `.exists`:
+
+```spp
+if (lines[status == Status.OPEN].exists) { order.biggest = lines[status == Status.OPEN].amount.max; }
+order.openTotal = lines[status == Status.OPEN].amount.sum;
+```
+
+These replace the `||` chains and search loops that a membership test or a total used to need.
+
+## Absent Values and Nested Lists
+
+A bare name inside a filter may be compared with `null`, so a filter can ask which elements have no text, no date or no enum value. A numeric field is never null (an unset number reads `0`), so `xs[amount != null]` is always true.
+
+```spp
+atomic calculate markGaps(Cart) {
+    cart.unnoted = cart.items[note == null].length;
+    cart.hasGap = cart.items[due == null].exists;
+}
+```
+
+A list that a request leaves out is an empty list, not null, and so is a list inside a list element. `for`, filters, `.length` and `.sum` simply see no elements.
+
+A calculate called from a loop takes the loop element as an explicit argument. A call without an argument list binds only the caller's own parameters, by type, and a loop variable is not a parameter:
+
+```spp
+atomic calculate priceItem(Item) { item.amount = item.qty * 2.00; }
+atomic calculate priceAll(Cart) {
+    for (Item i : cart.items) { priceItem(i); }
+}
+```
+
+A total over two list levels is a loop over the outer list with a filter over the inner one. A chain does not run through an array-valued field (`cart.items.details[...]` is not supported), because a projection reads a scalar field of a one-level array:
+
+```spp
+atomic calculate feesByLoop(Cart) {
+    for (Item i : cart.items) {
+        cart.fees += i.details[kind == Kind.FEE].total.sum;
+    }
+}
+```
 
 ## Appending an Object Literal
 
@@ -880,6 +956,29 @@ The fields not listed keep their defaults, and quantum fields of the new element
 ## Negative Numbers
 
 A constant or an expression can be negative: `const int NOT_FOUND = -1;`, `x = -amount;`, `balance > -100`. The unary minus applies to any number, including a constant, a field or a parenthesised expression. A sign before a text or boolean is a compile error. A constant takes one optional sign followed by a numeric literal.
+
+## Numeric Operators and Properties
+
+Powers, roots and logarithms are operators, not library calls:
+
+```spp
+atomic calculate monthlyRate(Offer) {
+    offer.monthly = (1 + offer.annual) ^ (1 / 12) - 1;
+    offer.spread = (offer.bid - offer.ask).abs;
+    offer.growth = (1 + offer.monthly).ln * offer.months;
+    offer.shown = offer.growth.roundHalfEven(2).clamp(0, 100);
+}
+```
+
+|Form|Meaning|
+|---|---|
+|`x ^ n`|Power. It binds tighter than `*`, `/`, `%` and unary minus and associates to the right: `2 ^ 3 ^ 2` is 512 and `-2 ^ 2` is -4. A literal fraction such as `x ^ (1/12)` is a direct twelfth root; `x ^ 0.5` is a square root|
+|`e`, `x.ln`|Euler's number and the natural logarithm of a positive number|
+|`x.abs`, `x.sign`|Absolute value (`(a - b).abs` for a difference), and -1, 0 or 1|
+|`x.roundDown(n)`, `x.roundUp(n)`, `x.roundHalfUp(n)`, `x.roundHalfEven(n)`|Rounding at a decimal scale of `n` places; `x.floor` and `x.ceil` give whole numbers|
+|`x.clamp(lo, hi)`|Bounding to an inclusive interval with `lo <= hi`|
+
+The properties also apply to literals and parenthesised expressions (`3.ln`, `(1 + r).ln * n`). A single `|` is not available in business expressions; `||` is logical OR. Arithmetic uses a decimal context of 34 significant digits with half-even rounding, so results do not depend on the platform. A zero to a negative power, a negative base with a fractional exponent and the logarithm of a non-positive number are business rejections.
 
 ## Dates by Operators
 
@@ -945,7 +1044,7 @@ A Scenario expresses one defined business activity through explicit participants
 From [wallet funding source](../../demos/petstore/src/main/spp/petshop/payment/petshop-scene-fundShopWallet.spp):
 
 ```spp
-Scenario serial fundShopWallet(
+Scenario fundShopWallet(
     Buyer, SettlementAccount, WalletFundingAgreement) {
     checkBuyerCredential; checkFundingAmount; prepareWalletFunding;
     parallel { findBuyer; findSettlementAccount; }
@@ -972,6 +1071,17 @@ Later activities reference existing contracts. Payment uses an order; returns us
 Argument-free calls reduce repeated names without removing participants. The compiler finds unique type bindings; multiple instances need explicit arguments. Readability cannot depend on guessing ambiguity.
 
 Serial groups express order and parallel groups overlap execution. Inputs and effects must be established first; plans also check deployment support and recovery capabilities.
+
+## Naming an Entry: the Scenario Alias
+
+A calculation, check or query that already states a whole business activity does not need a scenario written around it. One line gives it an entry name:
+
+```spp
+readonly Scenario summary = summarize;
+Scenario sortOut = classify;
+```
+
+`summarize` and `classify` are atomic calculations. The alias exposes each as a front-end entry with its own name; `readonly` keeps its meaning, so the compiler still rejects any update behind it. An alias targets an atomic service (a check works as well); it cannot target another scenario, because scenarios are only called from the front end (`Scenario again cannot call Scenario summary; compose shared atomic services instead`). An alias adds no body, so there is nothing to review twice. Add a scenario body only when the entry orchestrates more than one service.
 
 ## A Reviewable Business Entry
 
@@ -1162,7 +1272,7 @@ transaction {
         stockLines.available: [0, null]; stockLines.reserved: [0, null]; };
     confirmPetReservation; updatePetReservationAgreement;
 } fail {
-    if (ResultInfo.failure.recoveryStatus == "ROLLED_BACK" || ResultInfo.failure.recoveryStatus == "REVERSED") {
+    if (resultInfo.failure.recoveryStatus == "ROLLED_BACK" || resultInfo.failure.recoveryStatus == "REVERSED") {
         findStockLine; identify(stockLines);
         rejectPetReservation;
         transaction { updatePetReservationAgreement; }
@@ -1232,23 +1342,36 @@ quantum update moveSlip(Slip, Giving[], Receiving[]) {
 
 The two collections can be roles of one player, or one collection of the player. Each element is a distinct position of the player's conserved attribute. A transfer endpoint must be a participant parameter or an element of a loop over a participant collection parameter, otherwise compilation fails with `SPP_QUANTUM_LOOP_ENDPOINT`. A position is one object: key it once in its collection however many lines move it, because a key that occurs twice is rejected with `QUANTUM_COLLECTION_IDENTITY_REQUIRED_OR_DUPLICATED`.
 
-Instead of the nested loops and `if`, the transfer can name its two positions with `pick`:
+Instead of the nested loops and `if`, the transfer can name its two positions with a filter and `.one`:
 
 ```spp
 quantum update moveSlip(Slip, Giving[], Receiving[]) {
     for (SlipLine line : slip.lines) {
-        Giving source = pick givings by owner = slip.giver and kind = line.kind;
-        Receiving target = pick receivings by owner = slip.taker and kind = line.kind;
+        Giving source = givings[owner == slip.giver && kind == line.kind].one;
+        Receiving target = receivings[owner == slip.taker && kind == line.kind].one;
         source.pieces -> target.pieces : line.units;
     }
 }
 ```
 
-Each `pick` yields exactly one element of the collection parameter, and the local is that element, usable as a transfer endpoint. A line with no matching position is `QUANTUM_MATCH_MISSING`, and one matching two is `QUANTUM_MATCH_AMBIGUOUS`; either rolls back the whole slip, where the nested loops would silently do nothing or transfer twice. The key must cover the whole position identity, otherwise the compiler reports `PICK_KEY_INCOMPLETE`; fields that the find hydrating the collection already fixes may be left out. `pick first` and `pick last` state which of several matches to take. The same expression reads one element in a calculate or check.
+Each `.one` yields exactly one element of the collection parameter, and the local is that element, usable as a transfer endpoint. A line with no matching position is `QUANTUM_MATCH_MISSING`, and one matching two is `QUANTUM_MATCH_AMBIGUOUS`; either rolls back the whole slip, where the nested loops would silently do nothing or transfer twice. The key must cover the whole position identity, otherwise the compiler reports `PICK_KEY_INCOMPLETE`; fields that the find hydrating the collection already fixes may be left out. `.first` and `.last` state which of several matches to take. The same expression reads one element in a calculate or check.
 
 The transaction locks positions in a consistent order, by attribute and then position key, to avoid cyclic lock acquisition. Bounds are checked once per command for each constrained position, against its authoritative starting value plus the net delta of all legs in that command. Intermediate leg balances are not separate admission conditions. If any bound fails, the entire command is rejected without applying any leg. Every position a call can debit, including the elements of a loop, needs an explicit entry in the call's `bounds` block, named by the scenario argument; an unlimited debit is written `[null, null]`, and a missing entry is the compile error `SPP_QUANTUM_BOUND_REQUIRED`. The limit is a fact of the business transaction, usually read from the contract, so it is not declared on the account. Credit-only positions need no entry. An empty slip applies no transfer and is rejected. A boolean fact that nothing set is `false` in generated models.
 
 With S++ Enterprise, several domains can be composed in one application on one QService: the application binds every domain's quantum store to the same endpoint and namespace, and a consumer domain whose quantum roles are all played by other domains declares no store of its own. One transaction then reaches the service as one command covering every store it touches; stores bound to a different service are still reported as a distributed transfer that is not yet supported. Each domain contributes its own quantum definitions to the shared store; an attribute declared by several domains must be declared identically, or deployment fails with `QUANTUM_DEFINITION_CONFLICT` naming both domains. A play that moves no quantum needs no coordinator in any transaction mode, because the consumer only reads the provider's record. The service also enforces call bounds itself, inside the command, so no leg is applied when a bound is violated; the committed value of one quantum can also be read from the service without taking part in a transaction. The client reads the quantum facts of repository objects through that committed read, so a scenario sees its own settled commands, and a position is opened, idempotently, once the owner object has committed.
+
+## One Update Is One Command
+
+A `quantum update` is one command. An amount that reads a quantum field reads the value the position held when the command started, whatever the order of the statements. An earlier transfer of the same update does not change what a later statement reads:
+
+```spp
+quantum update move(Origin, Dest, Transfer) {
+    origin.cash -> dest.cash : transfer.amount;
+    dest.cash -> origin.hold : dest.cash;
+}
+```
+
+With `dest.cash` equal to 30 and `transfer.amount` equal to 10, the second transfer moves 30, the old value, not 40. The legs of the command net as one group and the bounds are checked once on the net result. To use the result of a transfer, read it after the update, in the scenario or in a later update.
 
 ## Transfers Stay in Quantum Services
 
@@ -1287,6 +1410,24 @@ Ordinary prepared inputs remain stable as agreed; dynamic quantum facts belong t
 ## Automatic Inverse Transactions
 
 Recovery applies opposite deltas to the original settlement participants, preserving later changes rather than restoring old balances. The system owns identity, deduplication and technical recovery. Chapter 21 distinguishes this automatic inverse from business reversal and compensation.
+
+## Coordinator Log and Restart Recovery (S++ Enterprise)
+
+The QService coordinator answers a retried request with the result of the first attempt. It keeps recent results in memory and appends every result to a log that a background thread writes to disk, never once per request. Seven runtime keys shape this, each documented with its default in the QService runtime-keys reference that ships with S++ Enterprise:
+
+|Key|Default|Effect|
+|---|---|---|
+|`qservice.log.dir`|empty (memory only)|Directory of the coordinator's persisted log. One coordinator per directory; files older than the idempotency validity are deleted.|
+|`qservice.log.flushMillis`|20|How often the log thread writes what accumulated. A crash loses at most this interval from the file; no request waits for it.|
+|`qservice.log.payloadCapBytes`|67108864|Size bound of the stored response payloads of order requests, so a retry returns the same fills. The oldest payloads age out; a retry of one of them is answered as in doubt and never executed again.|
+|`qservice.seq.ring`|4096|Records in the coordinator's in-memory ring of recent results; older ones are answered from the log. Needs its own CPU core for the log copier thread.|
+|`qservice.seq.serial`|off|Layout of the requester serial (`sep:<c>` or `fixed:<n>`) that lets the coordinator number requests instead of hashing keys. Change it only with the log empty or retained.|
+|`qservice.space.seqRing`|16384|Records a space keeps per coordinator of the sequence numbers it applied, used to rebuild the tail a restarting coordinator did not flush.|
+|`qservice.lane.groups`|true|Lets the typed transfer lane run groups of three or more plain legs; `false` sends every group through the generic path.|
+
+After a restart the coordinator reads its log files, so retries are answered from them and numbering continues above the earlier incarnation. It also asks a majority of the spaces for the highest sequence number they applied and for the records its log did not flush, and numbers above them. Exactly-once across the crash of one coordinator rests on its hot standby holding the entry markers.
+
+There is one documented window. If both coordinators die together within the last `qservice.log.flushMillis`, the guarantee is best effort. A retry from a sender the log knows, whose number lies just above its last flushed number, is answered `IDEMPOTENCY_IN_DOUBT` and is not executed; the guard answers at most as often as the unflushed tail is long, so a genuinely new request in that range can be refused the same way, but never executed. A sender the log has never seen, whose first requests fell inside the unflushed tail, is not guarded, and its retry can be executed again. The window is at most `qservice.log.flushMillis` of traffic.
 
 
 ---
@@ -1472,6 +1613,64 @@ Services that share a non-quantum structure move together; the compiler warns wh
 
 The publish build reads the checked S++ bodies and generates the group's Java methods. The hosted loader verifies the signed archive, links the group and runs signed smoke vectors before registering it. No server code is written by hand for the group, and without QService the same services run through S++ Community's general translation with the same semantics, though without the same efficiency. Chapter 38 reports the parity checks and measurements.
 
+## One Source, Several Runtimes
+
+The business source stays the same when the runtime changes. The compiler takes the same SPP, APP and PHY and emits one of three things.
+
+|Target|Command|Emitted project|
+|---|---|---|
+|Native S++ Community runtime|The Maven build above|The generated Java application of this book's demos|
+|Spring Boot and MyBatis|`spp build --target spring-mybatis`|A standalone Spring Boot 3.5, MyBatis, Java 21 project: controllers, services, mapper XML, schema, OpenAPI and JUnit tests translated from the `.spptest` files|
+|TypeScript on NestJS and Kysely|`spp build --target ts-nest`|A standalone Node 22 project: Nest controllers and services, typed Kysely repositories, PostgreSQL schema and Vitest tests|
+
+The message is that **S++ is the source and Spring or Nest is a target**. The emitted project is ordinary code in a widely used stack, and it needs no S++ runtime library. Leaving S++ is therefore always possible; that is a statement of trust, not a recommendation. Rules still change in the S++ source, never in generated files.
+
+Every `check`, `calculate`, `query`, `update`, quantum update, role projection, enum, date and decimal operation is lowered independently for each target, so the target never reinterprets the business meaning. A construct a target cannot yet express is a build error that names it; the build never publishes a half-translated project. A quantum update becomes one local database transaction: rows are locked in a fixed table and key order, the legs are staged, each position's final balance is checked against its declared bounds, and only then are the writes and the transfer journal committed. A bound violation rolls back and returns the same business rejection as the native runtime.
+
+### Community runs in one process; Enterprise distributes
+
+S++ Community emits and runs a single process with LOCAL transactions on one database. Distribution is S++ Enterprise. Asking a target for a distributed deployment without it fails with a diagnostic (`SPRING_TARGET_ENTERPRISE_REQUIRED` or `TS_TARGET_ENTERPRISE_REQUIRED`) and never falls back silently. The compiler reads the unchanged business source; PHY chooses the technology, and an Enterprise module emits the deployment, wiring and migrations.
+
+Two decisions are kept apart, and the book's two coordinators map onto them.
+
+- The **transaction coordinator** decides whether a source transaction completes or compensates across its participants. Enterprise uses established open-source engines (Seata, DTM) rather than a home-made one, and the generated code carries the fences and the compensation that such engines require: reserved columns and Try, Confirm and Cancel for TCC, undo images for ordinary rows with Seata AT, saga steps with their inverses.
+- The **space coordinator** decides the outcome of one quantum group across the replicated spaces of QService. It stays in Java. The generated TypeScript client contains no voting or correction logic: it encodes a command, sends it with a stable idempotency key, receives the receipt and subscribes to pushes.
+
+|Deployment|Spring Boot + MyBatis|NestJS + Kysely|
+|---|---|---|
+|LOCAL (S++ Community)|Supported source shapes|Supported source shapes|
+|Seata TCC and AT; DTM TCC (S++ Enterprise)|Implemented for the Petstore slice; reverse-transfer TCC planned|Seata has no Node client and is not offered; DTM is in development|
+|QService, topology T2 (S++ Enterprise)|Planned generated wiring|Planned generated wiring: a Java space-coordinator sidecar on the application host plus the thin TypeScript client|
+|Central quantum store, SAGA, Temporal|Planned|Planned|
+
+Topology T2 has three process roles: the application, the Java space-coordinator sidecar and the independent space servers. The two hops are mutually authenticated TLS 1.3. Durability comes from replicated in-memory spaces, not from a disk write per transaction, so the spaces belong in independent failure domains. A focused proof ran the Petstore payment and refund through a Java client and through a generated-style TypeScript client against the same sidecar and two space servers. Both clients, each with an identically seeded wallet, saw the same steps:
+
+|Step|Receipt|Wallet (cents)|Merchant (cents)|
+|---|---|---:|---:|
+|Pay 3.75 from a 10.00 wallet|SUCCESS|625|1375|
+|Resend the identical payment|SUCCESS, original receipt|625|1375|
+|Try to pay 99.00|BUSINESS_FAILED (bound rejected)|625|1375|
+|Refund with a new reversal key|SUCCESS|1000|1000|
+
+This proof covers one journey over the existing Java boundary. It is not generated wiring, a full application or a physical-host failure test, and it carries no performance claim.
+
+### Parity
+
+Each target runs the same business cases as the native runtime. The cases translate the `.spptest` assertions and the Java acceptance cases, compare HTTP status, reply, business rejection and the stored database state after each case, and run on H2 and on PostgreSQL 16.14. Counts from the Basic main at `816d0569` (release 26.12 "Altair"):
+
+|Demo|Cases|Native (H2)|Spring (H2)|Spring (PostgreSQL 16.14)|
+|---|---:|---:|---:|---:|
+|Petstore (several domains)|68|68|68|68|
+|Bank Deposit|90|90|90|90|
+|Invoicing|12|not listed|12|12|
+|Wallet ledger|11|not listed|11|11|
+|Booking|9|not listed|9|9|
+
+The NestJS target is newer: the acceptance gate defined for it is the same Invoicing and Wallet ledger cases on PostgreSQL 16, and the book gives no TypeScript count until that run is published. The Spring parity run covers one database per application; multiple databases, network failures and the distributed modes above are outside it.
+
+> **Case: an open credit card platform.** [`spp-credit-card`](https://github.com/lidonge/spp-credit-card) is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its sixteen domain packages hold 111 scenarios, and the S++ sources are the requirements: no separate rule catalogue exists. It has 269 native S++ tests, built and run in CI against the public S++ Community SDK. It runs on the native S++ Community runtime; output for the other targets is planned.
+
+
 ## Numbers and Resources
 
 PHY selects representation and capacity; APP organizes technical mappings. SPP specifies rounding; inexact unsupported conversion must fail rather than silently alter meaning. An application may also declare the in-memory decimal representation in APP, for example `decimal default (32,14) as long128;` (Chapter 24).
@@ -1491,7 +1690,7 @@ A successful build establishes source-generation checks, not actual business com
 
 Business scenarios describe participants, calculations, settlement and failure handling. We now examine the technical capabilities surrounding them: performance, security, reliability, observability, governance and evolution.
 
-Using different needs of one order, this part introduces caches, on-demand data, protection, idempotency, duplicate guards and governance. APP selects strategies and interception scope; PHY binds Java technical services, resources and protocols. New technical implementations can extend capabilities without technical calls in SPP. Chapter 23 introduces binding and Chapter 27 a custom implementation; each capability must fit its actual interface.
+Using different needs of one order, this part introduces caches, on-demand data, protection, idempotency, duplicate guards and governance. APP selects strategies and interception scope; PHY binds Java technical services, resources and protocols. New technical implementations can extend capabilities without technical calls in SPP. Chapter 23 shows how APP binds a collection to a library implementation and describes the planned interceptor for changing service inputs or outputs. Chapter 27 builds a custom service hook.
 
 
 ---
@@ -1500,7 +1699,7 @@ Using different needs of one order, this part introduces caches, on-demand data,
 
 # Chapter 23 — Benefits of Separating Business and Technology
 
-Technical capabilities should be reusable without changing business contracts. Chapter 12 defines the layer boundaries; this chapter shows how APP interception and PHY bindings implement that separation.
+Technical capabilities should be reusable without changing business contracts. Chapter 12 defines the layer boundaries; this chapter shows how APP interception and PHY bindings implement that separation. It ends with the two mechanisms behind it: the interceptor, a wrapper above a service, and the implementer, a wrapper below a declaration.
 
 ## Review, Adaptation and Reuse
 
@@ -1536,7 +1735,7 @@ phy {
 }
 ```
 
-New implementations implement `TechnicalService` and enter the runtime classpath. APP declares name and scope; PHY binds class and configuration. Chapter 27 builds a slow-call observer.
+The basic CLI accepts this declaration and reports when the optional trace implementation is unavailable. Custom hooks implement `TechnicalService` and must be on the runtime classpath. APP declares name and scope; PHY binds class and configuration. Chapter 27 builds a slow-call observer.
 
 |Stage|When|Typical Use|
 |---|---|---|
@@ -1547,6 +1746,87 @@ New implementations implement `TechnicalService` and enter the runtime classpath
 `after` means normal method return, not validation acceptance or outer transaction commit. A reservation rejected and handled by fail can return normally and trigger after. Recording after alone cannot certify successful payment.
 
 The interface exposes read-only service identity, kind, trusted headers, duration, validation result and technical error, not mutable participants. It directly supports observation and identity-based control. Data rewriting, query replacement or response changes need suitable adapters. Java capability can evolve while business ownership stays explicit. See the [interception protocol](../references/app-technical-services.md).
+
+## Two Ways to Separate Business from Technology
+
+A service hook wraps a business call from above. APP selects the call and the stage, and PHY names the technical class. A collection implementer works below a declaration. APP selects the data structure that will hold the collection.
+
+### Interceptor: A Wrapper Above
+
+An interceptor leaves the service's internals unchanged and adds technical behaviour at its input and output boundary. The design covers four uses:
+
+- **Transform input or output**: encrypt a field, mask a card number.
+- **Route**: send reads to a replica and writes to the primary, or choose a shard.
+- **Short-circuit**: answer from a cache, or refuse a call that exceeds a rate limit.
+- **Observe**: record metrics, audit trails and traces.
+
+Why any business service can be intercepted follows from the S++ theory: all business decomposes into b*p, a behaviour applied to a participant. The behaviour of a technical concern is itself a b*p. Composing a technical b*p onto a business b*p yields a new, independent technical b*p, and the business b*p is not edited. Sharding, read/write splitting, caching and metrics are therefore compositions, not special language features.
+
+The wrapper must preserve the business result. With the service hooks shown above, a read-cache handler can check for a hit in `before`. On a hit it can call `event.call().complete(cachedResponse)` to return the saved response. On a miss it lets the read run.
+
+**Planned (A-400).** A general wrapper that can rewrite service inputs or outputs is planned, with explicit opt-in for the quantum path.
+
+### Implementer: A Wrapper Below
+
+An implementer is the opposite shape. The S++ declaration is the outward interface and its appearance is fixed; only the inner implementation is swapped. The declaration states the semantics, and whatever sits inside must honour them.
+
+In this order book, each bid price has one queue. Orders within a queue are sorted by acceptance number.
+
+```spp
+domain orderbook;
+
+Entity MarketAccount {
+    String symbol;
+    BookQueue[] bids ordered by price unique;
+}
+
+Role BookQueue {
+    decimal(18,10) price;
+    QueueItem[] items ordered by acceptNo;
+}
+
+Role QueueItem {
+    long acceptNo;
+}
+```
+
+The default collection is a ring. To change the storage, keep the S++ file and add these bindings to APP.
+
+```app
+domain orderbook;
+
+bind MarketAccount.bids implementation "spp.lib.SteppedOrderedMap" {
+    step: "0.01";
+    low: "50.00";
+    slots: "10000";
+};
+
+bind BookQueue.items implementation "spp.lib.MonotonicFifoRing" {
+    capacity: "64";
+};
+```
+
+`SteppedOrderedMap` stores prices on a grid. Here, 50.00 uses slot 0 and 50.01 uses slot 1. Prices outside the 10,000 slots or between ticks go into a sorted fallback. `MonotonicFifoRing` starts with room for 64 orders and grows as needed. Use it when acceptance numbers arrive in nondecreasing order. It rejects an insert whose key is lower than the last one.
+
+A collection binding can be used on the quantum path. Run the same business tests with and without the APP bindings. To compare the library implementations with the default ring, run this test from the `spp-basic` checkout.
+
+```sh
+mvn -pl appframe -am -Dtest=SppLibCollectionsTest -Dsurefire.failIfNoSpecifiedTests=false test
+```
+
+### Choosing Between Them
+
+| | Interceptor | Implementer |
+|---|---|---|
+| Position | Above the service, at its boundary | Below the declaration, inside |
+| Changes | What goes in or out, where it runs, whether it runs | Only how the declared semantics are realised |
+| Adds behaviour | Yes, a technical b*p | No |
+| Quantum path | Explicit opt-in planned for the general wrapper | Allowed |
+| Correctness shown by | The technical b*p leaves the business result unchanged | Same business tests pass on default and bound implementation |
+
+Use an interceptor when a technical concern must be added around a service; use an implementer when the declared semantics are right but the default representation is not the fastest for your workload.
+
+With full separation, the contract between business and technology is the S++ declarations together with the business tests. Whether a swapped technical implementation is still correct, whether an implementer or an interceptor that must not change results, is decided by those tests. Test sufficiency therefore matters more than a quality metric: when every mutant of the business logic is caught by the tests, a technical swap that passes them cannot have altered the business, and that is the guarantee of decoupling.
 
 ## Optimization Must Honor Business Agreements
 
@@ -2142,8 +2422,8 @@ transaction {
     };
     confirmPetReservation; updatePetReservationAgreement;
 } fail {
-    if (ResultInfo.failure.recoveryStatus == "ROLLED_BACK" ||
-        ResultInfo.failure.recoveryStatus == "REVERSED") {
+    if (resultInfo.failure.recoveryStatus == "ROLLED_BACK" ||
+        resultInfo.failure.recoveryStatus == "REVERSED") {
         findStockLine; identify(stockLines);
         rejectPetReservation;
         transaction { updatePetReservationAgreement; }
@@ -2562,19 +2842,19 @@ The daily posting job (CBTRN02C, 731 COBOL lines, 102 S++ lines) decides the out
 
 ```spp
 quantum update postMovements(PostingFacts, PostingPlan, PostingLegs) {
-    if (PostingPlan.balanceDelta < 0) {
-        PostingFacts.balance -> PostingLegs.clearing : -PostingPlan.balanceDelta;
+    if (postingPlan.balanceDelta < 0) {
+        postingFacts.balance -> postingLegs.clearing : -postingPlan.balanceDelta;
     } else {
-        PostingLegs.clearing -> PostingFacts.balance : PostingPlan.balanceDelta;
+        postingLegs.clearing -> postingFacts.balance : postingPlan.balanceDelta;
     }
     // the same pattern for cycleCredit, cycleDebit and categoryBalance
 }
 
-Scenario serial postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
+Scenario postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
     decidePosting;
-    if (PostingPlan.outcome == PostingOutcome.Posted) {
+    if (postingPlan.outcome == PostingOutcome.POSTED) {
         transaction {
-            postMovements bounds { PostingFacts.balance: [null, null]; /* ... */ };
+            postMovements bounds { postingFacts.balance: [null, null]; /* ... */ };
         }
     }
 }
@@ -2584,22 +2864,22 @@ The bill payment flow (COBIL00C, 572 COBOL lines, 77 S++ lines) keeps the whole 
 
 ```spp
 atomic calculate planBillPayment(BillPaymentFacts, BillPaymentAccount, BillPaymentPlan) {
-    if (!BillPaymentFacts.accountIdPresent) {
-        BillPaymentPlan.outcome = BillOutcome.MissingAccountId;
-    } else if (BillPaymentFacts.confirmation == BillConfirmation.No) {
-        BillPaymentPlan.outcome = BillOutcome.Cancelled;
-    } else if (BillPaymentFacts.lookup == BillAccountLookup.NotFound) {
-        BillPaymentPlan.outcome = BillOutcome.MissingAccount;
-    } else if (BillPaymentAccount.balance <= 0) {
-        BillPaymentPlan.outcome = BillOutcome.NothingDue;
+    if (!billPaymentFacts.accountIdPresent) {
+        billPaymentPlan.outcome = BillOutcome.MISSING_ACCOUNT_ID;
+    } else if (billPaymentFacts.confirmation == BillConfirmation.NO) {
+        billPaymentPlan.outcome = BillOutcome.CANCELLED;
+    } else if (billPaymentFacts.lookup == BillAccountLookup.NOT_FOUND) {
+        billPaymentPlan.outcome = BillOutcome.MISSING_ACCOUNT;
+    } else if (billPaymentAccount.balance <= 0) {
+        billPaymentPlan.outcome = BillOutcome.NOTHING_DUE;
     } else {
-        BillPaymentPlan.outcome = BillOutcome.AttemptPayment;
-        BillPaymentPlan.amount = BillPaymentAccount.balance % amountModulus;
+        billPaymentPlan.outcome = BillOutcome.ATTEMPT_PAYMENT;
+        billPaymentPlan.amount = billPaymentAccount.balance % amountModulus;
     }
 }
 ```
 
-The excerpt omits three branches, the initial assignments, the transaction-number line and the modulus constants that reproduce the legacy field widths. The payment itself is a one-line quantum update, `BillPaymentAccount.balance -> BillPaymentLeg.clearing : BillPaymentPlan.amount;`.
+The excerpt omits three branches, the initial assignments, the transaction-number line and the modulus constants that reproduce the legacy field widths. The payment itself is a one-line quantum update, `billPaymentAccount.balance -> billPaymentLeg.clearing : billPaymentPlan.amount;`.
 
 ## Size and Structure
 
@@ -2647,25 +2927,25 @@ The policy insert program LGAPDB01 has 595 COBOL lines, including the SQL for fo
 
 ```spp
 atomic calculate decideLGAPDB01(StoreFacts, StoreDecision) {
-    StoreDecision.returnCode = ReturnCode.Ok;
-    StoreDecision.applyChanges = false;
-    if (StoreFacts.requestKind != RequestKind.Motor && StoreFacts.requestKind != RequestKind.House &&
-        StoreFacts.requestKind != RequestKind.Endowment && StoreFacts.requestKind != RequestKind.Commercial) {
-        StoreDecision.returnCode = ReturnCode.Unsupported;
-    } else if ((StoreFacts.requestKind == RequestKind.Motor && StoreFacts.areaLength < MotorLength) ||
+    storeDecision.returnCode = ReturnCode.OK;
+    storeDecision.applyChanges = false;
+    if (storeFacts.requestKind != RequestKind.MOTOR && storeFacts.requestKind != RequestKind.HOUSE &&
+        storeFacts.requestKind != RequestKind.ENDOWMENT && storeFacts.requestKind != RequestKind.COMMERCIAL) {
+        storeDecision.returnCode = ReturnCode.UNSUPPORTED;
+    } else if ((storeFacts.requestKind == RequestKind.MOTOR && storeFacts.areaLength < MotorLength) ||
                /* the same length check for House, Endowment and Commercial */) {
-        StoreDecision.returnCode = ReturnCode.ShortArea;
-    } else if (StoreFacts.sql == StoreResult.ForeignKey) {
-        StoreDecision.returnCode = ReturnCode.MissingCustomer;
-    } else if (StoreFacts.sql != StoreResult.Success) {
-        StoreDecision.returnCode = ReturnCode.SqlError;
+        storeDecision.returnCode = ReturnCode.SHORT_AREA;
+    } else if (storeFacts.sql == StoreResult.FOREIGN_KEY) {
+        storeDecision.returnCode = ReturnCode.MISSING_CUSTOMER;
+    } else if (storeFacts.sql != StoreResult.SUCCESS) {
+        storeDecision.returnCode = ReturnCode.SQL_ERROR;
     } else {
-        StoreDecision.applyChanges = true;
+        storeDecision.applyChanges = true;
     }
 }
 ```
 
-The scenario that exposes it is read-only: `readonly Scenario serial policyInsertResult(StoreFacts, StoreDecision) { decideLGAPDB01; }`. Storage outcomes enter as the enum `StoreResult`, so the rule reads as insurance logic rather than SQLCODE handling.
+The scenario that exposes it is read-only: `readonly Scenario policyInsertResult(StoreFacts, StoreDecision) { decideLGAPDB01; }`. Storage outcomes enter as the enum `StoreResult`, so the rule reads as insurance logic rather than SQLCODE handling.
 
 ## Size and Structure
 
@@ -2685,7 +2965,7 @@ Because storage is still performed by the migration adapter, this ratio compares
 
 # Chapter 38 — Case Study: OPEX Digital-Asset Exchange (Kotlin, Partial Conversion)
 
-OPEX is an open-source spot exchange written in Kotlin (MIT, (c) 2021 OPEX). Unlike the two COBOL cases, its conversion is **partial**: release 26.12 (December 9, 2026) translates 373 of the 401 business REST endpoints. This chapter reports the verified part, the order-book model the conversion produced, and measurements of the generated matching service. The public demo is in the repository's [exchange directory](../../demos/opex-exchange/README.md).
+OPEX is an open-source spot exchange written in Kotlin (MIT, (c) 2021 OPEX). Unlike the two COBOL cases, its conversion is **partial**: release 26.12 "Altair" (December 9, 2026) translates 373 of the 401 business REST endpoints. This chapter reports the verified part, the order-book model the conversion produced, and measurements of the generated matching service. The public demo is in the repository's [exchange directory](../../demos/opex-exchange/README.md).
 
 ## Source System and Scope
 
@@ -2794,7 +3074,7 @@ The exchange demo limits what a user may move out to what that user has moved in
 ```spp
 Entity CreditLedger short ledger {
     String(64) trader;
-    quantum BigDecimal(32,14) allowance;
+    quantum decimal(32,14) allowance;
     TransferReceipt[] receipts ordered by transferId unique;
 }
 ```
@@ -3710,6 +3990,8 @@ Use these language conventions and commands with the authoritative module source
 |update|Apply changes through application/resources|
 |quantum update|Define deltas and settlement relationships|
 |Scenario|Organize complete activities|
+|Scenario alias|`readonly Scenario a = b;` gives an atomic service its own front-end entry name; the target is an atomic service, never another scenario|
+|`x in {A, B}`|Constant-set membership; `.empty` and `a[cond].length` on filtered collections|
 |transaction ... fail|Business handling after execution and technical recovery|
 |ResultInfo|Built-in scenario result/recovery participant, not an atomic parameter|
 

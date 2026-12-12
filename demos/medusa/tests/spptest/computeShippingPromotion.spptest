@@ -1,0 +1,531 @@
+domain medusa;
+application medusaApp;
+
+test "pship-0" scenario computeShippingPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ONCE";
+            value = 20;
+            taxInclusive = false;
+            budgetType = "USAGE";
+            used = 5;
+            allotted = 0;
+            items = [];
+            methods = [{
+                id = "m0";
+                applied = 5;
+                subtotal = 20;
+            }, {
+                id = "m1";
+                applied = 12.5;
+                subtotal = 8;
+            }];
+            actions = [];
+            maxQuantity = 1;
+            limit = 100;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_SHIPPING_METHOD_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 15;
+    expect reply.promotion.actions[0].target == "m0";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.methods[0].applied == 20;
+    expect reply.promotion.methods[1].applied == 12.5;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pship-100" scenario computeShippingPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ONCE";
+            value = 100;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [];
+            methods = [{
+                id = "m0";
+                applied = 2;
+                subtotal = 5;
+            }, {
+                id = "m1";
+                applied = 0;
+                subtotal = 8;
+            }];
+            actions = [];
+            maxQuantity = 3;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_SHIPPING_METHOD_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 3;
+    expect reply.promotion.actions[0].target == "m0";
+    expect reply.promotion.actions[1].kind == "ADD_SHIPPING_METHOD_ADJUSTMENT";
+    expect reply.promotion.actions[1].amount == 8;
+    expect reply.promotion.actions[1].target == "m1";
+    expect reply.promotion.actions.size == 2;
+    expect reply.promotion.methods[0].applied == 5;
+    expect reply.promotion.methods[1].applied == 8;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pship-200" scenario computeShippingPromotion {
+    request {
+        promotion = {
+            type = "PERCENTAGE";
+            allocation = "ACROSS";
+            value = 100;
+            taxInclusive = false;
+            budgetType = "SPEND";
+            used = 5;
+            allotted = 0;
+            items = [];
+            methods = [{
+                id = "m0";
+                applied = 0;
+            }, {
+                id = "m1";
+                applied = 0;
+                subtotal = 33.33;
+            }, {
+                id = "m2";
+                applied = 0;
+                subtotal = 0.0001;
+            }];
+            actions = [];
+            maxQuantity = 3;
+            limit = 100;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_SHIPPING_METHOD_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 33.33;
+    expect reply.promotion.actions[0].target == "m1";
+    expect reply.promotion.actions[1].kind == "ADD_SHIPPING_METHOD_ADJUSTMENT";
+    expect reply.promotion.actions[1].amount == 0.0001;
+    expect reply.promotion.actions[1].target == "m2";
+    expect reply.promotion.actions.size == 2;
+    expect reply.promotion.methods[0].applied == 0;
+    expect reply.promotion.methods[1].applied == 33.33;
+    expect reply.promotion.methods[2].applied == 0.0001;
+    expect reply.promotion.allotted == 33.3301;
+}
+
+test "pship-300" scenario computeShippingPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ACROSS";
+            value = 100;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [];
+            methods = [{
+                id = "m0";
+                applied = 0;
+                subtotal = 33.33;
+            }, {
+                id = "m1";
+                applied = 12.5;
+                subtotal = 5;
+            }, {
+                id = "m2";
+                applied = 5;
+                subtotal = 8;
+            }];
+            actions = [];
+            maxQuantity = 2;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_SHIPPING_METHOD_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 33.33;
+    expect reply.promotion.actions[0].target == "m0";
+    expect reply.promotion.actions[1].kind == "ADD_SHIPPING_METHOD_ADJUSTMENT";
+    expect reply.promotion.actions[1].amount == 3;
+    expect reply.promotion.actions[1].target == "m2";
+    expect reply.promotion.actions.size == 2;
+    expect reply.promotion.methods[0].applied == 33.33;
+    expect reply.promotion.methods[1].applied == 12.5;
+    expect reply.promotion.methods[2].applied == 8;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pship-400" scenario computeShippingPromotion {
+    request {
+        promotion = {
+            type = "PERCENTAGE";
+            allocation = "EACH";
+            value = 33.3333;
+            taxInclusive = false;
+            budgetType = "SPEND";
+            used = 0;
+            allotted = 0;
+            items = [];
+            methods = [{
+                id = "m0";
+                applied = 12.5;
+                subtotal = 12.5;
+            }, {
+                id = "m1";
+                applied = 0;
+                subtotal = 0.0001;
+            }];
+            actions = [];
+            maxQuantity = 2;
+            limit = 100;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_SHIPPING_METHOD_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 0.0000333333;
+    expect reply.promotion.actions[0].target == "m1";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.methods[0].applied == 12.5;
+    expect reply.promotion.methods[1].applied == 0.0000333333;
+    expect reply.promotion.allotted == 0.0000333333;
+}
+
+test "pship-500" scenario computeShippingPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "EACH";
+            value = 2.5;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [];
+            methods = [{
+                id = "m0";
+                applied = 5;
+                subtotal = 33.33;
+            }, {
+                id = "m1";
+                applied = 0;
+                subtotal = 20;
+            }, {
+                id = "m2";
+                applied = 0;
+            }, {
+                id = "m3";
+                applied = 0;
+                subtotal = 20;
+            }];
+            actions = [];
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_SHIPPING_METHOD_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 2.5;
+    expect reply.promotion.actions[0].target == "m0";
+    expect reply.promotion.actions[1].kind == "ADD_SHIPPING_METHOD_ADJUSTMENT";
+    expect reply.promotion.actions[1].amount == 2.5;
+    expect reply.promotion.actions[1].target == "m1";
+    expect reply.promotion.actions[2].kind == "ADD_SHIPPING_METHOD_ADJUSTMENT";
+    expect reply.promotion.actions[2].amount == 2.5;
+    expect reply.promotion.actions[2].target == "m3";
+    expect reply.promotion.actions.size == 3;
+    expect reply.promotion.methods[0].applied == 7.5;
+    expect reply.promotion.methods[1].applied == 2.5;
+    expect reply.promotion.methods[2].applied == 0;
+    expect reply.promotion.methods[3].applied == 2.5;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pship-600" scenario computeShippingPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ACROSS";
+            value = 100;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [];
+            methods = [{
+                id = "m0";
+                applied = 0;
+                subtotal = 12.5;
+            }];
+            actions = [];
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_SHIPPING_METHOD_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 12.5;
+    expect reply.promotion.actions[0].target == "m0";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.methods[0].applied == 12.5;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pship-700" scenario computeShippingPromotion {
+    request {
+        promotion = {
+            type = "PERCENTAGE";
+            allocation = "ONCE";
+            value = 50;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [];
+            methods = [{
+                id = "m0";
+                applied = 5;
+                subtotal = 33.33;
+            }];
+            actions = [];
+            maxQuantity = 1;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_SHIPPING_METHOD_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 14.165;
+    expect reply.promotion.actions[0].target == "m0";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.methods[0].applied == 19.165;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pship-800" scenario computeShippingPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ONCE";
+            value = 15;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [];
+            methods = [{
+                id = "m0";
+                applied = 2;
+                subtotal = 100;
+            }];
+            actions = [];
+            maxQuantity = 1;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_SHIPPING_METHOD_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 15;
+    expect reply.promotion.actions[0].target == "m0";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.methods[0].applied == 17;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pship-900" scenario computeShippingPromotion {
+    request {
+        promotion = {
+            type = "PERCENTAGE";
+            allocation = "EACH";
+            value = 100;
+            taxInclusive = false;
+            budgetType = "SPEND";
+            used = 1;
+            allotted = 3;
+            items = [];
+            methods = [{
+                id = "m0";
+                applied = 0;
+                subtotal = 33.33;
+            }, {
+                id = "m1";
+                applied = 5;
+                subtotal = 20;
+            }];
+            actions = [];
+            limit = 10;
+            attributeUsed = 2;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "CAMPAIGN_BUDGET_EXCEEDED";
+    expect reply.promotion.actions[1].kind == "CAMPAIGN_BUDGET_EXCEEDED";
+    expect reply.promotion.actions.size == 2;
+    expect reply.promotion.methods[0].applied == 0;
+    expect reply.promotion.methods[1].applied == 5;
+    expect reply.promotion.allotted == 3;
+}
+
+test "pship-1000" scenario computeShippingPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ACROSS";
+            value = 5;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [];
+            methods = [{
+                id = "m0";
+                applied = 0;
+                subtotal = 33.33;
+            }, {
+                id = "m1";
+                applied = 0;
+            }];
+            actions = [];
+            maxQuantity = 3;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_SHIPPING_METHOD_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 5;
+    expect reply.promotion.actions[0].target == "m0";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.methods[0].applied == 5;
+    expect reply.promotion.methods[1].applied == 0;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pship-1100" scenario computeShippingPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "EACH";
+            value = 10;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [];
+            methods = [{
+                id = "m0";
+                applied = 0;
+                subtotal = 100;
+            }, {
+                id = "m1";
+                applied = 2;
+                subtotal = 100;
+            }, {
+                id = "m2";
+                applied = 0;
+                subtotal = 0.01;
+            }];
+            actions = [];
+            maxQuantity = 1;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_SHIPPING_METHOD_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 10;
+    expect reply.promotion.actions[0].target == "m0";
+    expect reply.promotion.actions[1].kind == "ADD_SHIPPING_METHOD_ADJUSTMENT";
+    expect reply.promotion.actions[1].amount == 10;
+    expect reply.promotion.actions[1].target == "m1";
+    expect reply.promotion.actions[2].kind == "ADD_SHIPPING_METHOD_ADJUSTMENT";
+    expect reply.promotion.actions[2].amount == 0.01;
+    expect reply.promotion.actions[2].target == "m2";
+    expect reply.promotion.actions.size == 3;
+    expect reply.promotion.methods[0].applied == 10;
+    expect reply.promotion.methods[1].applied == 12;
+    expect reply.promotion.methods[2].applied == 0.01;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pship-1200" scenario computeShippingPromotion {
+    request {
+        promotion = {
+            type = "PERCENTAGE";
+            allocation = "ACROSS";
+            value = 100;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [];
+            methods = [{
+                id = "m0";
+                applied = 5;
+                subtotal = 33.33;
+            }];
+            actions = [];
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_SHIPPING_METHOD_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 28.33;
+    expect reply.promotion.actions[0].target == "m0";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.methods[0].applied == 33.33;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pship-1300" scenario computeShippingPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ONCE";
+            value = 1;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [];
+            methods = [{
+                id = "m0";
+                applied = 12.5;
+            }, {
+                id = "m1";
+                applied = 5;
+                subtotal = 0.0001;
+            }];
+            actions = [];
+            maxQuantity = 2;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions.size == 0;
+    expect reply.promotion.methods[0].applied == 12.5;
+    expect reply.promotion.methods[1].applied == 5;
+    expect reply.promotion.allotted == 0;
+}
+
+test "pship-1400" scenario computeShippingPromotion {
+    request {
+        promotion = {
+            type = "FIXED";
+            allocation = "ACROSS";
+            value = 100;
+            taxInclusive = false;
+            budgetType = "NONE";
+            used = 0;
+            allotted = 0;
+            items = [];
+            methods = [{
+                id = "m0";
+                applied = 12.5;
+                subtotal = 20;
+            }, {
+                id = "m1";
+                applied = 0;
+                subtotal = 0;
+            }];
+            actions = [];
+            maxQuantity = 1;
+        };
+    };
+    expect accepted;
+    expect reply.promotion.actions[0].kind == "ADD_SHIPPING_METHOD_ADJUSTMENT";
+    expect reply.promotion.actions[0].amount == 7.5;
+    expect reply.promotion.actions[0].target == "m0";
+    expect reply.promotion.actions.size == 1;
+    expect reply.promotion.methods[0].applied == 20;
+    expect reply.promotion.methods[1].applied == 0;
+    expect reply.promotion.allotted == 0;
+}

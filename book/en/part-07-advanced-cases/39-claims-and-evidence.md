@@ -21,7 +21,7 @@ The exchange demo limits what a user may move out to what that user has moved in
 ```spp
 Entity CreditLedger short ledger {
     String(64) trader;
-    quantum BigDecimal(32,14) allowance;
+    quantum decimal(32,14) allowance;
     TransferReceipt[] receipts ordered by transferId unique;
 }
 ```
