@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>$(NoWarn);CS8632</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- the unmodified Ordering.Domain sources; the csproj itself is not used because the upstream NuGet source mapping would not resolve MediatR outside the repository -->
+    <Compile Include="$(ES_SRC)/src/Ordering.Domain/**/*.cs" Exclude="$(ES_SRC)/src/Ordering.Domain/obj/**;$(ES_SRC)/src/Ordering.Domain/bin/**" />
+    <Compile Include="Program.cs" />
+    <PackageReference Include="MediatR" Version="13.1.0" />
+  </ItemGroup>
+</Project>

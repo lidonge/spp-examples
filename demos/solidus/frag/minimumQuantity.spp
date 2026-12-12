@@ -1,0 +1,10 @@
+// the actionable line items together hold at least the minimum quantity
+atomic calculate minimumQuantity(QuantityRule, QtyLine[], Result) {
+    int quantity = 0;
+    for (QtyLine line : qtyLines) {
+        if (line.actionable) {
+            quantity += line.quantity;
+        }
+    }
+    result.eligible = quantity >= quantityRule.minimum;
+}

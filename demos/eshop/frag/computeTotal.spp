@@ -1,0 +1,6 @@
+atomic calculate computeTotal(Order, OrderLine[]) {
+    order.total = 0;
+    for (OrderLine line : orderLines) {
+        order.total += line.units * line.unitPrice;
+    }
+}

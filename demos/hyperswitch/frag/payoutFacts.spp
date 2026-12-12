@@ -1,0 +1,9 @@
+// PayoutStatus: is_payout_failure, is_terminal_status, is_non_terminal_status
+atomic calculate payoutFacts(Payout) {
+    PayoutStatus s = payout.status;
+    payout.failure = s == PayoutStatus.FAILED || s == PayoutStatus.CANCELLED || s == PayoutStatus.EXPIRED || s == PayoutStatus.INELIGIBLE
+        || s == PayoutStatus.NOT_PERMITTED;
+    payout.terminal = s == PayoutStatus.SUCCESS || s == PayoutStatus.FAILED || s == PayoutStatus.CANCELLED || s == PayoutStatus.EXPIRED
+        || s == PayoutStatus.REVERSED || s == PayoutStatus.NOT_PERMITTED;
+    payout.nonTerminal = !payout.terminal;
+}

@@ -1,0 +1,17 @@
+Solidus
+Copyright (c) 2007-2014, Spree Commerce Inc. and other contributors.
+Copyright (c) 2015-2026, Solidus contributors.
+Original source: https://github.com/solidusio/solidus
+Pinned version: commit 92907db2d0b5d717968f73e06e83c8c9f1e44de8 (main, 2026-12-06)
+
+The S++ translation (spp/, parts/, frag/), the case grid (cases/), the
+results of the original code on that grid (expected/), the oracle driver
+(oracle/), the scripts (tools/) and the comparison results (evidence/) are
+derived from the Solidus sources and are supplied under the BSD 3-Clause
+license of the original (see LICENSE). Where this directory is distributed,
+keep this NOTICE and the LICENSE.
+
+The original Ruby is not stored in this repository. tools/fetch-upstream.sh
+downloads it from the URL above at the pinned commit. The oracle also uses the
+money, monetize, activesupport and bigdecimal gems, which are installed from
+rubygems.org and not stored here.

@@ -1,0 +1,21 @@
+readonly Scenario computeFlatPercent = flatPercentItemTotal;
+
+readonly Scenario computeLinePercent = percentOnLineItem;
+
+readonly Scenario computeFlatRate = calcFlatRate;
+
+readonly Scenario computeFlexiRate = calcFlexiRate;
+
+readonly Scenario computeTieredFlat = tieredFlatRate;
+
+readonly Scenario computeTieredPercent = tieredPercent;
+
+readonly Scenario computeDistributed = distributedAmount;
+
+readonly Scenario computeTaxItem = defaultTaxItem;
+
+readonly Scenario computeTaxOrder = defaultTaxOrder;
+
+readonly Scenario checkItemTotal = itemTotalEligible;
+
+readonly Scenario checkMinimumQuantity = minimumQuantity;

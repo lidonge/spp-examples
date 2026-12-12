@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- APP layer: the aggregate read side of the ledger, SQL over the journal (ENTRIES) and the account metadata -->
+<mapper namespace="ledger">
+  <sql id="moves">
+    select destination as address, asset, amount as input, cast(0 as decimal(60,0)) as output from ENTRIES where ledger = #{volumeFilter.ledger}
+    union all
+    select source as address, asset, cast(0 as decimal(60,0)) as input, amount as output from ENTRIES where ledger = #{volumeFilter.ledger}
+  </sql>
+  <sql id="accountFilter">
+    <where>
+      <if test="volumeFilter.prefix != null and volumeFilter.prefix != ''">left(v.address, length(#{volumeFilter.prefix})) = #{volumeFilter.prefix}</if>
+      <if test="volumeFilter.metaKey != null and volumeFilter.metaKey != ''">and exists (select 1 from ACCOUNT_META m where m.ledger = #{volumeFilter.ledger}
+          and m.address = v.address and m.metaKey = #{volumeFilter.metaKey} and m.metaValue = #{volumeFilter.metaValue})</if>
+    </where>
+  </sql>
+  <select id="accountVolumes" resultType="result">
+    select v.address, v.asset, sum(v.input) as input, sum(v.output) as output, sum(v.input - v.output) as balance
+    from (<include refid="moves"/>) v <include refid="accountFilter"/>
+    group by v.address, v.asset order by v.address, v.asset
+  </select>
+  <select id="aggregateVolumes" resultType="result">
+    select v.asset, sum(v.input) as input, sum(v.output) as output, sum(v.input - v.output) as balance
+    from (<include refid="moves"/>) v <include refid="accountFilter"/>
+    group by v.asset order by v.asset
+  </select>
+  <!-- each account counts in the first prefix it matches -->
+  <select id="groupedVolumes" resultType="result">
+    select g.groupPrefix, g.asset, sum(g.input) as input, sum(g.output) as output, sum(g.input - g.output) as balance from (
+      select v.asset, v.input, v.output,
+        case <foreach collection="prefixes" item="p">when left(v.address, length(#{p.text})) = #{p.text} then #{p.text} </foreach> end as groupPrefix
+      from (<include refid="moves"/>) v <include refid="accountFilter"/>
+    ) g where g.groupPrefix is not null
+    group by g.groupPrefix, g.asset order by g.groupPrefix, g.asset
+  </select>
+  <select id="transactionsByMeta" resultType="result">
+    select txId from TX_META where ledger = #{txFilter.ledger} and metaKey = #{txFilter.metaKey} and metaValue = #{txFilter.metaValue} order by txId
+  </select>
+</mapper>

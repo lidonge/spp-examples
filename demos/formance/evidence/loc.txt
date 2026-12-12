@@ -1,0 +1,76 @@
+LAYOUT-NEUTRAL COUNT (2026-12-10, tools/loc.py)
+Counting rule (since 2026-12-10, layout-neutral, same on both sides and in every language): blank and comment-only lines, imports and
+lines holding only delimiters ({ } ) ]; }); and Ruby end) are not counted; a statement or declaration wrapped over several physical lines
+counts as ONE line (open brackets, trailing operator or dot, leading dot-chain). Full text: header of tools/loc.py.
+
+                    decl   logic   total
+  original          129     442     571
+  S++               103     182     285
+  S++ / original   0.80    0.41    0.50
+  (earlier physical-line count: original 167/578/745, S++ 117/235/352, ratios 0.70/0.41/0.47)
+
+Tool output, original side then (after ---) the S++ files:
+   77 decl  numscript/github.com/formancehq/numscript@v0.1.3/internal/parser/ast.go:135-140,142-145,148-158,165-187,194-207,210-216,218,220-230,237-270,299-302,311-316
+   27 decl  numscript/github.com/formancehq/numscript@v0.1.3/internal/funds/funds.go:53-61,71-76,80-85,90-93,103-108,113
+   10 decl  numscript/github.com/formancehq/numscript@v0.1.3/internal/interpreter/interpreter_error.go:35-40,175-177,212-215
+    4 decl  numscript/github.com/formancehq/numscript@v0.1.3/internal/interpreter/interpreter.go:191,197,202,209,823
+  195 logic numscript/github.com/formancehq/numscript@v0.1.3/internal/interpreter/interpreter.go:168-173,247-262,319-320,334-357,505-520,523,530-537,548-553,557-563,620-642,683-716,718-793,817-821,825-838,840-907
+  114 logic numscript/github.com/formancehq/numscript@v0.1.3/internal/funds/funds.go:116-121,128-130,264-303,332-337,353-359,364-382,542-546,552-560,563-570,574-587,592-599,605-609,624-638,646-659,662-664
+   16 logic numscript/github.com/formancehq/numscript@v0.1.3/internal/analysis/check.go:742-745,755-761,766,903-906,919-925,928
+    4 decl  formance/internal/domain/processing/processor_transaction.go:516-520
+   51 logic formance/internal/domain/processing/processor_transaction.go:28-33,41-45,65,69-70,162-172,177-182,184-190,200,215-220,238-245,260-265,269,303-312,349
+    7 decl  formance/internal/domain/processing/processor_transaction_numscript.go:21-24,29,329-332
+   59 logic formance/internal/domain/processing/processor_transaction_numscript.go:31-34,121-126,129,137,175-201,216-237,250-252,318-323,334-357
+    7 logic formance/internal/domain/processing/processor_posting.go:33-44
+  129 decl   442 logic   571 TOTAL
+---
+   47 decl    95 logic  spp/ledger.spp
+   56 decl    87 logic  session/src/ledger-postings.spp
+  103 decl   182 logic   285 TOTAL
+
+The per-class and per-part line numbers in the text below come from the earlier physical-line count (every wrapped line and
+brace-only line counted); only the new totals above and the tool output are current.
+--------------------------------------------------------------------------------
+
+Fair line count, 2026-12-10. One rule for both sides (tools/loc.py): code lines only (no blank/comment lines, no
+import/package lines), split DECL vs LOGIC. S++: every service (check/calculate/query/update/Scenario) is LOGIC;
+Enum/Entity/Role/Contract/const/domain/take lines are DECL; APP/PHY files are not counted. Original: the ranges in
+tools/loc-slice.txt (decl = AST/funds/error/result types the S++ declares; logic = the functions carrying the
+translated behaviour; untranslated behaviour such as colours, scaling, oneof, send-all, references, typed metadata,
+overflow checks, Raft/storage/HTTP is not listed). The ledger read side (internal/query/aggregate.go) is left out;
+in S++ it is 4 query declarations (counted) + SQL in the APP mapper (not counted).
+
+Original: python3 tools/loc.py $UPSTREAM_DIR < tools/loc-slice.txt
+  103 decl  numscript/github.com/formancehq/numscript@v0.1.3/internal/parser/ast.go:135-140,142-145,148-158,165-187,194-207,210-216,218,220-230,237-270,299-302,311-316
+   32 decl  numscript/github.com/formancehq/numscript@v0.1.3/internal/funds/funds.go:53-61,71-76,80-85,90-93,103-108,113
+   13 decl  numscript/github.com/formancehq/numscript@v0.1.3/internal/interpreter/interpreter_error.go:35-40,175-177,212-215
+    5 decl  numscript/github.com/formancehq/numscript@v0.1.3/internal/interpreter/interpreter.go:191,197,202,209,823
+  254 logic numscript/github.com/formancehq/numscript@v0.1.3/internal/interpreter/interpreter.go:168-173,247-262,319-320,334-357,505-520,523,530-537,548-553,557-563,620-642,683-716,718-793,817-821,825-838,840-907
+  153 logic numscript/github.com/formancehq/numscript@v0.1.3/internal/funds/funds.go:116-121,128-130,264-303,332-337,353-359,364-382,542-546,552-560,563-570,574-587,592-599,605-609,624-638,646-659,662-664
+   22 logic numscript/github.com/formancehq/numscript@v0.1.3/internal/analysis/check.go:742-745,755-761,766,903-906,919-925,928
+    5 decl  formance/internal/domain/processing/processor_transaction.go:516-520
+   64 logic formance/internal/domain/processing/processor_transaction.go:28-33,41-45,65,69-70,162-172,177-182,184-190,200,215-220,238-245,260-265,269,303-312,349
+    9 decl  formance/internal/domain/processing/processor_transaction_numscript.go:21-24,29,329-332
+   75 logic formance/internal/domain/processing/processor_transaction_numscript.go:31-34,121-126,129,137,175-201,216-237,250-252,318-323,334-357
+   10 logic formance/internal/domain/processing/processor_posting.go:33-44
+  167 decl   578 logic   745 TOTAL
+
+S++: python3 tools/loc.py --spp spp/ledger.spp session/src/ledger-postings.spp
+   53 decl   121 logic  spp/ledger.spp
+   64 decl   114 logic  session/src/ledger-postings.spp
+  117 decl   235 logic   352 TOTAL
+
+              original (decl/logic/total)   S++ (decl/logic/total)
+engine        153 / 407 / 560               53 / 121 / 174
+posting svc    14 / 171 / 185               64 / 114 / 178
+total         167 / 578 / 745              117 / 235 / 352
+S++ / original: logic 0.41, declarations 0.70, total 0.47
+
+Previous S++ (before the 2026-12-10 rewrite), same rule: 162 decl / 598 logic / 760 total (spp/ledger.spp 88/426, ledger-postings.spp 74/172).
+Not counted: quantum/src/ledgerq.spp (stand-alone settlement layer for the bounds tests): 23 decl / 56 logic, before 25 / 75.
+
+Still larger: posting-service declarations (64 vs 14): S++ declares its entities, roles and read-side rows; the Go
+side uses generated protobuf types (not counted). Logic that a richer language would shorten (language gaps
+reported): no recursion (the tree walk is one explicit loop), no passing a node to another calculation (pull/drain/allot
+look it up again), no exact integer division and no sum (allotment), an empty quantum update is an error (postTransaction
+repeats its transaction block for self-posting-only transactions), no add-if-absent for collections (position listing).

@@ -1,0 +1,126 @@
+domain solidus;
+
+const int PERCENT = 100;
+const int TAX_PLACES = 2;
+// the currencies of the grid that are not two-decimal (Money::Currency ISO table)
+const String JPY = "JPY";
+const String VND = "VND";
+const String KWD = "KWD";
+const String BHD = "BHD";
+const String CLF = "CLF";
+
+Enum RuleOperator { GT, GTE }
+
+// the answer of every scenario: an amount, or the verdict of an eligibility rule
+Contract Result {
+    decimal(38,12,HALF_UP) amount;
+    boolean eligible;
+}
+
+// a currency code as written (Money::Currency.find ignores case) and its Money::Currency#exponent
+Contract Cur {
+    String(8) code;
+    int exponent;
+}
+
+// one threshold of a tier table and the value that applies from it
+Role Tier {
+    decimal(30,6,HALF_UP) key;
+    decimal(30,6,HALF_UP) value;
+}
+
+// Calculator::FlatPercentItemTotal: the object is a line item or an order
+Role FlatPercent {
+    decimal(30,6,HALF_UP) amount;
+    decimal(30,6,HALF_UP) percent;
+    String(8) orderCurrency;
+}
+
+// Calculator::PercentOnLineItem
+Role LinePercent {
+    decimal(30,6,HALF_UP) amount;
+    decimal(30,6,HALF_UP) percent;
+}
+
+// Calculator::FlatRate: hasObject is false when compute is called without an object
+Role FlatRate {
+    boolean hasObject;
+    String(8) objectCurrency;
+    decimal(30,6,HALF_UP) prefAmount;
+    String(8) prefCurrency;
+}
+
+// Calculator::FlexiRate
+Role FlexiRate {
+    int quantity;
+    decimal(30,6,HALF_UP) firstItem;
+    decimal(30,6,HALF_UP) additionalItem;
+    int maxItems;
+}
+
+// Calculator::TieredFlatRate
+Role TieredFlat {
+    decimal(30,6,HALF_UP) amount;
+    String(8) objectCurrency;
+    decimal(30,6,HALF_UP) baseAmount;
+    String(8) prefCurrency;
+}
+
+// Calculator::TieredPercent: amount of the object, item total of its order
+Role TieredPct {
+    decimal(30,6,HALF_UP) amount;
+    decimal(30,6,HALF_UP) itemTotal;
+    String(8) orderCurrency;
+    decimal(30,6,HALF_UP) basePercent;
+    String(8) prefCurrency;
+}
+
+// Calculator::DistributedAmount; the line item asked for is the one with isTarget (none for compute_line_item(nil))
+Role Distribution {
+    decimal(30,6,HALF_UP) prefAmount;
+    String(8) prefCurrency;
+    String(8) defaultCurrency;
+}
+
+// a line item of the order; position is its place in the order, set by the calculator
+Role DistItem {
+    decimal(30,6,HALF_UP) amount;
+    String(8) currency;
+    boolean actionable;
+    boolean isTarget;
+    int position;
+}
+
+// a tax rate of the zone (item level) with its tax categories; the scalar one is the calculable of Calculator::DefaultTax
+Role TaxRate {
+    decimal(30,6,HALF_UP) amount;
+    boolean included;
+    boolean active;
+    int[] categories;
+}
+
+// the line item, shipment or shipping rate taxed, or a line item of an order taxed as a whole
+Role TaxItem {
+    decimal(30,6,HALF_UP) total;
+    int category;
+}
+
+// Promotion::Rules::ItemTotal
+Role ItemTotalRule {
+    String(8) orderCurrency;
+    String(8) prefCurrency;
+    decimal(30,6,HALF_UP) itemTotal;
+    decimal(30,6,HALF_UP) prefAmount;
+    RuleOperator operator;
+}
+
+// Promotion::Rules::MinimumQuantity
+Role QuantityRule {
+    int minimum;
+}
+
+// actionable = every rule of the promotion accepts the line item
+Role QtyLine {
+    int quantity;
+    boolean actionable;
+}

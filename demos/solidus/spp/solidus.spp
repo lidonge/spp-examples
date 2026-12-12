@@ -1,0 +1,298 @@
+domain solidus;
+
+const int PERCENT = 100;
+const int TAX_PLACES = 2;
+// the currencies of the grid that are not two-decimal (Money::Currency ISO table)
+const String JPY = "JPY";
+const String VND = "VND";
+const String KWD = "KWD";
+const String BHD = "BHD";
+const String CLF = "CLF";
+
+Enum RuleOperator { GT, GTE }
+
+// the answer of every scenario: an amount, or the verdict of an eligibility rule
+Contract Result {
+    decimal(38,12,HALF_UP) amount;
+    boolean eligible;
+}
+
+// a currency code as written (Money::Currency.find ignores case) and its Money::Currency#exponent
+Contract Cur {
+    String(8) code;
+    int exponent;
+}
+
+// one threshold of a tier table and the value that applies from it
+Role Tier {
+    decimal(30,6,HALF_UP) key;
+    decimal(30,6,HALF_UP) value;
+}
+
+// Calculator::FlatPercentItemTotal: the object is a line item or an order
+Role FlatPercent {
+    decimal(30,6,HALF_UP) amount;
+    decimal(30,6,HALF_UP) percent;
+    String(8) orderCurrency;
+}
+
+// Calculator::PercentOnLineItem
+Role LinePercent {
+    decimal(30,6,HALF_UP) amount;
+    decimal(30,6,HALF_UP) percent;
+}
+
+// Calculator::FlatRate: hasObject is false when compute is called without an object
+Role FlatRate {
+    boolean hasObject;
+    String(8) objectCurrency;
+    decimal(30,6,HALF_UP) prefAmount;
+    String(8) prefCurrency;
+}
+
+// Calculator::FlexiRate
+Role FlexiRate {
+    int quantity;
+    decimal(30,6,HALF_UP) firstItem;
+    decimal(30,6,HALF_UP) additionalItem;
+    int maxItems;
+}
+
+// Calculator::TieredFlatRate
+Role TieredFlat {
+    decimal(30,6,HALF_UP) amount;
+    String(8) objectCurrency;
+    decimal(30,6,HALF_UP) baseAmount;
+    String(8) prefCurrency;
+}
+
+// Calculator::TieredPercent: amount of the object, item total of its order
+Role TieredPct {
+    decimal(30,6,HALF_UP) amount;
+    decimal(30,6,HALF_UP) itemTotal;
+    String(8) orderCurrency;
+    decimal(30,6,HALF_UP) basePercent;
+    String(8) prefCurrency;
+}
+
+// Calculator::DistributedAmount; the line item asked for is the one with isTarget (none for compute_line_item(nil))
+Role Distribution {
+    decimal(30,6,HALF_UP) prefAmount;
+    String(8) prefCurrency;
+    String(8) defaultCurrency;
+}
+
+// a line item of the order; position is its place in the order, set by the calculator
+Role DistItem {
+    decimal(30,6,HALF_UP) amount;
+    String(8) currency;
+    boolean actionable;
+    boolean isTarget;
+    int position;
+}
+
+// a tax rate of the zone (item level) with its tax categories; the scalar one is the calculable of Calculator::DefaultTax
+Role TaxRate {
+    decimal(30,6,HALF_UP) amount;
+    boolean included;
+    boolean active;
+    int[] categories;
+}
+
+// the line item, shipment or shipping rate taxed, or a line item of an order taxed as a whole
+Role TaxItem {
+    decimal(30,6,HALF_UP) total;
+    int category;
+}
+
+// Promotion::Rules::ItemTotal
+Role ItemTotalRule {
+    String(8) orderCurrency;
+    String(8) prefCurrency;
+    decimal(30,6,HALF_UP) itemTotal;
+    decimal(30,6,HALF_UP) prefAmount;
+    RuleOperator operator;
+}
+
+// Promotion::Rules::MinimumQuantity
+Role QuantityRule {
+    int minimum;
+}
+
+// actionable = every rule of the promotion accepts the line item
+Role QtyLine {
+    int quantity;
+    boolean actionable;
+}
+
+atomic calculate calcFlatRate(FlatRate, Result) {
+    result.amount = flatRate.hasObject && flatRate.prefCurrency ~= flatRate.objectCurrency ? flatRate.prefAmount : 0;
+}
+
+atomic calculate calcFlexiRate(FlexiRate, Result) {
+    int items = flexiRate.maxItems == 0 ? flexiRate.quantity : min(flexiRate.quantity, flexiRate.maxItems);
+    result.amount = items == 0 ? 0 : flexiRate.firstItem + flexiRate.additionalItem * (items - 1);
+}
+
+// Money::Currency#exponent of the currency code
+atomic calculate currencyExponent(Cur) {
+    cur.exponent = 2;
+    if (cur.code ~= JPY || cur.code ~= VND) {
+        cur.exponent = 0;
+    } else if (cur.code ~= KWD || cur.code ~= BHD) {
+        cur.exponent = 3;
+    } else if (cur.code ~= CLF) {
+        cur.exponent = 4;
+    }
+}
+
+// included in price: the rate's part of a total that includes every active zone rate of the item's tax category
+atomic calculate defaultTaxItem(TaxRate, TaxRate[], TaxItem, Result) {
+    result.amount = 0;
+    if (taxRate.active) {
+        decimal(38,12,HALF_UP) rates = 0;
+        for (TaxRate zoneRate : taxRates) {
+            if (zoneRate.active && taxItem.category in zoneRate.categories) {
+                rates += zoneRate.amount;
+            }
+        }
+        result.amount = (taxRate.included ? taxRate.amount * taxItem.total / (1 + rates) : taxItem.total * taxRate.amount).roundHalfUp(TAX_PLACES);
+    }
+}
+
+// a whole order (legacy): the matching line items together
+atomic calculate defaultTaxOrder(TaxRate, TaxItem[], Result) {
+    result.amount = 0;
+    if (taxRate.active) {
+        decimal(38,12,HALF_UP) total = 0;
+        for (TaxItem item : taxItems) {
+            if (item.category in taxRate.categories) {
+                total += item.total;
+            }
+        }
+        result.amount = (taxRate.included ? total - total / (1 + taxRate.amount) : total * taxRate.amount).roundHalfUp(TAX_PLACES);
+    }
+}
+
+// Money#allocate in cents of the default currency over the actionable line items, the last one first:
+// each takes the remaining cents times its amount over the amounts not yet served, truncated
+// (all amounts zero: equal parts); the answer is the share of the line item asked for
+atomic calculate distributedAmount(Distribution, DistItem[], Cur, Result) {
+    result.amount = 0;
+    DistItem target = distItems[isTarget == true].first;
+    if (target != null && target.actionable && target.currency ~= distribution.prefCurrency) {
+        cur.code = distribution.defaultCurrency;
+        currencyExponent;
+        decimal(38,0,DOWN) remaining = (distribution.prefAmount * 10 ^ cur.exponent).roundHalfEven(0);
+        decimal(38,12,HALF_UP) partsSum = 0;
+        boolean allZero = true;
+        int step = 0;
+        for (DistItem item : distItems) {
+            item.position = step;
+            step += 1;
+            if (item.actionable) {
+                partsSum += item.amount;
+                allZero = allZero && item.amount == 0;
+            }
+        }
+        if (allZero) {
+            partsSum = distItems[actionable == true].length;
+        }
+        decimal(38,0,DOWN) share = 0;
+        while (step > target.position) {
+            step -= 1;
+            int at = step;
+            DistItem item = distItems[position == at].first;
+            if (item.actionable) {
+                decimal(30,6,HALF_UP) part = allZero ? 1 : item.amount;
+                share = partsSum > 0 ? remaining * part / partsSum : 0;
+                remaining -= share;
+                partsSum -= part;
+            }
+        }
+        result.amount = share / 10 ^ cur.exponent;
+    }
+}
+
+// never more than the object amount, so the order total cannot become negative
+atomic calculate flatPercentItemTotal(FlatPercent, Cur, Result) {
+    cur.code = flatPercent.orderCurrency;
+    currencyExponent;
+    result.amount = min((flatPercent.amount * flatPercent.percent / PERCENT).roundHalfUp(cur.exponent), flatPercent.amount);
+}
+
+atomic calculate itemTotalEligible(ItemTotalRule, Result) {
+    result.eligible = itemTotalRule.orderCurrency == itemTotalRule.prefCurrency
+        && (itemTotalRule.itemTotal > itemTotalRule.prefAmount
+            || itemTotalRule.operator == RuleOperator.GTE && itemTotalRule.itemTotal == itemTotalRule.prefAmount);
+}
+
+// the actionable line items together hold at least the minimum quantity
+atomic calculate minimumQuantity(QuantityRule, QtyLine[], Result) {
+    int quantity = 0;
+    for (QtyLine line : qtyLines) {
+        if (line.actionable) {
+            quantity += line.quantity;
+        }
+    }
+    result.eligible = quantity >= quantityRule.minimum;
+}
+
+atomic calculate percentOnLineItem(LinePercent, Result) {
+    result.amount = linePercent.amount * linePercent.percent / PERCENT;
+}
+
+// the value of the tier with the highest key the object amount reaches (tier keys are positive), else the base amount
+atomic calculate tieredFlatRate(TieredFlat, Tier[], Result) {
+    result.amount = 0;
+    if (tieredFlat.prefCurrency ~= tieredFlat.objectCurrency) {
+        result.amount = tieredFlat.baseAmount;
+        decimal(30,6,HALF_UP) reached = 0;
+        for (Tier tier : tiers) {
+            if (tier.key <= tieredFlat.amount && tier.key > reached) {
+                reached = tier.key;
+                result.amount = tier.value;
+            }
+        }
+    }
+}
+
+// the same tier choice on the order item total gives the percent
+atomic calculate tieredPercent(TieredPct, Tier[], Cur, Result) {
+    result.amount = 0;
+    if (tieredPct.prefCurrency ~= tieredPct.orderCurrency) {
+        decimal(30,6,HALF_UP) percent = tieredPct.basePercent;
+        decimal(30,6,HALF_UP) reached = 0;
+        for (Tier tier : tiers) {
+            if (tier.key <= tieredPct.itemTotal && tier.key > reached) {
+                reached = tier.key;
+                percent = tier.value;
+            }
+        }
+        cur.code = tieredPct.prefCurrency;
+        currencyExponent;
+        result.amount = (tieredPct.amount * percent / PERCENT).roundHalfUp(cur.exponent);
+    }
+}
+
+readonly Scenario computeFlatPercent = flatPercentItemTotal;
+
+readonly Scenario computeLinePercent = percentOnLineItem;
+
+readonly Scenario computeFlatRate = calcFlatRate;
+
+readonly Scenario computeFlexiRate = calcFlexiRate;
+
+readonly Scenario computeTieredFlat = tieredFlatRate;
+
+readonly Scenario computeTieredPercent = tieredPercent;
+
+readonly Scenario computeDistributed = distributedAmount;
+
+readonly Scenario computeTaxItem = defaultTaxItem;
+
+readonly Scenario computeTaxOrder = defaultTaxOrder;
+
+readonly Scenario checkItemTotal = itemTotalEligible;
+
+readonly Scenario checkMinimumQuantity = minimumQuantity;

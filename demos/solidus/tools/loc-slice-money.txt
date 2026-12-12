@@ -1,0 +1,7 @@
+# The money gem methods the S++ spells out itself (tools/loc.py MONEY_GEM_DIR < tools/loc-slice-money.txt; money 6.19.0):
+# Money#allocate + Money::Allocation.generate (the cascading allocation), Money::Currency.find (case-insensitive lookup)
+# and Money::Currency#exponent. Not counted: the ISO currency table (data; the S++ names only the five non-two-decimal
+# codes of the grid) and Monetize#to_money (one rounding in the S++).
+logic lib/money/money.rb:595-598
+logic lib/money/money/allocation.rb:16-48
+logic lib/money/currency.rb:61-66,425-427

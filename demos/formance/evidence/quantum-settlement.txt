@@ -1,0 +1,9 @@
+commands 3945  checked 3945  conservation held 3945  rejected 0  balance diffs 0
+PASS  violating set rejected atomically  journal=0 
+PASS  violation by the last of three legs rolls back the first two  journal=0 
+PASS  overdraft inside the floor accepted  journal=2 
+PASS  one unit below the overdraft floor rejected  journal=0 
+PASS  later leg repays an earlier overdrawing leg: net bound only  journal=3 
+PASS  world issues without limit  journal=2 
+PASS  burn to world below the floor rejected  journal=0 
+failed 0

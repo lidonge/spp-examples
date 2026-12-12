@@ -1,0 +1,5 @@
+// get_surcharge_details_from_surcharge_output: the fixed amount or the rate applied to the base; the tax rate applies to it
+atomic calculate surchargeAmount(Charge, Surcharge, SurchargeRate, SurchargeTax) {
+    charge.surcharge = surcharge.isRate ? rate.amount : surcharge.fixedAmount;
+    tax.base = charge.surcharge;
+}

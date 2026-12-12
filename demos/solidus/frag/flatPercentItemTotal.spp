@@ -1,0 +1,6 @@
+// never more than the object amount, so the order total cannot become negative
+atomic calculate flatPercentItemTotal(FlatPercent, Cur, Result) {
+    cur.code = flatPercent.orderCurrency;
+    currencyExponent;
+    result.amount = min((flatPercent.amount * flatPercent.percent / PERCENT).roundHalfUp(cur.exponent), flatPercent.amount);
+}

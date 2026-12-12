@@ -1,0 +1,17 @@
+// the same tier choice on the order item total gives the percent
+atomic calculate tieredPercent(TieredPct, Tier[], Cur, Result) {
+    result.amount = 0;
+    if (tieredPct.prefCurrency ~= tieredPct.orderCurrency) {
+        decimal(30,6,HALF_UP) percent = tieredPct.basePercent;
+        decimal(30,6,HALF_UP) reached = 0;
+        for (Tier tier : tiers) {
+            if (tier.key <= tieredPct.itemTotal && tier.key > reached) {
+                reached = tier.key;
+                percent = tier.value;
+            }
+        }
+        cur.code = tieredPct.prefCurrency;
+        currencyExponent;
+        result.amount = (tieredPct.amount * percent / PERCENT).roundHalfUp(cur.exponent);
+    }
+}
