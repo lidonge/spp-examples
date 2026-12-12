@@ -251,7 +251,7 @@ def product():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Product</p><h1>One concise business language. Technology underneath.</h1>
 <p class="lead">S++ is made of three layers, a ledger-grade execution service called QService, and a test and debugging toolchain built around business language: code people can review, conservation machines verify, and throughput measured at over <a href="/#throughput">two million</a> conserving transactions per second at large batch sizes.</p>
-<ul class="toc-list" style="margin-top:24px"><li><a href="#language">Language</a></li><li><a href="#redundancy">No redundancy</a></li><li><a href="#queries">Queries and writes</a></li><li><a href="#roles">Role play</a></li><li><a href="#quantum">Quantum conservation</a></li><li><a href="#i18n">i18n</a></li><li><a href="#editions">Editions</a></li><li><a href="/product/qservice/">QService</a></li><li><a href="/product/testing/">Testing and debugging</a></li></ul></div></section>
+<ul class="toc-list" style="margin-top:24px"><li><a href="#language">Language</a></li><li><a href="#redundancy">No redundancy</a></li><li><a href="#queries">Queries and writes</a></li><li><a href="#roles">Role play</a></li><li><a href="#quantum">Quantum conservation</a></li><li><a href="#i18n">i18n</a></li><li><a href="#targets">Emit targets</a></li><li><a href="#editions">Editions</a></li><li><a href="/product/qservice/">QService</a></li><li><a href="/product/testing/">Testing and debugging</a></li></ul></div></section>
 
 <section class="band" id="language"><div class="wrap"><p class="kicker">Language</p><h2>SPP, APP and PHY.</h2>
 <p class="section-intro">Each layer has one job. Business decisions are made in exactly one place.</p>
@@ -285,6 +285,18 @@ def product():
 <p class="section-intro">Deploy as LOCAL (S++ Community), or distributed or as QService parallel spaces (S++ Enterprise), with the SPP unchanged. The same tests run on every deployment and must agree, and traces are comparable across deployments. Rules can be pushed down to QService, to the database (compiled to SQL), to stream processing, to gateways, or to GPU batch.</p>
 <p class="section-intro">The technical layer uses mature open source for storage, coordination and saga compensation. The SDK writes only thin adapters.</p>
 <div class="btn-row"><a class="btn btn-dark" href="/product/qservice/">QService</a><a class="btn btn-outline" href="/product/testing/">Testing and debugging</a><a class="btn btn-outline" href="/credit-card/">Open credit card platform</a><a class="btn btn-outline" href="/book/">Read the book</a></div></div></section>
+
+<section class="band" id="targets"><div class="wrap"><p class="kicker">Emit targets</p><h2>S++ is the source. Spring Boot and TypeScript are targets.</h2>
+<p class="section-intro">The same SPP, APP and PHY build for three runtimes. The emitted projects are ordinary code in a widely used stack and need no S++ runtime library, so leaving S++ is always possible. Rules still change in the S++ source, never in the generated files.</p>
+<div class="table-wrap" role="region" aria-label="Emit targets" tabindex="0"><table>
+<thead><tr><th scope="col">Target</th><th scope="col">Command</th><th scope="col">Emitted project</th></tr></thead>
+<tbody>
+<tr><th scope="row">Native S++ Community runtime</th><td>Maven build</td><td>The generated Java application used by the demos</td></tr>
+<tr><th scope="row">Spring Boot and MyBatis</th><td><code>spp build --target spring-mybatis</code></td><td>Spring Boot 3.5, MyBatis and Java 21: controllers, services, mapper XML, schema, OpenAPI and JUnit tests translated from your <code>.spptest</code> files</td></tr>
+<tr><th scope="row">TypeScript on NestJS and Kysely</th><td><code>spp build --target ts-nest</code></td><td>Node 22 on PostgreSQL 16: Nest controllers and services, typed Kysely repositories, schema and Vitest tests</td></tr>
+</tbody></table></div>
+<p class="table-note">Both emit targets run in one process with LOCAL transactions on one database; a construct a target cannot express yet is a build error that names it. Distributed deployment is S++ Enterprise and is never a silent fallback. The open <a class="link-arrow" href="/credit-card/">credit card platform</a> runs its 269 tests on the native runtime and on both targets.</p>
+<div class="btn-row"><a class="btn btn-outline" href="/book/">Read the book (Chapter 22, Appendix H)</a></div></div></section>
 
 <section class="band band-white" id="editions"><div class="wrap"><p class="kicker">Editions</p><h2>S++ Community and S++ Enterprise.</h2>
 <p class="section-intro">S++ Community is open source under Apache-2.0: the full compiler, the single-process runtime, the CLI and editor tooling, and the public extension interfaces. Writing and running your own S++ is free, without an account. S++ Enterprise adds what a multi-process or very high-volume deployment needs.</p>
@@ -504,7 +516,7 @@ def resources():
 <section class="band"><div class="wrap"><div class="grid grid-3">
 <article class="card"><h3>The book</h3><p>The English edition on business modeling, language mechanisms and engineering practice. Publicly readable, all rights reserved.</p><p><a class="link-arrow" href="/book/">Read the book</a> &middot; <a class="link-arrow" href="/book/complete-manuscript/">Complete text</a></p></article>
 <article class="card"><h3>Tutorial and SDK manuals</h3><p>A first scenario, persistence and custom services, technical services and the SDK user guide.</p><p><a class="link-arrow" href="/tutorial/">Tutorial</a> &middot; <a class="link-arrow" href="/sdk/user-guide/">SDK user guide</a> &middot; <a class="link-arrow" href="/sdk/technical-services/">Technical services</a></p></article>
-<article class="card"><h3>Language guide and reference</h3><p>How SPP, APP and PHY separate business from realization, with working excerpts, and the reference for the text operators.</p><p><a class="link-arrow" href="/guide/">Guide</a> &middot; <a class="link-arrow" href="/reference/string-operators/">String operators</a></p></article>
+<article class="card"><h3>Language guide and reference</h3><p>How SPP, APP and PHY separate business from realization, with working excerpts, and the references for the text, set and filter operators.</p><p><a class="link-arrow" href="/guide/">Guide</a> &middot; <a class="link-arrow" href="/reference/string-operators/">String operators</a> &middot; <a class="link-arrow" href="/reference/set-operators/">Set and filter operators</a></p></article>
 <article class="card"><h3>Articles and release notes</h3><p>Practical introductions and release notes for S++ Community and S++ Enterprise.</p><p><a class="link-arrow" href="/articles/">All articles</a> &middot; <a class="link-arrow" href="/releases/26.12/">S++ 26.12 &ldquo;Altair&rdquo;</a></p></article>
 <article class="card"><h3>Examples and source</h3><p>Petstore and bank-deposit examples, with online source browsing and ZIP downloads.</p><p><a class="link-arrow" href="/examples/">Examples</a> &middot; <a class="link-arrow" href="/sources/">Source browser</a></p></article>
 <article class="card"><h3>Code</h3><p>S++ Community (the open-source edition) and the public examples repository. <a href="/editions/">Editions</a>.</p><p><a class="link-arrow" href="{GITHUB_BASIC}">spp-basic</a> &middot; <a class="link-arrow" href="{GITHUB_EXAMPLES}">spp-examples</a></p></article>
@@ -635,12 +647,12 @@ def performance():
 </div></section>
 
 <section class="band" id="matcher-keys"><div class="wrap"><p class="kicker">December 2026</p><h2>Faster matching, selected explicitly in APP.</h2>
-<p class="section-intro">A round of work on the generated order-book matcher, on the same OPEX exchange model. Every optimisation is an explicit, documented APP key: a static price-level book, 64-bit decimal storage, columnar quantum rows, per-caller entry lanes and report tuples. The compiler applies nothing that the APP file does not select, and with a key left out the generated code is byte-identical to the code without it. The business S++ was not edited. Each key, with its effect, preconditions and semantic guarantee, is listed in the <a class="link-arrow" href="https://github.com/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md">APP performance keys reference</a>.</p>
+<p class="section-intro">The generated order-book matcher on the OPEX exchange model, final 26.12 build. Every optimisation is an explicit, documented APP key: a static price-level book, 64-bit decimal storage, columnar quantum rows, per-caller entry lanes and report tuples. The compiler applies nothing that the APP file does not select, and with a key left out the generated code is byte-identical to the code without it. The business S++ was not edited. Each key, with its effect, preconditions and semantic guarantee, is listed in the <a class="link-arrow" href="https://github.com/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md">APP performance keys reference</a>.</p>
 <div class="table-wrap" role="region" aria-label="Matcher performance, December 2026" tabindex="0"><table>
-<thead><tr><th scope="col">Measurement</th><th scope="col" class="num">Before</th><th scope="col" class="num">After</th></tr></thead>
+<thead><tr><th scope="col">Measurement</th><th scope="col" class="num">Result</th></tr></thead>
 <tbody>
-<tr><th scope="row">Matcher alone, time per order</th><td class="num">4.56 &micro;s/order<br>(start of the work, 200k orders)</td><td class="num">2,079 ns/order<br>(current main, 1M orders)</td></tr>
-<tr><th scope="row">Multi-market: 16 markets &times; 4 callers, matched orders per second</th><td class="num">1.84 million/s<br>(APP performance keys off)</td><td class="num">3.00 million/s<br>(APP performance keys on)</td></tr>
+<tr><th scope="row">Matcher alone, time per order</th><td class="num">2,079 ns/order<br>(1M orders)</td></tr>
+<tr><th scope="row">Multi-market: 16 markets &times; 4 callers, matched orders per second</th><td class="num">3.00 million/s</td></tr>
 </tbody></table></div>
 <p class="table-note"><strong>Hardware:</strong> 2&times; AMD EPYC 7571 (Zen 1, 2.2 GHz). All code is generated (S++ + APP + compiler); there is no hand-written server code. &ldquo;Matcher alone&rdquo; drives the generated matching rounds directly, without the entry path or the coordinator layer, so it is not comparable with the table above. The multi-market run was taken on a shared server at load 33&ndash;45. Measured 2026-12-10 on the main branches of spp-basic and QService (an S++ Enterprise component).</p>
 </div></section>
@@ -803,12 +815,18 @@ def release_2612():
 {editions_table()}
 <p class="table-note"><a class="link-arrow" href="/editions/">More about the editions</a></p></div></section>
 
+<section class="band"><div class="wrap"><p class="kicker">Targets</p><h2>S++ is the source; Spring Boot and TypeScript are targets.</h2>
+<p class="section-intro"><code>spp build --target spring-mybatis</code> and <code>--target ts-nest</code> emit a standalone Spring Boot and MyBatis project or a standalone NestJS and Kysely project from the unchanged S++ source, with the <code>.spptest</code> cases translated to JUnit or Vitest. Neither needs an S++ runtime library. Community runs them in one process with LOCAL transactions; distributed deployment is Enterprise. See <a class="link-arrow" href="/product/#targets">Emit targets</a> and <a class="link-arrow" href="/articles/whats-new-26-12/">What&rsquo;s new in 26.12</a>.</p></div></section>
+
 <section class="band band-white"><div class="wrap"><p class="kicker">Language</p><h2>Text operators.</h2>
 <p class="section-intro">SPP has no string functions. 26.12 adds a small set of operators for text, available in both editions in calculations, checks and scenario conditions.</p>
 {string_operator_table()}
 <p class="table-note">Write <code>s&lt;i&gt; == t</code> with spaces: the lexer reads <code>&gt;=</code> and <code>==</code> greedily, so <code>s&lt;i&gt;==t</code> is a syntax error. Full rules: <a class="link-arrow" href="/reference/string-operators/">String operators reference</a>.</p></div></section>
 
-<section class="band"><div class="wrap"><p class="kicker">Runtime</p><h2>Transactions and clients.</h2>
+<section class="band"><div class="wrap"><p class="kicker">Language</p><h2>Set and filter operators.</h2>
+<p class="section-intro"><code>x in {{A, B, C}}</code>, array filters such as <code>lines[status == OPEN]</code>, projections and the exact aggregates <code>.sum</code>, <code>.min</code> and <code>.max</code> are expressions, not loops. Reference with compiled examples: <a class="link-arrow" href="/reference/set-operators/">Set and filter operators</a>.</p></div></section>
+
+<section class="band band-white"><div class="wrap"><p class="kicker">Runtime</p><h2>Transactions and clients.</h2>
 <ul>
 <li><strong>Parallel updates in Community.</strong> With APP <code>ordinaryUpdates: PARALLEL</code>, the official scheduler runs updates on disjoint participants concurrently, quantum updates first. A check or calculation between updates is a barrier, and the compiler warns with <code>SPP_PARALLEL_UPDATES_INTERLEAVED</code> when one splits an update run. Explicit <code>serial {{ }}</code> and <code>parallel {{ }}</code> groups are honoured exactly. Another scheduler can replace it through a public interface.</li>
 <li><strong>Retry semantics.</strong> Business rejections keep their 4xx status and code. <code>503 SPP_INFRA_UNAVAILABLE</code> (nothing took effect) and <code>503 SPP_OUTCOME_UNKNOWN</code> (the attempt may still complete) both mean: retry with the same request key.</li>
@@ -874,7 +892,7 @@ def get_started():
 
 <section class="band"><div class="wrap"><p class="kicker">Learn</p><h2>Cheat sheet, book and manuals.</h2>
 <div class="grid grid-3">
-<article class="card"><h3>Cheat sheet</h3><p>The compact language reference in the Guide, with the text operators reference.</p><p><a class="link-arrow" href="/guide/">Guide</a> &middot; <a class="link-arrow" href="/reference/string-operators/">String operators</a></p></article>
+<article class="card"><h3>Cheat sheet</h3><p>The compact language reference in the Guide, with the text, set and filter operator references.</p><p><a class="link-arrow" href="/guide/">Guide</a> &middot; <a class="link-arrow" href="/reference/string-operators/">String operators</a> &middot; <a class="link-arrow" href="/reference/set-operators/">Set and filter operators</a></p></article>
 <article class="card"><h3>The book</h3><p>The English book on business modelling, language mechanisms and engineering practice.</p><p><a class="link-arrow" href="/book/">Read the book</a></p></article>
 <article class="card"><h3>Tutorial and SDK manuals</h3><p>A first scenario, then the user guide and technical services.</p><p><a class="link-arrow" href="/tutorial/">Tutorial</a> &middot; <a class="link-arrow" href="/sdk/">SDK manuals</a></p></article>
 </div></div></section>
@@ -987,6 +1005,101 @@ def string_operators():
 </ul>
 <div class="btn-row"><a class="btn btn-dark" href="/releases/26.12/">Release notes: S++ 26.12</a><a class="btn btn-outline" href="/tutorial/">Tutorial</a><a class="btn btn-outline" href="/guide/">Language guide</a></div></div></section>'''
     return document('String operators | S++ language reference', 'Reference for the S++ text operators: concatenation, case-insensitive equality, text to decimal, substrings, membership, length and digit tests.', body, 'resources')
+
+
+SNIPPET_SETS = '''domain orders;
+Enum Status { OPEN, PAID, VOID }
+const int LIMIT = 2;
+Role Line short line { Status status; int qty; decimal(12,2) amount; String code; }
+Role Order {
+    Status state;
+    String kind;
+    int qty;
+    decimal(12,2) openTotal;
+    int openCount;
+    boolean anyOpen;
+    boolean noneVoid;
+    decimal(12,2) biggest;
+    String firstOpenCode;
+    boolean stateInSet;
+    boolean kindKnown;
+    boolean qtyInSet;
+}
+
+atomic calculate summarize(Order, Line[]) {
+    order.openTotal = lines[status == Status.OPEN].amount.sum;
+    order.openCount = lines[status == Status.OPEN].length;
+    order.anyOpen = lines[status == Status.OPEN].exists;
+    order.noneVoid = lines[status == Status.VOID].empty;
+    if (order.anyOpen) {
+        order.biggest = lines[status == Status.OPEN].amount.max;
+        order.firstOpenCode = lines[status == Status.OPEN].first.code;
+    }
+}
+
+atomic calculate classify(Order) {
+    order.stateInSet = order.state in {Status.OPEN, Status.PAID};
+    order.kindKnown = order.kind not in {"retail", "wholesale"};
+    order.qtyInSet = order.qty in {1, LIMIT, 7};
+}
+
+readonly Scenario summarizeOrder = summarize;
+readonly Scenario classifyOrder = classify;'''
+
+SNIPPET_NULLS = '''domain shop;
+Enum Kind { FEE, TAX }
+Role Detail short detail { Kind kind; decimal(12,2) total; }
+Role Item short item { String sku; String note; Date due; decimal(12,2) amount; int qty; Detail[] details; }
+Role Cart short cart { String owner; decimal(12,2) fees; int unnoted; boolean hasGap; Item[] items; }
+
+atomic calculate markGaps(Cart) {
+    cart.unnoted = cart.items[note == null].length;
+    cart.hasGap = cart.items[due == null].exists;
+}
+
+atomic calculate priceItem(Item) { item.amount = item.qty * 2.00; }
+atomic calculate priceAll(Cart) {
+    for (Item i : cart.items) { priceItem(i); }
+}
+
+atomic calculate feesByLoop(Cart) {
+    for (Item i : cart.items) {
+        cart.fees += i.details[kind == Kind.FEE].total.sum;
+    }
+}'''
+
+
+def set_operators():
+    rows = [
+        ('<code>x in {A, B, C}</code>, <code>x not in {A, B, C}</code>', 'Membership of a scalar in a set of constants: enum values, literals or named constants of the type of x. A mixed set or a non-constant element is a compile error. Emitted as the equality chain you would write by hand; there is no run-time set object.'),
+        ('<code>xs[cond]</code>', 'The elements of an array that satisfy the condition. Inside the brackets a bare name is a field of the element and <code>==</code> is the only equality. The condition must be boolean. A local with the same name as an element field is a compile error.'),
+        ('<code>.first</code>, <code>.last</code>', 'One element, or no value when nothing matches. <code>xs[cond].first.code</code> is the field of the first match.'),
+        ('<code>.exists</code>, <code>.empty</code>, <code>.length</code>', 'Whether any element matches, whether none does, and how many do.'),
+        ('<code>xs.f</code>, <code>xs[cond].f</code>', 'Projection: the values of field f as an array.'),
+        ('<code>.sum</code>', 'Exact decimal sum of a numeric projection; 0 when nothing matches; a null field counts as 0.'),
+        ('<code>.min</code>, <code>.max</code>', 'Smallest or largest value of a numeric projection; no value when nothing matches, so guard with <code>.exists</code>.'),
+        ('<code>xs[f == null]</code>, <code>xs[f != null]</code>', 'Elements whose text, date or enum field has no value, or has one. A numeric field is never null: an unset number reads 0, so <code>xs[amount != null]</code> is always true.'),
+    ]
+    table = ''.join(f'<tr><th scope="row">{a}</th><td>{b}</td></tr>' for a, b in rows)
+    body = f"""
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Language reference</p><h1>Set and filter operators.</h1>
+<p class="lead">Membership in a constant set, filters over arrays, projections and exact aggregates are expressions, not loops. A chain of filter and member compiles to one loop with no intermediate array. They are part of S++ Language 1.0, implemented from release 26.12, in S++ Community and S++ Enterprise alike.</p></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Operators</p><h2>The forms and their rules.</h2>
+<div class="table-wrap" role="region" aria-label="S++ set and filter operators" tabindex="0"><table>
+<thead><tr><th scope="col">Form</th><th scope="col">Meaning</th></tr></thead>
+<tbody>{table}</tbody></table></div>
+<p class="table-note">An array member (<code>length</code>, <code>first</code>, <code>last</code>, <code>exists</code>, <code>empty</code>, <code>sum</code>, <code>min</code>, <code>max</code>) wins over an element field of the same name. Assigning no value to a number is a business rejection, so guard <code>.min</code>, <code>.max</code> and <code>.first.field</code> with <code>.exists</code>.</p></div></section>
+
+<section class="band band-white"><div class="wrap"><p class="kicker">Example</p><h2>Totals, counts and membership.</h2>
+<div class="split"><div><p>Two calculations over an order and its lines. <code>summarize</code> reads the open lines once for each result; <code>classify</code> tests an enum value, a text and a number against constant sets. The last guard matters: <code>.max</code> and <code>.first</code> have no value on an empty match.</p></div>
+<div>{code(SNIPPET_SETS, 'SPP: set membership, filters and aggregates')}</div></div></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Absent lists</p><h2>Null tests, empty lists and two levels.</h2>
+<div class="split"><div><p>A list that a request leaves out is an empty list, not null, and so is a list inside a list element, so <code>for</code>, filters, <code>.length</code> and <code>.sum</code> see no elements and need no guard. A calculate called from a loop takes the loop element as an argument. A total over two list levels is a loop over the outer list with a filter over the inner one; a chain does not run through an array-valued field.</p></div>
+<div>{code(SNIPPET_NULLS, 'SPP: null tests, per-element calls and two list levels')}</div></div>
+<div class="btn-row"><a class="btn btn-dark" href="/releases/26.12/">Release notes: S++ 26.12</a><a class="btn btn-outline" href="/tutorial/">Tutorial</a><a class="btn btn-outline" href="/reference/string-operators/">String operators</a></div></div></section>"""
+    return document('Set and filter operators | S++ language reference', 'Reference for the S++ set membership, array filter, projection and aggregate operators: in, filter brackets, first, last, exists, empty, length, sum, min and max.', body, 'resources')
 
 
 
@@ -1319,6 +1432,7 @@ PAGES = {
     '/releases/': releases_index,
     '/releases/26.12/': release_2612,
     '/reference/string-operators/': string_operators,
+    '/reference/set-operators/': set_operators,
 }
 
 
