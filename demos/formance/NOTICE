@@ -1,0 +1,20 @@
+Formance Ledger and Numscript
+Copyright (c) 2021-present Formance Solutions (formancehq/ledger)
+Copyright (c) 2024 Formance, Inc (formancehq/numscript)
+Original sources: https://github.com/formancehq/ledger and https://github.com/formancehq/numscript
+Pinned versions: ledger commit 100aca4c69f7250111f37fdd87d9309515ed95ea (v3, main 2026-12-06);
+numscript v0.1.3 (the version that ledger commit pins in go.mod).
+Both are licensed under the MIT License; the full texts are in licenses/.
+
+The S++ rewrite (spp/, session/src/, quantum/src/) follows the posting semantics of the
+Numscript interpreter and the volume, metadata and aggregation behaviour of the ledger.
+It is derived from the Formance sources and is supplied under the MIT License, with the
+Formance copyright notices above kept. The oracle driver (oracle/driver/main.go) is
+compiled into the pinned numscript module and calls its parser and interpreter.
+
+The Formance source code is not stored in this repository. tools/fetch-upstream.sh
+downloads the pinned versions; tools/ledger-server.sh builds the original ledger server.
+
+The test cases (cases/), the recorded oracle outputs (expected/), the harness (tools/,
+session/runner/) and the results (evidence/) are original work under the MIT License of
+this repository.

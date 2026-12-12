@@ -1,0 +1,5 @@
+// NetAmount::get_total_amount before the surcharge decision: the base of a rate surcharge
+atomic calculate chargeBase(Charge, SurchargeRate) {
+    charge.base = charge.order + charge.shipping + charge.orderTax + charge.prevSurcharge + charge.prevTaxOnSurcharge + charge.interest - charge.offer;
+    rate.base = charge.base;
+}

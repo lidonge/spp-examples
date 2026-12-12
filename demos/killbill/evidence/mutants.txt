@@ -1,0 +1,23 @@
+Mutation check (tools/mutants.sh): each line is one deliberate bug put into one fragment,
+then the full 7,697-case grid is run. A mutant is caught when at least one case differs.
+
+fixed-30-day proration ignores the month change (prorate): differing cases 1672
+leading proration measured forwards from the start (prorate): differing cases 643
+first bill cycle date may equal the start (intervalDetail): differing cases 612
+no month-end clipping of the bill cycle day (intervalDetail): differing cases 277
+bill cycle day not restored after a short month (advance): differing cases 357
+a bill cycle date on the target day not reached (intervalDetail): differing cases 599
+in-advance billing ignores the end (intervalDetail): differing cases 2376
+in-arrear billed before the first bill cycle date (intervalDetail): differing cases 460
+greedy in-arrear always extends to the next date (intervalDetail): differing cases 252
+greedy in-arrear caps the end at the target (intervalDetail): differing cases 153
+leading item with a zero share dropped (billInterval): differing cases 2
+a whole period ending on the effective end not billed (billInterval): differing cases 1246
+no trailing proration (billInterval): differing cases 3848
+amount rounded down instead of half-up (billInterval): differing cases 3259
+fixed item kept when replaced on the same day (linkEvents): differing cases 299
+fixed trial item given no end (billFixed): differing cases 901
+
+16 of 16 caught.
+Not mutated: the end date of a fixed trial item taken from the next phase event. On every grid case the
+next phase starts exactly when the trial duration ends, so both sources give the same date.

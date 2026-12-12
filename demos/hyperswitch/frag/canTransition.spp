@@ -1,0 +1,6 @@
+// PaymentMethodStatus::can_transition_to
+atomic calculate canTransition(MethodMove) {
+    PaymentMethodStatus to = methodMove.toStatus;
+    methodMove.allowed = methodMove.fromStatus == PaymentMethodStatus.INACTIVE && (to == PaymentMethodStatus.ACTIVE || to == PaymentMethodStatus.NEW)
+        || methodMove.fromStatus == PaymentMethodStatus.NEW && (to == PaymentMethodStatus.ACTIVE || to == PaymentMethodStatus.INACTIVE);
+}

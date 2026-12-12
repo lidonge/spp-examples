@@ -1,0 +1,5 @@
+readonly Scenario generateInvoiceItems(BillingContext, BillingEvent[], InvoiceItem[], Interval, Proration) {
+    linkEvents;
+    billRecurring;
+    billFixed;
+}

@@ -1,0 +1,12 @@
+// is_zero_decimal_currency and is_three_decimal_currency; every other currency (CLF included) has two decimals
+atomic calculate currencyDigits(Money) {
+    Currency c = money.currency;
+    money.digits = TWO_DECIMALS;
+    if (c == Currency.BIF || c == Currency.CLP || c == Currency.DJF || c == Currency.GNF || c == Currency.IRR || c == Currency.JPY || c == Currency.KMF
+        || c == Currency.KRW || c == Currency.MGA || c == Currency.PYG || c == Currency.RWF || c == Currency.UGX || c == Currency.VND || c == Currency.VUV
+        || c == Currency.XAF || c == Currency.XOF || c == Currency.XPF) {
+        money.digits = 0;
+    } else if (c == Currency.BHD || c == Currency.IQD || c == Currency.JOD || c == Currency.KWD || c == Currency.LYD || c == Currency.OMR || c == Currency.TND) {
+        money.digits = 3;
+    }
+}
