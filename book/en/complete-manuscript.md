@@ -5029,14 +5029,7 @@ The keys `hosted.atomic.typedTransfers` and `hosted.atomic.coalesceCredits` are 
 
 ## I9 Measured Result
 
-The tuned and the original APP were run on the same OPEX business source with all code generated (SPP, APP and compiler); no server code is hand-written. Workload: the matching engine alone, one million orders, one caller, median of runs.
-
-|Hardware|Original APP (default ring)|Tuned APP|Ratio|
-|---|---|---|---|
-|AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, 1 thread/core, JDK 25 Temurin|381,652 orders/s (3 runs, spread 3%)|858,404 orders/s (median of 5, spread 30%)|about 2.2|
-|Intel Xeon E3-1275 v3 (Haswell, 3.5 GHz), 4 cores / 8 threads, JDK 25|244,706 orders/s|488,462 orders/s|about 2.0|
-
-The cloud machine is a shared host; read its tuned figure as plus or minus 30%. These are single-caller figures for one workload on these machines, not a promise for any other hardware.
+The original and tuned APP were both run on the same OPEX business source. The numbers are published on the S++ Performance page together with their hardware. For the 26.12 release they come from the final benchmark run. Read the appendix for the method. Read the Performance page for the figures. This keeps the numbers in one place, so the two never disagree.
 
 ## I10 Limits of This Appendix
 
