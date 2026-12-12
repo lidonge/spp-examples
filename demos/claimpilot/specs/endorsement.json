@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "unit": {
+    "name": "plan",
+    "kind": "method",
+    "language": "java",
+    "file": "src/main/java/com/claimpilot/policy/domain/EndorsementPlan.java"
+  },
+  "purpose": "Plan a bitemporal endorsement with a sum-insured change or cancellation and produce the pro-rata premium delta.",
+  "inputs": [
+    {
+      "name": "Policy version rows",
+      "type_or_field": "business fact"
+    },
+    {
+      "name": "Effective and record times",
+      "type_or_field": "business fact"
+    },
+    {
+      "name": "Change and repriced amounts",
+      "type_or_field": "business fact"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "Close keys",
+      "type_or_field": "business fact"
+    },
+    {
+      "name": "Inserted segments",
+      "type_or_field": "business fact"
+    },
+    {
+      "name": "Record time and premium delta",
+      "type_or_field": "business fact"
+    }
+  ],
+  "rules": [
+    {
+      "when": "Before planning",
+      "then": "Find current rows, order them by valid start and reject missing or out-of-period coverage."
+    },
+    {
+      "when": "At record time",
+      "then": "Advance the new record timestamp to at least one microsecond after every current row's record start."
+    },
+    {
+      "when": "For each affected row",
+      "then": "Close rows whose valid end is after the effective time. Preserve a leading segment when the row straddles the effective time."
+    },
+    {
+      "when": "For a sum-insured change",
+      "then": "Add a repriced segment starting at the later of the effective time and row start. Accumulate the annual premium difference multiplied by affected whole seconds."
+    },
+    {
+      "when": "For a cancellation",
+      "then": "Keep the leading segment, omit replacement cover and subtract the old annual premium for the affected seconds."
+    },
+    {
+      "when": "After all rows",
+      "then": "Round the aggregate delta once to minor units using HALF_EVEN over a 365-day denominator."
+    }
+  ],
+  "branches": [],
+  "errors": [],
+  "quantum": [],
+  "persistence": [],
+  "calls": [],
+  "invariants": [],
+  "differences": [
+    {
+      "kind": "expected-difference",
+      "detail": "A per-row repriced annual premium stands in for the Reprice port. Compare temporal and pricing fields, the policy version, sum insured, reason and endorsement reference."
+    },
+    {
+      "kind": "expected-difference",
+      "detail": "Other coverage patch fields and the persistence of the computed plan are outside the seam."
+    }
+  ]
+}

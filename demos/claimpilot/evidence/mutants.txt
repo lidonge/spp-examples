@@ -1,0 +1,9 @@
+Mutation check: one-line bugs put into the S++ one at a time; each must change at least one case.
+
+Command:
+  tools/mutants.py
+
+Result:
+  ignore product minimum — rating cases=120 fields=1590 differences=184 cases_with_differences=23
+  prorate from the original start — endorsement cases=120 fields=2098 differences=97 cases_with_differences=54
+  ignore deductible — claim cases=120 fields=1545 differences=334 cases_with_differences=69

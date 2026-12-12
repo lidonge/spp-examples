@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "unit": {
+    "name": "decide",
+    "kind": "method",
+    "language": "java",
+    "file": "src/main/java/com/claimpilot/claim/domain/Triage.java"
+  },
+  "purpose": "Calculate a payable reserve, choose straight-through or manual assessment, and settle an approved amount.",
+  "inputs": [
+    {
+      "name": "Coverage and risk facts",
+      "type_or_field": "business fact"
+    },
+    {
+      "name": "Assessment and gateway decision",
+      "type_or_field": "business fact"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "Triage and claim status",
+      "type_or_field": "business fact"
+    },
+    {
+      "name": "Approved and paid amounts",
+      "type_or_field": "business fact"
+    },
+    {
+      "name": "Quantum balances",
+      "type_or_field": "business fact"
+    }
+  ],
+  "rules": [
+    {
+      "when": "At triage",
+      "then": "Cap claimed amount at the coverage limit before deducting, and floor reserve at zero. Accumulate all straight-through disqualifiers in upstream order."
+    },
+    {
+      "when": "When eligible",
+      "then": "Approve the entire reserve for straight-through payout."
+    },
+    {
+      "when": "When assessed manually",
+      "then": "Accept amounts between zero and the reserve. Positive approval is required for settlement. Use the investigation status independently from straight-through disqualification."
+    },
+    {
+      "when": "When the gateway declines",
+      "then": "Retain approval without booking a payment."
+    },
+    {
+      "when": "When the gateway approves",
+      "then": "Transfer the approved amount from the payable reserve to paid. Constrain both balances and make repeat settlement a no-op."
+    }
+  ],
+  "branches": [],
+  "errors": [],
+  "quantum": [],
+  "persistence": [],
+  "calls": [],
+  "invariants": [],
+  "differences": [
+    {
+      "kind": "expected-difference",
+      "detail": "The gateway outcome and adjudicator decision are boundary facts. Claim recovery, approval authority configuration and the outbox are outside the seam."
+    },
+    {
+      "kind": "expected-difference",
+      "detail": "Expose semantic triage reasons instead of formatted descriptions. Verify reserve and paid from the quantum journal."
+    }
+  ]
+}

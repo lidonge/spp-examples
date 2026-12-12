@@ -1,0 +1,21 @@
+Differential test: the original code (ClaimPilot, commit 384ae7bdab4ce1251df3a123f4bac10ed1aba81b) against the generated S++ services.
+
+Original:  ClaimPilot, commit 384ae7bdab4ce1251df3a123f4bac10ed1aba81b
+S++:       generated and compiled by the S++ Community CLI (spp-basic main e4b3928eb923feb317ad82c5663f042683c4efe5), JDK 25.0.5.1
+Cases:     seeded and deterministic (oracle/cases.py); the grid is regenerated on every run
+
+Command:
+  tools/fetch-upstream.sh && tools/build-oracle.sh && for u in rating endorsement claim; do tools/build-spp.sh $u; tools/difftest.py $u; done; tools/difftest.py claim --check-bounds
+
+Result:
+  rating cases=1440 fields=19166 differences=0 cases_with_differences=0
+    BAND_NOT_FOUND=73, INVALID_AGE=88, INVALID_SUM=48, INVALID_YEARS=68, MISSING_CATEGORY=42, MISSING_NUMERIC=24, PRICED=1014, UNKNOWN_CATEGORY=44, UNKNOWN_RIDER=39
+  endorsement cases=1440 fields=25004 differences=0 cases_with_differences=0
+    INVALID_ENDORSEMENT=96, NO_COVER=69, OUTSIDE_COVER=246, PLANNED=1029
+  claim cases=1440 fields=18633 differences=0 cases_with_differences=0
+    ACCEPTED=557, ASSESSED_OUT_OF_RANGE=330, NOT_ASSESSED=278, NOT_PAYABLE=152, PAYOUT_DECLINED=123
+  claim cases=1440 fields=18633 differences=0 cases_with_differences=0
+    ACCEPTED=557, ASSESSED_OUT_OF_RANGE=330, NOT_ASSESSED=278, NOT_PAYABLE=152, PAYOUT_DECLINED=123
+  Dec 12, 2026 7:25:46 PM com.servpp.service.trace.ExecutionTrace$Capture publish
+  INFO: S++ failure: rejected QUANTUM_BOUND_REJECTED  (trace 2563ba41-dd9a-4fc1-9880-36b9e6189b62)
+  claim stale payout: QUANTUM_BOUND_REJECTED, all balances preserved
