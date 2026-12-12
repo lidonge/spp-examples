@@ -80,6 +80,7 @@ bind Position rows implementation "spp.lib.LongColumnStore" { columns: "balance"
 - The system library `spp.lib` holds `MonotonicFifoRing` (the order key only grows, every insert is an append, a lower key fails with `SPP_COLLECTION_NOT_MONOTONIC`), `SteppedOrderedMap` (a unique decimal key on a grid is addressed directly, any other key goes to a sorted fallback, so it is correct for any keys) and `LongColumnStore` (fixed-capacity 64-bit fields with reusable row positions).
 - A ladder (`SteppedOrderedMap`) holding queues (`MonotonicFifoRing`) lets the hosted lane store the book as per-level rings of record words. The compiler chooses by capability, never by class name or business field name. All bound ladders share `step`, `low` and `slots`; the queue takes `capacity` and the layout hints `layoutCold`, `layoutColdArrays`, `layoutOrderIndex`, `layoutOrderIndexCapacity` and `layoutRingGrowth`.
 - `bind Type rows implementation ...` binds the row store of a participant. Each column must be a scalar quantum decimal with explicit 64-bit storage. A full store fails with `PUSH_ROW_COLUMNS_FULL`.
+- [Appendix I](i-sinking-and-implementation.md) shows how to write your own collection or row-store class, test it against the default and bind it, with OPEX as the worked example.
 
 ## H4 Decimal Storage
 
@@ -150,4 +151,4 @@ The compiler is never crippled in Community: limits apply only to the distribute
 
 ---
 
-[Appendix Contents](README.md) · [Full Book Contents](../README.md) · [Previous](g-language-reference-2612.md)
+[Appendix Contents](README.md) · [Full Book Contents](../README.md) · [Previous](g-language-reference-2612.md) · [Next](i-sinking-and-implementation.md)
