@@ -1621,7 +1621,7 @@ A successful build establishes source-generation checks, not actual business com
 
 Business scenarios describe participants, calculations, settlement and failure handling. We now examine the technical capabilities surrounding them: performance, security, reliability, observability, governance and evolution.
 
-Using different needs of one order, this part introduces caches, on-demand data, protection, idempotency, duplicate guards and governance. APP selects strategies and interception scope; PHY binds Java technical services, resources and protocols. New technical implementations can extend capabilities without technical calls in SPP. Chapter 23 introduces binding and Chapter 27 a custom implementation; each capability must fit its actual interface.
+Using different needs of one order, this part introduces caches, on-demand data, protection, idempotency, duplicate guards and governance. APP selects strategies and interception scope; PHY binds Java technical services, resources and protocols. New technical implementations can extend capabilities without technical calls in SPP. Chapter 23 shows how APP binds a collection to a library implementation and describes the planned interceptor for changing service inputs or outputs. Chapter 27 builds a custom service hook.
 
 
 ---
@@ -1630,7 +1630,7 @@ Using different needs of one order, this part introduces caches, on-demand data,
 
 # Chapter 23 — Benefits of Separating Business and Technology
 
-Technical capabilities should be reusable without changing business contracts. Chapter 12 defines the layer boundaries; this chapter shows how APP interception and PHY bindings implement that separation.
+Technical capabilities should be reusable without changing business contracts. Chapter 12 defines the layer boundaries; this chapter shows how APP interception and PHY bindings implement that separation. It ends with the two mechanisms behind it: the interceptor, a wrapper above a service, and the implementer, a wrapper below a declaration.
 
 ## Review, Adaptation and Reuse
 
@@ -1666,7 +1666,7 @@ phy {
 }
 ```
 
-New implementations implement `TechnicalService` and enter the runtime classpath. APP declares name and scope; PHY binds class and configuration. Chapter 27 builds a slow-call observer.
+The basic CLI accepts this declaration and reports when the optional trace implementation is unavailable. Custom hooks implement `TechnicalService` and must be on the runtime classpath. APP declares name and scope; PHY binds class and configuration. Chapter 27 builds a slow-call observer.
 
 |Stage|When|Typical Use|
 |---|---|---|
@@ -1677,6 +1677,87 @@ New implementations implement `TechnicalService` and enter the runtime classpath
 `after` means normal method return, not validation acceptance or outer transaction commit. A reservation rejected and handled by fail can return normally and trigger after. Recording after alone cannot certify successful payment.
 
 The interface exposes read-only service identity, kind, trusted headers, duration, validation result and technical error, not mutable participants. It directly supports observation and identity-based control. Data rewriting, query replacement or response changes need suitable adapters. Java capability can evolve while business ownership stays explicit. See the [interception protocol](../references/app-technical-services.md).
+
+## Two Ways to Separate Business from Technology
+
+A service hook wraps a business call from above. APP selects the call and the stage, and PHY names the technical class. A collection implementer works below a declaration. APP selects the data structure that will hold the collection.
+
+### Interceptor: A Wrapper Above
+
+An interceptor leaves the service's internals unchanged and adds technical behaviour at its input and output boundary. The design covers four uses:
+
+- **Transform input or output**: encrypt a field, mask a card number.
+- **Route**: send reads to a replica and writes to the primary, or choose a shard.
+- **Short-circuit**: answer from a cache, or refuse a call that exceeds a rate limit.
+- **Observe**: record metrics, audit trails and traces.
+
+Why any business service can be intercepted follows from the S++ theory: all business decomposes into b*p, a behaviour applied to a participant. The behaviour of a technical concern is itself a b*p. Composing a technical b*p onto a business b*p yields a new, independent technical b*p, and the business b*p is not edited. Sharding, read/write splitting, caching and metrics are therefore compositions, not special language features.
+
+The wrapper must preserve the business result. With the service hooks shown above, a read-cache handler can check for a hit in `before`. On a hit it can call `event.call().complete(cachedResponse)` to return the saved response. On a miss it lets the read run.
+
+**Planned (A-400).** A general wrapper that can rewrite service inputs or outputs is planned, with explicit opt-in for the quantum path.
+
+### Implementer: A Wrapper Below
+
+An implementer is the opposite shape. The S++ declaration is the outward interface and its appearance is fixed; only the inner implementation is swapped. The declaration states the semantics, and whatever sits inside must honour them.
+
+In this order book, each bid price has one queue. Orders within a queue are sorted by acceptance number.
+
+```spp
+domain orderbook;
+
+Entity MarketAccount {
+    String symbol;
+    BookQueue[] bids ordered by price unique;
+}
+
+Role BookQueue {
+    decimal(18,10) price;
+    QueueItem[] items ordered by acceptNo;
+}
+
+Role QueueItem {
+    long acceptNo;
+}
+```
+
+The default collection is a ring. To change the storage, keep the S++ file and add these bindings to APP.
+
+```app
+domain orderbook;
+
+bind MarketAccount.bids implementation "spp.lib.SteppedOrderedMap" {
+    step: "0.01";
+    low: "50.00";
+    slots: "10000";
+};
+
+bind BookQueue.items implementation "spp.lib.MonotonicFifoRing" {
+    capacity: "64";
+};
+```
+
+`SteppedOrderedMap` stores prices on a grid. Here, 50.00 uses slot 0 and 50.01 uses slot 1. Prices outside the 10,000 slots or between ticks go into a sorted fallback. `MonotonicFifoRing` starts with room for 64 orders and grows as needed. Use it when acceptance numbers arrive in nondecreasing order. It rejects an insert whose key is lower than the last one.
+
+A collection binding can be used on the quantum path. Run the same business tests with and without the APP bindings. To compare the library implementations with the default ring, run this test from the `spp-basic` checkout.
+
+```sh
+mvn -pl appframe -am -Dtest=SppLibCollectionsTest -Dsurefire.failIfNoSpecifiedTests=false test
+```
+
+### Choosing Between Them
+
+| | Interceptor | Implementer |
+|---|---|---|
+| Position | Above the service, at its boundary | Below the declaration, inside |
+| Changes | What goes in or out, where it runs, whether it runs | Only how the declared semantics are realised |
+| Adds behaviour | Yes, a technical b*p | No |
+| Quantum path | Explicit opt-in planned for the general wrapper | Allowed |
+| Correctness shown by | The technical b*p leaves the business result unchanged | Same business tests pass on default and bound implementation |
+
+Use an interceptor when a technical concern must be added around a service; use an implementer when the declared semantics are right but the default representation is not the fastest for your workload.
+
+With full separation, the contract between business and technology is the S++ declarations together with the business tests. Whether a swapped technical implementation is still correct, whether an implementer or an interceptor that must not change results, is decided by those tests. Test sufficiency therefore matters more than a quality metric: when every mutant of the business logic is caught by the tests, a technical swap that passes them cannot have altered the business, and that is the guarantee of decoupling.
 
 ## Optimization Must Honor Business Agreements
 

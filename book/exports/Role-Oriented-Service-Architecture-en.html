@@ -602,6 +602,7 @@ Concurrent: max(40, 70) + 10 + overhead = 80 ms + overhead
 <h2 id="business-and-technical-responsibilities_1">Business and Technical Responsibilities<a class="headerlink" href="#business-and-technical-responsibilities_1" title="Permanent link">¶</a></h2>
 <p>SPP defines participants, roles, contracts, calculations, validations, scenarios and required transaction boundaries. A membership discount belongs in SPP; SQL, transport and external-system integration do not. Requirements specialists familiar with the language can express compilable business models, while technical developers connect their roles and contracts to actual systems.</p>
 <p>APP organizes repository mappings, bindings, interfaces, duplicate protection, numbering, logical resources and environment deployment. PHY selects databases, protocols, numeric representations, endpoints and runtime resources. Developers implement or adapt capabilities; operators configure them. A new protocol or representation may first require an adapter before PHY can select it.</p>
+<p>A repository where-term in APP may compare a column with a named <code>const</code> of the column's type, in place of a parameter field. This fixes part of the selection in the declaration, for example <code>repository rows where (groupCode == HOME and sequence &gt;= FIRST) homeFrom;</code> with <code>const String HOME = "H";</code> and <code>const int FIRST = 2;</code> in the SPP source. The constant may be a string, a number or a boolean; it is not combined with <code>in</code>, and there is no inline literal.</p>
 <h2 id="how-three-layers-complete-payment">How Three Layers Complete Payment<a class="headerlink" href="#how-three-layers-complete-payment" title="Permanent link">¶</a></h2>
 <table>
 <thead>
@@ -910,6 +911,27 @@ order.known = order.kind not in {&quot;retail&quot;, &quot;wholesale&quot;};
 order.openTotal = lines[status == Status.OPEN].amount.sum;
 </code></pre>
 <p>These replace the <code>||</code> chains and search loops that a membership test or a total used to need.</p>
+<h2 id="absent-values-and-nested-lists">Absent Values and Nested Lists<a class="headerlink" href="#absent-values-and-nested-lists" title="Permanent link">¶</a></h2>
+<p>A bare name inside a filter may be compared with <code>null</code>, so a filter can ask which elements have no text, no date or no enum value. A numeric field is never null (an unset number reads <code>0</code>), so <code>xs[amount != null]</code> is always true.</p>
+<pre><code class="language-spp">atomic calculate markGaps(Cart) {
+    cart.unnoted = cart.items[note == null].length;
+    cart.hasGap = cart.items[due == null].exists;
+}
+</code></pre>
+<p>A list that a request leaves out is an empty list, not null, and so is a list inside a list element. <code>for</code>, filters, <code>.length</code> and <code>.sum</code> simply see no elements.</p>
+<p>A calculate called from a loop takes the loop element as an explicit argument. A call without an argument list binds only the caller's own parameters, by type, and a loop variable is not a parameter:</p>
+<pre><code class="language-spp">atomic calculate priceItem(Item) { item.amount = item.qty * 2.00; }
+atomic calculate priceAll(Cart) {
+    for (Item i : cart.items) { priceItem(i); }
+}
+</code></pre>
+<p>A total over two list levels is a loop over the outer list with a filter over the inner one. A chain does not run through an array-valued field (<code>cart.items.details[...]</code> is not supported), because a projection reads a scalar field of a one-level array:</p>
+<pre><code class="language-spp">atomic calculate feesByLoop(Cart) {
+    for (Item i : cart.items) {
+        cart.fees += i.details[kind == Kind.FEE].total.sum;
+    }
+}
+</code></pre>
 <h2 id="appending-an-object-literal">Appending an Object Literal<a class="headerlink" href="#appending-an-object-literal" title="Permanent link">¶</a></h2>
 <p>An element can be built where it is appended, listing only the facts that matter:</p>
 <pre><code class="language-spp">atomic calculate addFee(Statement) {
@@ -1262,7 +1284,7 @@ transaction {
         stockLines.available: [0, null]; stockLines.reserved: [0, null]; };
     confirmPetReservation; updatePetReservationAgreement;
 } fail {
-    if (ResultInfo.failure.recoveryStatus == &quot;ROLLED_BACK&quot; || ResultInfo.failure.recoveryStatus == &quot;REVERSED&quot;) {
+    if (resultInfo.failure.recoveryStatus == &quot;ROLLED_BACK&quot; || resultInfo.failure.recoveryStatus == &quot;REVERSED&quot;) {
         findStockLine; identify(stockLines);
         rejectPetReservation;
         transaction { updatePetReservationAgreement; }
@@ -1318,6 +1340,14 @@ transaction {
 <p>Each <code>.one</code> yields exactly one element of the collection parameter, and the local is that element, usable as a transfer endpoint. A line with no matching position is <code>QUANTUM_MATCH_MISSING</code>, and one matching two is <code>QUANTUM_MATCH_AMBIGUOUS</code>; either rolls back the whole slip, where the nested loops would silently do nothing or transfer twice. The key must cover the whole position identity, otherwise the compiler reports <code>PICK_KEY_INCOMPLETE</code>; fields that the find hydrating the collection already fixes may be left out. <code>.first</code> and <code>.last</code> state which of several matches to take. The same expression reads one element in a calculate or check.</p>
 <p>The transaction locks positions in a consistent order, by attribute and then position key, to avoid cyclic lock acquisition. Bounds are checked once per command for each constrained position, against its authoritative starting value plus the net delta of all legs in that command. Intermediate leg balances are not separate admission conditions. If any bound fails, the entire command is rejected without applying any leg. Every position a call can debit, including the elements of a loop, needs an explicit entry in the call's <code>bounds</code> block, named by the scenario argument; an unlimited debit is written <code>[null, null]</code>, and a missing entry is the compile error <code>SPP_QUANTUM_BOUND_REQUIRED</code>. The limit is a fact of the business transaction, usually read from the contract, so it is not declared on the account. Credit-only positions need no entry. An empty slip applies no transfer and is rejected. A boolean fact that nothing set is <code>false</code> in generated models.</p>
 <p>With S++ Enterprise, several domains can be composed in one application on one QService: the application binds every domain's quantum store to the same endpoint and namespace, and a consumer domain whose quantum roles are all played by other domains declares no store of its own. One transaction then reaches the service as one command covering every store it touches; stores bound to a different service are still reported as a distributed transfer that is not yet supported. Each domain contributes its own quantum definitions to the shared store; an attribute declared by several domains must be declared identically, or deployment fails with <code>QUANTUM_DEFINITION_CONFLICT</code> naming both domains. A play that moves no quantum needs no coordinator in any transaction mode, because the consumer only reads the provider's record. The service also enforces call bounds itself, inside the command, so no leg is applied when a bound is violated; the committed value of one quantum can also be read from the service without taking part in a transaction. The client reads the quantum facts of repository objects through that committed read, so a scenario sees its own settled commands, and a position is opened, idempotently, once the owner object has committed.</p>
+<h2 id="one-update-is-one-command">One Update Is One Command<a class="headerlink" href="#one-update-is-one-command" title="Permanent link">¶</a></h2>
+<p>A <code>quantum update</code> is one command. An amount that reads a quantum field reads the value the position held when the command started, whatever the order of the statements. An earlier transfer of the same update does not change what a later statement reads:</p>
+<pre><code class="language-spp">quantum update move(Origin, Dest, Transfer) {
+    origin.cash -&gt; dest.cash : transfer.amount;
+    dest.cash -&gt; origin.hold : dest.cash;
+}
+</code></pre>
+<p>With <code>dest.cash</code> equal to 30 and <code>transfer.amount</code> equal to 10, the second transfer moves 30, the old value, not 40. The legs of the command net as one group and the bounds are checked once on the net result. To use the result of a transfer, read it after the update, in the scenario or in a later update.</p>
 <h2 id="transfers-stay-in-quantum-services">Transfers Stay in Quantum Services<a class="headerlink" href="#transfers-stay-in-quantum-services" title="Permanent link">¶</a></h2>
 <p>The arrow appears only in a <code>quantum update</code>. A calculate computes amounts and a check decides admission; neither moves value, and the compiler rejects a transfer inside a calculate with <code>QUANTUM_TRANSFER_IN_CALCULATE</code>. Scenarios only orchestrate.</p>
 <p>A quantum update may use locals, <code>if</code>, bounded <code>for</code>-each loops, <code>break</code> and <code>continue</code>; <code>while</code> is not allowed, so every service terminates. Control flow may depend on quantum values read at execution time, which lets an amount that depends on a current balance be evaluated where the balance is held instead of read first and transferred later. A service may create array elements with <code>new</code>, add them to a participant array and transfer into them in the same command. Non-quantum outputs such as a match report are ordinary participants. The OPEX order book in Chapter 38 uses these forms; one reconcile round is one quantum update containing many transfers.</p>
@@ -1337,6 +1367,56 @@ transaction {
 <p>Ordinary prepared inputs remain stable as agreed; dynamic quantum facts belong to quantum execution. Business must not bypass it to save nonzero balance changes.</p>
 <h2 id="automatic-inverse-transactions">Automatic Inverse Transactions<a class="headerlink" href="#automatic-inverse-transactions" title="Permanent link">¶</a></h2>
 <p>Recovery applies opposite deltas to the original settlement participants, preserving later changes rather than restoring old balances. The system owns identity, deduplication and technical recovery. Chapter 21 distinguishes this automatic inverse from business reversal and compensation.</p>
+<h2 id="coordinator-log-and-restart-recovery-s-enterprise">Coordinator Log and Restart Recovery (S++ Enterprise)<a class="headerlink" href="#coordinator-log-and-restart-recovery-s-enterprise" title="Permanent link">¶</a></h2>
+<p>The QService coordinator answers a retried request with the result of the first attempt. It keeps recent results in memory and appends every result to a log that a background thread writes to disk, never once per request. Seven runtime keys shape this, each documented with its default in the QService runtime-keys reference that ships with S++ Enterprise:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qservice.log.dir</code></td>
+<td>empty (memory only)</td>
+<td>Directory of the coordinator's persisted log. One coordinator per directory; files older than the idempotency validity are deleted.</td>
+</tr>
+<tr>
+<td><code>qservice.log.flushMillis</code></td>
+<td>20</td>
+<td>How often the log thread writes what accumulated. A crash loses at most this interval from the file; no request waits for it.</td>
+</tr>
+<tr>
+<td><code>qservice.log.payloadCapBytes</code></td>
+<td>67108864</td>
+<td>Size bound of the stored response payloads of order requests, so a retry returns the same fills. The oldest payloads age out; a retry of one of them is answered as in doubt and never executed again.</td>
+</tr>
+<tr>
+<td><code>qservice.seq.ring</code></td>
+<td>4096</td>
+<td>Records in the coordinator's in-memory ring of recent results; older ones are answered from the log. Needs its own CPU core for the log copier thread.</td>
+</tr>
+<tr>
+<td><code>qservice.seq.serial</code></td>
+<td>off</td>
+<td>Layout of the requester serial (<code>sep:&lt;c&gt;</code> or <code>fixed:&lt;n&gt;</code>) that lets the coordinator number requests instead of hashing keys. Change it only with the log empty or retained.</td>
+</tr>
+<tr>
+<td><code>qservice.space.seqRing</code></td>
+<td>16384</td>
+<td>Records a space keeps per coordinator of the sequence numbers it applied, used to rebuild the tail a restarting coordinator did not flush.</td>
+</tr>
+<tr>
+<td><code>qservice.lane.groups</code></td>
+<td>true</td>
+<td>Lets the typed transfer lane run groups of three or more plain legs; <code>false</code> sends every group through the generic path.</td>
+</tr>
+</tbody>
+</table>
+<p>After a restart the coordinator reads its log files, so retries are answered from them and numbering continues above the earlier incarnation. It also asks a majority of the spaces for the highest sequence number they applied and for the records its log did not flush, and numbers above them. Exactly-once across the crash of one coordinator rests on its hot standby holding the entry markers.</p>
+<p>There is one documented window. If both coordinators die together within the last <code>qservice.log.flushMillis</code>, the guarantee is best effort. A retry from a sender the log knows, whose number lies just above its last flushed number, is answered <code>IDEMPOTENCY_IN_DOUBT</code> and is not executed; the guard answers at most as often as the unflushed tail is long, so a genuinely new request in that range can be refused the same way, but never executed. A sender the log has never seen, whose first requests fell inside the unflushed tail, is not guarded, and its retry can be executed again. The window is at most <code>qservice.log.flushMillis</code> of traffic.</p>
 <hr />
 <p><a id="section-24"></a></p>
 <h1 id="chapter-21-rollback-inverse-transactions-reversals-and-compensation">Chapter 21 — Rollback, Inverse Transactions, Reversals and Compensation<a class="headerlink" href="#chapter-21-rollback-inverse-transactions-reversals-and-compensation" title="Permanent link">¶</a></h1>
@@ -1496,11 +1576,11 @@ schedule reconcile(config, market, report) after recordBuy, recordSell;
 <p><a id="section-26"></a></p>
 <h1 id="part-v-separating-business-and-technology">Part V — Separating Business and Technology<a class="headerlink" href="#part-v-separating-business-and-technology" title="Permanent link">¶</a></h1>
 <p>Business scenarios describe participants, calculations, settlement and failure handling. We now examine the technical capabilities surrounding them: performance, security, reliability, observability, governance and evolution.</p>
-<p>Using different needs of one order, this part introduces caches, on-demand data, protection, idempotency, duplicate guards and governance. APP selects strategies and interception scope; PHY binds Java technical services, resources and protocols. New technical implementations can extend capabilities without technical calls in SPP. Chapter 23 introduces binding and Chapter 27 a custom implementation; each capability must fit its actual interface.</p>
+<p>Using different needs of one order, this part introduces caches, on-demand data, protection, idempotency, duplicate guards and governance. APP selects strategies and interception scope; PHY binds Java technical services, resources and protocols. New technical implementations can extend capabilities without technical calls in SPP. Chapter 23 shows how APP binds a collection to a library implementation and describes the planned interceptor for changing service inputs or outputs. Chapter 27 builds a custom service hook.</p>
 <hr />
 <p><a id="section-27"></a></p>
 <h1 id="chapter-23-benefits-of-separating-business-and-technology">Chapter 23 — Benefits of Separating Business and Technology<a class="headerlink" href="#chapter-23-benefits-of-separating-business-and-technology" title="Permanent link">¶</a></h1>
-<p>Technical capabilities should be reusable without changing business contracts. Chapter 12 defines the layer boundaries; this chapter shows how APP interception and PHY bindings implement that separation.</p>
+<p>Technical capabilities should be reusable without changing business contracts. Chapter 12 defines the layer boundaries; this chapter shows how APP interception and PHY bindings implement that separation. It ends with the two mechanisms behind it: the interceptor, a wrapper above a service, and the implementer, a wrapper below a declaration.</p>
 <h2 id="review-adaptation-and-reuse">Review, Adaptation and Reuse<a class="headerlink" href="#review-adaptation-and-reuse" title="Permanent link">¶</a></h2>
 <p>A discount change belongs to SPP; a new customer endpoint belongs to APP/PHY. A replacement provider must preserve facts, effects and failure semantics, not merely types: timeout cannot become “not found.”</p>
 <p>Shared request identification, encryption, tracing and throttling reduce duplicated technical implementations across orders, reservations and funding. Configuration selects the scope; implementation and verification establish the guarantees.</p>
@@ -1523,7 +1603,7 @@ intercept services {
     }
 }
 </code></pre>
-<p>New implementations implement <code>TechnicalService</code> and enter the runtime classpath. APP declares name and scope; PHY binds class and configuration. Chapter 27 builds a slow-call observer.</p>
+<p>The basic CLI accepts this declaration and reports when the optional trace implementation is unavailable. Custom hooks implement <code>TechnicalService</code> and must be on the runtime classpath. APP declares name and scope; PHY binds class and configuration. Chapter 27 builds a slow-call observer.</p>
 <table>
 <thead>
 <tr>
@@ -1552,6 +1632,94 @@ intercept services {
 </table>
 <p><code>after</code> means normal method return, not validation acceptance or outer transaction commit. A reservation rejected and handled by fail can return normally and trigger after. Recording after alone cannot certify successful payment.</p>
 <p>The interface exposes read-only service identity, kind, trusted headers, duration, validation result and technical error, not mutable participants. It directly supports observation and identity-based control. Data rewriting, query replacement or response changes need suitable adapters. Java capability can evolve while business ownership stays explicit. See the <span class="repository-reference" title="Repository reference (not published here): ../references/app-technical-services.md">interception protocol</span>.</p>
+<h2 id="two-ways-to-separate-business-from-technology">Two Ways to Separate Business from Technology<a class="headerlink" href="#two-ways-to-separate-business-from-technology" title="Permanent link">¶</a></h2>
+<p>A service hook wraps a business call from above. APP selects the call and the stage, and PHY names the technical class. A collection implementer works below a declaration. APP selects the data structure that will hold the collection.</p>
+<h3 id="interceptor-a-wrapper-above">Interceptor: A Wrapper Above<a class="headerlink" href="#interceptor-a-wrapper-above" title="Permanent link">¶</a></h3>
+<p>An interceptor leaves the service's internals unchanged and adds technical behaviour at its input and output boundary. The design covers four uses:</p>
+<ul>
+<li><strong>Transform input or output</strong>: encrypt a field, mask a card number.</li>
+<li><strong>Route</strong>: send reads to a replica and writes to the primary, or choose a shard.</li>
+<li><strong>Short-circuit</strong>: answer from a cache, or refuse a call that exceeds a rate limit.</li>
+<li><strong>Observe</strong>: record metrics, audit trails and traces.</li>
+</ul>
+<p>Why any business service can be intercepted follows from the S++ theory: all business decomposes into b<em>p, a behaviour applied to a participant. The behaviour of a technical concern is itself a b</em>p. Composing a technical b<em>p onto a business b</em>p yields a new, independent technical b<em>p, and the business b</em>p is not edited. Sharding, read/write splitting, caching and metrics are therefore compositions, not special language features.</p>
+<p>The wrapper must preserve the business result. With the service hooks shown above, a read-cache handler can check for a hit in <code>before</code>. On a hit it can call <code>event.call().complete(cachedResponse)</code> to return the saved response. On a miss it lets the read run.</p>
+<p><strong>Planned (A-400).</strong> A general wrapper that can rewrite service inputs or outputs is planned, with explicit opt-in for the quantum path.</p>
+<h3 id="implementer-a-wrapper-below">Implementer: A Wrapper Below<a class="headerlink" href="#implementer-a-wrapper-below" title="Permanent link">¶</a></h3>
+<p>An implementer is the opposite shape. The S++ declaration is the outward interface and its appearance is fixed; only the inner implementation is swapped. The declaration states the semantics, and whatever sits inside must honour them.</p>
+<p>In this order book, each bid price has one queue. Orders within a queue are sorted by acceptance number.</p>
+<pre><code class="language-spp">domain orderbook;
+
+Entity MarketAccount {
+    String symbol;
+    BookQueue[] bids ordered by price unique;
+}
+
+Role BookQueue {
+    decimal(18,10) price;
+    QueueItem[] items ordered by acceptNo;
+}
+
+Role QueueItem {
+    long acceptNo;
+}
+</code></pre>
+<p>The default collection is a ring. To change the storage, keep the S++ file and add these bindings to APP.</p>
+<pre><code class="language-app">domain orderbook;
+
+bind MarketAccount.bids implementation &quot;spp.lib.SteppedOrderedMap&quot; {
+    step: &quot;0.01&quot;;
+    low: &quot;50.00&quot;;
+    slots: &quot;10000&quot;;
+};
+
+bind BookQueue.items implementation &quot;spp.lib.MonotonicFifoRing&quot; {
+    capacity: &quot;64&quot;;
+};
+</code></pre>
+<p><code>SteppedOrderedMap</code> stores prices on a grid. Here, 50.00 uses slot 0 and 50.01 uses slot 1. Prices outside the 10,000 slots or between ticks go into a sorted fallback. <code>MonotonicFifoRing</code> starts with room for 64 orders and grows as needed. Use it when acceptance numbers arrive in nondecreasing order. It rejects an insert whose key is lower than the last one.</p>
+<p>A collection binding can be used on the quantum path. Run the same business tests with and without the APP bindings. To compare the library implementations with the default ring, run this test from the <code>spp-basic</code> checkout.</p>
+<pre><code class="language-sh">mvn -pl appframe -am -Dtest=SppLibCollectionsTest -Dsurefire.failIfNoSpecifiedTests=false test
+</code></pre>
+<h3 id="choosing-between-them">Choosing Between Them<a class="headerlink" href="#choosing-between-them" title="Permanent link">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Interceptor</th>
+<th>Implementer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Position</td>
+<td>Above the service, at its boundary</td>
+<td>Below the declaration, inside</td>
+</tr>
+<tr>
+<td>Changes</td>
+<td>What goes in or out, where it runs, whether it runs</td>
+<td>Only how the declared semantics are realised</td>
+</tr>
+<tr>
+<td>Adds behaviour</td>
+<td>Yes, a technical b*p</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Quantum path</td>
+<td>Explicit opt-in planned for the general wrapper</td>
+<td>Allowed</td>
+</tr>
+<tr>
+<td>Correctness shown by</td>
+<td>The technical b*p leaves the business result unchanged</td>
+<td>Same business tests pass on default and bound implementation</td>
+</tr>
+</tbody>
+</table>
+<p>Use an interceptor when a technical concern must be added around a service; use an implementer when the declared semantics are right but the default representation is not the fastest for your workload.</p>
+<p>With full separation, the contract between business and technology is the S++ declarations together with the business tests. Whether a swapped technical implementation is still correct, whether an implementer or an interceptor that must not change results, is decided by those tests. Test sufficiency therefore matters more than a quality metric: when every mutant of the business logic is caught by the tests, a technical swap that passes them cannot have altered the business, and that is the guarantee of decoupling.</p>
 <h2 id="optimization-must-honor-business-agreements">Optimization Must Honor Business Agreements<a class="headerlink" href="#optimization-must-honor-business-agreements" title="Permanent link">¶</a></h2>
 <p>Display names may tolerate caching; payment cannot overwrite balances based on caches. Lists may return summaries, while returns need eligibility facts.</p>
 <p>Business defines fact purposes and results; technology chooses strategies. It cannot omit checks or relax quantum bounds for speed or success rate. Freshness, recovery and outputs must honor agreements.</p>
@@ -2132,8 +2300,8 @@ transaction {
     };
     confirmPetReservation; updatePetReservationAgreement;
 } fail {
-    if (ResultInfo.failure.recoveryStatus == &quot;ROLLED_BACK&quot; ||
-        ResultInfo.failure.recoveryStatus == &quot;REVERSED&quot;) {
+    if (resultInfo.failure.recoveryStatus == &quot;ROLLED_BACK&quot; ||
+        resultInfo.failure.recoveryStatus == &quot;REVERSED&quot;) {
         findStockLine; identify(stockLines);
         rejectPetReservation;
         transaction { updatePetReservationAgreement; }
