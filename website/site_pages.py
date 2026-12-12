@@ -577,7 +577,7 @@ def performance():
         ], 'Test parity across runtimes')
 
     oss = perf_table(
-        'One slice of each project, replayed against the unmodified upstream code at the pinned commit. Out-of-scope parts are listed in <code>oss-slices.csv</code>. Totals over the six slices: 106,266 cases, 1,534,305 compared fields, 0 differing cases.',
+        'One slice of each project, replayed against the unmodified upstream code at the pinned commit. Out-of-scope parts are listed in <code>oss-slices.csv</code>. Totals over the eleven slices: 153,113 cases, 1,959,885 compared fields, 0 differing cases.',
         ['Slice (upstream, licence)', 'What was converted', 'Cases', 'Fields compared', 'Differences'],
         [
             ('<a class="link-arrow" href="https://github.com/apache/fineract">Apache Fineract</a> (Apache-2.0)', 'Loan repayment schedule generation', '2,880', '167,040', '0'),
@@ -586,6 +586,11 @@ def performance():
             ('<a class="link-arrow" href="https://github.com/dotnet/eShop">eShop Ordering.Domain</a> (MIT)', 'Order, order item and buyer aggregate logic; 14,523 command sequences replayed step by step', '69,669', '703,447', '0'),
             ('<a class="link-arrow" href="https://github.com/apache/ofbiz-framework">Apache OFBiz</a> manufacturing (Apache-2.0)', 'Bill of materials explosion with virtual products and rules', '9,400', '335,332', '0 (9,235 exact, 165 classified departures)'),
             ('<a class="link-arrow" href="https://github.com/solidusio/solidus">Solidus</a> (BSD-3-Clause)', 'Promotion calculators, default tax, promotion eligibility rules', '9,000', '9,000', '0'),
+            ('<a class="link-arrow" href="https://github.com/juspay/hyperswitch">Hyperswitch</a> (Apache-2.0)', 'Amount conversion, surcharges, payment and payout status rules', '29,041', '85,207', '0 (28,417 exact, 624 classified departures)'),
+            ('<a class="link-arrow" href="https://github.com/cboxdk/laravel-tax">Cbox Tax</a> (MIT)', 'EU VAT place of supply, rate bands, invoice rounding', '3,840', '61,698', '0'),
+            ('<a class="link-arrow" href="https://github.com/Kamra-PMS/kamra-pms">Kamra PMS</a> (Apache-2.0)', 'Hotel inventory, pricing, cancellation fees, folio', '4,846', '62,488', '0'),
+            ('<a class="link-arrow" href="https://github.com/jvillatox/loyaltyos">LoyaltyOS</a> (MIT)', 'Points earn, redeem, expire and reverse over lots', '4,800', '153,384', '0'),
+            ('<a class="link-arrow" href="https://github.com/dkunall/claimpilot">ClaimPilot</a> (MIT)', 'Insurance rating, endorsement planning, claim triage and payout', '4,320', '62,803', '0'),
         ], 'Open-source slice results')
 
     def dl(name, text):
@@ -603,7 +608,7 @@ def performance():
         dl('verification/opex-checkpoints.csv', 'OPEX checkpoints per suite'),
         dl('verification/opex-coverage-summary.json', 'the OPEX coverage figure and checkpoint totals'),
         dl('verification/oss-slices.csv', 'open-source slices: upstream, licence, pinned commit, scope, counts'),
-        dl('verification/oss/fineract-difftest-summary.txt', 'runner output for each slice (six files, same folder)'),
+        dl('verification/oss/fineract-difftest-summary.txt', 'runner output for each slice (eleven files, same folder)'),
         dl('NOTICE-third-party.md', 'upstream projects, licences, pinned commits'),
     ])
     body = f"""

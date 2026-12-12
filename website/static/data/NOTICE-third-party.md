@@ -16,5 +16,10 @@ licence text is in the repository named below.
 | eShop | https://github.com/dotnet/eShop | MIT | Pinned f75cb1d7f56b6a65dbe0eb578a3e8317a542d6bd. |
 | Apache OFBiz | https://github.com/apache/ofbiz-framework | Apache-2.0 | Pinned 60ca334481a9a83f94ec9b58eb81b9bae6719068. |
 | Solidus | https://github.com/solidusio/solidus | BSD-3-Clause | Copyright 2007-2014 Spree Commerce, 2015-2026 Solidus contributors. Pinned 92907db2d0b5d717968f73e06e83c8c9f1e44de8. |
+| Hyperswitch | https://github.com/juspay/hyperswitch | Apache-2.0 | Copyright 2022-2023 Juspay Technologies Private Limited. Pinned ebe38bb12ec58ab2375b883f9b70baa0a409609d. |
+| Cbox Tax | https://github.com/cboxdk/laravel-tax | MIT | Copyright (c) 2026 Cbox. Pinned dd8f550953314a0bf953db2a7fc53d09f49930b4 (v0.25.2). |
+| Kamra PMS | https://github.com/Kamra-PMS/kamra-pms | Apache-2.0 | Pinned 3e6c39c3757b67393ff9447178771ad81354f281 (v2.8.9). |
+| LoyaltyOS | https://github.com/jvillatox/loyaltyos | MIT | Copyright (c) 2026 LoyaltyOS Contributors. Pinned 1387117be3035df4ae0ff4b347d2cd4b34f50fa4 (v1.9.3). |
+| ClaimPilot | https://github.com/dkunall/claimpilot | MIT | Copyright (c) 2026 Kunal Kumar. Pinned 384ae7bdab4ce1251df3a123f4bac10ed1aba81b. |
 
 The projects are not affiliated with S++ and do not endorse it.

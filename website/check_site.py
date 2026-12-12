@@ -30,6 +30,17 @@ ALLOWED_GITHUB_PATHS = {
     '/lidonge/spp-examples/tree/main/demos/carddemo',
     '/lidonge/spp-examples/tree/main/demos/genapp',
     '/lidonge/spp-examples/tree/main/demos/opex-exchange',
+    '/lidonge/spp-examples/tree/main/demos/fineract',
+    '/lidonge/spp-examples/tree/main/demos/killbill',
+    '/lidonge/spp-examples/tree/main/demos/formance',
+    '/lidonge/spp-examples/tree/main/demos/eshop',
+    '/lidonge/spp-examples/tree/main/demos/ofbiz-bom',
+    '/lidonge/spp-examples/tree/main/demos/solidus',
+    '/lidonge/spp-examples/tree/main/demos/hyperswitch',
+    '/lidonge/spp-examples/tree/main/demos/cbox-tax',
+    '/lidonge/spp-examples/tree/main/demos/kamra-pms',
+    '/lidonge/spp-examples/tree/main/demos/loyaltyos',
+    '/lidonge/spp-examples/tree/main/demos/claimpilot',
     # Upstream sources of the converted public samples (attribution).
     '/cicsdev/cics-genapp',
     '/opexdev/core',
@@ -41,6 +52,11 @@ ALLOWED_GITHUB_PATHS = {
     '/dotnet/eShop',
     '/apache/ofbiz-framework',
     '/solidusio/solidus',
+    '/juspay/hyperswitch',
+    '/cboxdk/laravel-tax',
+    '/Kamra-PMS/kamra-pms',
+    '/jvillatox/loyaltyos',
+    '/dkunall/claimpilot',
 } | {
     '/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/' + document
     for document in ARCHIVED_DEMO_DOCUMENTS
