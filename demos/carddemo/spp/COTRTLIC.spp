@@ -136,18 +136,20 @@ atomic calculate inspectTypeBrowseSelection(TypeBrowseRequest, TypeBrowseState, 
 atomic calculate filterTransactionTypes(TypeBrowseRequest, TransactionTypeRow[], TypeMatchedRows) {
     typeMatchedRows.rows = new TransactionTypeRow[] {};
     for (TransactionTypeRow row : transactionTypeRows) {
-        if ((!typeBrowseRequest.descriptionFilterPresent || row.code in typeBrowseRequest.descriptionMatches)
-                && (!typeBrowseRequest.codeFilterPresent
-                    || !typeBrowseRequest.codeFilterValid || row.code == typeBrowseRequest.codeFilter)) {
+        boolean descriptionMatches = !typeBrowseRequest.descriptionFilterPresent;
+        if (typeBrowseRequest.descriptionFilterPresent) {
+            for (String matchingCode : typeBrowseRequest.descriptionMatches) {
+                if (matchingCode == row.code) {
+                    descriptionMatches = true;
+                    break;
+                }
+            }
+        }
+        if (descriptionMatches && (!typeBrowseRequest.codeFilterPresent
+                || !typeBrowseRequest.codeFilterValid || row.code == typeBrowseRequest.codeFilter)) {
             typeMatchedRows.rows += row;
         }
     }
-}
-
-atomic calculate resetTypeBrowsePosition(TypeBrowseState) {
-    typeBrowseState.firstCode = TypeBrowseEmpty;
-    typeBrowseState.continuationCode = TypeBrowseEmpty;
-    typeBrowseState.hasNext = false;
 }
 
 atomic calculate editTypeBrowseFilters(TypeBrowseRequest, TypeBrowseState, TypeMatchedRows, TypeBrowsePlan) {
@@ -159,7 +161,9 @@ atomic calculate editTypeBrowseFilters(TypeBrowseRequest, TypeBrowseState, TypeM
     if (codeChanged || typeBrowseRequest.descriptionFilter != typeBrowseState.descriptionFilter) {
         typeBrowsePlan.filtersChanged = true;
         typeBrowseState.page = 0;
-        resetTypeBrowsePosition;
+        typeBrowseState.firstCode = TypeBrowseEmpty;
+        typeBrowseState.continuationCode = TypeBrowseEmpty;
+        typeBrowseState.hasNext = false;
     }
     if (codeChanged) {
         typeBrowseState.codeFilter = typeBrowseRequest.codeFilter;
@@ -281,7 +285,9 @@ atomic calculate finishTypeBrowse(TypeBrowseState, TypeBrowsePlan, TypeBrowseRes
         typeBrowseState.rows = new TransactionTypeRow[] {};
         typeBrowseState.codeFilter = TypeBrowseEmpty;
         typeBrowseState.descriptionFilter = TypeBrowseEmpty;
-        resetTypeBrowsePosition;
+        typeBrowseState.firstCode = TypeBrowseEmpty;
+        typeBrowseState.continuationCode = TypeBrowseEmpty;
+        typeBrowseState.hasNext = false;
         typeBrowseState.page = 1;
         typeBrowseState.selected = 0;
         typeBrowseState.updateRequested = false;

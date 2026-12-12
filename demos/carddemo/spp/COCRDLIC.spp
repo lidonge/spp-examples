@@ -81,7 +81,7 @@ atomic calculate prepareCardList(CardListRequest, CardListCursor, CardListRespon
                 if (cardListCursor.page == 0) {
                     cardListCursor.page = 1;
                 } else {
-                    cardListCursor.page -= 1;
+                    cardListCursor.page = cardListCursor.page - 1;
                 }
                 cardListCursor.lastCard = cardListCursor.firstCard;
                 cardListCursor.lastAccount = cardListCursor.firstAccount;
@@ -103,7 +103,7 @@ atomic calculate readForwardCardPage(CardListRequest, CardListCursor, CardListRe
                 lookahead = true;
             } else if ((cardListRequest.accountFilter == CardListFilter.ABSENT || row.account == cardListResponse.account)
                     && (cardListRequest.cardFilter == CardListFilter.ABSENT || row.card == cardListResponse.card)) {
-                cardListResponse.rowCount += 1;
+                cardListResponse.rowCount = cardListResponse.rowCount + 1;
                 row.position = cardListResponse.rowCount;
                 if (row.position == 1) {
                     cardListCursor.firstCard = row.card;
@@ -142,7 +142,7 @@ atomic calculate readPreviousCardPage(CardListRequest, CardListCursor, CardListR
                 && (cardListRequest.accountFilter == CardListFilter.ABSENT || row.account == cardListResponse.account)
                 && (cardListRequest.cardFilter == CardListFilter.ABSENT || row.card == cardListResponse.card)) {
             row.position = CardListPageSize - cardListResponse.rowCount;
-            cardListResponse.rowCount += 1;
+            cardListResponse.rowCount = cardListResponse.rowCount + 1;
             if (row.position == 1) {
                 cardListCursor.firstCard = row.card;
                 cardListCursor.firstAccount = row.account;

@@ -47,7 +47,7 @@ atomic calculate sampleCustomerRange(CustomerRangeFacts, CustomerRangeDecision) 
                   customerRangeFacts.fraction * (customerRangeDecision.high - customerRangeDecision.low);
     long selected = scaled / RandomFractionScale;
     if (scaled < 0 && scaled % RandomFractionScale != 0) {
-        selected -= 1;
+        selected = selected - 1;
     }
     customerRangeDecision.start = selected % CustomerSampleModulo;
     if (customerRangeDecision.start < 0) {

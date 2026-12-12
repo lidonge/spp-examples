@@ -57,8 +57,10 @@ atomic calculate resetTypeMaintenance(TypeMaintenanceState) {
 atomic calculate beginTypeMaintenance(TypeMaintenanceRequest, TypeMaintenanceState, TypeMaintenanceResult) {
     typeMaintenanceResult.diagnostic = TypeMaintenanceDiagnostic.CLEAR;
     if (typeMaintenanceRequest.action == TypeMaintenanceAction.OPEN
-            || typeMaintenanceState.phase in {TypeMaintenancePhase.SAVED, TypeMaintenancePhase.DELETED,
-                TypeMaintenancePhase.DELETE_FAILED, TypeMaintenancePhase.SAVE_FAILED}) {
+            || typeMaintenanceState.phase == TypeMaintenancePhase.SAVED
+            || typeMaintenanceState.phase == TypeMaintenancePhase.DELETED
+            || typeMaintenanceState.phase == TypeMaintenancePhase.DELETE_FAILED
+            || typeMaintenanceState.phase == TypeMaintenancePhase.SAVE_FAILED) {
         resetTypeMaintenance;
     }
 }
@@ -242,8 +244,11 @@ Scenario maintainTransactionType(TypeMaintenanceRequest, TypeMaintenanceState,
             reportMaintainDeleteError;
         }
     } else if (typeMaintenanceRequest.action == TypeMaintenanceAction.CANCEL
-            && typeMaintenanceState.phase in {TypeMaintenancePhase.REVIEWING, TypeMaintenancePhase.CONFIRM_DELETE,
-                TypeMaintenancePhase.DETAILS, TypeMaintenancePhase.CREATING, TypeMaintenancePhase.MISSING}) {
+            && (typeMaintenanceState.phase == TypeMaintenancePhase.REVIEWING
+                || typeMaintenanceState.phase == TypeMaintenancePhase.CONFIRM_DELETE
+                || typeMaintenanceState.phase == TypeMaintenancePhase.DETAILS
+                || typeMaintenanceState.phase == TypeMaintenancePhase.CREATING
+                || typeMaintenanceState.phase == TypeMaintenancePhase.MISSING)) {
         cancelTypeMaintenance;
     } else if (typeMaintenanceRequest.action != TypeMaintenanceAction.OPEN) {
         reportInvalidTypeMaintenance;
