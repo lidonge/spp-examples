@@ -3067,7 +3067,7 @@ bind MarketAccount.asks : ring;
 </tr>
 <tr>
 <td>Same, JVM default G1</td>
-<td>0.88 million orders/s</td>
+<td>880,000 orders/s</td>
 <td>measured</td>
 </tr>
 <tr>
@@ -3122,7 +3122,7 @@ bind MarketAccount.asks : ring;
 <p><strong>Covers:</strong> the rule set exercised through the generated scenarios and the hosted endpoint, on the QService-hosted public demo. <strong>Does not cover:</strong> a load test of concurrent moves out.</p>
 <h2 id="scenario-3-a-matching-engine-as-a-generated-pushdown-service">Scenario 3 — A Matching Engine as a Generated Pushdown Service<a class="headerlink" href="#scenario-3-a-matching-engine-as-a-generated-pushdown-service" title="Permanent link">¶</a></h2>
 <p><strong>Claim:</strong> rules such as matching and fees can execute inside QService next to the data; the published numbers come from generated code; deployment does not change semantics.</p>
-<p>The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated order matching on one thread measured 1.56 million orders/s (JVM default G1: 0.88 million) on AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU, JDK 25, a cloud host with about ±20% variation, with no hand-written server code (Chapter 38 gives the table and its hardware line).</p>
+<p>The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated order matching on one thread measured 1.56 million orders/s (JVM default G1: 880,000) on AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU, JDK 25, a cloud host with about ±20% variation, with no hand-written server code (Chapter 38 gives the table and its hardware line).</p>
 <h2 id="scenario-4-cobol-paragraphs-collapse-into-one-calculate">Scenario 4 — COBOL Paragraphs Collapse into One Calculate<a class="headerlink" href="#scenario-4-cobol-paragraphs-collapse-into-one-calculate" title="Permanent link">¶</a></h2>
 <p><strong>Claim:</strong> business rules live in one place, concise enough for reviewers to read line by line; redundancy is a defect.</p>
 <p>The CardDemo bill payment flow (572 COBOL lines) becomes 77 S++ lines; its decision chain is one calculate whose branch order is the original check order (Chapter 36). Field-by-field record moves, file-status handling and screen formatting leave the business code. Across the 34 published CardDemo programs, 25,640 COBOL lines and 9,315 copybook lines correspond to 2,219 lines of S++ logic and 949 lines of definitions; three listing programs share one 25-line file. In GENAPP, 8,982 COBOL lines correspond to 850 lines of per-program S++, with storage still in a migration adapter.</p>

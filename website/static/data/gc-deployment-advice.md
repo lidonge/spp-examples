@@ -19,7 +19,7 @@ OPEX order matching, 1 million orders, one caller, fully generated code, AWS c8a
 | GC setting | Orders per second |
 |---|---|
 | Flags above (median of 5 runs; runs 1.53 to 1.81 million, spread about 18 %) | about 1.56 million |
-| JVM default G1 (median of 3 runs; spread about 2 %) | about 0.88 million |
+| JVM default G1 (median of 3 runs; spread about 2 %) | about 880,000 |
 
 Every run with the flags above was faster than every default-G1 run. The generated matcher allocates about 208 bytes per order. Cloud hosts are noisy: treat the figures as about plus or minus 15 to 20 %, and measure on your own hardware.
 
