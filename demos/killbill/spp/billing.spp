@@ -16,13 +16,15 @@ Role BillingContext {
     int quantity;
 }
 
-// one billing event of the subscription, in effective order, with its plan and phase data; a price is null when the phase has none
+// one billing event of the subscription, in effective order, with its plan and phase data; hasRecurring / hasFixed tell a price of 0 from a phase without one (an unset number is 0)
 Role BillingEvent {
     TransitionType transition;
     Date effectiveDay;
     BillingPeriod period;
     BillingMode mode;
+    boolean hasRecurring;
     decimal(15,2,HALF_UP) recurringPrice;
+    boolean hasFixed;
     decimal(15,2,HALF_UP) fixedPrice;
     int billCycleDay;
     PhaseType phaseType;
@@ -70,9 +72,9 @@ atomic calculate advance(Interval) {
 // processFixedBillingEvents: a fixed price item per event, unless the next event other than a BCD change replaces it on the same day
 atomic calculate billFixed(BillingEvent[], InvoiceItem[], BillingContext) {
     for (BillingEvent event : billingEvents) {
-        if (event.fixedPrice != null && event.transition != TransitionType.BCD_CHANGE && !event.replacedSameDay && event.effectiveDay <= billingContext.targetDay) {
+        if (event.hasFixed && event.transition != TransitionType.BCD_CHANGE && !event.replacedSameDay && event.effectiveDay <= billingContext.targetDay) {
             Date end = null;
-            if (event.recurringPrice == null && event.phaseType != PhaseType.EVERGREEN) {
+            if (!event.hasRecurring && event.phaseType != PhaseType.EVERGREEN) {
                 end = event.nextIsPhase ? event.nextDay : event.effectiveDay + event.trialDays days;
             }
             invoiceItems += {kind: ItemKind.FIXED, startDay: event.effectiveDay, endDay: end, amount: event.fixedPrice * billingContext.quantity};
@@ -119,7 +121,7 @@ atomic calculate billInterval(BillingEvent, Interval, Proration, InvoiceItem[], 
 // processRecurringBillingEvents: each event with a recurring price is billed up to the next event
 atomic calculate billRecurring(BillingEvent[], Interval, Proration, InvoiceItem[], BillingContext) {
     for (BillingEvent event : billingEvents) {
-        if (event.recurringPrice != null && event.period != BillingPeriod.NO_BILLING_PERIOD && event.effectiveDay <= billingContext.targetDay) {
+        if (event.hasRecurring && event.period != BillingPeriod.NO_BILLING_PERIOD && event.effectiveDay <= billingContext.targetDay) {
             intervalDetail(interval, event, billingContext);
             if (interval.billedTo != null) {
                 billInterval(event, interval, proration, invoiceItems, billingContext);
