@@ -77,7 +77,7 @@ Inputs to every measurement below are the business S++ (read-only, not edited fo
 |Measure|Result|Basis|
 |---|---|---|
 |Order matching, one thread, GC set as in the [GC deployment advice](https://servpp.com/data/gc-deployment-advice.md)|1.56 million orders/s (median of 5 runs, spread 18%)|measured|
-|Same, JVM default G1|0.88 million orders/s|measured|
+|Same, JVM default G1|880,000 orders/s|measured|
 |End to end: remote clients, intake, matching, receipt|about 1.2 million orders/s|measured; six remote clients on a second host, six intake threads in the matcher's L3 cache group|
 |One typed quantum transfer|13.6 ns|measured|
 |One generic quantum transfer|about 48 ns|estimated|

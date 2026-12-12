@@ -104,7 +104,7 @@ def metrics_table():
 <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Result</th><th scope="col">Basis</th></tr></thead>
 <tbody>
 <tr><th scope="row">Order matching, one market, one matcher thread, GC set as in the <a href="/data/gc-deployment-advice.md">GC deployment advice</a></th><td class="num">1.56 million orders/s</td><td>measured (median of 5 runs, spread 18%)</td></tr>
-<tr><th scope="row">Same, JVM default G1</th><td class="num">0.88 million orders/s</td><td>measured (3 runs)</td></tr>
+<tr><th scope="row">Same, JVM default G1</th><td class="num">880,000 orders/s</td><td>measured (3 runs)</td></tr>
 <tr><th scope="row">End to end: remote clients, intake, matching, receipt</th><td class="num">about 1.2 million orders/s</td><td>measured; clients on a second host in the same placement group</td></tr>
 <tr><th scope="row">One typed quantum transfer</th><td class="num">13.6 ns</td><td>measured</td></tr>
 <tr><th scope="row">One generic quantum transfer</th><td class="num">about 48 ns</td><td>estimated</td></tr>
@@ -203,7 +203,7 @@ def home():
 <div class="grid grid-2">
 <article class="card"><span class="num">01</span><h3>A readable business layer</h3><p>Business is written once in SPP: scenarios, atomic services, rules and quantum conservation. Redundancy is treated as a defect that the compiler reports. Storage, interfaces and deployment live in APP and PHY.</p><p><a class="link-arrow" href="/product/">The language</a></p></article>
 <article class="card"><span class="num">02</span><h3>Conservation verified by machines</h3><p>Quantum conservation makes &ldquo;value is never created or lost&rdquo; a system guarantee that the compiler and runtime check on every transfer. Calculations run locally, queries run in parallel, and each scenario commits once. No two-phase commit, no cross-service locks.</p><p><a class="link-arrow" href="/product/">The language</a></p></article>
-<article class="card"><span class="num">03</span><h3>QService performance</h3><p>QService, part of S++ Enterprise, runs generated order matching at <a href="#throughput">1.56 million orders per second</a> on one thread of an AWS c8a cloud host (JVM default settings: 0.88 million). The table separates measured from estimated figures and gives its hardware line.</p><p><a class="link-arrow" href="/product/qservice/">QService</a></p></article>
+<article class="card"><span class="num">03</span><h3>QService performance</h3><p>QService, part of S++ Enterprise, runs generated order matching at <a href="#throughput">1.56 million orders per second</a> on one thread of an AWS c8a cloud host (JVM default settings: 880,000). The table separates measured from estimated figures and gives its hardware line.</p><p><a class="link-arrow" href="/product/qservice/">QService</a></p></article>
 <article class="card"><span class="num">04</span><h3>Verifiable legacy conversion</h3><p>The old system is the answer key. Every converted program is compared case by case with the original, differences are classified, and accepted comparisons become an independent S++ test suite. COBOL (with CICS, Db2 and JCL) is the proven path; RPG and C are assessed per codebase.</p><p><a class="link-arrow" href="/conversion/">The conversion method</a></p></article>
 </div></div></section>
 
@@ -532,12 +532,12 @@ LADDER_SECTION = '''<section class="band band-white" id="cpu-ladder"><div class=
 <thead><tr><th scope="col">CPU</th><th scope="col" class="num">Single-thread ratio vs c8a</th><th scope="col" class="num">Order matching, one thread, GC as advised</th></tr></thead>
 <tbody>
 <tr><th scope="row">AWS c8a, AMD EPYC 9R45 (Zen 5): <strong>measured</strong></th><td class="num">1.00</td><td class="num">1.56 million orders/s</td></tr>
-<tr><th scope="row">Intel Xeon 8592+: estimated</th><td class="num">0.77</td><td class="num">about 1.20 million orders/s</td></tr>
-<tr><th scope="row">AMD EPYC 9654: estimated</th><td class="num">0.85</td><td class="num">about 1.32 million orders/s</td></tr>
-<tr><th scope="row">AMD EPYC 9375F: estimated</th><td class="num">1.00</td><td class="num">about 1.56 million orders/s</td></tr>
-<tr><th scope="row">AMD Ryzen 9 9950X: estimated</th><td class="num">1.28</td><td class="num">about 2.00 million orders/s</td></tr>
+<tr><th scope="row">Intel Xeon 8592+: estimated</th><td class="num">0.63</td><td class="num">about 980,000 orders/s</td></tr>
+<tr><th scope="row">AMD EPYC 9654: estimated</th><td class="num">0.75</td><td class="num">about 1.17 million orders/s</td></tr>
+<tr><th scope="row">AMD EPYC 9375F: estimated</th><td class="num">0.98</td><td class="num">about 1.52 million orders/s</td></tr>
+<tr><th scope="row">AMD Ryzen 9 9950X: estimated</th><td class="num">1.23</td><td class="num">about 1.91 million orders/s</td></tr>
 </tbody></table></div>
-<p class="table-note"><strong>Estimated, not measured; uncertain by about &plusmn;30%.</strong> Method: the CPU&rsquo;s PassMark single-thread score relative to the measured host, conservative end of the range. Memory, cache and core count are not modelled. Measured row hardware: AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux; fully generated code (SPP+APP+compiler). Scores: <a href="https://www.cpubenchmark.net/singleThread.html">PassMark single-thread ratings</a>.</p>
+<p class="table-note"><strong>Estimated, not measured; uncertain by about &plusmn;30%.</strong> Method: 1.56 million orders/s (measured) times the CPU&rsquo;s PassMark single-thread score divided by the EPYC 9R45 score (3,812); ratios and results are rounded down. PassMark single-thread scores: EPYC 9R45 3,812; EPYC 9375F 3,762; EPYC 9654 2,876; Xeon Platinum 8592+ 2,411; Ryzen 9 9950X 4,726 (read 2026-12-13). Memory, cache and core count are not modelled. Measured row hardware: AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux; fully generated code (SPP+APP+compiler). Scores: <a href="https://www.cpubenchmark.net/singleThread.html">PassMark single-thread ratings</a>.</p>
 </div></section>
 '''
 
