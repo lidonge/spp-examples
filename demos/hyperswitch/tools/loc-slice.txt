@@ -1,0 +1,54 @@
+# Fair count of the Rust this slice translates (pinned Hyperswitch ebe38bb; python3 tools/loc.py .upstream/hyperswitch < tools/loc-slice.txt).
+# KIND decl = data declarations, KIND logic = the translated behaviour (rule in tools/loc.py). Line ranges are inclusive.
+# Derive/serde attribute lines above the types are not counted. Not counted: serde (de)serialisation of Percentage, routing, storage, HTTP.
+#
+# decl: the enums, the amount and percentage types, the surcharge types and the errors whose S++ counterparts are declared
+decl  crates/common_enums/src/enums.rs:151-182          # AttemptStatus
+decl  crates/common_enums/src/enums.rs:1093-1255        # Currency
+decl  crates/common_enums/src/enums.rs:2311-2355        # IntentStatus
+decl  crates/common_enums/src/enums.rs:2566-2580        # PaymentMethodStatus
+decl  crates/common_enums/src/enums.rs:3516-3522        # RelayStatus
+decl  crates/common_enums/src/enums.rs:9357-9382        # PayoutStatus
+decl  crates/common_utils/src/types.rs:63-67            # Percentage
+decl  crates/common_utils/src/types.rs:229-234          # Surcharge
+decl  crates/common_utils/src/types.rs:426-426          # MinorUnit
+decl  crates/common_utils/src/types.rs:703-703          # StringMajorUnit
+decl  crates/common_utils/src/errors.rs:135-148         # PercentageError
+decl  crates/common_utils/src/errors.rs:46-46           # ParsingError::DecimalToI64ConversionFailure
+decl  crates/hyperswitch_domain_models/src/errors/api_error_response.rs:227-227   # ApiErrorResponse::PreconditionFailed
+decl  crates/hyperswitch_domain_models/src/payments/payment_attempt.rs:1530-1545  # NetAmount
+decl  crates/hyperswitch_domain_models/src/router_request_types.rs:1324-1336      # SurchargeDetails
+decl  crates/api_models/src/surcharge_decision_configs.rs:14-17,21-24             # SurchargeDetailsOutput, SurchargeOutput
+#
+# logic: currency exponents and amount conversion
+logic crates/common_enums/src/enums.rs:1470-1633        # is_zero_decimal_currency (every currency listed)
+logic crates/common_enums/src/enums.rs:1635-1794        # is_three_decimal_currency (every currency listed)
+logic crates/common_enums/src/enums.rs:1259-1262,1265-1275,1293-1303   # to_currency_base_unit, _asf64, _with_zero_decimal_check
+logic crates/common_utils/src/types.rs:452-465,468-486  # MinorUnit::to_major_unit_as_string, to_major_unit_as_f64
+logic crates/common_utils/src/types.rs:712-733          # StringMajorUnit::to_minor_unit_as_i64
+logic crates/common_utils/src/types.rs:323-340          # AmountConvertor for StringMajorUnitForCore (the two conversion entry points)
+# logic: percentages and surcharges
+logic crates/common_utils/src/types.rs:78-89,97-144     # Percentage::from_string, apply_and_ceil_result and the validity helpers
+logic crates/router/src/core/payment_methods/surcharge_decision_configs.rs:450-487   # get_surcharge_details_from_surcharge_output
+logic crates/hyperswitch_domain_models/src/payments/payment_attempt.rs:1606-1614,1616-1618,1628-1636   # NetAmount get_total_amount, get_additional_amount, set_surcharge_details
+logic crates/hyperswitch_domain_models/src/router_request_types.rs:1339-1341         # SurchargeDetails::get_total_surcharge_amount
+# logic: status rules
+logic crates/common_enums/src/enums.rs:185-217,219-251,253-255,257-266,268-300   # AttemptStatus flags
+logic crates/common_enums/src/transformers.rs:2116-2153 # From<AttemptStatus> for IntentStatus
+logic crates/common_enums/src/enums.rs:2582-2615        # From<AttemptStatus> for PaymentMethodStatus
+logic crates/common_enums/src/enums.rs:3525-3556        # RelayStatus::get_void_status
+logic crates/common_enums/src/enums.rs:2358-2360,2363-2383,2386-2405   # IntentStatus flags
+logic crates/common_enums/src/enums.rs:2620-2627        # PaymentMethodStatus::can_transition_to
+logic crates/common_enums/src/enums.rs:9385-9390,9392-9394,9396-9406   # PayoutStatus flags
+# logic: the status preconditions of the payment operations (the two helpers and the status list at each call site)
+logic crates/router/src/core/payments/helpers.rs:5104-5116,5118-5130
+logic crates/router/src/core/payments/operations/payment_confirm.rs:149-181
+logic crates/router/src/core/payments/operations/payment_cancel.rs:113-127
+logic crates/router/src/core/payments/operations/payment_reject.rs:70-80
+logic crates/router/src/core/payments/operations/payment_approve.rs:73-81
+logic crates/router/src/core/payments/operations/payment_cancel_post_capture.rs:78-85
+logic crates/router/src/core/payments/operations/payments_extend_authorization.rs:78-85
+logic crates/router/src/core/payments/operations/payments_incremental_authorization.rs:85-89
+logic crates/router/src/core/payments/operations/payment_update_metadata.rs:73-83
+logic crates/router/src/core/payments/operations/payment_update.rs:116-124
+logic crates/router/src/core/payments/operations/payment_recurrence.rs:87-91

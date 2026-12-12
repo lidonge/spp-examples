@@ -1,0 +1,33 @@
+Mutation check (tools/mutants.sh): each line is one deliberate bug, a sed replacement in spp/payments.spp, followed by the full
+29,041-case grid. A mutant is caught when at least one case differs.
+
+ceil-becomes-floor: differing cases 5797
+three-decimals-without-KWD: differing cases 584
+JPY-replaced-by-JOD: differing cases 715
+major-of-3-decimals-by-100: differing cases 736
+base-unit-rounds-down: differing cases 208
+zero-check-keeps-decimals: differing cases 425
+minor-rounds-half-up: differing cases 943
+additional-without-order: differing cases 2502
+base-without-previous-tax: differing cases 1007
+auto-refunded-not-succeeded: differing cases 2
+expired-not-terminal: differing cases 1
+merchant-action-no-force-sync: differing cases 1
+new-replaced-by-redacted: differing cases 2
+review-not-denied: differing cases 6
+recurrence-needs-capture: differing cases 2
+intent-failed-for-any-terminal: differing cases 3
+relay-void-ignores-terminal-failure: differing cases 7
+authorization-success-without-success: differing cases 2
+update-method-without-authorization: differing cases 3
+active-method-for-charged-only: differing cases 1
+tax-on-base-not-surcharge: differing cases 1039
+trailing-point-kept: differing cases 1
+percentage-100-refused: differing cases 222
+apply-limit-exclusive: differing cases 35
+u32-upper-bound-dropped: differing cases 160
+i64-upper-bound-dropped: differing cases 493
+customer-confirm-same-as-confirm: differing cases 2
+processing-void-ignored: differing cases 1
+
+28 of 28 caught.

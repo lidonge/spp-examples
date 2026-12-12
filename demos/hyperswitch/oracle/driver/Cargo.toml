@@ -1,0 +1,20 @@
+[package]
+name = "hs-oracle"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+# ORIGINAL pinned hyperswitch crates (tools/fetch-upstream.sh puts them in ../../.upstream/hyperswitch); only the minimal crates, no router/connectors/storage.
+[dependencies]
+common_enums = { path = "../../.upstream/hyperswitch/crates/common_enums" }
+common_utils = { path = "../../.upstream/hyperswitch/crates/common_utils" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+error-stack = "0.4"
+strum = { version = "0.26", features = ["derive"] }
+openssl = { version = "0.10", features = ["vendored"] }   # no libssl-dev (no sudo): build OpenSSL from source for reqwest native-tls in common_utils
+
+[patch.crates-io]
+hyperswitch_masking = { git = "https://github.com/juspay/framework-libs-rs", rev = "f1c0ee2abdb56d0aec81c2bf13f2026ecaa010f6" }
