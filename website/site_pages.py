@@ -226,7 +226,7 @@ def home():
 </div><p class="table-note"><a class="link-arrow" href="/conversion/">Method, evidence table and the CardDemo case study</a></p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Open source</p><h2>An open credit card platform, with S++ as the requirement.</h2>
-<p class="section-intro">An issuer-side credit card platform mapped to BIAN 14.0, Apache-2.0, 269 native S++ tests on S++ Community.</p>
+<p class="section-intro">An issuer-side credit card platform mapped to BIAN 14.0, Apache-2.0, native on S++ Community: 16 domain packages, 111 scenarios, 269 native S++ tests.</p>
 <div class="btn-row"><a class="btn btn-dark" href="/credit-card/">Open credit card platform</a><a class="btn btn-outline" href="/get-started/">Get started</a></div></div></section>
 
 <section class="band band-dark"><div class="wrap"><p class="kicker">Live demos</p><h2>Try it yourself.</h2>
@@ -442,6 +442,17 @@ def demos():
 <p>QService has been measured at over two million conserving transactions per second at large batch sizes, on a 2018 server CPU and on a 2019 GPU (see the <a class="link-arrow" href="/product/qservice/#measured">measured numbers</a> and their hardware line).</p>
 <div class="btn-row">{demo_buttons('/demo/exchange/', EXCHANGE_SOURCE, 'Try the exchange')}</div></div>
 <div class="card"><h3>Why it matters</h3><ul><li>Matching, wallets and settlement on one machine</li><li>Business rules readable in S++</li><li>Conservation checked on every trade</li><li>Same SPP can scale out on QService</li></ul></div></div></div></section>
+
+<section class="band band-white" id="steady-state"><div class="wrap"><p class="kicker">Speed</p><h2>Steady-state cost of one business operation.</h2>
+<p class="section-intro">What one operation costs once the program is warm, in the generated code, running as a local single process with an in-memory H2 database and one thread. No network, no replicas, no coordinator.</p>
+<div class="table-wrap" role="region" aria-label="Steady-state cost per operation, local single-process generated code" tabindex="0"><table>
+<thead><tr><th scope="col">Operation</th><th scope="col" class="num">Steady-state time</th></tr></thead>
+<tbody>
+<tr><th scope="row">Wallet transfer</th><td class="num">90 &micro;s</td></tr>
+<tr><th scope="row">Exchange, one order (matching and settlement)</th><td class="num">2.68 ms</td></tr>
+<tr><th scope="row">Bank deposit: <code>depositCash</code></th><td class="num">6.99 ms</td></tr>
+</tbody></table></div>
+<p class="table-note"><strong>Hardware:</strong> Intel Xeon E3-1275 v3 (Haswell, 3.5 GHz), one thread, H2 in memory. All code is generated (SPP+APP+compiler), run as a local single process. These are single-thread steady-state figures, not network latencies and not throughput claims; the large-batch QService figures elsewhere on this site are a different workload on different hardware, and the two sets of numbers are not comparable.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">More examples</p><h2>Petstore and deposit transactions.</h2>
 <p class="section-intro">Both COBOL demos come from <a class="link-arrow" href="/cics-db2-migration/">CICS to Java migration</a> work; the method is described in <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion</a>. The original examples remain available: an end-to-end commerce journey and bank-deposit transactions, with browsable source.</p>
@@ -882,7 +893,7 @@ def credit_card():
 <div class="card"><div class="stat">269</div><p class="stat-label">native S++ tests, built and run in CI against the public S++ Community SDK</p></div>
 <div class="card"><div class="stat">BIAN 14.0</div><p class="stat-label">service landscape; Card Transaction Tracking replaces the earlier Credit Card Position Keeping domain</p></div>
 <div class="card"><div class="stat">Apache-2.0</div><p class="stat-label">licence; third-party sources keep their own, listed in the licence register</p></div></div>
-<p class="section-intro" style="margin-top:24px">Runs today on S++ Community (native), 269 tests. Spring Boot, TypeScript and Enterprise deployment targets are planned.</p></div></section>
+<p class="section-intro" style="margin-top:24px">Runs today on S++ Community (native): 16 domain packages, 111 scenarios and 269 tests. The Spring Boot, TypeScript and S++ Enterprise deployment targets for the credit card platform are planned, not yet available.</p></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Scope</p><h2>Issuer side, end to end.</h2>
 <ul>
@@ -892,7 +903,7 @@ def credit_card():
 <li>Deliberate departures from CardDemo behaviour are documented in the repository.</li></ul>
 <div class="btn-row"><a class="btn btn-dark" href="{GITHUB_CREDIT_CARD}">Browse the source</a><a class="btn btn-outline" href="/product/">The language</a><a class="btn btn-outline" href="/editions/">Editions</a></div></div></section>
 {cta_band('Build on it, or talk to us.', 'Use the platform as a reference, contribute, or ask how S++ Enterprise fits a card issuer.')}'''
-    return document('Open credit card platform | S++ (ServPP)', 'An open-source, Apache-2.0 issuer-side credit card platform written in S++ and mapped to BIAN 14.0. S++ is the requirement: 269 native tests on S++ Community.', body, 'credit-card')
+    return document('Open credit card platform | S++ (ServPP)', 'An open-source, Apache-2.0 issuer-side credit card platform written in S++ and mapped to BIAN 14.0. S++ is the requirement: 16 domain packages, 111 scenarios and 269 native tests on S++ Community.', body, 'credit-card')
 
 
 def string_operator_table():
