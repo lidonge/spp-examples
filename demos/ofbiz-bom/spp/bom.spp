@@ -1,0 +1,218 @@
+domain bom;
+
+const String TYPE_MANUFACTURED = "PRODUCT_MANUFACTURED";
+const String TYPE_VARIANT = "PRODUCT_VARIANT";
+const String TYPE_WIP = "WIP";
+const String OP_OR = "OR";
+
+// outcome of an explosion; NO_ROOT: the product (or the product it is manufactured as / the manufactured virtual product) is not in the product table, the tree is empty.
+// DANGLING_COMPONENT: a component's product is not in the product table (the original throws a NullPointerException in the BOMNode constructor).
+// RULE_DISCARD: a manufacturing rule discards a virtual component (empty substitute part; the original throws a NullPointerException after the rule loop).
+Enum Failure { NONE, NO_ROOT, DANGLING_COMPONENT, RULE_DISCARD }
+
+// Product entity; an empty id never occurs
+Role Part {
+    String(20) partNo;
+    boolean isVirtual;
+    String(20) partType;
+}
+
+// ProductAssoc entity: a BOM line (type = BOM type) or a PRODUCT_MANUFACTURED / PRODUCT_VARIANT link; a null fromDay / thruDay means no limit,
+// a null quantity means 1, a null scrap is 0; row and live are set by explode
+Role Assoc {
+    String(20) partNo;
+    String(20) productIdTo;
+    String(30) assocType;
+    Date fromDay;
+    Date thruDay;
+    int seq;
+    decimal(60,40,DOWN) quantity;
+    decimal(60,40,DOWN) scrap;
+    int row;                        // position in the table
+    boolean live;                   // effective on the run day
+}
+
+// ProductManufacturingRule entity; empty strings stand for null, a null quantity is 0 (the original treats both alike); usable is set by explode
+Role MfgRule {
+    String(20) partNo;
+    String(20) productIdFor;
+    String(20) productIdIn;
+    String(20) productFeature;
+    String(10) ruleOperator;
+    String(20) productIdInSubst;
+    decimal(60,40,DOWN) quantity;
+    String(10) ruleSeq;
+    Date fromDay;
+    Date thruDay;
+    boolean usable;                 // effective, operator OR and its feature condition met
+}
+
+// the selected (standard) features of the queried product
+Role Feature {
+    String(20) feature;
+}
+
+// BOMNode, in visiting order; the open nodes (not done) are the path from the root to the node being explored
+Role Node {
+    String(20) partNo;
+    int depth;
+    String(20) subst;           // the substituted node's product, empty if none
+    String(10) rule;                // the applied rule, empty if none
+    decimal(60,40,DOWN) multiplier;
+    decimal(60,40,DOWN) scrap;
+    decimal(60,40,DOWN) quantity;
+    boolean printed;
+    boolean done;
+    int lastSeq;                    // the child line taken last: sequenceNum, productIdTo tie text, row
+    String(20) lastTie;
+    int lastRow;
+}
+
+// one printed node of the breakdown
+Role Line {
+    String(20) partNo;
+    int depth;
+    decimal(60,40,DOWN) quantity;
+    decimal(60,40,DOWN) multiplier;
+    decimal(60,40,DOWN) scrap;
+    String(20) subst;
+    String(10) rule;
+}
+
+// summarised quantity of a product over the whole tree (first-visit order)
+Role Sum {
+    String(20) partNo;
+    decimal(60,40,DOWN) quantity;
+}
+
+Contract Run {
+    String(20) partNo;
+    String(30) bomType;
+    Date day;
+    decimal(60,40,DOWN) rootQuantity;
+    boolean excludeWips;
+    int mode;                       // 0 explosion, 1 single level
+    Failure failure;
+    boolean virtualSeen;
+    String(20) rootForRules;        // productForRules of the root node
+}
+
+// configurator: a virtual component takes the first usable rule among the part rules for the line's parent product, then for the
+// open node's substituted product, then the node rules (the link-rule stage of the original is overwritten, dead code);
+// below depth 1 the product for rules is null (getRootNode() returns the parent)
+atomic calculate configure(Run, Part[], Assoc[], MfgRule[], Node[], Line[], Sum[]) {
+    Node child = nodes.last;
+    Node parent = nodes[depth == child.depth - 1].last;
+    Assoc line = assocs[row == parent.lastRow].first;
+    Part part = parts[partNo == child.partNo].first;
+    if (part != null && part.isVirtual) {
+        String forRules = parent.depth <= 1 ? run.rootForRules : "";
+        MfgRule rule = mfgRules[usable && productIdIn == child.partNo && partNo == forRules && productIdFor == line.partNo].first;
+        if (rule == null && parent.subst != BLANK) {
+            rule = mfgRules[usable && productIdIn == child.partNo && partNo == forRules && productIdFor == parent.subst].first;
+        }
+        if (rule == null) {
+            rule = mfgRules[usable && productIdIn == child.partNo].first;
+        }
+        if (rule != null && rule.productIdInSubst == BLANK) {
+            run.failure = Failure.RULE_DISCARD;
+        } else if (rule != null) {
+            child.subst = child.partNo;
+            child.partNo = rule.productIdInSubst;
+            child.rule = rule.ruleSeq;
+            child.multiplier = rule.quantity > 0 ? rule.quantity : child.multiplier;
+        }
+        part = parts[partNo == child.partNo].first;
+    }
+    if (part == null) {
+        run.failure = Failure.DANGLING_COMPONENT;
+    } else if (run.failure == Failure.NONE) {
+        child.printed = parent.printed && !(run.excludeWips && part.partType == TYPE_WIP);
+        child.quantity = child.printed ? parent.quantity * child.multiplier * child.scrap : 0;
+        visit;
+    }
+}
+
+// filterByDate (fromDate inclusive, thruDate exclusive) once per row, then the walk: each step either opens the next child of the open node or closes it
+atomic calculate explode(Run, Part[], Assoc[], MfgRule[], Feature[], Node[], Line[], Sum[]) {
+    int row = 0;
+    for (Assoc assoc : assocs) {
+        assoc.row = row;
+        assoc.live = (assoc.fromDay == null || assoc.fromDay <= run.day) && (assoc.thruDay == null || assoc.thruDay > run.day);
+        row += 1;
+    }
+    for (MfgRule rule : mfgRules) {
+        rule.usable = (rule.fromDay == null || rule.fromDay <= run.day) && (rule.thruDay == null || rule.thruDay > run.day)
+            && rule.ruleOperator == OP_OR && (rule.productFeature == BLANK || features[feature == rule.productFeature].length > 0);
+    }
+    resolveRoot;
+    while (run.failure == Failure.NONE && nodes[done == false].length > 0) {
+        nextChild;
+    }
+}
+
+// the open node takes its next BOM line: its own lines ordered by (sequenceNum, productIdTo), without own lines those of its substituted node ordered by sequenceNum (ties in table order)
+atomic calculate nextChild(Run, Part[], Assoc[], MfgRule[], Node[], Line[], Sum[]) {
+    Node parent = nodes[done == false].last;
+    boolean ownLines = parent.subst == BLANK || assocs[partNo == parent.partNo && assocType == run.bomType && live].length > 0;
+    String owner = ownLines ? parent.partNo : parent.subst;
+    Assoc next = null;
+    for (Assoc line : assocs[partNo == owner && assocType == run.bomType && live]) {
+        String tie = ownLines ? line.productIdTo : "";
+        if ((line.seq > parent.lastSeq || line.seq == parent.lastSeq && (tie > parent.lastTie || tie == parent.lastTie && line.row > parent.lastRow))
+                && (next == null || line.seq < next.seq || line.seq == next.seq && ownLines && line.productIdTo < next.productIdTo)) {
+            next = line;
+        }
+    }
+    if (next == null) {
+        parent.done = true;
+    } else {
+        parent.lastSeq = next.seq;
+        parent.lastTie = ownLines ? next.productIdTo : "";
+        parent.lastRow = next.row;
+        // a scrap factor outside (-100, 100) is ignored, a negative one is salvage; single level: the child is not explored
+        nodes += {partNo: next.productIdTo, depth: parent.depth + 1, subst: BLANK, rule: BLANK, done: run.mode != 0,
+                  lastSeq: 0, lastTie: BLANK, lastRow: 0,
+                  multiplier: next.quantity == null ? 1 : next.quantity,
+                  scrap: next.scrap > -100 && next.scrap < 100 ? 1 + next.scrap / 100 : 1};
+        configure;
+    }
+}
+
+// the root: the product, or the product it is manufactured as; a root without BOM lines that is a variant takes the (manufactured-as)
+// product of its virtual product, which becomes the product for rules; the first product is kept as the substituted node
+atomic calculate resolveRoot(Run, Part[], Assoc[], Node[], Line[], Sum[]) {
+    Assoc made = assocs[partNo == run.partNo && assocType == TYPE_MANUFACTURED && live].first;
+    String original = made == null ? run.partNo : made.productIdTo;
+    Assoc variant = assocs[productIdTo == original && assocType == TYPE_VARIANT && live].first;
+    boolean hasBom = assocs[partNo == original && assocType == run.bomType && live].length > 0;
+    run.rootForRules = variant == null || hasBom ? run.partNo : variant.partNo;
+    Assoc rootMade = assocs[partNo == run.rootForRules && assocType == TYPE_MANUFACTURED && live].first;
+    String rootNo = rootMade == null ? run.rootForRules : rootMade.productIdTo;
+    if (parts[partNo == original].length == 0 || parts[partNo == rootNo].length == 0) {
+        run.failure = Failure.NO_ROOT;
+    } else {
+        nodes += {partNo: rootNo, subst: original, rule: BLANK, multiplier: 1, scrap: 1, quantity: run.rootQuantity, printed: true,
+                  depth: 0, lastSeq: 0, lastTie: BLANK, lastRow: 0};
+        visit;
+    }
+}
+
+// print (pre-order, when printed), sumQuantity (per product) and isConfigured (no virtual product in the tree) of the node just created
+atomic calculate visit(Run, Part[], Node[], Line[], Sum[]) {
+    Node node = nodes.last;
+    if (node.printed) {
+        lines += {partNo: node.partNo, depth: node.depth, quantity: node.quantity, multiplier: node.multiplier, scrap: node.scrap,
+                  subst: node.subst, rule: node.rule};
+    }
+    Sum sum = sums[partNo == node.partNo].first;
+    if (sum == null) {
+        sums += {partNo: node.partNo, quantity: node.quantity};
+    } else {
+        sum.quantity += node.quantity;
+    }
+    Part part = parts[partNo == node.partNo].first;
+    run.virtualSeen = run.virtualSeen || part.isVirtual;
+}
+
+readonly Scenario explodeBom = explode;

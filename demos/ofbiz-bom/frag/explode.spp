@@ -1,0 +1,17 @@
+// filterByDate (fromDate inclusive, thruDate exclusive) once per row, then the walk: each step either opens the next child of the open node or closes it
+atomic calculate explode(Run, Part[], Assoc[], MfgRule[], Feature[], Node[], Line[], Sum[]) {
+    int row = 0;
+    for (Assoc assoc : assocs) {
+        assoc.row = row;
+        assoc.live = (assoc.fromDay == null || assoc.fromDay <= run.day) && (assoc.thruDay == null || assoc.thruDay > run.day);
+        row += 1;
+    }
+    for (MfgRule rule : mfgRules) {
+        rule.usable = (rule.fromDay == null || rule.fromDay <= run.day) && (rule.thruDay == null || rule.thruDay > run.day)
+            && rule.ruleOperator == OP_OR && (rule.productFeature == BLANK || features[feature == rule.productFeature].length > 0);
+    }
+    resolveRoot;
+    while (run.failure == Failure.NONE && nodes[done == false].length > 0) {
+        nextChild;
+    }
+}

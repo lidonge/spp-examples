@@ -1,0 +1,98 @@
+domain bom;
+
+const String TYPE_MANUFACTURED = "PRODUCT_MANUFACTURED";
+const String TYPE_VARIANT = "PRODUCT_VARIANT";
+const String TYPE_WIP = "WIP";
+const String OP_OR = "OR";
+
+// outcome of an explosion; NO_ROOT: the product (or the product it is manufactured as / the manufactured virtual product) is not in the product table, the tree is empty.
+// DANGLING_COMPONENT: a component's product is not in the product table (the original throws a NullPointerException in the BOMNode constructor).
+// RULE_DISCARD: a manufacturing rule discards a virtual component (empty substitute part; the original throws a NullPointerException after the rule loop).
+Enum Failure { NONE, NO_ROOT, DANGLING_COMPONENT, RULE_DISCARD }
+
+// Product entity; an empty id never occurs
+Role Part {
+    String(20) partNo;
+    boolean isVirtual;
+    String(20) partType;
+}
+
+// ProductAssoc entity: a BOM line (type = BOM type) or a PRODUCT_MANUFACTURED / PRODUCT_VARIANT link; a null fromDay / thruDay means no limit,
+// a null quantity means 1, a null scrap is 0; row and live are set by explode
+Role Assoc {
+    String(20) partNo;
+    String(20) productIdTo;
+    String(30) assocType;
+    Date fromDay;
+    Date thruDay;
+    int seq;
+    decimal(60,40,DOWN) quantity;
+    decimal(60,40,DOWN) scrap;
+    int row;                        // position in the table
+    boolean live;                   // effective on the run day
+}
+
+// ProductManufacturingRule entity; empty strings stand for null, a null quantity is 0 (the original treats both alike); usable is set by explode
+Role MfgRule {
+    String(20) partNo;
+    String(20) productIdFor;
+    String(20) productIdIn;
+    String(20) productFeature;
+    String(10) ruleOperator;
+    String(20) productIdInSubst;
+    decimal(60,40,DOWN) quantity;
+    String(10) ruleSeq;
+    Date fromDay;
+    Date thruDay;
+    boolean usable;                 // effective, operator OR and its feature condition met
+}
+
+// the selected (standard) features of the queried product
+Role Feature {
+    String(20) feature;
+}
+
+// BOMNode, in visiting order; the open nodes (not done) are the path from the root to the node being explored
+Role Node {
+    String(20) partNo;
+    int depth;
+    String(20) subst;           // the substituted node's product, empty if none
+    String(10) rule;                // the applied rule, empty if none
+    decimal(60,40,DOWN) multiplier;
+    decimal(60,40,DOWN) scrap;
+    decimal(60,40,DOWN) quantity;
+    boolean printed;
+    boolean done;
+    int lastSeq;                    // the child line taken last: sequenceNum, productIdTo tie text, row
+    String(20) lastTie;
+    int lastRow;
+}
+
+// one printed node of the breakdown
+Role Line {
+    String(20) partNo;
+    int depth;
+    decimal(60,40,DOWN) quantity;
+    decimal(60,40,DOWN) multiplier;
+    decimal(60,40,DOWN) scrap;
+    String(20) subst;
+    String(10) rule;
+}
+
+// summarised quantity of a product over the whole tree (first-visit order)
+Role Sum {
+    String(20) partNo;
+    decimal(60,40,DOWN) quantity;
+}
+
+Contract Run {
+    String(20) partNo;
+    String(30) bomType;
+    Date day;
+    decimal(60,40,DOWN) rootQuantity;
+    boolean excludeWips;
+    int mode;                       // 0 explosion, 1 single level
+    Failure failure;
+    boolean virtualSeen;
+    String(20) rootForRules;        // productForRules of the root node
+}

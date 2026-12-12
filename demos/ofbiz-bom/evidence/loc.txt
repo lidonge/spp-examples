@@ -1,0 +1,60 @@
+LAYOUT-NEUTRAL COUNT (2026-12-10, tools/loc.py)
+Counting rule (since 2026-12-10, layout-neutral, same on both sides and in every language): blank and comment-only lines, imports and
+lines holding only delimiters ({ } ) ]; }); and Ruby end) are not counted; a statement or declaration wrapped over several physical lines
+counts as ONE line (open brackets, trailing operator or dot, leading dot-chain). Full text: header of tools/loc.py.
+
+                    decl   logic   total
+  original           47     182     229
+  S++                69      84     153
+  S++ / original   1.47    0.46    0.67
+  (earlier physical-line count: original 47/268/315, S++ 77/107/184, ratios 1.64/0.40/0.58)
+
+Tool output, original side then (after ---) the S++ files:
+    7 decl  applications/manufacturing/src/main/java/org/apache/ofbiz/manufacturing/bom/BOMTree.java:42-44,50-51,53-54
+   36 logic applications/manufacturing/src/main/java/org/apache/ofbiz/manufacturing/bom/BOMTree.java:86-87,98,110-143,147,156,166-171,173-178,185-189,267-271,296-300
+   14 decl  applications/manufacturing/src/main/java/org/apache/ofbiz/manufacturing/bom/BOMNode.java:48,55-68
+  146 logic applications/manufacturing/src/main/java/org/apache/ofbiz/manufacturing/bom/BOMNode.java:70-89,99-133,141-145,147-202,204-249,263-268,318-321,379-381,424-427,465,467-481,517-535,740-742,748-761,847-851,877-881
+   15 decl  applications/datamodel/entitydef/product-entitymodel.xml:1672,1676,2802,2805-2806,2857,2938,2941-2946,2948-2949
+   11 decl  applications/datamodel/entitydef/manufacturing-entitymodel.xml:43,47-55,57
+   47 decl   182 logic   229 TOTAL
+---
+   69 decl    84 logic  spp/bom.spp
+   69 decl    84 logic   153 TOTAL
+
+The per-class and per-part line numbers in the text below come from the earlier physical-line count (every wrapped line and
+brace-only line counted); only the new totals above and the tool output are current.
+--------------------------------------------------------------------------------
+
+Line counts, one rule for both sides (tools/loc.py): code lines only (no blank lines, no comment lines, no import or
+package lines), split into DECL (data declarations) and LOGIC (behaviour). The original side counts only the methods
+and fields this slice translates, listed line by line in tools/loc-slice.txt; S++ counts every service as LOGIC and
+every Enum, Role, Contract, const and domain line as DECL.
+
+Original (OFBiz 60ca334; python3 tools/loc.py .upstream/ofbiz < tools/loc-slice.txt):
+   decl  logic  total
+      7     57     64  BOMTree.java   (constructor root resolution, manufacturedAsProduct, hasBom, isConfigured, print, sumQuantities)
+     14    211    225  BOMNode.java   (constructors, loadChildren, substituteNode, configurator, getRootNode, print, sumQuantity,
+                                       isVirtual, isConfigured, the two null-ignoring setters)
+     26      0     26  entity model   (Product, ProductAssoc, ProductFeatureAppl, ProductManufacturingRule: the columns read)
+     47    268    315  TOTAL
+  Not counted: implosion, EXPLOSION_MANUFACTURING and isWarehouseManaged, the getProductVariant service path, the
+  estimate service of print, production orders, start dates, packages, the dead link-rule stage, the loading of the
+  selected features, wiring, logging and the plain getters and setters.
+
+S++ (python3 tools/loc.py --spp spp/bom.spp; spp/bom.spp = parts/decls.spp + frag/*.spp + parts/scenarios.spp):
+   decl  logic  total
+     77    107    184  5 calculates, 1 scenario, 8 roles/contract, 1 enum, 4 consts
+
+S++ / original:  logic 107 / 268 = 0.40   decl 77 / 47 = 1.64   total 184 / 315 = 0.58
+
+Before this rewrite the S++ was 463 lines by the same rule (126 decl, 337 logic, 21 calculates).
+
+Why the declarations are larger: the Java recursion keeps the walk on the call stack, the S++ keeps it in the Node rows
+(done flag and the cursor of the last child taken: sequenceNum, productIdTo tie, row; 5 lines), the row number and
+the effective-on-the-day flags are fields (3 lines), the Java reuses BOMNode for the printed list and the sum map where
+the S++ declares Line and Sum (13 lines), the method parameters become the Run contract (11 lines), and the Java has
+no outcome type where the S++ names the crashes (Failure). S++ has no recursion, no ordering of a collection and no
+effective-date range test; these are the language gaps that cost lines here.
+
+Context (tokei 12.1.2, code lines): the whole manufacturing bom package is 4 Java files with 1,596 code lines;
+BOMTree and BOMNode together are 786 code lines.

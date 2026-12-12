@@ -1,0 +1,16 @@
+// print (pre-order, when printed), sumQuantity (per product) and isConfigured (no virtual product in the tree) of the node just created
+atomic calculate visit(Run, Part[], Node[], Line[], Sum[]) {
+    Node node = nodes.last;
+    if (node.printed) {
+        lines += {partNo: node.partNo, depth: node.depth, quantity: node.quantity, multiplier: node.multiplier, scrap: node.scrap,
+                  subst: node.subst, rule: node.rule};
+    }
+    Sum sum = sums[partNo == node.partNo].first;
+    if (sum == null) {
+        sums += {partNo: node.partNo, quantity: node.quantity};
+    } else {
+        sum.quantity += node.quantity;
+    }
+    Part part = parts[partNo == node.partNo].first;
+    run.virtualSeen = run.virtualSeen || part.isVirtual;
+}
