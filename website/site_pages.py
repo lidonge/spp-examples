@@ -566,11 +566,11 @@ def performance():
             ('OPEX exchange (open source)', 'Kotlin / JVM, PostgreSQL', '2,783 checkpoints in 82 runs (release 26.12)', '0 unexplained; 55 classified departures (2,728 exact)', 'not exported'),
         ], 'Differential test results')
     parity = perf_table(
-        'Tests passing, with 0 differences against the native run. &ldquo;Native&rdquo; is the S++ Community runtime. &ldquo;Not run&rdquo; means that combination was not run. The Petstore counts differ per runtime because each runtime&rsquo;s suite has its own test set; they are not meant to be equal. Measured on the full CardDemo suite (126 files, 3,823 tests). The public demo in this repo contains 115 of those files, 3,481 tests, all passing (tools/run-spptest.sh, Basic 26.12).',
+        'Tests passing, with 0 differences against the native run. &ldquo;Native&rdquo; is the S++ Community runtime. The Petstore counts differ per runtime because each runtime&rsquo;s suite has its own test set; they are not meant to be equal. Measured on the full CardDemo suite (126 files, 3,823 tests). The public demo in this repo contains 115 of those files, 3,481 tests, all passing (tools/run-spptest.sh, Basic 26.12). GENAPP&rsquo;s generated project uses no database tables, so the PostgreSQL run verifies datasource wiring, not DB-backed logic.',
         ['Demo', 'Native', 'Spring Boot, H2', 'Spring Boot, PostgreSQL', 'TypeScript'],
         [
-            ('AWS CardDemo', '3,823', '3,823', 'not run', '3,823'),
-            ('IBM GENAPP', '842', '842', 'not run', '842'),
+            ('AWS CardDemo', '3,823', '3,823', '3,823', '3,823'),
+            ('IBM GENAPP', '842', '842', '842', '842'),
             ('Bank deposit', '90', '90', '90', '90'),
             ('Petstore', '42 (+1 skipped)', '68', '68', '28'),
             ('Credit card platform', '269', 'pending', '&mdash;', '269'),
