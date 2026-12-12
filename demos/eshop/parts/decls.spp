@@ -1,0 +1,77 @@
+domain ordering;
+
+
+Enum OrderStatus { SUBMITTED, AWAITING_VALIDATION, STOCK_CONFIRMED, PAID, SHIPPED, CANCELLED }
+// the status description is display text: APP formats it from the kind (and the stock rejected lines)
+Enum DescriptionKind { NONE, STOCK_CONFIRMED, PAID, SHIPPED, CANCELLED, STOCK_REJECTED }
+Enum EventKind { NONE, ORDER_STARTED, AWAITING_VALIDATION, STOCK_CONFIRMED, PAID, SHIPPED, CANCELLED, BUYER_AND_PAYMENT_METHOD_VERIFIED }
+Enum RejectionCode { INVALID_UNITS, DISCOUNT_EXCEEDS_TOTAL, INVALID_DISCOUNT, INVALID_UNITS_ADDED, SHIP_NOT_PAID, CANCEL_AFTER_PAYMENT, BLANK_PAYMENT_TOKEN, BLANK_BUYER_IDENTITY, BLANK_BUYER_NAME, TOTAL_OVERFLOW }
+
+// the Order aggregate root; the caller sets the key and the optional buyer and payment method (constructor arguments)
+Role Order {
+    int orderNumber;
+    OrderStatus status;
+    DescriptionKind descriptionKind;
+    boolean hasBuyer;
+    int buyerNumber;
+    boolean hasPayment;
+    int paymentNumber;
+    decimal(40,8,HALF_UP) total;
+}
+
+// an order line; the scalar OrderLine is the item AddOrderItem adds
+Role OrderLine {
+    int productNumber;
+    String productName;
+    decimal(40,8,HALF_UP) unitPrice;
+    decimal(40,8,HALF_UP) discount;
+    int units;
+    boolean stockRejected;
+}
+
+// the domain event raised by the command (kind NONE = nothing raised); the payment method is named by its token
+Role DomainEvent {
+    EventKind kind;
+    int orderNumber;
+    int itemCount;
+    String userCode;
+    String userName;
+    String paymentToken;
+}
+
+// the user arguments of the Order constructor, reported by the order-started event
+Role NewOrder {
+    String userCode;
+    String userName;
+    String paymentToken;
+}
+
+Role PaymentVerification {
+    int buyerNumber;
+    int paymentNumber;
+}
+
+// a product reported without stock
+Role RejectedProduct {
+    int productNumber;
+}
+
+Role Buyer {
+    String identity;
+    String name;
+    boolean identityBlank;
+    boolean nameBlank;
+}
+
+Role PaymentMethod {
+    String alias;
+    String token;
+}
+
+// VerifyOrAddPaymentMethod arguments
+Role PaymentRequest {
+    String alias;
+    String token;
+    boolean tokenBlank;
+    int orderNumber;
+}

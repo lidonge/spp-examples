@@ -1,0 +1,21 @@
+# Fair count of the C# this slice translates (pinned eShop source; tools/loc.py UPSTREAM < tools/loc-slice.txt).
+# KIND decl = data declarations, KIND logic = the translated behaviour (rule in tools/loc.py). Line ranges are inclusive.
+# Not counted: OrderDate, Address, PictureUrl, the draft flag and NewDraft, the parameterless EF constructors.
+decl  src/Ordering.Domain/AggregatesModel/OrderAggregate/Order.cs:5-7,14-14,18-20,31-35,181-181
+logic src/Ordering.Domain/AggregatesModel/OrderAggregate/Order.cs:52-180
+decl  src/Ordering.Domain/AggregatesModel/OrderAggregate/OrderItem.cs:5-9,13-19,63-63
+logic src/Ordering.Domain/AggregatesModel/OrderAggregate/OrderItem.cs:23-62
+decl  src/Ordering.Domain/AggregatesModel/OrderAggregate/OrderStatus.cs
+decl  src/Ordering.Domain/AggregatesModel/BuyerAggregate/Buyer.cs:5-15,49-49
+logic src/Ordering.Domain/AggregatesModel/BuyerAggregate/Buyer.cs:23-48
+decl  src/Ordering.Domain/AggregatesModel/BuyerAggregate/PaymentMethod.cs:5-10,24-24
+logic src/Ordering.Domain/AggregatesModel/BuyerAggregate/PaymentMethod.cs:14-23
+# the seven domain events and the exception: S++ declares them as DomainEvent, EventKind and RejectionCode
+decl  src/Ordering.Domain/Events/BuyerPaymentMethodVerifiedDomainEvent.cs
+decl  src/Ordering.Domain/Events/OrderCancelledDomainEvent.cs
+decl  src/Ordering.Domain/Events/OrderShippedDomainEvent.cs
+decl  src/Ordering.Domain/Events/OrderStartedDomainEvent.cs
+decl  src/Ordering.Domain/Events/OrderStatusChangedToAwaitingValidationDomainEvent.cs
+decl  src/Ordering.Domain/Events/OrderStatusChangedToPaidDomainEvent.cs
+decl  src/Ordering.Domain/Events/OrderStatusChangedToStockConfirmedDomainEvent.cs
+decl  src/Ordering.Domain/Exceptions/OrderingDomainException.cs
