@@ -5,8 +5,8 @@ counts as ONE line (open brackets, trailing operator or dot, leading dot-chain).
 
                     decl   logic   total
   original           77      93     170
-  S++                50     113     163
-  S++ / original   0.65    1.22    0.96
+  S++                50     107     157
+  S++ / original   0.65    1.15    0.92
   (earlier physical-line count: original 130/161/291, S++ 59/151/210, ratios 0.45/0.94/0.72)
 
 Tool output, original side then (after ---) the S++ files:
@@ -29,8 +29,8 @@ Tool output, original side then (after ---) the S++ files:
     5 decl  src/Ordering.Domain/Exceptions/OrderingDomainException.cs
    77 decl    93 logic   170 TOTAL
 ---
-   50 decl   113 logic  spp/ordering.spp
-   50 decl   113 logic   163 TOTAL
+   50 decl   107 logic  spp/ordering.spp
+   50 decl   107 logic   157 TOTAL
 
 The per-class and per-part line numbers in the text below come from the earlier physical-line count (every wrapped line and
 brace-only line counted); only the new totals above and the tool output are current.

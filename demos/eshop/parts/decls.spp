@@ -16,15 +16,15 @@ Role Order {
     int buyerNumber;
     boolean hasPayment;
     int paymentNumber;
-    BigDecimal(40,8,HALF_UP) total;
+    decimal(40,8,HALF_UP) total;
 }
 
 // an order line; the scalar OrderLine is the item AddOrderItem adds
 Role OrderLine {
     int productNumber;
     String productName;
-    BigDecimal(40,8,HALF_UP) unitPrice;
-    BigDecimal(40,8,HALF_UP) discount;
+    decimal(40,8,HALF_UP) unitPrice;
+    decimal(40,8,HALF_UP) discount;
     int units;
     boolean stockRejected;
 }

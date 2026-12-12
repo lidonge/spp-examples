@@ -16,15 +16,15 @@ Role Order {
     int buyerNumber;
     boolean hasPayment;
     int paymentNumber;
-    BigDecimal(40,8,HALF_UP) total;
+    decimal(40,8,HALF_UP) total;
 }
 
 // an order line; the scalar OrderLine is the item AddOrderItem adds
 Role OrderLine {
     int productNumber;
     String productName;
-    BigDecimal(40,8,HALF_UP) unitPrice;
-    BigDecimal(40,8,HALF_UP) discount;
+    decimal(40,8,HALF_UP) unitPrice;
+    decimal(40,8,HALF_UP) discount;
     int units;
     boolean stockRejected;
 }
@@ -78,7 +78,7 @@ Role PaymentRequest {
 
 // AddOrderItem: a new line is validated by the OrderItem constructor, a merged line by SetNewDiscount and AddUnits
 atomic check checkLineAddition(OrderLine[], OrderLine) {
-    OrderLine existing = orderLines[productNumber = orderLine.productNumber].first;
+    OrderLine existing = orderLines[productNumber == orderLine.productNumber].first;
     if (existing == null) {
         require(orderLine.units > 0, RejectionCode.INVALID_UNITS);
         require(orderLine.unitPrice * orderLine.units >= orderLine.discount, RejectionCode.DISCOUNT_EXCEEDS_TOTAL);
@@ -111,7 +111,7 @@ atomic check checkPaymentToken(PaymentRequest) {
 
 // an existing line for the product takes the higher discount and the added units; otherwise the item is appended
 atomic calculate addLine(OrderLine[], OrderLine) {
-    OrderLine existing = orderLines[productNumber = orderLine.productNumber].first;
+    OrderLine existing = orderLines[productNumber == orderLine.productNumber].first;
     if (existing == null) {
         orderLines += orderLine;
     } else {
@@ -142,7 +142,7 @@ atomic calculate cancelRejectedStock(Order, OrderLine[], RejectedProduct[]) {
         order.status = OrderStatus.CANCELLED;
         order.descriptionKind = DescriptionKind.STOCK_REJECTED;
         for (OrderLine line : orderLines) {
-            line.stockRejected = rejectedProducts[productNumber = line.productNumber].length > 0;
+            line.stockRejected = rejectedProducts[productNumber == line.productNumber].length > 0;
         }
     }
 }
@@ -199,7 +199,7 @@ atomic calculate startOrder(Order, NewOrder, DomainEvent) {
 
 // the event names the found or added payment method by its token
 atomic calculate verifyOrAddMethod(PaymentMethod[], PaymentRequest, DomainEvent) {
-    if (paymentMethods[token = paymentRequest.token].length == 0) {
+    if (paymentMethods[token == paymentRequest.token].length == 0) {
         paymentMethods += {alias: paymentRequest.alias, token: paymentRequest.token};
     }
     domainEvent.kind = EventKind.BUYER_AND_PAYMENT_METHOD_VERIFIED;
@@ -207,55 +207,43 @@ atomic calculate verifyOrAddMethod(PaymentMethod[], PaymentRequest, DomainEvent)
     domainEvent.paymentToken = paymentRequest.token;
 }
 
-readonly Scenario serial createOrder(Order, NewOrder, DomainEvent) {
-    startOrder;
-}
+readonly Scenario createOrder = startOrder;
 
-readonly Scenario serial addOrderItem(OrderLine[], OrderLine) {
+readonly Scenario addOrderItem(OrderLine[], OrderLine) {
     checkLineAddition;
     addLine;
 }
 
-readonly Scenario serial setPaymentMethodVerified(Order, PaymentVerification) {
-    setPaymentVerified;
-}
+readonly Scenario setPaymentMethodVerified = setPaymentVerified;
 
-readonly Scenario serial setAwaitingValidationStatus(Order, OrderLine[], DomainEvent) {
-    awaitValidation;
-}
+readonly Scenario setAwaitingValidationStatus = awaitValidation;
 
-readonly Scenario serial setStockConfirmedStatus(Order, DomainEvent) {
-    confirmStock;
-}
+readonly Scenario setStockConfirmedStatus = confirmStock;
 
-readonly Scenario serial setPaidStatus(Order, OrderLine[], DomainEvent) {
-    settlePayment;
-}
+readonly Scenario setPaidStatus = settlePayment;
 
-readonly Scenario serial setShippedStatus(Order, DomainEvent) {
+readonly Scenario setShippedStatus(Order, DomainEvent) {
     checkShippable;
     dispatchOrder;
 }
 
-readonly Scenario serial setCancelledStatus(Order, DomainEvent) {
+readonly Scenario setCancelledStatus(Order, DomainEvent) {
     checkCancellable;
     cancelOrder;
 }
 
-readonly Scenario serial setCancelledStatusWhenStockIsRejected(Order, OrderLine[], RejectedProduct[]) {
-    cancelRejectedStock;
-}
+readonly Scenario setCancelledStatusWhenStockIsRejected = cancelRejectedStock;
 
-readonly Scenario serial getTotal(Order, OrderLine[]) {
+readonly Scenario getTotal(Order, OrderLine[]) {
     computeTotal;
     checkTotalRange;
 }
 
-readonly Scenario serial createBuyer(Buyer) {
+readonly Scenario createBuyer(Buyer) {
     checkBuyerArguments;
 }
 
-readonly Scenario serial verifyOrAddPaymentMethod(PaymentMethod[], PaymentRequest, DomainEvent) {
+readonly Scenario verifyOrAddPaymentMethod(PaymentMethod[], PaymentRequest, DomainEvent) {
     checkPaymentToken;
     verifyOrAddMethod;
 }

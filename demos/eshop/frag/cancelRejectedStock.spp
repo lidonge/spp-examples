@@ -4,7 +4,7 @@ atomic calculate cancelRejectedStock(Order, OrderLine[], RejectedProduct[]) {
         order.status = OrderStatus.CANCELLED;
         order.descriptionKind = DescriptionKind.STOCK_REJECTED;
         for (OrderLine line : orderLines) {
-            line.stockRejected = rejectedProducts[productNumber = line.productNumber].length > 0;
+            line.stockRejected = rejectedProducts[productNumber == line.productNumber].length > 0;
         }
     }
 }

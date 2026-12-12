@@ -15,6 +15,6 @@ run ship-from-any-state "s/order.status == OrderStatus.PAID, RejectionCode.SHIP_
 run total-ignores-units "s/order.total \+= line.units \* line.unitPrice/order.total += line.unitPrice/"
 run discount-bound-strict "s/orderLine.units >= orderLine.discount/orderLine.units > orderLine.discount/"
 run zero-units-allowed "s/orderLine.units > 0, RejectionCode.INVALID_UNITS/orderLine.units >= 0, RejectionCode.INVALID_UNITS/"
-run payment-match-by-alias "s/paymentMethods\[token = paymentRequest.token\]/paymentMethods[alias = paymentRequest.alias]/"
+run payment-match-by-alias "s/paymentMethods\[token == paymentRequest.token\]/paymentMethods[alias == paymentRequest.alias]/"
 run rejected-flag-inverted "s/\.length > 0;/.length == 0;/"
 run merge-replaces-units "s/existing.units \+= orderLine.units/existing.units = orderLine.units/"

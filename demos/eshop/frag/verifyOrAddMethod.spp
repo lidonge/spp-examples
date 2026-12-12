@@ -1,6 +1,6 @@
 // the event names the found or added payment method by its token
 atomic calculate verifyOrAddMethod(PaymentMethod[], PaymentRequest, DomainEvent) {
-    if (paymentMethods[token = paymentRequest.token].length == 0) {
+    if (paymentMethods[token == paymentRequest.token].length == 0) {
         paymentMethods += {alias: paymentRequest.alias, token: paymentRequest.token};
     }
     domainEvent.kind = EventKind.BUYER_AND_PAYMENT_METHOD_VERIFIED;

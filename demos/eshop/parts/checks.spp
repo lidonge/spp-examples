@@ -1,6 +1,6 @@
 // AddOrderItem: a new line is validated by the OrderItem constructor, a merged line by SetNewDiscount and AddUnits
 atomic check checkLineAddition(OrderLine[], OrderLine) {
-    OrderLine existing = orderLines[productNumber = orderLine.productNumber].first;
+    OrderLine existing = orderLines[productNumber == orderLine.productNumber].first;
     if (existing == null) {
         require(orderLine.units > 0, RejectionCode.INVALID_UNITS);
         require(orderLine.unitPrice * orderLine.units >= orderLine.discount, RejectionCode.DISCOUNT_EXCEEDS_TOTAL);

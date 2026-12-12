@@ -1,6 +1,6 @@
 // an existing line for the product takes the higher discount and the added units; otherwise the item is appended
 atomic calculate addLine(OrderLine[], OrderLine) {
-    OrderLine existing = orderLines[productNumber = orderLine.productNumber].first;
+    OrderLine existing = orderLines[productNumber == orderLine.productNumber].first;
     if (existing == null) {
         orderLines += orderLine;
     } else {

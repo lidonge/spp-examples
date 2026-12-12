@@ -1,52 +1,40 @@
-readonly Scenario serial createOrder(Order, NewOrder, DomainEvent) {
-    startOrder;
-}
+readonly Scenario createOrder = startOrder;
 
-readonly Scenario serial addOrderItem(OrderLine[], OrderLine) {
+readonly Scenario addOrderItem(OrderLine[], OrderLine) {
     checkLineAddition;
     addLine;
 }
 
-readonly Scenario serial setPaymentMethodVerified(Order, PaymentVerification) {
-    setPaymentVerified;
-}
+readonly Scenario setPaymentMethodVerified = setPaymentVerified;
 
-readonly Scenario serial setAwaitingValidationStatus(Order, OrderLine[], DomainEvent) {
-    awaitValidation;
-}
+readonly Scenario setAwaitingValidationStatus = awaitValidation;
 
-readonly Scenario serial setStockConfirmedStatus(Order, DomainEvent) {
-    confirmStock;
-}
+readonly Scenario setStockConfirmedStatus = confirmStock;
 
-readonly Scenario serial setPaidStatus(Order, OrderLine[], DomainEvent) {
-    settlePayment;
-}
+readonly Scenario setPaidStatus = settlePayment;
 
-readonly Scenario serial setShippedStatus(Order, DomainEvent) {
+readonly Scenario setShippedStatus(Order, DomainEvent) {
     checkShippable;
     dispatchOrder;
 }
 
-readonly Scenario serial setCancelledStatus(Order, DomainEvent) {
+readonly Scenario setCancelledStatus(Order, DomainEvent) {
     checkCancellable;
     cancelOrder;
 }
 
-readonly Scenario serial setCancelledStatusWhenStockIsRejected(Order, OrderLine[], RejectedProduct[]) {
-    cancelRejectedStock;
-}
+readonly Scenario setCancelledStatusWhenStockIsRejected = cancelRejectedStock;
 
-readonly Scenario serial getTotal(Order, OrderLine[]) {
+readonly Scenario getTotal(Order, OrderLine[]) {
     computeTotal;
     checkTotalRange;
 }
 
-readonly Scenario serial createBuyer(Buyer) {
+readonly Scenario createBuyer(Buyer) {
     checkBuyerArguments;
 }
 
-readonly Scenario serial verifyOrAddPaymentMethod(PaymentMethod[], PaymentRequest, DomainEvent) {
+readonly Scenario verifyOrAddPaymentMethod(PaymentMethod[], PaymentRequest, DomainEvent) {
     checkPaymentToken;
     verifyOrAddMethod;
 }
