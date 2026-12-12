@@ -39,6 +39,9 @@ Rules for every change:
 | 38 OPEX | Coverage figure (a): verified directly, REST, denominator 401; integrated checkpoint totals; what is not translated; perf table with hardware line and date | OPEX translation inventory (suite table and endpoint inventory, commit cited in `opex-coverage-summary.json`); OPEX performance report and `website/static/data/performance/` |
 | 39 Claims and evidence | Covers / does not cover per scenario; CardDemo, GENAPP and OPEX totals; durability statement | Same sources as Chapters 36–38 |
 | Appendix F | Sources and evidence; QService as a closed Enterprise module; what split-storage tests do not establish (network distribution, XA, Seata AT, TCC) | spp-basic and Enterprise test evidence; update when TCC or distributed acceptance evidence is published |
+| Appendix G | Language quick reference for 26.12: declarations, types, operators, removed `SPP_LEGACY_SYNTAX` forms, quantum rules, call rules, names. Every block compiled with the CLI built from Basic main `3b233968` | Basic `docs/spp-cheatsheet.md` and `docs/reference/dates-enums-blank.md`; rerun `tools/check_book_snippets.py` after a language change |
+| Appendix H; Chapter 22 "Choosing a target" | Emit targets and commands, implementation bindings, `as long(P,S)`, hosted keys, `concurrency`, `scenarioPath`, compiler properties, Community and Enterprise split. Blocks compiled as above | Basic `docs/reference/app-performance-keys.md`, `app-collection-bindings.md`, `compiler-properties.md`, `docs/design/emit-spring-mybatis.md`, `emit-typescript-nest.md` |
+| Chapter 16 "Date literals, enum values and blank text" | `Date("...")`, `Date(y, m, d)`, `isDate`, enum with values, `isBlank` | Basic `docs/reference/dates-enums-blank.md` |
 
 Pending updates to apply when the source merges:
 

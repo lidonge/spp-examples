@@ -43,8 +43,8 @@ transaction {
     };
     confirmPetReservation; updatePetReservationAgreement;
 } fail {
-    if (resultInfo.failure.recoveryStatus == "ROLLED_BACK" ||
-        resultInfo.failure.recoveryStatus == "REVERSED") {
+    if (ResultInfo.failure.recoveryStatus == "ROLLED_BACK" ||
+        ResultInfo.failure.recoveryStatus == "REVERSED") {
         findStockLine; identify(stockLines);
         rejectPetReservation;
         transaction { updatePetReservationAgreement; }

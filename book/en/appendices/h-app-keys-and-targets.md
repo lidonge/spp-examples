@@ -1,0 +1,153 @@
+# Appendix H — Emit Targets, APP Keys and Implementation Bindings (Release 26.12 "Altair")
+
+> © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
+
+This appendix collects the technical choices that change how a domain runs without changing what it means. Business SPP never changes for them. They are made in three places: the build target on the command line, APP keys and bindings, and PHY facilities. The owner rule for the compiler is simple: **the compiler has no hidden switches**. It applies no optimisation that APP did not select, and with every key omitted the generated output is byte-identical to the output without the key.
+
+## H1 Choosing an Emit Target
+
+The compiler reads one business source and emits one of three things (Chapter 22). The choice follows what you need to own afterwards.
+
+|You need|Choose|Command|
+|---|---|---|
+|The full S++ runtime: several domains in one application, role performers, hosted services, the native test runner, every APP feature|Native (S++ Community)|`mvn` build of the generated sources, or `spp build` without `--target`|
+|A standalone Java project that maintainers can extend in Spring and MyBatis, with no S++ runtime library|`spring-mybatis`|`spp build --target spring-mybatis --source src/main/spp --out target/spring-app --group-id com.example --package com.example.shop`|
+|A standalone Node 22 project on PostgreSQL 16, with no S++ runtime|`ts-nest`|`spp build --target ts-nest --source src/main/spp --tests src/test/spp --out target/nest`|
+|Several processes, distributed transactions or QService|S++ Enterprise (any target)|PHY chooses the technology; asking a target for it without Enterprise fails with `SPRING_TARGET_ENTERPRISE_REQUIRED` or `TS_TARGET_ENTERPRISE_REQUIRED`|
+
+Rules that hold for every target:
+
+- The target lowers each construct independently (a `check`, a `calculate`, a role projection, a date or decimal operation). It never reinterprets the business meaning.
+- A construct a target cannot yet express is a build error that names it. A half-translated project is never published.
+- Spring and TypeScript run in one process with LOCAL transactions on one database. A quantum update becomes one local database transaction: rows are locked in a fixed order, the final balance of each position is checked against its bounds, and the writes and the transfer journal are committed together.
+- A target translates the `.spptest` files, so the same cases run against each backend and compare HTTP status, reply, rejection and database state.
+- Rules change in the S++ source, never in generated files.
+
+Build the compiler on JDK 25. The Spring target emits Java 21 bytecode by default.
+
+## H2 Where a Technical Choice Lives
+
+|Choice|Layer|Form|
+|---|---|---|
+|How a collection or row store is implemented|APP|`bind Owner.field implementation "class" { key: "value"; };`|
+|How a decimal is stored|APP|`decimal Type.field as long(P,S);`|
+|Hosted (QService) optimisation|APP|`hosted.<name> = <value>;`|
+|Concurrency control of a table|APP|`concurrency: snapshot;` inside the table|
+|Scenario code path|APP|`scenarioPath: straight;` or `scenarioPath: direct;`|
+|Which environment is built|Command line or property|`--environment name`, or `-Dspp.environment=name`|
+|Pooling and statement caches of a JDBC resource|PHY|`config connectionPool = "true";` and similar keys on the backend or repository|
+
+A new optimisation is added as a documented key or an `implementation` binding, never as a switch inside the compiler.
+
+## H3 Implementation Bindings for Collections and Rows
+
+Every collection declared in SPP, such as `BookQueue[] bids ordered by price unique;`, has a default implementation (an ordered FIFO ring). APP can bind it to another class. The results must be identical for valid input.
+
+```spp
+domain exchange;
+Entity MarketAccount short market {
+    String(16) symbol;
+    quantum decimal(32,14) cash;
+    BookQueue[] bids ordered by price unique;
+    BookQueue[] asks ordered by price unique;
+    QueueItem[] fresh;
+}
+Role BookQueue {
+    decimal(18,10) price;
+    QueueItem[] items ordered by acceptNo;
+    retire when items.length == 0;
+}
+Role QueueItem {
+    long acceptNo;
+    quantum decimal(18,10) qty;
+}
+Entity Position { String code; quantum decimal(32,14) balance; }
+```
+
+```app
+domain exchange;
+decimal Position.balance as long(19,10);
+bind MarketAccount.bids implementation "spp.lib.SteppedOrderedMap" { step: "0.01"; low: "50.00"; slots: "10000"; };
+bind MarketAccount.asks implementation "spp.lib.SteppedOrderedMap" { step: "0.01"; low: "50.00"; slots: "10000"; };
+bind BookQueue.items    implementation "spp.lib.MonotonicFifoRing" { capacity: "64"; };
+bind MarketAccount.fresh : ring;
+bind Position rows implementation "spp.lib.LongColumnStore" { columns: "balance"; capacity: "4096"; };
+```
+
+- `implementation` names a class with a public no-argument constructor that implements `spp.lib.SppCollection<E>`. The block `{ key: "value"; }` goes to the class uninterpreted.
+- `bind Field : ring;` spells the default ring.
+- The compiler generates, for each bound collection, an interface `<Owner><Field>Collection` that carries the binding. A hand-written class may implement it.
+- The system library `spp.lib` holds `MonotonicFifoRing` (the order key only grows, every insert is an append, a lower key fails with `SPP_COLLECTION_NOT_MONOTONIC`), `SteppedOrderedMap` (a unique decimal key on a grid is addressed directly, any other key goes to a sorted fallback, so it is correct for any keys) and `LongColumnStore` (fixed-capacity 64-bit fields with reusable row positions).
+- A ladder (`SteppedOrderedMap`) holding queues (`MonotonicFifoRing`) lets the hosted lane store the book as per-level rings of record words. The compiler chooses by capability, never by class name or business field name. All bound ladders share `step`, `low` and `slots`; the queue takes `capacity` and the layout hints `layoutCold`, `layoutColdArrays`, `layoutOrderIndex`, `layoutOrderIndexCapacity` and `layoutRingGrowth`.
+- `bind Type rows implementation ...` binds the row store of a participant. Each column must be a scalar quantum decimal with explicit 64-bit storage. A full store fails with `PUSH_ROW_COLUMNS_FULL`.
+
+## H4 Decimal Storage
+
+`decimal Type.field, Type.other as long(P,S);` stores each named field in one 64-bit word at scale `S` (`P` at most 18, or 19 for the full signed range). Moves between two such fields use one word update per side. Omitted, the field keeps its declared representation. The default for all decimals of a domain can be declared with `decimal default (32,14) as long128;`, with narrower overrides such as `decimal (18,10) as long;`. The 64-bit declaration is the base for columnar rows and static-book slots.
+
+## H5 Hosted Keys
+
+A hosted setting is one line in APP: `hosted.` followed by a dotted name, `=`, a value and `;`. An unknown key under the prefix is a generation error. The supported keys are:
+
+|Key|Values (default first)|Effect|
+|---|---|---|
+|`hosted.reports`|`rows`, `tuples`|Report rows are written as fixed tuples in per-round buffers|
+|`hosted.reports.async`|`false`, `true`|A report thread encodes replies from committed outputs|
+|`hosted.lanes.capacity`|`0` (off), or a positive integer|Gives each caller thread a single-producer lane per market|
+|`hosted.lanes.round`|`true`, `false`|The round processes typed lane records in place|
+|`hosted.lanes.fused`|`false`, `true`|The round reads only the lane participants it needs|
+|`hosted.calls.typed`|`true`, `false`|Typed lane entry per service|
+|`hosted.entry.cells`|`Type.field, ...` (empty)|Folded per-caller cells for clearing fields|
+|`hosted.matcher.idle`|`spinThenPark`, `spin`|Matcher thread idling; scheduling only|
+|`hosted.rollback`|`journal`, `reverse`|Rollback by reverse transfer on the typed matching path|
+|`hosted.reconcile.fresh`|`array`, `single`|One hidden slot instead of the unordered fresh array|
+
+Each key has preconditions (for example, lanes need the typed static book) and a semantic guarantee: the same results, replies and committed state as without the key. Some keys measured no gain on the measured hardware and are kept off by default. Experimental keys (`hosted.atomic.typedTransfers`, `hosted.atomic.coalesceCredits`) are not part of the supported set. The former `hosted.book.*` and `hosted.rows.*` keys no longer exist; the geometry now comes from the bindings in H3 and an explicit old key is a compile error.
+
+Hosted pushdown is a QService (S++ Enterprise) feature. S++ Community runs the same services through its general translation with the same semantics.
+
+## H6 Table and Scenario Keys
+
+```app
+tables entities {
+    table CARD_ACCOUNT_MASTER(CardAccountUpdateRow) {
+        concurrency: snapshot;
+        primarykey(CardAccountUpdateRow.id);
+    }
+}
+```
+
+By default every APP-mapped table carries a version column `spp_version` and a write is one versioned `UPDATE`; zero rows gives `PERSISTENCE_VERSION_CONFLICT`. `concurrency: snapshot` compares a snapshot image of the row instead, so a write by another system that does not touch a version column is still detected. Use it only for tables that other systems also write; it costs four more statements per written row. Spring keeps its revision column and TypeScript uses `spp_version` (or PostgreSQL's `xmin` for snapshot tables).
+
+`scenarioPath: straight;` at domain level (default `generic`, which is also the way to switch it off) generates a straight-line path for declared LOCAL transactions whose steps are lock reads of typed tables, plain calculates and versioned upserts. `scenarioPath: direct;` adds a direct body for a whole scenario made of checks, calculates, key reads, `if` and serial blocks, and a LOCAL transaction of inserts with at most one fixed-amount quantum update. Anything that does not qualify runs the generic body of the same transaction, with the same failure codes and the same rollback.
+
+## H7 Compiler Properties
+
+The compiler reads a `spp.*` system property only if it is listed here.
+
+|Property|Effect|
+|---|---|
+|`spp.environment`|Selects the deployment environment of APP `environment` blocks (default `develop`); also the option `--environment`|
+|`spp.rule.<rule>=warning`|Turns a named migration rule error into a warning|
+|`spp.lint.<key>`|Sets a numeric lint threshold of the review lint|
+|`spp.lint.strict`|`true` makes lint findings errors|
+|`spp.straight.debug`|Prints the straight-line scenario path decisions; diagnostic only|
+|`spp.migrate.allLiterals`|The `spp-migrate` tool rewrites every literal, not only the ambiguous ones|
+
+Optimisations are never selected by a property. A guard test fails the build if the compiler reads an unlisted property.
+
+## H8 Community and Enterprise
+
+|Capability|S++ Community|S++ Enterprise|
+|---|---|---|
+|Compiler, language, all three emit targets|Yes, unrestricted|Same compiler|
+|Process model|One process, LOCAL transactions, one database|Several processes and databases|
+|Distributed transactions (Seata AT and TCC, DTM TCC, Saga)|Not offered|Open-source engines with generated fences and compensation|
+|QService (space coordinator, central quantum store, hosted pushdown)|Not included|Yes|
+|Hosted `hosted.*` keys and lane entry|The services run through general translation, same semantics|Yes|
+
+The compiler is never crippled in Community: limits apply only to the distributed and high-performance modules.
+
+---
+
+[Appendix Contents](README.md) · [Full Book Contents](../README.md) · [Previous](g-language-reference-2612.md)
