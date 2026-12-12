@@ -1,0 +1,12 @@
+Traccar
+Copyright (c) Anton Tananaev and the Traccar contributors (https://github.com/traccar/traccar)
+Pinned version: commit 5b477ef83aa1951eedfb47b47701ae116f7ad59a
+Licensed under the Apache License, Version 2.0; the full text is in LICENSE.
+
+The S++ rewrite (spp/) follows the behaviour of OverspeedProcessor and MotionProcessor (org.traccar.session.state).
+It is a derived work and is supplied under the Apache License, Version 2.0. The oracle driver (oracle/Oracle.java) is
+compiled against the pinned Traccar and calls the unmodified processors.
+
+The Traccar source code is not stored in this repository. tools/fetch-upstream.sh clones the pinned commit and compiles
+the two processors with the classes they use. The case generator (oracle/cases.py), the scripts (tools/) and the results
+(evidence/) are original work under the licence of this repository.

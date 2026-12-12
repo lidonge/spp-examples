@@ -1,0 +1,195 @@
+domain collection;
+
+Enum Frequency(int period, int firstWeek) {
+    WEEKLY(1, 1), EVEN_WEEKS(2, 2), ODD_WEEKS(2, 1), EVERY_N_WEEKS(0, 0), EVERY_N_DAYS(0, 0), MONTHLY(0, 0), ANNUAL(0, 0)
+}
+Enum Weekday(int iso) { MON(1), TUE(2), WED(3), THU(4), FRI(5), SAT(6), SUN(7) }
+Enum Month(int number) { JAN(1), FEB(2), MAR(3), APR(4), MAY(5), JUN(6), JUL(7), AUG(8), SEP(9), OCT(10), NOV(11), DEC(12) }
+
+Role Slot { Date day; }
+Role Pickup { Weekday day; }
+
+const int WEEK = 7;
+const String SEPARATOR = "/";
+
+Contract Schedule {
+    Frequency frequency;
+    Pickup[] days;
+    int period;
+    int firstWeek;
+    Date firstDate;
+    int[] orders;
+    boolean forceWeek;
+    Month firstMonth;
+    Month lastMonth;
+    String monthDay;
+    Date from;
+    Date to;
+    Slot[] slots;
+    int first;
+    int last;
+    boolean due;
+    Date trial;
+    Date fitted;
+    Date cursor;
+    Date candidate;
+    boolean failed;
+}
+
+Contract Upcoming {
+    Slot[] dates;
+    Date today;
+    int nowSec;
+    int expireSec;
+    Date lastDate;
+    int lastSec;
+    Date next;
+    int daysLeft;
+}
+
+// Month filter: a date outside first..last month (wrapping when first > last) moves to the next range start.
+atomic calculate fitRange(Schedule) {
+    int m = schedule.trial.month;
+    boolean inside = schedule.first <= schedule.last
+        ? (schedule.first <= m && m <= schedule.last) : (schedule.first <= m || m <= schedule.last);
+    int year = schedule.trial.year + (schedule.first <= schedule.last && schedule.last < m ? 1 : 0);
+    schedule.fitted = inside ? schedule.trial : Date(year, schedule.first, 1);
+}
+
+// ISO week number of trial (the week of its Thursday), and whether it is one of the collection weeks.
+atomic calculate isoWeek(Schedule) {
+    Date thursday = schedule.trial + (4 - schedule.trial.dayOfWeek) days;
+    int week = ((thursday - Date(thursday.year, 1, 1)) / 1 day) / WEEK + 1;
+    schedule.due = ((week - schedule.firstWeek) % schedule.period + schedule.period) % schedule.period == 0;
+}
+
+atomic calculate weeklyCandidate(Schedule) {
+    int weekday = schedule.cursor.dayOfWeek;
+    schedule.trial = schedule.cursor;
+    isoWeek;
+    Pickup hit = schedule.days[day.iso >= weekday].first;
+    int offset = schedule.due && hit != null ? hit.day.iso - weekday : -1;
+    Pickup lead = schedule.days[0];
+    int ahead = WEEK - weekday + lead.day.iso;
+    while (offset == -1) {
+        schedule.trial = schedule.cursor + (ahead) days;
+        isoWeek;
+        offset = schedule.due ? ahead : -1;
+        ahead += WEEK;
+    }
+    schedule.candidate = schedule.cursor + (offset) days;
+}
+
+atomic calculate dailyCandidate(Schedule) {
+    if (schedule.firstDate == null || schedule.period <= 0) {
+        schedule.failed = true;
+    } else {
+        long gap = (schedule.cursor - schedule.firstDate) / 1 day;
+        long rest = (gap % schedule.period + schedule.period) % schedule.period;
+        schedule.candidate = schedule.cursor + (rest == 0 ? 0 : schedule.period - rest) days;
+    }
+}
+
+// nth weekday of the month (or weekday of the nth week when forceWeek) for the month of trial, or the month after.
+atomic calculate monthlyCandidate(Schedule) {
+    Date firstOfMonth = Date(schedule.trial.year, schedule.trial.month, 1);
+    Pickup lead = schedule.days[0];
+    int sameDay = lead.day.iso;
+    int head = schedule.orders[0];
+    schedule.candidate = null;
+    for (int n : schedule.orders) {
+        if (schedule.candidate == null) {
+            int shift = sameDay - firstOfMonth.dayOfWeek;
+            int skip = (schedule.forceWeek || shift >= 0) ? shift : shift + WEEK;
+            Date found = firstOfMonth + (skip + (n - 1) * WEEK) days;
+            if (found >= schedule.trial) {
+                schedule.candidate = found;
+            }
+        }
+    }
+    if (schedule.candidate == null) {
+        Date nextMonth = firstOfMonth + 1 month;
+        int shift = sameDay - nextMonth.dayOfWeek;
+        int skip = (schedule.forceWeek || shift >= 0) ? shift : shift + WEEK;
+        schedule.candidate = nextMonth + (skip + (head - 1) * WEEK) days;
+    }
+}
+
+// monthDay is "m/d" or "mm/dd" (as strptime reads it); a day the month lacks in 1900 (so also 02/29) is a configuration error.
+atomic calculate annualCandidate(Schedule) {
+    String text = schedule.monthDay;
+    int cut = 2;
+    if (text != null && text.length >= 3 && text<1> == SEPARATOR) {
+        cut = 1;
+    }
+    if (text == null || text.length < cut + 2 || text.length > cut + 3 || text<cut> != SEPARATOR
+            || !text<0:cut>.isDigital || !text<cut + 1:>.isDigital
+            || !isDate(1900, #text<0:cut>, #text<cut + 1:>)) {
+        schedule.failed = true;
+    } else {
+        Date thisYear = Date(schedule.cursor.year, #text<0:cut>, #text<cut + 1:>);
+        schedule.candidate = thisYear < schedule.cursor ? thisYear + 1 year : thisYear;
+    }
+}
+
+atomic calculate nextCandidate(Schedule) {
+    schedule.failed = false;
+    if (schedule.frequency == Frequency.EVERY_N_DAYS) {
+        dailyCandidate;
+    } else if (schedule.frequency == Frequency.ANNUAL) {
+        annualCandidate;
+    } else if (schedule.frequency == Frequency.MONTHLY) {
+        schedule.trial = schedule.cursor;
+        monthlyCandidate;
+        if (schedule.period > 1) {
+            while (((schedule.candidate.month - schedule.first) % schedule.period + schedule.period) % schedule.period != 0) {
+                schedule.trial = schedule.candidate + 1 day;
+                monthlyCandidate;
+            }
+        }
+    } else {
+        if (schedule.frequency in {Frequency.WEEKLY, Frequency.EVEN_WEEKS, Frequency.ODD_WEEKS}) {
+            schedule.period = schedule.frequency.period;
+            schedule.firstWeek = schedule.frequency.firstWeek;
+        }
+        weeklyCandidate;
+    }
+}
+
+atomic calculate buildSchedule(Schedule) {
+    schedule.first = schedule.firstMonth == null ? 1 : schedule.firstMonth.number;
+    schedule.last = schedule.lastMonth == null ? 12 : schedule.lastMonth.number;
+    schedule.trial = schedule.from;
+    fitRange;
+    schedule.cursor = schedule.fitted;
+    while (true) {
+        nextCandidate;
+        if (schedule.failed || schedule.candidate > schedule.to) {
+            break;
+        }
+        schedule.trial = schedule.candidate;
+        fitRange;
+        if (schedule.fitted != schedule.candidate) {
+            schedule.cursor = schedule.fitted;
+        } else {
+            schedule.slots += {day: schedule.candidate};
+            schedule.cursor = schedule.candidate + 1 day;
+        }
+    }
+}
+
+// First listed date from today on; a date today is skipped once the expiry time or the last collection has passed.
+atomic calculate pickNext(Upcoming) {
+    int expiry = upcoming.expireSec == 0 ? 86399 : upcoming.expireSec;
+    boolean late = upcoming.nowSec > expiry || (upcoming.lastDate == upcoming.today && upcoming.nowSec >= upcoming.lastSec);
+    Date from = late ? upcoming.today + 1 day : upcoming.today;
+    Slot hit = upcoming.dates[day >= from].first;
+    if (hit != null) {
+        upcoming.next = hit.day;
+        upcoming.daysLeft = (hit.day - upcoming.today) / 1 day;
+    }
+}
+
+readonly Scenario collectionDates = buildSchedule;
+
+readonly Scenario nextCollection = pickNext;

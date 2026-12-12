@@ -1,0 +1,12 @@
+Garbage-Collection (Home Assistant custom component)
+Copyright (c) 2019 bruxy70
+Original source: https://github.com/bruxy70/Garbage-Collection
+Pinned version: commit fbc68944b40cc75e804bcc5ad6aa3b50313a04dd
+Licensed under the MIT License; the full text is in LICENSE.
+
+The S++ translation (spp/), the case generator and the oracle driver (oracle/cases.py, oracle/original.py), the scripts (tools/)
+and the comparison results (evidence/) are derived from the Garbage-Collection sources and are supplied under the same MIT
+License. Where this directory is distributed, keep this NOTICE and the LICENSE.
+
+The original Python is not stored in this repository. tools/fetch-upstream.sh clones it at the pinned commit and checks
+that oracle/UPSTREAM-LICENSE is identical to the LICENSE of that commit.

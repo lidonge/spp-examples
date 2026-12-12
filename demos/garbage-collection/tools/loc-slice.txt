@@ -1,0 +1,2 @@
+logic custom_components/garbage_collection/sensor.py:310-315,317-338,340-359,391-410,485-504,506-525,533-542,544-557,571-590,593-600,603-621,623-657,659-668,676-680,682-694
+logic custom_components/garbage_collection/helpers.py:17-28

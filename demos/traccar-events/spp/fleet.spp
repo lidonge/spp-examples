@@ -1,0 +1,139 @@
+domain fleet;
+
+Enum Kind { MOVING, STOPPED, OVERSPEED }
+Enum Ignition { UNKNOWN, ON, OFF }
+
+Role Reading {
+    long id;
+    long fixTime;
+    long deviceTime;
+    decimal(9,1) speed;
+    boolean motion;
+    decimal(12,1) distance;
+    Ignition ignition;
+}
+
+Role Alert {
+    int step;
+    Kind kind;
+    long positionId;
+    long time;
+    decimal(9,1) speed;
+    decimal(9,1) limit;
+    long geofenceId;
+}
+
+Contract Overspeed {
+    decimal(9,1) limit;
+    decimal(4,2) multiplier;
+    long minimalDuration;
+    long geofenceId;
+    Reading[] steps;
+    Alert[] events;
+    boolean over;
+    boolean timed;
+    long since;
+    long fenceId;
+    int cursor;
+}
+
+Contract Motion {
+    decimal(9,1) tripDistance;
+    long tripDuration;
+    long parkingDuration;
+    long noDataDuration;
+    boolean useIgnition;
+    Reading[] steps;
+    Alert[] events;
+    boolean streak;
+    boolean moving;
+    long positionId;
+    boolean timed;
+    long since;
+    decimal(12,1) distance;
+    int cursor;
+    boolean hasLast;
+    long lastId;
+    long lastFix;
+    long lastDevice;
+}
+
+// Overspeed is reported once the speed has stayed above limit * multiplier for the minimal duration.
+atomic calculate trackOverspeed(Overspeed) {
+    for (Reading r : overspeed.steps) {
+        boolean above = r.speed > overspeed.limit * overspeed.multiplier;
+        if (overspeed.limit == 0 || overspeed.over && !above) {
+            overspeed.over = false;
+            overspeed.timed = false;
+            overspeed.fenceId = 0;
+        } else if (above && !overspeed.over) {
+            overspeed.over = true;
+            overspeed.timed = true;
+            overspeed.since = r.fixTime;
+            overspeed.fenceId = overspeed.geofenceId;
+        }
+        if (overspeed.over && overspeed.timed && r.fixTime - overspeed.since >= overspeed.minimalDuration) {
+            overspeed.events += {step: overspeed.cursor, kind: Kind.OVERSPEED, positionId: r.id,
+                time: r.deviceTime, speed: r.speed, limit: overspeed.limit, geofenceId: overspeed.fenceId};
+            overspeed.timed = false;
+            overspeed.fenceId = 0;
+        }
+        overspeed.cursor += 1;
+    }
+}
+
+// A trip or parking period that is over or never started.
+atomic calculate clearPeriod(Motion) {
+    motion.positionId = 0;
+    motion.timed = false;
+    motion.distance = 0;
+}
+
+// Moving and stopped events from the motion flag, with the trip and parking thresholds.
+atomic calculate stepMotion(Motion, Reading) {
+    boolean lostSignal = motion.hasLast && motion.streak && reading.fixTime - motion.lastFix >= motion.noDataDuration;
+    if (lostSignal) {
+        motion.events += {step: motion.cursor, kind: Kind.STOPPED, positionId: motion.lastId, time: motion.lastDevice};
+        motion.streak = false;
+        motion.moving = false;
+        clearPeriod;
+    } else if (motion.moving == reading.motion) {
+        if (motion.timed) {
+            long elapsed = reading.fixTime - motion.since;
+            boolean due = reading.motion
+                ? (elapsed >= motion.tripDuration || reading.distance - motion.distance >= motion.tripDistance)
+                : (elapsed >= motion.parkingDuration || (motion.useIgnition && reading.ignition == Ignition.OFF));
+            if (due) {
+                motion.events += {step: motion.cursor, kind: reading.motion ? Kind.MOVING : Kind.STOPPED,
+                    positionId: motion.positionId, time: motion.since};
+                motion.streak = reading.motion;
+                clearPeriod;
+            }
+        }
+    } else {
+        motion.moving = reading.motion;
+        if (motion.streak == reading.motion) {
+            clearPeriod;
+        } else {
+            motion.positionId = reading.id;
+            motion.timed = true;
+            motion.since = reading.fixTime;
+            motion.distance = reading.distance;
+        }
+    }
+    motion.hasLast = true;
+    motion.lastId = reading.id;
+    motion.lastFix = reading.fixTime;
+    motion.lastDevice = reading.deviceTime;
+    motion.cursor += 1;
+}
+
+atomic calculate trackMotion(Motion) {
+    for (Reading r : motion.steps) {
+        stepMotion(motion, r);
+    }
+}
+
+readonly Scenario overspeedEvents = trackOverspeed;
+
+readonly Scenario motionEvents = trackMotion;
