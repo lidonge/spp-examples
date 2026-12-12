@@ -1,0 +1,22 @@
+Hyperswitch
+Copyright 2022-2023 Juspay Technologies Private Limited
+This product includes software developed at Juspay Technologies Private Limited (https://hyperswitch.io/).
+Original source: https://github.com/juspay/hyperswitch
+Pinned version: tag 2026.12.04.0, commit ebe38bb12ec58ab2375b883f9b70baa0a409609d
+
+The S++ translation (spp/, parts/, frag/), the case grid (cases/), the
+results of the original code on that grid (expected/), the oracle driver
+(oracle/), the scripts (tools/) and the comparison results (evidence/) are
+derived from the Hyperswitch sources and are supplied under the Apache
+License, Version 2.0 (see LICENSE). Where this directory is distributed,
+keep this NOTICE and the LICENSE.
+
+oracle/driver/src/main.rs contains three short pieces copied verbatim from
+Hyperswitch crates that the driver does not build (the surcharge glue of
+router surcharge_decision_configs, NetAmount total and additional amount of
+hyperswitch_domain_models, and the status lists of the payment operations in
+router operations). They remain under the Apache License 2.0 and carry the
+copyright above.
+
+The original Rust source is not stored in this repository.
+tools/fetch-upstream.sh downloads it from the URL above at the pinned commit.

@@ -128,8 +128,8 @@
   function loadSource() {
     api('source', null, 'GET').then(function (j) {
       var p = $('tab-source'); p.textContent = '';
-      p.appendChild(el('p', { class: 'small', text: 'The whole exchange is these three S++ files: domain model and scenarios (opex.spp), application deployment (opex.app) and physical binding (opex.phy). Matching is the matchOrder calculation.' }));
-      ['opex.spp', 'opex.app', 'opex.phy'].forEach(function (f) { p.appendChild(el('h3', { text: f })); p.appendChild(el('pre', { text: j[f].text })); });
+      p.appendChild(el('p', { class: 'small', text: 'The whole exchange is these S++ files: domain model and scenarios (opexv11.spp), the demo layer (demo.spp), application deployment (opexv11.app) and physical binding (opexv11.phy).' }));
+      ['opexv11.spp', 'demo.spp', 'opexv11.app', 'opexv11.phy'].forEach(function (f) { p.appendChild(el('h3', { text: f })); p.appendChild(el('pre', { text: j[f].text })); });
     });
   }
 

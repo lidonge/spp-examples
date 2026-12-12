@@ -1,0 +1,221 @@
+domain billing;
+
+Enum TransitionType { CREATE, CHANGE, PHASE, CANCEL, BCD_CHANGE }
+Enum BillingPeriod { DAILY, WEEKLY, BIWEEKLY, THIRTY_DAYS, MONTHLY, BIMESTRIAL, QUARTERLY, BIANNUAL, ANNUAL, NO_BILLING_PERIOD }
+Enum BillingMode { IN_ADVANCE, IN_ARREAR }
+Enum PhaseType { TRIAL, EVERGREEN }
+Enum ArrearMode { DEFAULT, GREEDY }
+Enum ItemKind { RECURRING, FIXED }
+
+// invoicing run settings; currencyScale is the number of decimals of the invoice currency
+Role BillingContext {
+    Date targetDay;
+    int prorationFixedDays;    // 0 = real days of the period, else fixed days per month (30)
+    ArrearMode arrearMode;
+    int currencyScale;
+    int quantity;
+}
+
+// one billing event of the subscription, in effective order, with its plan and phase data; a price is null when the phase has none
+Role BillingEvent {
+    TransitionType transition;
+    Date effectiveDay;
+    BillingPeriod period;
+    BillingMode mode;
+    decimal(15,2,HALF_UP) recurringPrice;
+    decimal(15,2,HALF_UP) fixedPrice;
+    int billCycleDay;
+    PhaseType phaseType;
+    int trialDays;
+    Date nextDay;               // set by linkEvents: the day of the next event, null for the last one
+    boolean nextIsPhase;
+    boolean replacedSameDay;    // set by linkEvents: the next event other than a BCD change falls on the same day
+}
+
+// one proposed invoice item; endDay is null when the item has no end
+Role InvoiceItem {
+    ItemKind kind;
+    Date startDay;
+    Date endDay;
+    decimal(15,2,HALF_UP) amount;
+    decimal(15,2,HALF_UP) rate;
+}
+
+// the billing interval of one event (BillingIntervalDetail); billedTo is the effective end, null when nothing is billed yet
+Contract Interval {
+    int months;
+    int days;
+    int billCycleDay;
+    Date first;
+    Date billedTo;
+    Date cycle;
+}
+
+// the part [fromDay, toDay) of one billing period to prorate
+Contract Proration {
+    Date fromDay;
+    Date toDay;
+    boolean trailing;
+    decimal(30,9,HALF_UP) ratio;
+}
+
+// the next bill cycle date: one period later, on the bill cycle day for month based periods (alignProposedBillCycleDate)
+atomic calculate advance(Interval) {
+    interval.cycle = interval.cycle + interval.months months + interval.days days;
+    if (interval.months > 0) {
+        interval.cycle = interval.cycle.monthStart + (min(interval.billCycleDay, interval.cycle.daysInMonth) - 1) days;
+    }
+}
+
+// processFixedBillingEvents: a fixed price item per event, unless the next event other than a BCD change replaces it on the same day
+atomic calculate billFixed(BillingEvent[], InvoiceItem[], BillingContext) {
+    for (BillingEvent event : billingEvents) {
+        if (event.fixedPrice != null && event.transition != TransitionType.BCD_CHANGE && !event.replacedSameDay && event.effectiveDay <= billingContext.targetDay) {
+            Date end = null;
+            if (event.recurringPrice == null && event.phaseType != PhaseType.EVERGREEN) {
+                end = event.nextIsPhase ? event.nextDay : event.effectiveDay + event.trialDays days;
+            }
+            invoiceItems += {kind: ItemKind.FIXED, startDay: event.effectiveDay, endDay: end, amount: event.fixedPrice * billingContext.quantity};
+        }
+    }
+}
+
+// generateInvoiceItemData: leading proration, one item per whole period, trailing proration
+atomic calculate billInterval(BillingEvent, Interval, Proration, InvoiceItem[], BillingContext) {
+    decimal(15,2,HALF_UP) rate = billingEvent.recurringPrice * billingContext.quantity;
+    Date end = billingEvent.nextDay;
+    Date start = billingEvent.effectiveDay;
+    // up to the first bill cycle date, or up to the end when that comes first (then always billed)
+    proration.fromDay = start;
+    proration.toDay = end != null && end <= interval.first ? end : interval.first;
+    proration.trailing = false;
+    if (proration.toDay > start) {
+        prorate;
+        if (proration.ratio > 0 || proration.toDay == end) {
+            invoiceItems += {kind: ItemKind.RECURRING, startDay: start, endDay: proration.toDay, rate: rate, amount: (proration.ratio * rate).roundHalfUp(billingContext.currencyScale)};
+            start = proration.toDay;
+        }
+    }
+    Date last = interval.first;
+    interval.cycle = interval.first;
+    advance;
+    while (interval.cycle <= interval.billedTo) {
+        invoiceItems += {kind: ItemKind.RECURRING, startDay: start, endDay: interval.cycle, rate: rate, amount: rate.roundHalfUp(billingContext.currencyScale)};
+        start = interval.cycle;
+        last = interval.cycle;
+        advance;
+    }
+    if (interval.billedTo > last) {
+        proration.fromDay = last;
+        proration.toDay = interval.billedTo;
+        proration.trailing = true;
+        prorate;
+        if (proration.ratio > 0) {
+            invoiceItems += {kind: ItemKind.RECURRING, startDay: last, endDay: interval.billedTo, rate: rate, amount: (proration.ratio * rate).roundHalfUp(billingContext.currencyScale)};
+        }
+    }
+}
+
+// processRecurringBillingEvents: each event with a recurring price is billed up to the next event
+atomic calculate billRecurring(BillingEvent[], Interval, Proration, InvoiceItem[], BillingContext) {
+    for (BillingEvent event : billingEvents) {
+        if (event.recurringPrice != null && event.period != BillingPeriod.NO_BILLING_PERIOD && event.effectiveDay <= billingContext.targetDay) {
+            intervalDetail(interval, event, billingContext);
+            if (interval.billedTo != null) {
+                billInterval(event, interval, proration, invoiceItems, billingContext);
+            }
+        }
+    }
+}
+
+// BillingIntervalDetail: the period, the first bill cycle date and the effective end of one event's interval
+atomic calculate intervalDetail(Interval, BillingEvent, BillingContext) {
+    Date start = billingEvent.effectiveDay;
+    Date end = billingEvent.nextDay;
+    Date target = billingContext.targetDay;
+    boolean greedy = billingContext.arrearMode == ArrearMode.GREEDY;
+    BillingPeriod period = billingEvent.period;
+    interval.days = period == BillingPeriod.DAILY ? 1
+        : (period == BillingPeriod.WEEKLY ? 7
+        : (period == BillingPeriod.BIWEEKLY ? 14
+        : (period == BillingPeriod.THIRTY_DAYS ? 30 : 0)));
+    interval.months = period == BillingPeriod.MONTHLY ? 1
+        : (period == BillingPeriod.BIMESTRIAL ? 2
+        : (period == BillingPeriod.QUARTERLY ? 3
+        : (period == BillingPeriod.BIANNUAL ? 6
+        : (period == BillingPeriod.ANNUAL ? 12 : 0))));
+    interval.billCycleDay = billingEvent.billCycleDay;
+    // the first bill cycle date on or after the start; day based periods have their cycle on the start day
+    interval.first = start;
+    if (interval.months > 0) {
+        interval.first = start.monthStart + (min(interval.billCycleDay, start.daysInMonth) - 1) days;
+        if (interval.first < start) {
+            interval.first = interval.first + interval.months months;
+        }
+    }
+    // the bill cycle dates around the target day: the last one on or before it (else the first one) and the next one after it
+    Date last = interval.first;
+    interval.cycle = interval.first;
+    while (interval.cycle <= target) {
+        last = interval.cycle;
+        advance;
+    }
+    Date next = interval.cycle;
+    // in advance: up to the next bill cycle date; in arrear: up to the last one (greedy: the next one), and only once
+    // the target reaches the first bill cycle date or the end; never past the end
+    if (billingEvent.mode == BillingMode.IN_ADVANCE) {
+        interval.billedTo = end != null && end < next ? end : next;
+    } else if (!greedy && target < interval.first && end != target) {
+        interval.billedTo = null;
+    } else {
+        interval.billedTo = greedy && last != target ? next : last;
+        if (end != null && end <= (greedy ? next : target)) {
+            interval.billedTo = end;
+        }
+    }
+}
+
+// each event learns the day of the next event, and whether the next event other than a BCD change falls on the same day
+atomic calculate linkEvents(BillingEvent[]) {
+    BillingEvent previous = null;
+    BillingEvent previousBilled = null;
+    for (BillingEvent event : billingEvents) {
+        if (previous != null) {
+            previous.nextDay = event.effectiveDay;
+            previous.nextIsPhase = event.transition == TransitionType.PHASE;
+        }
+        previous = event;
+        if (event.transition != TransitionType.BCD_CHANGE) {
+            if (previousBilled != null) {
+                previousBilled.replacedSameDay = previousBilled.effectiveDay == event.effectiveDay;
+            }
+            previousBilled = event;
+        }
+    }
+}
+
+// the share of one billing period in [fromDay, toDay); the period ends on toDay, or starts on fromDay when trailing
+atomic calculate prorate(Proration, Interval, BillingContext) {
+    Date periodStart = proration.toDay - interval.months months - interval.days days;
+    Date periodEnd = proration.toDay;
+    if (proration.trailing) {
+        periodStart = proration.fromDay;
+        periodEnd = proration.fromDay + interval.months months + interval.days days;
+    }
+    int periodDays = (periodEnd - periodStart) / 1 day;
+    int days = (proration.toDay - proration.fromDay) / 1 day;
+    int fixedDays = billingContext.prorationFixedDays;
+    if (fixedDays != 0) {
+        periodDays = fixedDays;
+        if (proration.toDay.month != proration.fromDay.month) {
+            days -= proration.fromDay.daysInMonth - fixedDays;
+        }
+    }
+    proration.ratio = days / periodDays;
+}
+
+readonly Scenario generateInvoiceItems(BillingContext, BillingEvent[], InvoiceItem[], Interval, Proration) {
+    linkEvents;
+    billRecurring;
+    billFixed;
+}

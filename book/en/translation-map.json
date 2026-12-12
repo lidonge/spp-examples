@@ -275,6 +275,16 @@
       "source": "附录/f-sources-and-evidence.md",
       "english": "appendices/f-sources-and-evidence.md",
       "source_sha256": "e5cc9fd9c49c680bab686ee367bc9713f14125ed753eb2023159ae825d6d288f"
+    },
+    {
+      "source": null,
+      "english": "appendices/g-language-reference-2612.md",
+      "revision_note": "English-only appendix added 2026-12-12 for release 26.12; no Chinese counterpart."
+    },
+    {
+      "source": null,
+      "english": "appendices/h-app-keys-and-targets.md",
+      "revision_note": "English-only appendix added 2026-12-12 for release 26.12; no Chinese counterpart."
     }
   ],
   "english_presentation": {

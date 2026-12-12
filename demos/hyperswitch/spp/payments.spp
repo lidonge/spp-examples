@@ -1,0 +1,373 @@
+domain payments;
+
+// ISO 4217 currency of the payment amount (hyperswitch common_enums::Currency)
+Enum Currency { AED, AFN, ALL, AMD, ANG, AOA, ARS, AUD, AWG, AZN, BAM, BBD, BDT, BGN, BHD, BIF, BMD, BND, BOB, BRL, BSD, BTN, BWP, BYN, BZD, CAD, CDF, CHF, CLF, CLP, CNY, COP, CRC, CUC, CUP, CVE, CZK, DJF, DKK, DOP, DZD, EGP, ERN, ETB, EUR, FJD, FKP, GBP, GEL, GHS, GIP, GMD, GNF, GTQ, GYD, HKD, HNL, HRK, HTG, HUF, IDR, ILS, INR, IQD, IRR, ISK, JMD, JOD, JPY, KES, KGS, KHR, KMF, KPW, KRW, KWD, KYD, KZT, LAK, LBP, LKR, LRD, LSL, LYD, MAD, MDL, MGA, MKD, MMK, MNT, MOP, MRU, MUR, MVR, MWK, MXN, MYR, MZN, NAD, NGN, NIO, NOK, NPR, NZD, OMR, PAB, PEN, PGK, PHP, PKR, PLN, PYG, QAR, RON, RSD, RUB, RWF, SAR, SBD, SCR, SDG, SEK, SGD, SHP, SLE, SLL, SOS, SRD, SSP, STD, STN, SVC, SYP, SZL, THB, TJS, TMT, TND, TOP, TRY, TTD, TWD, TZS, UAH, UGX, USD, UYU, UZS, VES, VND, VUV, WST, XAF, XCD, XOF, XPF, YER, ZAR, ZMW, ZWL }
+// the status of a payment attempt, of the payment intent, of a stored payment method, of a payout, of a relay
+Enum AttemptStatus { STARTED, AUTHENTICATION_FAILED, ROUTER_DECLINED, AUTHENTICATION_PENDING, AUTHENTICATION_SUCCESSFUL, AUTHORIZED, AUTHORIZATION_FAILED, CHARGED, AUTHORIZING, COD_INITIATED, VOIDED, VOIDED_POST_CHARGE, VOID_INITIATED, CAPTURE_INITIATED, CAPTURE_FAILED, VOID_FAILED, AUTO_REFUNDED, PARTIAL_CHARGED, PARTIALLY_AUTHORIZED, PARTIAL_CHARGED_AND_CHARGEABLE, UNRESOLVED, PENDING, FAILURE, PAYMENT_METHOD_AWAITED, CONFIRMATION_AWAITED, DEVICE_DATA_COLLECTION_PENDING, INTEGRITY_FAILURE, EXPIRED, CAPTURE_REVIEW }
+Enum IntentStatus { SUCCEEDED, FAILED, CANCELLED, CANCELLED_POST_CAPTURE, PROCESSING, REQUIRES_CUSTOMER_ACTION, REQUIRES_MERCHANT_ACTION, REQUIRES_PAYMENT_METHOD, REQUIRES_CONFIRMATION, REQUIRES_CAPTURE, PARTIALLY_CAPTURED, PARTIALLY_CAPTURED_AND_CAPTURABLE, PARTIALLY_AUTHORIZED_AND_REQUIRES_CAPTURE, PARTIALLY_CAPTURED_AND_PROCESSING, CONFLICTED, EXPIRED, REVIEW }
+Enum PaymentMethodStatus { ACTIVE, INACTIVE, PROCESSING, AWAITING_DATA, NEW, REDACTED }
+Enum PayoutStatus { SUCCESS, FAILED, CANCELLED, INITIATED, EXPIRED, REVERSED, PENDING, INELIGIBLE, REQUIRES_CREATION, REQUIRES_CONFIRMATION, REQUIRES_PAYOUT_METHOD_DATA, REQUIRES_FULFILLMENT, REQUIRES_REVIEW, REQUIRES_VENDOR_ACCOUNT_CREATION, NOT_PERMITTED }
+Enum RelayStatus { CREATED, PENDING, SUCCESS, FAILURE }
+// the payment operations whose precondition checks the intent status (confirm_customer = confirm from a customer facing call, which also refuses REQUIRES_CUSTOMER_ACTION)
+Enum PaymentAction { CONFIRM, CONFIRM_CUSTOMER, CANCEL, REJECT, APPROVE, CANCEL_POST_CAPTURE, EXTEND_AUTHORIZATION, INCREMENT_AUTHORIZATION, UPDATE_METADATA, UPDATE, RECURRENCE }
+Enum RejectionCode { AMOUNT_NOT_U32, DECIMAL_TO_I64_FAILED, INVALID_PERCENTAGE, UNABLE_TO_APPLY_PERCENTAGE, PRECONDITION_FAILED }
+
+const int DECIMAL_BASE = 10;
+const int TWO_DECIMALS = 2;
+const String DECIMAL_POINT = ".";
+
+// An amount in minor units (i64 in the original) and the same amount in the major unit of its currency. digits is the exponent of the currency (0, 2 or 3),
+// scale the number of decimals the connector text shows; the text itself is APP display. zeroCheck selects to_currency_base_unit_with_zero_decimal_check.
+Role Money {
+    Currency currency;
+    boolean zeroCheck;
+    int digits;
+    int scale;
+    decimal(40,0,DOWN) minor;
+    decimal(70,28,DOWN) major;
+}
+
+// A percentage with at most two significant decimals (Percentage<2>), given as the text received, applied to an amount (base)
+Role Pct {
+    String text;
+    decimal(40,0,DOWN) base;
+    decimal(40,0,DOWN) amount;
+}
+
+// the surcharge decided for a payment: a fixed amount or a rate, and an optional tax rate on the surcharge
+Role Surcharge {
+    boolean isRate;
+    decimal(40,0,DOWN) fixedAmount;
+    boolean hasTax;
+}
+Role SurchargeRate short rate;
+Role SurchargeTax short tax;
+take Pct as SurchargeRate;
+take Pct as SurchargeTax;
+
+// the amounts of a payment attempt (NetAmount) before the surcharge decision (an earlier surcharge and its tax may be on it) and the outcome
+Role Charge {
+    decimal(40,0,DOWN) order;
+    decimal(40,0,DOWN) shipping;
+    decimal(40,0,DOWN) orderTax;
+    decimal(40,0,DOWN) prevSurcharge;
+    decimal(40,0,DOWN) prevTaxOnSurcharge;
+    decimal(40,0,DOWN) interest;
+    decimal(40,0,DOWN) offer;
+    decimal(40,0,DOWN) base;
+    decimal(40,0,DOWN) surcharge;
+    decimal(40,0,DOWN) taxOnSurcharge;
+    decimal(40,0,DOWN) totalSurcharge;
+    decimal(40,0,DOWN) netTotal;
+    decimal(40,0,DOWN) additional;
+}
+
+// facts derived from the status of a payment attempt
+Role Attempt {
+    AttemptStatus status;
+    IntentStatus intent;
+    boolean terminal;
+    boolean terminalFailure;
+    boolean success;
+    boolean authorizationSuccess;
+    boolean updatePaymentMethod;
+    PaymentMethodStatus paymentMethod;
+    RelayStatus relayVoid;
+}
+
+Role Intent {
+    IntentStatus status;
+    boolean terminal;
+    boolean manualRetry;
+    boolean forceSync;
+}
+
+// a requested move of a stored payment method from one status to another
+Role MethodMove {
+    PaymentMethodStatus fromStatus;
+    PaymentMethodStatus toStatus;
+    boolean allowed;
+}
+
+Role Payout {
+    PayoutStatus status;
+    boolean failure;
+    boolean terminal;
+    boolean nonTerminal;
+}
+
+// an operation on a payment and the status of its intent (processingVoid: the connector supports voiding a processing payment)
+Role Gate {
+    PaymentAction action;
+    IntentStatus status;
+    boolean processingVoid;
+}
+
+// to_currency_base_unit: u32::try_from(amount) fails outside 0..=4294967295
+atomic check checkU32Range(Money) {
+    require(money.minor >= 0 && money.minor <= 4294967295, RejectionCode.AMOUNT_NOT_U32);
+}
+
+// Decimal::to_i64 fails when the converted amount does not fit an i64
+atomic check checkI64Range(Money) {
+    require(money.minor >= -9223372036854775808 && money.minor <= 9223372036854775807, RejectionCode.DECIMAL_TO_I64_FAILED);
+}
+
+// Percentage::from_string: a decimal text, 0..=100, at most 2 significant decimals (trailing zeros do not count)
+atomic check checkPercentage(Pct) {
+    require(pct.text.isDigital && #pct.text >= 0 && #pct.text <= 100 && (#pct.text).roundDown(2) == #pct.text, RejectionCode.INVALID_PERCENTAGE);
+}
+
+// apply_and_ceil_result refuses amounts above i64::MAX / 10000
+atomic check checkApplicable(Pct) {
+    require(pct.base <= 922337203685477, RejectionCode.UNABLE_TO_APPLY_PERCENTAGE);
+}
+
+// validate_payment_status_against_(not_)allowed_statuses with the status lists of the payment operations
+atomic check checkGate(Gate) {
+    IntentStatus s = gate.status;
+    PaymentAction a = gate.action;
+    boolean allowed = true;
+    if (a == PaymentAction.CONFIRM || a == PaymentAction.CONFIRM_CUSTOMER) {
+        allowed = !(s == IntentStatus.CANCELLED || s == IntentStatus.SUCCEEDED || s == IntentStatus.PROCESSING || s == IntentStatus.REQUIRES_CAPTURE
+            || s == IntentStatus.REQUIRES_MERCHANT_ACTION || s == IntentStatus.REVIEW || a == PaymentAction.CONFIRM_CUSTOMER && s == IntentStatus.REQUIRES_CUSTOMER_ACTION);
+    } else if (a == PaymentAction.CANCEL) {
+        allowed = !(s == IntentStatus.FAILED || s == IntentStatus.SUCCEEDED || s == IntentStatus.CANCELLED || s == IntentStatus.REQUIRES_MERCHANT_ACTION
+            || s == IntentStatus.REVIEW || s == IntentStatus.PROCESSING && !gate.processingVoid);
+    } else if (a == PaymentAction.REJECT) {
+        allowed = !(s == IntentStatus.CANCELLED || s == IntentStatus.FAILED || s == IntentStatus.SUCCEEDED || s == IntentStatus.PROCESSING || s == IntentStatus.REVIEW);
+    } else if (a == PaymentAction.APPROVE) {
+        allowed = !(s == IntentStatus.FAILED || s == IntentStatus.SUCCEEDED || s == IntentStatus.REVIEW);
+    } else if (a == PaymentAction.CANCEL_POST_CAPTURE) {
+        allowed = s == IntentStatus.SUCCEEDED || s == IntentStatus.PARTIALLY_CAPTURED;
+    } else if (a == PaymentAction.EXTEND_AUTHORIZATION) {
+        allowed = s == IntentStatus.REQUIRES_CAPTURE || s == IntentStatus.PARTIALLY_AUTHORIZED_AND_REQUIRES_CAPTURE;
+    } else if (a == PaymentAction.INCREMENT_AUTHORIZATION) {
+        allowed = s == IntentStatus.REQUIRES_CAPTURE;
+    } else if (a == PaymentAction.UPDATE_METADATA) {
+        allowed = s == IntentStatus.SUCCEEDED || s == IntentStatus.FAILED || s == IntentStatus.PARTIALLY_CAPTURED
+            || s == IntentStatus.PARTIALLY_CAPTURED_AND_CAPTURABLE || s == IntentStatus.REQUIRES_CAPTURE;
+    } else if (a == PaymentAction.UPDATE) {
+        allowed = s == IntentStatus.REQUIRES_PAYMENT_METHOD || s == IntentStatus.REQUIRES_CONFIRMATION || s == IntentStatus.REQUIRES_CUSTOMER_ACTION;
+    } else if (a == PaymentAction.RECURRENCE) {
+        allowed = s == IntentStatus.REQUIRES_CUSTOMER_ACTION;
+    }
+    require(allowed, RejectionCode.PRECONDITION_FAILED);
+}
+
+// AttemptStatus: is_terminal_status, is_payment_terminal_failure, is_success, is_authorization_success, should_update_payment_method,
+// From<AttemptStatus> for PaymentMethodStatus, RelayStatus::get_void_status
+atomic calculate attemptFlags(Attempt) {
+    AttemptStatus s = attempt.status;
+    attempt.terminal = s == AttemptStatus.ROUTER_DECLINED || s == AttemptStatus.CHARGED || s == AttemptStatus.AUTO_REFUNDED || s == AttemptStatus.VOIDED
+        || s == AttemptStatus.VOID_FAILED || s == AttemptStatus.CAPTURE_FAILED || s == AttemptStatus.FAILURE || s == AttemptStatus.PARTIAL_CHARGED
+        || s == AttemptStatus.EXPIRED;
+    attempt.terminalFailure = s == AttemptStatus.ROUTER_DECLINED || s == AttemptStatus.FAILURE || s == AttemptStatus.EXPIRED || s == AttemptStatus.VOID_FAILED
+        || s == AttemptStatus.CAPTURE_FAILED || s == AttemptStatus.AUTHENTICATION_FAILED || s == AttemptStatus.AUTHORIZATION_FAILED;
+    attempt.success = s == AttemptStatus.CHARGED || s == AttemptStatus.PARTIAL_CHARGED;
+    attempt.authorizationSuccess = attempt.success || s == AttemptStatus.AUTHORIZED || s == AttemptStatus.PARTIALLY_AUTHORIZED
+        || s == AttemptStatus.PARTIAL_CHARGED_AND_CHARGEABLE;
+    attempt.updatePaymentMethod = attempt.authorizationSuccess || s == AttemptStatus.AUTHENTICATION_SUCCESSFUL;
+    attempt.paymentMethod = s == AttemptStatus.CHARGED || s == AttemptStatus.AUTHORIZED ? PaymentMethodStatus.ACTIVE : PaymentMethodStatus.INACTIVE;
+    attempt.relayVoid = RelayStatus.PENDING;
+    if (s == AttemptStatus.VOIDED || s == AttemptStatus.VOIDED_POST_CHARGE) {
+        attempt.relayVoid = RelayStatus.SUCCESS;
+    } else if (attempt.terminalFailure || s == AttemptStatus.INTEGRITY_FAILURE || s == AttemptStatus.AUTO_REFUNDED) {
+        attempt.relayVoid = RelayStatus.FAILURE;
+    }
+}
+
+// From<AttemptStatus> for IntentStatus (a terminal failure other than expiry fails the intent)
+atomic calculate attemptIntent(Attempt) {
+    AttemptStatus s = attempt.status;
+    attempt.intent = IntentStatus.PROCESSING;
+    if (s == AttemptStatus.CHARGED || s == AttemptStatus.AUTO_REFUNDED) {
+        attempt.intent = IntentStatus.SUCCEEDED;
+    } else if (s == AttemptStatus.CONFIRMATION_AWAITED) {
+        attempt.intent = IntentStatus.REQUIRES_CONFIRMATION;
+    } else if (s == AttemptStatus.PAYMENT_METHOD_AWAITED) {
+        attempt.intent = IntentStatus.REQUIRES_PAYMENT_METHOD;
+    } else if (s == AttemptStatus.AUTHORIZED) {
+        attempt.intent = IntentStatus.REQUIRES_CAPTURE;
+    } else if (s == AttemptStatus.AUTHENTICATION_PENDING || s == AttemptStatus.DEVICE_DATA_COLLECTION_PENDING) {
+        attempt.intent = IntentStatus.REQUIRES_CUSTOMER_ACTION;
+    } else if (s == AttemptStatus.UNRESOLVED) {
+        attempt.intent = IntentStatus.REQUIRES_MERCHANT_ACTION;
+    } else if (s == AttemptStatus.INTEGRITY_FAILURE) {
+        attempt.intent = IntentStatus.CONFLICTED;
+    } else if (s == AttemptStatus.PARTIAL_CHARGED) {
+        attempt.intent = IntentStatus.PARTIALLY_CAPTURED;
+    } else if (s == AttemptStatus.PARTIAL_CHARGED_AND_CHARGEABLE) {
+        attempt.intent = IntentStatus.PARTIALLY_CAPTURED_AND_CAPTURABLE;
+    } else if (s == AttemptStatus.EXPIRED) {
+        attempt.intent = IntentStatus.EXPIRED;
+    } else if (attempt.terminalFailure) {
+        attempt.intent = IntentStatus.FAILED;
+    } else if (s == AttemptStatus.VOIDED) {
+        attempt.intent = IntentStatus.CANCELLED;
+    } else if (s == AttemptStatus.VOIDED_POST_CHARGE) {
+        attempt.intent = IntentStatus.CANCELLED_POST_CAPTURE;
+    } else if (s == AttemptStatus.PARTIALLY_AUTHORIZED) {
+        attempt.intent = IntentStatus.PARTIALLY_AUTHORIZED_AND_REQUIRES_CAPTURE;
+    } else if (s == AttemptStatus.CAPTURE_REVIEW) {
+        attempt.intent = IntentStatus.REVIEW;
+    }
+}
+
+// to_currency_base_unit(_with_zero_decimal_check): two decimals rounded half up; none for a zero decimal currency under the zero decimal check
+atomic calculate baseUnitFromMinor(Money) {
+    money.major = (money.minor / DECIMAL_BASE ^ money.digits).roundHalfUp(TWO_DECIMALS);
+    money.scale = money.digits == 0 && money.zeroCheck ? 0 : TWO_DECIMALS;
+}
+
+// PaymentMethodStatus::can_transition_to
+atomic calculate canTransition(MethodMove) {
+    PaymentMethodStatus to = methodMove.toStatus;
+    methodMove.allowed = methodMove.fromStatus == PaymentMethodStatus.INACTIVE && (to == PaymentMethodStatus.ACTIVE || to == PaymentMethodStatus.NEW)
+        || methodMove.fromStatus == PaymentMethodStatus.NEW && (to == PaymentMethodStatus.ACTIVE || to == PaymentMethodStatus.INACTIVE);
+}
+
+// Percentage::apply_and_ceil_result, in exact decimals
+atomic calculate ceilPercentage(Pct) {
+    pct.amount = (pct.base * #pct.text / 100).ceil;
+}
+
+// NetAmount::get_total_amount before the surcharge decision: the base of a rate surcharge
+atomic calculate chargeBase(Charge, SurchargeRate) {
+    charge.base = charge.order + charge.shipping + charge.orderTax + charge.prevSurcharge + charge.prevTaxOnSurcharge + charge.interest - charge.offer;
+    rate.base = charge.base;
+}
+
+// set_surcharge_details, then NetAmount::get_total_amount and get_additional_amount
+atomic calculate chargeTotals(Charge, Surcharge, SurchargeTax) {
+    charge.taxOnSurcharge = surcharge.hasTax ? tax.amount : 0;
+    charge.totalSurcharge = charge.surcharge + charge.taxOnSurcharge;
+    charge.netTotal = charge.order + charge.shipping + charge.orderTax + charge.totalSurcharge + charge.interest - charge.offer;
+    charge.additional = charge.netTotal - charge.order;
+}
+
+// is_zero_decimal_currency and is_three_decimal_currency; every other currency (CLF included) has two decimals
+atomic calculate currencyDigits(Money) {
+    Currency c = money.currency;
+    money.digits = TWO_DECIMALS;
+    if (c == Currency.BIF || c == Currency.CLP || c == Currency.DJF || c == Currency.GNF || c == Currency.IRR || c == Currency.JPY || c == Currency.KMF
+        || c == Currency.KRW || c == Currency.MGA || c == Currency.PYG || c == Currency.RWF || c == Currency.UGX || c == Currency.VND || c == Currency.VUV
+        || c == Currency.XAF || c == Currency.XOF || c == Currency.XPF) {
+        money.digits = 0;
+    } else if (c == Currency.BHD || c == Currency.IQD || c == Currency.JOD || c == Currency.KWD || c == Currency.LYD || c == Currency.OMR || c == Currency.TND) {
+        money.digits = 3;
+    }
+}
+
+// IntentStatus: is_in_terminal_state, is_eligible_for_manual_retry, should_force_sync_with_connector
+atomic calculate intentFacts(Intent) {
+    IntentStatus s = intent.status;
+    intent.terminal = s == IntentStatus.SUCCEEDED || s == IntentStatus.FAILED || s == IntentStatus.CANCELLED || s == IntentStatus.CANCELLED_POST_CAPTURE
+        || s == IntentStatus.PARTIALLY_CAPTURED || s == IntentStatus.EXPIRED;
+    intent.manualRetry = s == IntentStatus.FAILED;
+    intent.forceSync = s == IntentStatus.PROCESSING || s == IntentStatus.REQUIRES_CUSTOMER_ACTION || s == IntentStatus.REQUIRES_MERCHANT_ACTION
+        || s == IntentStatus.PARTIALLY_CAPTURED_AND_CAPTURABLE || s == IntentStatus.PARTIALLY_AUTHORIZED_AND_REQUIRES_CAPTURE
+        || s == IntentStatus.PARTIALLY_CAPTURED_AND_PROCESSING;
+}
+
+// MinorUnit::to_major_unit_as_string: the exact major amount, shown with the currency's decimals
+atomic calculate majorFromMinor(Money) {
+    money.major = money.minor / DECIMAL_BASE ^ money.digits;
+    money.scale = money.digits;
+}
+
+// StringMajorUnit::to_minor_unit_as_i64: truncated toward zero (the DOWN rounding of minor)
+atomic calculate minorOfMajor(Money) {
+    money.minor = money.major * DECIMAL_BASE ^ money.digits;
+}
+
+// PayoutStatus: is_payout_failure, is_terminal_status, is_non_terminal_status
+atomic calculate payoutFacts(Payout) {
+    PayoutStatus s = payout.status;
+    payout.failure = s == PayoutStatus.FAILED || s == PayoutStatus.CANCELLED || s == PayoutStatus.EXPIRED || s == PayoutStatus.INELIGIBLE
+        || s == PayoutStatus.NOT_PERMITTED;
+    payout.terminal = s == PayoutStatus.SUCCESS || s == PayoutStatus.FAILED || s == PayoutStatus.CANCELLED || s == PayoutStatus.EXPIRED
+        || s == PayoutStatus.REVERSED || s == PayoutStatus.NOT_PERMITTED;
+    payout.nonTerminal = !payout.terminal;
+}
+
+// get_surcharge_details_from_surcharge_output: the fixed amount or the rate applied to the base; the tax rate applies to it
+atomic calculate surchargeAmount(Charge, Surcharge, SurchargeRate, SurchargeTax) {
+    charge.surcharge = surcharge.isRate ? rate.amount : surcharge.fixedAmount;
+    tax.base = charge.surcharge;
+}
+
+// the f64 parsing of Percentage::from_string accepts a trailing decimal point: "5." reads as "5"
+atomic calculate trimPercentage(Pct) {
+    if (pct.text.length > 1 && pct.text<pct.text.length - 1> == DECIMAL_POINT) {
+        pct.text = pct.text<:pct.text.length - 1>;
+    }
+}
+
+readonly Scenario currencyExponent = currencyDigits;
+
+readonly Scenario majorString(Money) {
+    currencyDigits;
+    majorFromMinor;
+}
+
+readonly Scenario baseUnit(Money) {
+    checkU32Range;
+    currencyDigits;
+    baseUnitFromMinor;
+}
+
+readonly Scenario minorFromMajor(Money) {
+    currencyDigits;
+    minorOfMajor;
+    checkI64Range;
+}
+
+readonly Scenario percentageValid(Pct) {
+    trimPercentage;
+    checkPercentage;
+}
+
+readonly Scenario applyPercentage(Pct) {
+    trimPercentage;
+    checkPercentage;
+    checkApplicable;
+    ceilPercentage;
+}
+
+readonly Scenario surchargeDetails(Charge, Surcharge, SurchargeRate, SurchargeTax) {
+    if (surcharge.isRate) {
+        trimPercentage(rate);
+        checkPercentage(rate);
+    }
+    if (surcharge.hasTax) {
+        trimPercentage(tax);
+        checkPercentage(tax);
+    }
+    chargeBase;
+    if (surcharge.isRate) {
+        checkApplicable(rate);
+        ceilPercentage(rate);
+    }
+    surchargeAmount;
+    if (surcharge.hasTax) {
+        checkApplicable(tax);
+        ceilPercentage(tax);
+    }
+    chargeTotals;
+}
+
+readonly Scenario attemptStatusFacts(Attempt) {
+    attemptFlags;
+    attemptIntent;
+}
+
+readonly Scenario intentStatusFacts = intentFacts;
+
+readonly Scenario paymentMethodTransition = canTransition;
+
+readonly Scenario payoutStatusFacts = payoutFacts;
+
+readonly Scenario gateAction(Gate) {
+    checkGate;
+}

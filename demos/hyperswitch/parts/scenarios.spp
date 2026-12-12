@@ -1,0 +1,67 @@
+readonly Scenario currencyExponent = currencyDigits;
+
+readonly Scenario majorString(Money) {
+    currencyDigits;
+    majorFromMinor;
+}
+
+readonly Scenario baseUnit(Money) {
+    checkU32Range;
+    currencyDigits;
+    baseUnitFromMinor;
+}
+
+readonly Scenario minorFromMajor(Money) {
+    currencyDigits;
+    minorOfMajor;
+    checkI64Range;
+}
+
+readonly Scenario percentageValid(Pct) {
+    trimPercentage;
+    checkPercentage;
+}
+
+readonly Scenario applyPercentage(Pct) {
+    trimPercentage;
+    checkPercentage;
+    checkApplicable;
+    ceilPercentage;
+}
+
+readonly Scenario surchargeDetails(Charge, Surcharge, SurchargeRate, SurchargeTax) {
+    if (surcharge.isRate) {
+        trimPercentage(rate);
+        checkPercentage(rate);
+    }
+    if (surcharge.hasTax) {
+        trimPercentage(tax);
+        checkPercentage(tax);
+    }
+    chargeBase;
+    if (surcharge.isRate) {
+        checkApplicable(rate);
+        ceilPercentage(rate);
+    }
+    surchargeAmount;
+    if (surcharge.hasTax) {
+        checkApplicable(tax);
+        ceilPercentage(tax);
+    }
+    chargeTotals;
+}
+
+readonly Scenario attemptStatusFacts(Attempt) {
+    attemptFlags;
+    attemptIntent;
+}
+
+readonly Scenario intentStatusFacts = intentFacts;
+
+readonly Scenario paymentMethodTransition = canTransition;
+
+readonly Scenario payoutStatusFacts = payoutFacts;
+
+readonly Scenario gateAction(Gate) {
+    checkGate;
+}
