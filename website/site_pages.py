@@ -7,6 +7,7 @@ from pathlib import Path
 import html
 import json
 import re
+import sys
 
 BASE = Path(__file__).resolve().parent
 CONFIG = json.loads((BASE / 'site_config.json').read_text())
@@ -14,6 +15,9 @@ SUPPORT_EMAIL = 'support@servpp.com'
 SALES_EMAIL = 'sales@servpp.com'
 INVESTORS_EMAIL = 'investors@servpp.com'
 GITHUB_BASIC = 'https://github.com/lidonge/spp-basic'
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
+import demo_facts  # noqa: E402  one source of truth for the demo fact boxes
+
 GITHUB_EXAMPLES = 'https://github.com/lidonge/spp-examples'
 GITHUB_CREDIT_CARD = 'https://github.com/lidonge/spp-credit-card'
 PRIVACY_EMAIL = 'privacy@servpp.top'
@@ -434,6 +438,23 @@ def conversion():
     return document('Legacy conversion | S++ (ServPP)', 'Verifiable conversion of COBOL, C, RPG and Java to S++: the old system is the answer key. Evidence, method and the AWS CardDemo case study.', body, 'conversion')
 
 
+def demo_facts_section():
+    """Every demo at a glance: the shared fact box from demos/facts.json."""
+    data = demo_facts.load()
+    featured = {'carddemo', 'genapp', 'opex-exchange'}
+    items = ''
+    for name in sorted(data['demos']):
+        d = data['demos'][name]
+        items += (f'<div class="facts-item" id="facts-{name}"><h3>{html.escape(d["title"])}</h3>'
+                  f'{demo_facts.box_html(name, data)}'
+                  f'<p><a class="link-arrow" href="{GITHUB_EXAMPLES}/tree/main/demos/{name}">Source and evidence</a></p></div>')
+    return (f'<section class="band band-white" id="facts"><div class="wrap"><p class="kicker">S++ at a glance</p>'
+            '<h2>Every demo: lines, evidence, performance, deployment.</h2>'
+            '<p class="section-intro">The same box heads every demo README. Lines are counted by one layout-neutral rule on both sides, '
+            'legacy against S++ only. Throughput is published only for numbers measured on a final build on AWS c8a, with the hardware line.</p>'
+            f'{items}</div></section>')
+
+
 def demos():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Live demos</p><h1>See S++ running.</h1>
@@ -456,6 +477,8 @@ def demos():
 <p>Generated order matching has been measured at 1.56 million orders per second on one matcher thread of an AWS c8a cloud host (see the <a class="link-arrow" href="/product/qservice/#measured">measured numbers</a> and their hardware line).</p>
 <div class="btn-row">{demo_buttons('/demo/exchange/', EXCHANGE_SOURCE, 'Try the exchange')}</div></div>
 <div class="card"><h3>Why it matters</h3><ul><li>Matching, wallets and settlement on one machine</li><li>Business rules readable in S++</li><li>Conservation checked on every trade</li><li>Same SPP can scale out on QService</li></ul></div></div></div></section>
+
+{demo_facts_section()}
 
 <section class="band"><div class="wrap"><p class="kicker">More examples</p><h2>Petstore and deposit transactions.</h2>
 <p class="section-intro">Both COBOL demos come from <a class="link-arrow" href="/cics-db2-migration/">CICS to Java migration</a> work; the method is described in <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion</a>. The original examples remain available: an end-to-end commerce journey and bank-deposit transactions, with browsable source.</p>
