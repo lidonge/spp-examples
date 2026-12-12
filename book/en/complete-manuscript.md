@@ -1072,6 +1072,17 @@ Argument-free calls reduce repeated names without removing participants. The com
 
 Serial groups express order and parallel groups overlap execution. Inputs and effects must be established first; plans also check deployment support and recovery capabilities.
 
+## Naming an Entry: the Scenario Alias
+
+A calculation, check or query that already states a whole business activity does not need a scenario written around it. One line gives it an entry name:
+
+```spp
+readonly Scenario summary = summarize;
+Scenario sortOut = classify;
+```
+
+`summarize` and `classify` are atomic calculations. The alias exposes each as a front-end entry with its own name; `readonly` keeps its meaning, so the compiler still rejects any update behind it. An alias targets an atomic service (a check works as well); it cannot target another scenario, because scenarios are only called from the front end (`Scenario again cannot call Scenario summary; compose shared atomic services instead`). An alias adds no body, so there is nothing to review twice. Add a scenario body only when the entry orchestrates more than one service.
+
 ## A Reviewable Business Entry
 
 A scenario should correspond to a named activity. Packing many actions into a generic command string hides eligibility and participant scope inside branches. Separate payment, shipping and return entries state their facts more clearly.
@@ -1601,6 +1612,64 @@ schedule reconcile(config, market, report) after recordBuy, recordSell;
 Services that share a non-quantum structure move together; the compiler warns when a group is incomplete and `check pushdown strict` makes that an error. The scenario sends parameters in one command and receives the report or ticket in the reply; configuration, logs and history stay in the application. `schedule` declares that a reconcile round follows each entry; S++ source itself contains no endless loop.
 
 The publish build reads the checked S++ bodies and generates the group's Java methods. The hosted loader verifies the signed archive, links the group and runs signed smoke vectors before registering it. No server code is written by hand for the group, and without QService the same services run through S++ Community's general translation with the same semantics, though without the same efficiency. Chapter 38 reports the parity checks and measurements.
+
+## One Source, Several Runtimes
+
+The business source stays the same when the runtime changes. The compiler takes the same SPP, APP and PHY and emits one of three things.
+
+|Target|Command|Emitted project|
+|---|---|---|
+|Native S++ Community runtime|The Maven build above|The generated Java application of this book's demos|
+|Spring Boot and MyBatis|`spp build --target spring-mybatis`|A standalone Spring Boot 3.5, MyBatis, Java 21 project: controllers, services, mapper XML, schema, OpenAPI and JUnit tests translated from the `.spptest` files|
+|TypeScript on NestJS and Kysely|`spp build --target ts-nest`|A standalone Node 22 project: Nest controllers and services, typed Kysely repositories, PostgreSQL schema and Vitest tests|
+
+The message is that **S++ is the source and Spring or Nest is a target**. The emitted project is ordinary code in a widely used stack, and it needs no S++ runtime library. Leaving S++ is therefore always possible; that is a statement of trust, not a recommendation. Rules still change in the S++ source, never in generated files.
+
+Every `check`, `calculate`, `query`, `update`, quantum update, role projection, enum, date and decimal operation is lowered independently for each target, so the target never reinterprets the business meaning. A construct a target cannot yet express is a build error that names it; the build never publishes a half-translated project. A quantum update becomes one local database transaction: rows are locked in a fixed table and key order, the legs are staged, each position's final balance is checked against its declared bounds, and only then are the writes and the transfer journal committed. A bound violation rolls back and returns the same business rejection as the native runtime.
+
+### Community runs in one process; Enterprise distributes
+
+S++ Community emits and runs a single process with LOCAL transactions on one database. Distribution is S++ Enterprise. Asking a target for a distributed deployment without it fails with a diagnostic (`SPRING_TARGET_ENTERPRISE_REQUIRED` or `TS_TARGET_ENTERPRISE_REQUIRED`) and never falls back silently. The compiler reads the unchanged business source; PHY chooses the technology, and an Enterprise module emits the deployment, wiring and migrations.
+
+Two decisions are kept apart, and the book's two coordinators map onto them.
+
+- The **transaction coordinator** decides whether a source transaction completes or compensates across its participants. Enterprise uses established open-source engines (Seata, DTM) rather than a home-made one, and the generated code carries the fences and the compensation that such engines require: reserved columns and Try, Confirm and Cancel for TCC, undo images for ordinary rows with Seata AT, saga steps with their inverses.
+- The **space coordinator** decides the outcome of one quantum group across the replicated spaces of QService. It stays in Java. The generated TypeScript client contains no voting or correction logic: it encodes a command, sends it with a stable idempotency key, receives the receipt and subscribes to pushes.
+
+|Deployment|Spring Boot + MyBatis|NestJS + Kysely|
+|---|---|---|
+|LOCAL (S++ Community)|Supported source shapes|Supported source shapes|
+|Seata TCC and AT; DTM TCC (S++ Enterprise)|Implemented for the Petstore slice; reverse-transfer TCC planned|Seata has no Node client and is not offered; DTM is in development|
+|QService, topology T2 (S++ Enterprise)|Planned generated wiring|Planned generated wiring: a Java space-coordinator sidecar on the application host plus the thin TypeScript client|
+|Central quantum store, SAGA, Temporal|Planned|Planned|
+
+Topology T2 has three process roles: the application, the Java space-coordinator sidecar and the independent space servers. The two hops are mutually authenticated TLS 1.3. Durability comes from replicated in-memory spaces, not from a disk write per transaction, so the spaces belong in independent failure domains. A focused proof ran the Petstore payment and refund through a Java client and through a generated-style TypeScript client against the same sidecar and two space servers. Both clients, each with an identically seeded wallet, saw the same steps:
+
+|Step|Receipt|Wallet (cents)|Merchant (cents)|
+|---|---|---:|---:|
+|Pay 3.75 from a 10.00 wallet|SUCCESS|625|1375|
+|Resend the identical payment|SUCCESS, original receipt|625|1375|
+|Try to pay 99.00|BUSINESS_FAILED (bound rejected)|625|1375|
+|Refund with a new reversal key|SUCCESS|1000|1000|
+
+This proof covers one journey over the existing Java boundary. It is not generated wiring, a full application or a physical-host failure test, and it carries no performance claim.
+
+### Parity
+
+Each target runs the same business cases as the native runtime. The cases translate the `.spptest` assertions and the Java acceptance cases, compare HTTP status, reply, business rejection and the stored database state after each case, and run on H2 and on PostgreSQL 16.14. Counts from the Basic main at `816d0569` (release 26.12 "Altair"):
+
+|Demo|Cases|Native (H2)|Spring (H2)|Spring (PostgreSQL 16.14)|
+|---|---:|---:|---:|---:|
+|Petstore (several domains)|68|68|68|68|
+|Bank Deposit|90|90|90|90|
+|Invoicing|12|not listed|12|12|
+|Wallet ledger|11|not listed|11|11|
+|Booking|9|not listed|9|9|
+
+The NestJS target is newer: the acceptance gate defined for it is the same Invoicing and Wallet ledger cases on PostgreSQL 16, and the book gives no TypeScript count until that run is published. The Spring parity run covers one database per application; multiple databases, network failures and the distributed modes above are outside it.
+
+> **Case: an open credit card platform.** [`spp-credit-card`](https://github.com/lidonge/spp-credit-card) is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its sixteen domain packages hold 111 scenarios, and the S++ sources are the requirements: no separate rule catalogue exists. It has 269 native S++ tests, built and run in CI against the public S++ Community SDK. It runs on the native S++ Community runtime; output for the other targets is planned.
+
 
 ## Numbers and Resources
 
@@ -2896,7 +2965,7 @@ Because storage is still performed by the migration adapter, this ratio compares
 
 # Chapter 38 — Case Study: OPEX Digital-Asset Exchange (Kotlin, Partial Conversion)
 
-OPEX is an open-source spot exchange written in Kotlin (MIT, (c) 2021 OPEX). Unlike the two COBOL cases, its conversion is **partial**: release 26.12 (December 9, 2026) translates 373 of the 401 business REST endpoints. This chapter reports the verified part, the order-book model the conversion produced, and measurements of the generated matching service. The public demo is in the repository's [exchange directory](../../demos/opex-exchange/README.md).
+OPEX is an open-source spot exchange written in Kotlin (MIT, (c) 2021 OPEX). Unlike the two COBOL cases, its conversion is **partial**: release 26.12 "Altair" (December 9, 2026) translates 373 of the 401 business REST endpoints. This chapter reports the verified part, the order-book model the conversion produced, and measurements of the generated matching service. The public demo is in the repository's [exchange directory](../../demos/opex-exchange/README.md).
 
 ## Source System and Scope
 
@@ -3921,6 +3990,8 @@ Use these language conventions and commands with the authoritative module source
 |update|Apply changes through application/resources|
 |quantum update|Define deltas and settlement relationships|
 |Scenario|Organize complete activities|
+|Scenario alias|`readonly Scenario a = b;` gives an atomic service its own front-end entry name; the target is an atomic service, never another scenario|
+|`x in {A, B}`|Constant-set membership; `.empty` and `a[cond].length` on filtered collections|
 |transaction ... fail|Business handling after execution and technical recovery|
 |ResultInfo|Built-in scenario result/recovery participant, not an atomic parameter|
 
