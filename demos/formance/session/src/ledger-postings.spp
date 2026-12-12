@@ -1,0 +1,207 @@
+domain ledger;
+
+// A position: the balance of one account in one asset of one ledger. The balance is the conserved quantum.
+Entity Account short account, accounts {
+    String(32) ledger;
+    String(40) address;
+    String(16) asset;
+    quantum decimal(60,0) balance;
+}
+// Ordinary accounts have a lower bound; the world account has none.
+Role Ordinary short ordinary, ordinaries;
+Role Reserve short reserve, reserves;
+take Account as Ordinary;
+take Account as Reserve;
+
+// The journal: every committed posting, self postings included. Volumes are read from it.
+Entity Entry short entry, entries {
+    String(32) ledger;
+    business("Transaction number") long txId;
+    int seq;
+    String(40) source;
+    String(40) destination;
+    String(16) asset;
+    decimal(60,0) amount;
+}
+Entity TxMeta short txMeta, txMetas {
+    String(32) ledger;
+    business("Transaction number") long txId;
+    String(64) metaKey;
+    String(256) metaValue;
+}
+Entity AccountMeta short accountMeta, accountMetas {
+    String(32) ledger;
+    String(40) address;
+    String(64) metaKey;
+    String(256) metaValue;
+}
+
+// The postings of one transaction that move value, sorted by what they touch. floor: the lowest balance the program lets an ordinary account reach.
+Contract Settlement short settlement {
+    String(32) ledger;
+    business("Transaction number") long txId;
+    decimal(60,0) floor;
+    Posting[] between;
+    Posting[] issued;
+    Posting[] burned;
+}
+
+// Read side. Empty filter fields mean "no condition".
+Contract VolumeFilter short volumeFilter {
+    String(32) ledger;
+    String(40) prefix;
+    String(64) metaKey;
+    String(256) metaValue;
+}
+Role Prefix short prefix, prefixes { int rank; String(40) text; }
+Role Volume short volume, volumes {
+    String(40) address;
+    String(16) asset;
+    decimal(60,0) input;
+    decimal(60,0) output;
+    decimal(60,0) balance;
+}
+Role AssetVolume short assetVolume, assetVolumes {
+    String(40) groupPrefix;
+    String(16) asset;
+    decimal(60,0) input;
+    decimal(60,0) output;
+    decimal(60,0) balance;
+}
+Contract TxFilter short txFilter { String(32) ledger; String(64) metaKey; String(256) metaValue; }
+Role TxRef short txRef, txRefs { business("Transaction number") long txId; }
+
+atomic query accountVolumes(VolumeFilter, Volume[]);
+atomic query aggregateVolumes(VolumeFilter, AssetVolume[]);
+atomic query groupedVolumes(VolumeFilter, Prefix[], AssetVolume[]);
+atomic query transactionsByMeta(TxFilter, TxRef[]);
+atomic query findOrdinaries(Ordinary[]);
+atomic query findReserves(Reserve[]);
+// accounts are implicit: a position is opened (balance 0) the first time a posting touches it
+atomic update openOrdinaries(Ordinary[]);
+atomic update openReserves(Reserve[]);
+atomic update insertEntries(Entry[]);
+atomic update insertTxMetas(TxMeta[]);
+atomic update saveAccountMetas(AccountMeta[]);
+
+// the program runs on the current balances of the accounts it mentions
+atomic calculate loadBalances(Balance[], Volume[]) {
+    for (Balance balance : balances) {
+        Volume volume = volumes[address == balance.account && asset == balance.asset].first;
+        if (volume != null) {
+            balance.amount = volume.balance;
+        }
+    }
+}
+
+// safety net for the settlement: no ordinary account may end below what the program allows
+atomic calculate settlementFloor(Settlement, Node[], Balance[]) {
+    settlement.floor = 0;
+    for (Balance balance : balances[account != WORLD]) {
+        settlement.floor = min(settlement.floor, balance.amount);
+    }
+    for (Node node : nodes[kind == NodeKind.SRC_ACCOUNT && account != WORLD]) {
+        settlement.floor = min(settlement.floor, node.overdraft == Overdraft.UNBOUNDED ? -100000000000000000000000000000000000000000000000000 : -node.limit);
+    }
+}
+
+Enum Rejection { EMPTY_TRANSACTION, DUPLICATE_REMAINING }
+
+// checked before anything runs: an allotment has at most one remaining item
+atomic check validateProgram(Node[]) {
+    for (Node allotment : nodes) {
+        require(nodes[stmt == allotment.stmt && parent == allotment.nodeNo && isRemaining].length < 2, Rejection.DUPLICATE_REMAINING);
+    }
+}
+
+// a transaction must produce postings
+atomic check requirePostings(Posting[]) {
+    require(postings.length > 0, Rejection.EMPTY_TRANSACTION);
+}
+
+// every posting goes to the journal; a posting between two different accounts is a transfer (a self posting moves nothing),
+// and the positions it touches are listed once, to be opened with balance 0 if new
+atomic calculate journalPostings(Settlement, Posting[], Entry[], Ordinary[], Reserve[]) {
+    for (Posting posting : postings) {
+        entries += {ledger: settlement.ledger, txId: settlement.txId, seq: entries.length, source: posting.source, destination: posting.destination, asset: posting.asset, amount: posting.amount};
+        if (posting.source != posting.destination) {
+            if (posting.source == WORLD) {
+                settlement.issued += posting;
+            } else if (posting.destination == WORLD) {
+                settlement.burned += posting;
+            } else {
+                settlement.between += posting;
+            }
+            if ((posting.source == WORLD || posting.destination == WORLD) && reserves[asset == posting.asset].length == 0) {
+                reserves += {ledger: settlement.ledger, address: WORLD, asset: posting.asset};
+            }
+            if (posting.source != WORLD && ordinaries[address == posting.source && asset == posting.asset].length == 0) {
+                ordinaries += {ledger: settlement.ledger, address: posting.source, asset: posting.asset};
+            }
+            if (posting.destination != WORLD && ordinaries[address == posting.destination && asset == posting.asset].length == 0) {
+                ordinaries += {ledger: settlement.ledger, address: posting.destination, asset: posting.asset};
+            }
+        }
+    }
+}
+
+// several postings of one transaction = several transfers of one quantum update
+quantum update settleLegs(Settlement, Ordinary[], Reserve[]) {
+    for (Posting leg : settlement.between) {
+        Ordinary payer = ordinaries[ledger == settlement.ledger && address == leg.source && asset == leg.asset].one;
+        Ordinary payee = ordinaries[ledger == settlement.ledger && address == leg.destination && asset == leg.asset].one;
+        payer.balance -> payee.balance : leg.amount;
+    }
+    for (Posting leg : settlement.issued) {
+        Reserve source = reserves[ledger == settlement.ledger && address == WORLD && asset == leg.asset].one;
+        Ordinary payee = ordinaries[ledger == settlement.ledger && address == leg.destination && asset == leg.asset].one;
+        source.balance -> payee.balance : leg.amount;
+    }
+    for (Posting leg : settlement.burned) {
+        Ordinary payer = ordinaries[ledger == settlement.ledger && address == leg.source && asset == leg.asset].one;
+        Reserve sink = reserves[ledger == settlement.ledger && address == WORLD && asset == leg.asset].one;
+        payer.balance -> sink.balance : leg.amount;
+    }
+}
+
+// POST /transactions: run the Numscript program on the current balances, then commit transfers, journal and metadata in one transaction
+Scenario postTransaction(Run, Send[], Node[], Balance[], Fund[], Posting[], Settlement, VolumeFilter, Volume[], Ordinary[], Reserve[], Entry[], TxMeta[], AccountMeta[]) {
+    validateProgram(nodes);
+    accountVolumes(volumeFilter, volumes);
+    loadBalances(balances, volumes);
+    settlementFloor(settlement, nodes, balances);
+    executeProgram(run, sends, nodes, balances, funds, postings);
+    if (run.failure == Failure.NONE) {
+        requirePostings(postings);
+        journalPostings(settlement, postings, entries, ordinaries, reserves);
+        transaction {
+            openOrdinaries(ordinaries);
+            openReserves(reserves);
+        }
+        findOrdinaries(ordinaries);
+        findReserves(reserves);
+        if (settlement.between.length + settlement.issued.length + settlement.burned.length > 0) {
+            transaction {
+                insertEntries(entries);
+                insertTxMetas(txMetas);
+                saveAccountMetas(accountMetas);
+                settleLegs(settlement, ordinaries, reserves) bounds {
+                    ordinaries.balance: [settlement.floor, null];
+                    reserves.balance: [null, null];
+                };
+            }
+        } else {
+            // only self postings: nothing moves (a quantum update must move something), the journal still records them
+            transaction {
+                insertEntries(entries);
+                insertTxMetas(txMetas);
+                saveAccountMetas(accountMetas);
+            }
+        }
+    }
+}
+
+readonly Scenario listAccountVolumes(VolumeFilter, Volume[]) { accountVolumes; }
+readonly Scenario readAggregateVolumes(VolumeFilter, AssetVolume[]) { aggregateVolumes; }
+readonly Scenario readGroupedVolumes(VolumeFilter, Prefix[], AssetVolume[]) { groupedVolumes; }
+readonly Scenario listTransactionsByMeta(TxFilter, TxRef[]) { transactionsByMeta; }
