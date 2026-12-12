@@ -1697,9 +1697,9 @@ Each target runs the same business cases as the native runtime. The cases transl
 |Wallet ledger|11|not listed|11|11|
 |Booking|9|not listed|9|9|
 
-The NestJS target is newer: the acceptance gate defined for it is the same Invoicing and Wallet ledger cases on PostgreSQL 16, and the book gives no TypeScript count until that run is published. The Spring parity run covers one database per application; multiple databases, network failures and the distributed modes above are outside it.
+The NestJS target is newer: the acceptance gate defined for it is the same Invoicing and Wallet ledger cases on PostgreSQL 16, and the book gives no TypeScript count for those cases until that run is published; the credit card case below is the only TypeScript count reported. The Spring parity run covers one database per application; multiple databases, network failures and the distributed modes above are outside it.
 
-> **Case: an open credit card platform.** [`spp-credit-card`](https://github.com/lidonge/spp-credit-card) is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its sixteen domain packages hold 111 scenarios, and the S++ sources are the requirements: no separate rule catalogue exists. It has 269 native S++ tests, built and run in CI against the public S++ Community SDK. It runs on the native S++ Community runtime, and the TypeScript target passes the same 269 tests; the Spring Boot target is in progress.
+> **Case: an open credit card platform.** [`spp-credit-card`](https://github.com/lidonge/spp-credit-card) is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its sixteen domain packages hold 111 scenarios, and the S++ sources are the requirements: no separate rule catalogue exists. It has 269 native S++ tests, built and run in CI against the public S++ Community SDK. It runs on the native S++ Community runtime, and the same 269 tests pass on the TypeScript target (Node 22 with PostgreSQL 16) and on the Spring Boot with MyBatis target (H2 and PostgreSQL 16, none skipped). A cross-domain call that has neither a fake nor a locally deployed provider fails loudly instead of passing. The S++ Enterprise deployment is planned, not yet available.
 
 
 ## Numbers and Resources
@@ -4286,7 +4286,7 @@ Tests passing, with 0 differences against the native run (S++ Community runtime)
 |IBM GENAPP|842|842|842|842|
 |Bank deposit|90|90|90|90|
 |Petstore|42 (+1 skipped)|68|68|28|
-|Credit card platform|269|pending|—|269|
+|Credit card platform|269|269|269|269|
 
 Petstore counts differ per runtime because each runtime's suite has its own test set; they are not meant to be equal. GENAPP's generated project uses no database tables, so the PostgreSQL run verifies datasource wiring, not DB-backed logic. "pending" means the run is not finished.
 

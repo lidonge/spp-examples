@@ -573,7 +573,7 @@ def performance():
             ('IBM GENAPP', '842', '842', '842', '842'),
             ('Bank deposit', '90', '90', '90', '90'),
             ('Petstore', '42 (+1 skipped)', '68', '68', '28'),
-            ('Credit card platform', '269', 'pending', '&mdash;', '269'),
+            ('Credit card platform', '269', '269', '269', '269'),
         ], 'Test parity across runtimes')
 
     oss = perf_table(
@@ -911,7 +911,7 @@ def credit_card():
 <div class="card"><div class="stat">269</div><p class="stat-label">native S++ tests, built and run in CI against the public S++ Community SDK</p></div>
 <div class="card"><div class="stat">BIAN 14.0</div><p class="stat-label">service landscape; Card Transaction Tracking replaces the earlier Credit Card Position Keeping domain</p></div>
 <div class="card"><div class="stat">Apache-2.0</div><p class="stat-label">licence; third-party sources keep their own, listed in the licence register</p></div></div>
-<p class="section-intro" style="margin-top:24px">Runs today on S++ Community (native): 16 domain packages, 111 scenarios and 269 native tests. The TypeScript target passes the same 269 tests; the Spring Boot target is in progress. The S++ Enterprise deployment is planned, not yet available.</p></div></section>
+<p class="section-intro" style="margin-top:24px">Runs today on S++ Community (native): 16 domain packages, 111 scenarios and 269 native tests. The same 269 tests also pass on the TypeScript target (Node 22 with PostgreSQL 16) and on the Spring Boot with MyBatis target (H2 and PostgreSQL 16, none skipped). The S++ Enterprise deployment is planned, not yet available.</p></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Scope</p><h2>Issuer side, end to end.</h2>
 <ul>
