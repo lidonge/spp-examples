@@ -63,9 +63,9 @@ references, typed metadata, overflow checks, Raft, storage, HTTP) is not listed.
 
 | Part | Original (Go) decl / logic / total | S++ decl / logic / total |
 | --- | --- | --- |
-| Numscript posting engine | 118 / 309 / 427 (numscript v0.1.3 `interpreter.go`, `funds/funds.go`, AST and error types) | 47 / 96 / 143 (`spp/ledger.spp`) |
+| Numscript posting engine | 118 / 309 / 427 (numscript v0.1.3 `interpreter.go`, `funds/funds.go`, AST and error types) | 47 / 95 / 142 (`spp/ledger.spp`) |
 | Posting service: compile check, transaction, journal, volumes, metadata | 11 / 133 / 144 (numscript `analysis/check.go`, ledger v3 `processor_transaction*.go`, `processor_posting.go`) | 56 / 87 / 143 (`session/src/ledger-postings.spp`) |
-| **Total** | **129 / 442 / 571** | **103 / 183 / 286** |
+| **Total** | **129 / 442 / 571** | **103 / 182 / 285** |
 
 S++ / original: logic 0.41, declarations 0.80, total 0.50. (The earlier physical-line count gave 0.41 / 0.70 / 0.47.) Before the 2026-12-10 rewrite the same S++ was longer than the original; the engine then kept a copy of the current node in 25 scratch fields and
 walked it with index bookkeeping. Now it reads and updates nodes in place through filters (`nodes[parent == node.nodeNo && rank == 0].first`).
@@ -128,6 +128,8 @@ Known simplifications:
 No performance figures are published for this demo. The test runs on H2 in memory with one writer and measures behaviour only.
 
 ## Running it
+
+Last checked with the S++ Community CLI built from spp-basic main 8acf569 (current syntax: `decimal(p,s,mode)`, filters `[a == b]`, `+= 1`, `x.roundHalfUp(n)`, `Scenario name = calculate;`). Only the engine layer (`spp/`) is migrated and re-checked there (7,620 cases, 0 differences, 11 engine mutants caught). The session layer (`session/src/`) and the settlement layer (`quantum/src/`) are still in the earlier syntax: their APP files use the indexed `repository(argument(i, ...), ...)` form, which the current compiler no longer accepts (it asks for named signature parameters, `QUERY_ARRAY_EXPLICIT_CALL`), so they build only with the earlier CLI. The session and settlement results recorded in `evidence/` were produced with that earlier CLI.
 
 Needs Go 1.27, Python 3.9 or newer, JDK 25, a Basic CLI jar and its dependency cache.
 
