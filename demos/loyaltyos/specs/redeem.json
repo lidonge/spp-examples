@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "source_language": "typescript",
+  "program": "redeem",
+  "unit": "PointsService.redeem / consumeLots",
+  "inputs": [
+    "Requested quantity, opening account, lots ordered by metadata, optional idempotency entry"
+  ],
+  "rules": [
+    "A replay returns the prior entry with no writes.",
+    "Reject when balance is below requested points. Otherwise consume remaining from earliest deadline, null deadlines last, then oldest creation time and smallest lot ID.",
+    "Increment total redeemed and record the redemption. Earned and pending stay as opened."
+  ],
+  "boundary": "One account, positive request, date and time fixtures at UTC midnight."
+}

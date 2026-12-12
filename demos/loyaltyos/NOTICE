@@ -1,0 +1,12 @@
+LoyaltyOS
+Copyright (c) 2026 LoyaltyOS Contributors
+Original source: https://github.com/jvillatox/loyaltyos
+Pinned version: tag v1.9.3, commit 1387117be3035df4ae0ff4b347d2cd4b34f50fa4
+
+The S++ translation (spp/ and parts/, where present), the application and physical bindings (app/),
+the rule cards (specs/), the case generator and oracle driver (oracle/), the scripts (tools/) and the
+comparison results (evidence/) are derived from the LoyaltyOS sources and are supplied under the
+MIT License of the original (see LICENSE). Where this directory is distributed, keep this NOTICE and the license file.
+
+The original source code is not stored in this repository. tools/fetch-upstream.sh downloads it from
+the URL above at the pinned version and checks it against the pin. The oracle installs Prisma 5.22.0 and tsx from npm (oracle/package-lock.json) and runs a PostgreSQL 16 container; each keeps its own license.

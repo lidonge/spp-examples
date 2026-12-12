@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "source_language": "typescript",
+  "program": "earn",
+  "unit": "PointsService.earn",
+  "inputs": [
+    "Existing member/account and eligible purchase rule snapshots",
+    "Binary-exact multipliers, typed tier/channel and spend metadata",
+    "Program hold days, expiry mode/months, clock",
+    "Optional opening idempotency entry"
+  ],
+  "rules": [
+    "Replay wins before rule evaluation and posts nothing. The earn replay reports 1 as its multiplier.",
+    "Only active purchase rules within the inclusive start/end window participate. All present predicates on a rule must match. Multiply all matching multipliers, then floor once.",
+    "Held credits increase pending and total earned. Immediate credits increase spendable net balance, paying debt before opening a lot.",
+    "PER_LOT creates a calendar-month deadline. NONE and INACTIVITY create no per-lot deadline."
+  ],
+  "boundary": "One existing member, purchase rules expressed with typed tier/channel equality and spend range/equality, valid nonnegative credit settings."
+}

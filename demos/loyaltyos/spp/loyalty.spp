@@ -1,0 +1,286 @@
+domain loyalty;
+
+const int BANK = 0;
+const int DEBT = 1;
+const int PENDING = 2;
+const int NEW_LOT = 3;
+const int POSITION_LIMIT = 2000000000;
+
+Enum ExpiryMode { NONE, PER_LOT, INACTIVITY }
+Enum TxKind { EARN, REDEEM, EXPIRE, REVERSE, MISSING, FOREIGN }
+Enum Status { APPLIED, REPLAYED, INSUFFICIENT, NOT_FOUND, CANNOT_REVERSE, ALREADY_REVERSED }
+
+Entity PointPosition {
+    business("Ledger case reference") String reference;
+    int bucketCode;
+    quantum long points;
+}
+Role Lot short lot, lots {
+    int bucketCode;
+    long pointsBefore;
+    Date opened;
+    Date expiresOn;
+    boolean sourceOriginal;
+}
+Role Rule short rule, rules {
+    boolean active;
+    boolean purchase;
+    Date startsOn;
+    Date endsOn;
+    String tier;
+    String channel;
+    boolean hasMin;
+    boolean hasMax;
+    boolean hasEqual;
+    long minSpend;
+    long maxSpend;
+    long equalSpend;
+    decimal(24,12,DOWN) multiplier;
+}
+Role Move short move, moves { int debit; int credit; long points; }
+Role Entry short entry, entries {
+    int bucketCode;
+    TxKind kind;
+    long amount;
+    long balanceAfter;
+    boolean settled;
+    Date availableOn;
+}
+Contract Wallet {
+    business("Ledger case reference") String reference;
+    Date today;
+    ExpiryMode expiryMode;
+    int months;
+    Date changeDay;
+    Date lastActivity;
+    int holdDays;
+    String tier;
+    String channel;
+    boolean hasSpend;
+    long spend;
+    long requested;
+    long balanceBefore;
+    long debtBefore;
+    long earned;
+    long redeemed;
+    boolean replaying;
+    long replayAmount;
+    long replayBalance;
+    TxKind originalKind;
+    long originalAmount;
+    boolean originalPending;
+    boolean originalClaimed;
+    Lot[] lots;
+    Rule[] rules;
+
+    Move[] moves;
+    Entry[] entries;
+    Status status;
+    long amount;
+    long reportedBalance;
+    decimal(24,12,DOWN) multiplier;
+    Date newExpiry;
+    Date activityDeadline;
+    long shortfall;
+    boolean preferOriginal;
+    boolean audit;
+}
+
+atomic calculate creditSpendable(Wallet) {
+    long covered = min(wallet.debtBefore, wallet.amount);
+    if (covered > 0) {
+        wallet.moves += {debit: DEBT, credit: BANK, points: covered};
+    }
+    if (wallet.amount > covered) {
+        wallet.moves += {debit: BANK, credit: NEW_LOT, points: wallet.amount - covered};
+        if (wallet.expiryMode == ExpiryMode.PER_LOT) {
+            wallet.newExpiry = wallet.today + wallet.months months;
+        }
+    }
+}
+
+atomic calculate debitLots(Wallet) {
+    wallet.shortfall = wallet.amount;
+    for (Lot lot : wallet.lots) {
+        long preceding = 0;
+        for (Lot other : wallet.lots) {
+            boolean earlier = wallet.preferOriginal && other.sourceOriginal != lot.sourceOriginal
+                ? other.sourceOriginal
+                : other.expiresOn == lot.expiresOn
+                    ? other.opened < lot.opened || (other.opened == lot.opened && other.bucketCode < lot.bucketCode)
+                    : other.expiresOn != null && (lot.expiresOn == null || other.expiresOn < lot.expiresOn);
+            if (earlier) {
+                preceding += other.pointsBefore;
+            }
+        }
+        long used = min(lot.pointsBefore, max(0, wallet.amount - preceding));
+        if (used > 0) {
+            wallet.moves += {debit: lot.bucketCode, credit: BANK, points: used};
+            wallet.shortfall -= used;
+        }
+    }
+}
+
+atomic calculate planEarn(Wallet) {
+    wallet.multiplier = 1.0;
+    if (wallet.replaying) {
+        wallet.status = Status.REPLAYED;
+        wallet.amount = wallet.replayAmount;
+        wallet.reportedBalance = wallet.replayBalance;
+    } else {
+        wallet.status = Status.APPLIED;
+        for (Rule rule : wallet.rules) {
+            if (rule.active && rule.purchase
+                && (rule.startsOn == null || rule.startsOn <= wallet.today)
+                && (rule.endsOn == null || wallet.today <= rule.endsOn)
+                && (rule.tier == null || rule.tier == wallet.tier)
+                && (rule.channel == null || rule.channel == wallet.channel)
+                && (!rule.hasMin || (wallet.hasSpend && wallet.spend >= rule.minSpend))
+                && (!rule.hasMax || (wallet.hasSpend && wallet.spend <= rule.maxSpend))
+                && (!rule.hasEqual || (wallet.hasSpend && wallet.spend == rule.equalSpend))) {
+                wallet.multiplier *= rule.multiplier;
+            }
+        }
+        wallet.amount = (wallet.requested * wallet.multiplier).floor;
+        wallet.earned += wallet.amount;
+        wallet.reportedBalance = wallet.balanceBefore;
+        if (wallet.holdDays > 0) {
+            if (wallet.amount > 0) {
+                wallet.moves += {debit: BANK, credit: PENDING, points: wallet.amount};
+            }
+            wallet.entries += {kind: TxKind.EARN, amount: wallet.amount, balanceAfter: wallet.reportedBalance,
+                availableOn: wallet.today + wallet.holdDays days};
+        } else {
+            creditSpendable(wallet);
+            wallet.reportedBalance += wallet.amount;
+            wallet.entries += {kind: TxKind.EARN, amount: wallet.amount, balanceAfter: wallet.reportedBalance, settled: true};
+        }
+    }
+}
+
+atomic calculate planRedeem(Wallet) {
+    if (wallet.replaying) {
+        wallet.status = Status.REPLAYED;
+        wallet.amount = wallet.replayAmount;
+        wallet.reportedBalance = wallet.replayBalance;
+    } else if (wallet.balanceBefore < wallet.requested) {
+        wallet.status = Status.INSUFFICIENT;
+    } else {
+        wallet.status = Status.APPLIED;
+        wallet.amount = wallet.requested;
+        debitLots(wallet);
+        wallet.reportedBalance = wallet.balanceBefore - wallet.amount;
+        wallet.redeemed += wallet.amount;
+        wallet.entries += {kind: TxKind.REDEEM, amount: wallet.amount, balanceAfter: wallet.reportedBalance, settled: true};
+    }
+}
+
+atomic calculate expireDueLot(Wallet, Lot) {
+    if (lot.pointsBefore > 0 && lot.expiresOn <= wallet.today) {
+        long spent = lot.pointsBefore;
+        for (Lot other : wallet.lots) {
+            if (other.pointsBefore > 0 && (other.expiresOn < lot.expiresOn
+                || (other.expiresOn == lot.expiresOn && other.bucketCode < lot.bucketCode))) {
+                spent += other.pointsBefore;
+            }
+        }
+        wallet.moves += {debit: lot.bucketCode, credit: BANK, points: lot.pointsBefore};
+        wallet.entries += {bucketCode: lot.bucketCode, kind: TxKind.EXPIRE, amount: lot.pointsBefore,
+            balanceAfter: wallet.balanceBefore - spent, settled: true};
+    }
+}
+
+atomic calculate planExpire(Wallet) {
+    wallet.status = Status.APPLIED;
+    if (wallet.expiryMode == ExpiryMode.PER_LOT) {
+        for (Lot lot : wallet.lots) {
+            if (lot.pointsBefore > 0 && lot.expiresOn == null) {
+                lot.expiresOn = (lot.opened > wallet.changeDay ? lot.opened : wallet.changeDay) + wallet.months months;
+            }
+        }
+        for (Lot lot : wallet.lots) {
+            expireDueLot(wallet, lot);
+        }
+    } else if (wallet.expiryMode == ExpiryMode.INACTIVITY && wallet.balanceBefore > 0) {
+        wallet.activityDeadline = (wallet.lastActivity != null && wallet.lastActivity > wallet.changeDay
+            ? wallet.lastActivity : wallet.changeDay) + wallet.months months;
+        if (wallet.activityDeadline <= wallet.today) {
+            for (Lot lot : wallet.lots) {
+                if (lot.pointsBefore > 0) {
+                    wallet.moves += {debit: lot.bucketCode, credit: BANK, points: lot.pointsBefore};
+                }
+            }
+            wallet.entries += {kind: TxKind.EXPIRE, amount: wallet.balanceBefore, balanceAfter: 0, settled: true};
+        }
+    }
+    wallet.amount = wallet.entries.length;
+}
+
+atomic calculate planReverse(Wallet) {
+    if (wallet.originalKind in {TxKind.MISSING, TxKind.FOREIGN}) {
+        wallet.status = Status.NOT_FOUND;
+    } else if (wallet.replaying) {
+        wallet.status = Status.REPLAYED;
+        wallet.amount = wallet.replayAmount.abs;
+    } else if (wallet.originalKind == TxKind.REVERSE) {
+        wallet.status = Status.CANNOT_REVERSE;
+    } else if (wallet.originalClaimed) {
+        wallet.status = Status.ALREADY_REVERSED;
+    } else {
+        wallet.status = Status.APPLIED;
+        wallet.amount = wallet.originalAmount;
+        long effect = wallet.amount;
+        long balanceAfter = wallet.balanceBefore;
+        if (wallet.originalKind == TxKind.REDEEM) {
+            effect = 0 - effect;
+            creditSpendable(wallet);
+            balanceAfter += wallet.amount;
+        } else if (wallet.originalPending) {
+            if (wallet.amount > 0) {
+                wallet.moves += {debit: PENDING, credit: BANK, points: wallet.amount};
+            }
+        } else {
+            wallet.preferOriginal = true;
+            debitLots(wallet);
+            if (wallet.shortfall > 0) {
+                wallet.moves += {debit: BANK, credit: DEBT, points: wallet.shortfall};
+            }
+            balanceAfter -= wallet.amount;
+        }
+        wallet.audit = !wallet.originalPending && balanceAfter < 0;
+        wallet.entries += {kind: TxKind.REVERSE, amount: effect, balanceAfter: balanceAfter, settled: !wallet.originalPending};
+    }
+}
+
+quantum update postMoves(Wallet, PointPosition[]) {
+    for (Move move : wallet.moves) {
+        PointPosition fromPosition = pointPositions[reference == wallet.reference && bucketCode == move.debit].one;
+        PointPosition toPosition = pointPositions[reference == wallet.reference && bucketCode == move.credit].one;
+        fromPosition.points -> toPosition.points : move.points;
+    }
+}
+
+Scenario runEarn(Wallet, PointPosition[]) {
+    planEarn;
+    if (wallet.moves.length > 0) {
+        transaction { postMoves bounds { pointPositions.points: [0, POSITION_LIMIT]; }; }
+    }
+}
+Scenario runRedeem(Wallet, PointPosition[]) {
+    planRedeem;
+    if (wallet.moves.length > 0) {
+        transaction { postMoves bounds { pointPositions.points: [0, POSITION_LIMIT]; }; }
+    }
+}
+Scenario runExpire(Wallet, PointPosition[]) {
+    planExpire;
+    if (wallet.moves.length > 0) {
+        transaction { postMoves bounds { pointPositions.points: [0, POSITION_LIMIT]; }; }
+    }
+}
+Scenario runReverse(Wallet, PointPosition[]) {
+    planReverse;
+    if (wallet.moves.length > 0) {
+        transaction { postMoves bounds { pointPositions.points: [0, POSITION_LIMIT]; }; }
+    }
+}
