@@ -155,13 +155,13 @@ Tests passing, with 0 differences against the native run (S++ Community runtime)
 
 |Demo|Native|Spring Boot, H2|Spring Boot, PostgreSQL|TypeScript|
 |---|---|---|---|---|
-|AWS CardDemo|3,823|3,823|not run|3,823|
-|IBM GENAPP|842|842|not run|842|
+|AWS CardDemo|3,823|3,823|3,823|3,823|
+|IBM GENAPP|842|842|842|842|
 |Bank deposit|90|90|90|90|
 |Petstore|42 (+1 skipped)|68|68|28|
 |Credit card platform|269|pending|—|269|
 
-Petstore counts differ per runtime because each runtime's suite has its own test set; they are not meant to be equal. "Not run" means the combination was not run; "pending" means the run is not finished.
+Petstore counts differ per runtime because each runtime's suite has its own test set; they are not meant to be equal. GENAPP's generated project uses no database tables, so the PostgreSQL run verifies datasource wiring, not DB-backed logic. "pending" means the run is not finished.
 
 ---
 
