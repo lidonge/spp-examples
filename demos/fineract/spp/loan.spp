@@ -11,8 +11,8 @@ Enum DaysInYear { DAYS_360, DAYS_365, ACTUAL }
 
 // the loan as agreed
 Role LoanTerms {
-    BigDecimal(15,2,HALF_EVEN) principal;
-    BigDecimal(12,6) annualRate;      // percent per year
+    decimal(15,2,HALF_EVEN) principal;
+    decimal(12,6) annualRate;      // percent per year
     int numberOfRepayments;
     int repaymentEvery;
     PeriodFreq freq;
@@ -26,7 +26,7 @@ Role LoanTerms {
 
 // the annual rate as a fraction per period of the year: per repayment period, or per day for daily interest
 Contract Rates {
-    BigDecimal(38,30,HALF_EVEN) periodic;
+    decimal(38,30,HALF_EVEN) periodic;
 }
 
 // one repayment period
@@ -34,40 +34,40 @@ Role ScheduleRow {
     int number;
     Date startDay;
     Date dueDay;
-    BigDecimal(38,30,HALF_EVEN) periodRate;
-    BigDecimal(15,2,HALF_EVEN) principal;
-    BigDecimal(15,2,HALF_EVEN) interest;
-    BigDecimal(15,2,HALF_EVEN) balance;
+    decimal(38,30,HALF_EVEN) periodRate;
+    decimal(15,2,HALF_EVEN) principal;
+    decimal(15,2,HALF_EVEN) interest;
+    decimal(15,2,HALF_EVEN) balance;
 }
 
 // interest on the balance (declining) or spread evenly (flat); the principal is an equal share or the EMI less
 // the interest, and the last instalment, or one that would overpay, settles the rest
 atomic calculate allocateInstalments(LoanTerms, Rates, ScheduleRow[]) {
     int n = loanTerms.numberOfRepayments;
-    BigDecimal(15,2,HALF_EVEN) equalPrincipal = div19(loanTerms.principal, n);
+    decimal(15,2,HALF_EVEN) equalPrincipal = div19(loanTerms.principal, n);
     // EMI (pmt) over a nominal period: 30 days a month and 7 a week for daily interest
-    BigDecimal(38,30,HALF_EVEN) r = rates.periodic * loanTerms.repaymentEvery;
+    decimal(38,30,HALF_EVEN) r = rates.periodic * loanTerms.repaymentEvery;
     if (loanTerms.calcPeriod == CalcPeriod.DAILY) {
-        BigDecimal(38,30,HALF_EVEN) nominal = mul19(rates.periodic, (loanTerms.freq == PeriodFreq.MONTHS ? 30 : 7) * loanTerms.repaymentEvery);
+        decimal(38,30,HALF_EVEN) nominal = mul19(rates.periodic, (loanTerms.freq == PeriodFreq.MONTHS ? 30 : 7) * loanTerms.repaymentEvery);
         r = nominal;
     }
-    BigDecimal(38,24,HALF_EVEN) growth = (1 + r) ^ n;
-    BigDecimal(15,2,HALF_EVEN) emi = r == 0 ? loanTerms.principal / n : loanTerms.principal * growth * r / (growth - 1);
+    decimal(38,24,HALF_EVEN) growth = (1 + r) ^ n;
+    decimal(15,2,HALF_EVEN) emi = r == 0 ? loanTerms.principal / n : loanTerms.principal * growth * r / (growth - 1);
     // flat interest: the rate of the whole term, in periods or in days to the last due date
     int termPeriods = n * loanTerms.repaymentEvery;
     if (loanTerms.calcPeriod == CalcPeriod.DAILY) {
-        ScheduleRow lastRow = scheduleRows[number = n].first;
+        ScheduleRow lastRow = scheduleRows[number == n].first;
         termPeriods = (lastRow.dueDay - loanTerms.disbursementDate) / 1 day;
     }
-    BigDecimal(38,30,HALF_EVEN) termRate = mul19(rates.periodic, termPeriods);
-    BigDecimal(15,2,HALF_EVEN) interestLeft = mul19(loanTerms.principal, termRate);
-    BigDecimal(15,2,HALF_EVEN) flatInterest = div19(interestLeft, n);
-    BigDecimal(15,2,HALF_EVEN) balance = loanTerms.principal;
+    decimal(38,30,HALF_EVEN) termRate = mul19(rates.periodic, termPeriods);
+    decimal(15,2,HALF_EVEN) interestLeft = mul19(loanTerms.principal, termRate);
+    decimal(15,2,HALF_EVEN) flatInterest = div19(interestLeft, n);
+    decimal(15,2,HALF_EVEN) balance = loanTerms.principal;
     for (ScheduleRow row : scheduleRows) {
         row.principal = equalPrincipal;
         row.interest = flatInterest;
         if (loanTerms.interestMethod == InterestMethod.DECLINING_BALANCE) {
-            BigDecimal(15,2,HALF_EVEN) interest = mul19(balance, row.periodRate);
+            decimal(15,2,HALF_EVEN) interest = mul19(balance, row.periodRate);
             row.interest = interest;
             if (loanTerms.amortization == Amortization.EQUAL_INSTALLMENTS) {
                 row.principal = emi - interest;
@@ -90,9 +90,9 @@ atomic calculate assessPeriodRates(LoanTerms, Rates, ScheduleRow[]) {
     if (loanTerms.calcPeriod == CalcPeriod.DAILY) {
         periodsInYear = loanTerms.daysInYear == DaysInYear.DAYS_360 ? 360 : 365;
     }
-    BigDecimal(38,30,HALF_EVEN) periodic = div19(loanTerms.annualRate, periodsInYear * PERCENT);
-    BigDecimal(38,30,HALF_EVEN) day365 = div19(loanTerms.annualRate, 365 * PERCENT);
-    BigDecimal(38,30,HALF_EVEN) day366 = div19(loanTerms.annualRate, 366 * PERCENT);
+    decimal(38,30,HALF_EVEN) periodic = div19(loanTerms.annualRate, periodsInYear * PERCENT);
+    decimal(38,30,HALF_EVEN) day365 = div19(loanTerms.annualRate, 365 * PERCENT);
+    decimal(38,30,HALF_EVEN) day366 = div19(loanTerms.annualRate, 366 * PERCENT);
     rates.periodic = periodic;
     boolean actualDays = loanTerms.freq == PeriodFreq.WEEKS || loanTerms.daysInMonth == DaysInMonth.ACTUAL;
     for (ScheduleRow row : scheduleRows) {
@@ -115,15 +115,15 @@ atomic calculate assessPeriodRates(LoanTerms, Rates, ScheduleRow[]) {
                 }
                 partStart = partEnd;
             }
-            BigDecimal(38,30,HALF_EVEN) commonPart = mul19(day365, commonDays);
-            BigDecimal(38,30,HALF_EVEN) leapPart = mul19(day366, leapDays);
-            BigDecimal(38,30,HALF_EVEN) rate = mul19(commonPart + leapPart, 1);
+            decimal(38,30,HALF_EVEN) commonPart = mul19(day365, commonDays);
+            decimal(38,30,HALF_EVEN) leapPart = mul19(day366, leapDays);
+            decimal(38,30,HALF_EVEN) rate = mul19(commonPart + leapPart, 1);
             row.periodRate = rate;
         } else {
             if (!actualDays) {
                 days = 30 * loanTerms.repaymentEvery;
             }
-            BigDecimal(38,30,HALF_EVEN) rate = mul19(periodic, days);
+            decimal(38,30,HALF_EVEN) rate = mul19(periodic, days);
             row.periodRate = rate;
         }
     }
@@ -132,7 +132,7 @@ atomic calculate assessPeriodRates(LoanTerms, Rates, ScheduleRow[]) {
 // monthly due dates keep the day of the disbursement (clamped to the month end), weekly ones are whole weeks
 atomic calculate generateDueDates(LoanTerms, ScheduleRow[]) {
     Date startDay = loanTerms.disbursementDate;
-    for (int k = 1; k <= loanTerms.numberOfRepayments; k++) {
+    for (int k = 1; k <= loanTerms.numberOfRepayments; k += 1) {
         Date dueDay = loanTerms.disbursementDate + (k * loanTerms.repaymentEvery) months;
         if (loanTerms.freq == PeriodFreq.WEEKS) {
             dueDay = loanTerms.disbursementDate + (7 * k * loanTerms.repaymentEvery) days;
@@ -145,14 +145,14 @@ atomic calculate generateDueDates(LoanTerms, ScheduleRow[]) {
 // Fineract computes rates and interest in a MathContext of 19 significant digits, half-even:
 // mul19(a, b) and div19(a, b) are a.multiply(b, mc) and a.divide(b, mc)
 prefab decimal(38,30) mul19(decimal a, decimal b) {
-    return (a * b).round(a * b == 0 ? 0 : 18 - floor((a * b).ln / 10.ln));
+    return (a * b).roundHalfEven(a * b == 0 ? 0 : 18 - ((a * b).ln / 10.ln).floor);
 }
 
 prefab decimal(38,30) div19(decimal a, decimal b) {
-    return (a / b).round(a == 0 ? 0 : 18 - floor((a / b).ln / 10.ln));
+    return (a / b).roundHalfEven(a == 0 ? 0 : 18 - ((a / b).ln / 10.ln).floor);
 }
 
-readonly Scenario serial generateSchedule(LoanTerms, Rates, ScheduleRow[]) {
+readonly Scenario generateSchedule(LoanTerms, Rates, ScheduleRow[]) {
     generateDueDates;
     assessPeriodRates;
     allocateInstalments;

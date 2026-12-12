@@ -2,30 +2,30 @@
 // the interest, and the last instalment, or one that would overpay, settles the rest
 atomic calculate allocateInstalments(LoanTerms, Rates, ScheduleRow[]) {
     int n = loanTerms.numberOfRepayments;
-    BigDecimal(15,2,HALF_EVEN) equalPrincipal = div19(loanTerms.principal, n);
+    decimal(15,2,HALF_EVEN) equalPrincipal = div19(loanTerms.principal, n);
     // EMI (pmt) over a nominal period: 30 days a month and 7 a week for daily interest
-    BigDecimal(38,30,HALF_EVEN) r = rates.periodic * loanTerms.repaymentEvery;
+    decimal(38,30,HALF_EVEN) r = rates.periodic * loanTerms.repaymentEvery;
     if (loanTerms.calcPeriod == CalcPeriod.DAILY) {
-        BigDecimal(38,30,HALF_EVEN) nominal = mul19(rates.periodic, (loanTerms.freq == PeriodFreq.MONTHS ? 30 : 7) * loanTerms.repaymentEvery);
+        decimal(38,30,HALF_EVEN) nominal = mul19(rates.periodic, (loanTerms.freq == PeriodFreq.MONTHS ? 30 : 7) * loanTerms.repaymentEvery);
         r = nominal;
     }
-    BigDecimal(38,24,HALF_EVEN) growth = (1 + r) ^ n;
-    BigDecimal(15,2,HALF_EVEN) emi = r == 0 ? loanTerms.principal / n : loanTerms.principal * growth * r / (growth - 1);
+    decimal(38,24,HALF_EVEN) growth = (1 + r) ^ n;
+    decimal(15,2,HALF_EVEN) emi = r == 0 ? loanTerms.principal / n : loanTerms.principal * growth * r / (growth - 1);
     // flat interest: the rate of the whole term, in periods or in days to the last due date
     int termPeriods = n * loanTerms.repaymentEvery;
     if (loanTerms.calcPeriod == CalcPeriod.DAILY) {
-        ScheduleRow lastRow = scheduleRows[number = n].first;
+        ScheduleRow lastRow = scheduleRows[number == n].first;
         termPeriods = (lastRow.dueDay - loanTerms.disbursementDate) / 1 day;
     }
-    BigDecimal(38,30,HALF_EVEN) termRate = mul19(rates.periodic, termPeriods);
-    BigDecimal(15,2,HALF_EVEN) interestLeft = mul19(loanTerms.principal, termRate);
-    BigDecimal(15,2,HALF_EVEN) flatInterest = div19(interestLeft, n);
-    BigDecimal(15,2,HALF_EVEN) balance = loanTerms.principal;
+    decimal(38,30,HALF_EVEN) termRate = mul19(rates.periodic, termPeriods);
+    decimal(15,2,HALF_EVEN) interestLeft = mul19(loanTerms.principal, termRate);
+    decimal(15,2,HALF_EVEN) flatInterest = div19(interestLeft, n);
+    decimal(15,2,HALF_EVEN) balance = loanTerms.principal;
     for (ScheduleRow row : scheduleRows) {
         row.principal = equalPrincipal;
         row.interest = flatInterest;
         if (loanTerms.interestMethod == InterestMethod.DECLINING_BALANCE) {
-            BigDecimal(15,2,HALF_EVEN) interest = mul19(balance, row.periodRate);
+            decimal(15,2,HALF_EVEN) interest = mul19(balance, row.periodRate);
             row.interest = interest;
             if (loanTerms.amortization == Amortization.EQUAL_INSTALLMENTS) {
                 row.principal = emi - interest;

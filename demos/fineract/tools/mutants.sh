@@ -8,7 +8,7 @@ run() { name=$1; sedexp=$2; d=.scratch/mut-$name; rm -rf $d; mkdir -p $d; cp spp
   SRC=$d GEN=.scratch/gen-mut-$name tools/build-spp.sh > /dev/null 2>&1 || { echo "$name: build failed"; return; }
   echo -n "$name: "; python3 tools/difftest.py --cases .scratch/cases.jsonl --expected .scratch/expected.jsonl --classpath .scratch/gen-mut-$name/classpath --show 0 | tail -1
   rm -rf .scratch/gen-mut-$name .scratch/gen-mut-$name.generate.log; }
-run significant-digits-18 "s/18 - floor/17 - floor/g"
+run significant-digits-18 "s/18 - \(\(/17 - ((/g"
 run leap-year-365 "s/366 \* PERCENT/365 * PERCENT/"
 run leap-split-by-start-year "s/if \(partEnd.isLeapYear\)/if (partStart.isLeapYear)/"
 run weekly-due-date-6-days "s/\(7 \* k \*/(6 * k */"

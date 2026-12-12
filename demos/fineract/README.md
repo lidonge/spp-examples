@@ -61,7 +61,7 @@ The grid is the full product of three principals, four rates (0 to 24 percent), 
 ```spp
 atomic calculate generateDueDates(LoanTerms, ScheduleRow[]) {
     Date startDay = loanTerms.disbursementDate;
-    for (int k = 1; k <= loanTerms.numberOfRepayments; k++) {
+    for (int k = 1; k <= loanTerms.numberOfRepayments; k += 1) {
         Date dueDay = loanTerms.disbursementDate + (k * loanTerms.repaymentEvery) months;
         if (loanTerms.freq == PeriodFreq.WEEKS) {
             dueDay = loanTerms.disbursementDate + (7 * k * loanTerms.repaymentEvery) days;
@@ -82,6 +82,8 @@ atomic calculate generateDueDates(LoanTerms, ScheduleRow[]) {
 The first drafts of the calculates came from a local code model trained on S++, working from one rule card per Java method; none was accepted as drafted, 5 were edited and 4 were rewritten by the lead model. The S++ was later cleaned to pass the current generator lint: the long period-rate calculate was split in two and repeated literals were named. It was then rewritten for conciseness (267 to 137 lines): the scratch rounding role and its three-line calls became two prefab functions, the 8 calculates became 3, the pre-allocated rows and their manual counter became appended rows, and the leap-year split follows Fineract's year-by-year walk; the 2,880-case comparison stayed at 0 differences.
 
 ## Run it
+
+Last checked with the S++ Community CLI built from spp-basic main 8acf569 (current syntax: `decimal(p,s,mode)`, filters `[a == b]`, `+= 1`, `x.roundHalfUp(n)`, `Scenario name = calculate;`). The recorded test counts below are unchanged by that migration.
 
 Requirements: Git, curl, unzip, Python 3.9 or newer, JDK 25, the S++ Community CLI jar, and a Maven repository with H2 2.2.224, MyBatis 3.5.15, jakarta.annotation-api 2.1.1, jakarta.validation-api 3.0.2, swagger-annotations 2.2.17 and jackson-databind-nullable 0.2.6.
 

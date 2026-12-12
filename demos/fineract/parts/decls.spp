@@ -11,8 +11,8 @@ Enum DaysInYear { DAYS_360, DAYS_365, ACTUAL }
 
 // the loan as agreed
 Role LoanTerms {
-    BigDecimal(15,2,HALF_EVEN) principal;
-    BigDecimal(12,6) annualRate;      // percent per year
+    decimal(15,2,HALF_EVEN) principal;
+    decimal(12,6) annualRate;      // percent per year
     int numberOfRepayments;
     int repaymentEvery;
     PeriodFreq freq;
@@ -26,7 +26,7 @@ Role LoanTerms {
 
 // the annual rate as a fraction per period of the year: per repayment period, or per day for daily interest
 Contract Rates {
-    BigDecimal(38,30,HALF_EVEN) periodic;
+    decimal(38,30,HALF_EVEN) periodic;
 }
 
 // one repayment period
@@ -34,8 +34,8 @@ Role ScheduleRow {
     int number;
     Date startDay;
     Date dueDay;
-    BigDecimal(38,30,HALF_EVEN) periodRate;
-    BigDecimal(15,2,HALF_EVEN) principal;
-    BigDecimal(15,2,HALF_EVEN) interest;
-    BigDecimal(15,2,HALF_EVEN) balance;
+    decimal(38,30,HALF_EVEN) periodRate;
+    decimal(15,2,HALF_EVEN) principal;
+    decimal(15,2,HALF_EVEN) interest;
+    decimal(15,2,HALF_EVEN) balance;
 }

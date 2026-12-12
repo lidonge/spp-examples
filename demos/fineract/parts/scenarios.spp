@@ -1,4 +1,4 @@
-readonly Scenario serial generateSchedule(LoanTerms, Rates, ScheduleRow[]) {
+readonly Scenario generateSchedule(LoanTerms, Rates, ScheduleRow[]) {
     generateDueDates;
     assessPeriodRates;
     allocateInstalments;
