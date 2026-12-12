@@ -55,7 +55,7 @@ Prices, quantities and rates are `decimal(100,60,HALF_UP)`, so `+ - *` are exact
 
 ## Representation (the adapter, not business logic)
 
-`tools/medusa_cases.py` turns the grid into service requests. The currency is upper-cased (the original calls `toUpperCase`; S++ maps the code to the `Currency` enum, other codes become `OTHER`). The tri-state `is_tax_inclusive` is the enum `TaxMode`; the six optional detail quantities are one `Detail` row each when given; an optional number that is undefined is left out of the request; `is_discountable` is sent as `undiscountable`; the `Map` arguments of the original (`appliedPromotionsMap`, `budgetAllottedAmounts`) are the `applied` and `allotted` fields, in and out; an action refers to its item or shipping method by id.
+`tools/medusa_cases.py` turns the grid into service requests. The currency is upper-cased (the original calls `toUpperCase`; S++ maps the code to the `Currency` enum, other codes become `OTHER`). The tri-state `is_tax_inclusive` is the enum `TaxMode`; the six optional detail quantities are one `Detail` row each when given; an optional number that is undefined is left out of the request, except the three whose absence differs from 0, which get a flag (`summarized`, `hasMaxQuantity`, `hasAttributeUsed`): S++ reads a numeric that a request leaves out as 0, and `x != null` on a numeric is always true; `is_discountable` is sent as `undiscountable`; the `Map` arguments of the original (`appliedPromotionsMap`, `budgetAllottedAmounts`) are the `applied` and `allotted` fields, in and out; an action refers to its item or shipping method by id.
 
 ## How the comparison is built
 

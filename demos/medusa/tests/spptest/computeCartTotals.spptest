@@ -405,6 +405,7 @@ test "cart-300" scenario computeCartTotals {
             creditLines = [{
                 amount = 5;
             }];
+            summarized = true;
             transactionTotal = 234.8911;
         };
     };
@@ -511,6 +512,7 @@ test "cart-400" scenario computeCartTotals {
                 adjustments = [];
             }];
             creditLines = [];
+            summarized = true;
             transactionTotal = 90.04225;
         };
     };
@@ -647,6 +649,7 @@ test "cart-500" scenario computeCartTotals {
                 adjustments = [];
             }];
             creditLines = [];
+            summarized = true;
             transactionTotal = 2570.958883;
         };
     };
@@ -811,6 +814,7 @@ test "cart-600" scenario computeCartTotals {
                 adjustments = [];
             }];
             creditLines = [];
+            summarized = true;
             transactionTotal = 16.32225;
         };
     };
@@ -1173,6 +1177,7 @@ test "cart-1000" scenario computeCartTotals {
             creditLines = [{
                 amount = 100;
             }];
+            summarized = true;
             transactionTotal = 9899.905;
         };
     };
@@ -1251,6 +1256,7 @@ test "cart-1100" scenario computeCartTotals {
                 adjustments = [];
             }];
             creditLines = [];
+            summarized = true;
             transactionTotal = 654.817975;
         };
     };
@@ -1553,6 +1559,7 @@ test "cart-1300" scenario computeCartTotals {
             items = [];
             shippingLines = [];
             creditLines = [];
+            summarized = true;
             transactionTotal = 0.0005;
         };
     };
@@ -1850,6 +1857,7 @@ test "cart-1600" scenario computeCartTotals {
             creditLines = [{
                 amount = 0.0001;
             }];
+            summarized = true;
             transactionTotal = -45.766275;
         };
     };
@@ -2101,6 +2109,7 @@ test "cart-1800" scenario computeCartTotals {
             }, {
                 amount = 0.004;
             }];
+            summarized = true;
             transactionTotal = 29885586.838774;
         };
     };
@@ -2320,6 +2329,7 @@ test "cart-2000" scenario computeCartTotals {
             creditLines = [{
                 amount = 0.01;
             }];
+            summarized = true;
             transactionTotal = -11.901;
         };
     };
@@ -2555,6 +2565,7 @@ test "cart-2300" scenario computeCartTotals {
                 adjustments = [];
             }];
             creditLines = [];
+            summarized = true;
             transactionTotal = -1970.02;
         };
     };
@@ -2657,6 +2668,7 @@ test "cart-2400" scenario computeCartTotals {
                 adjustments = [];
             }];
             creditLines = [];
+            summarized = true;
             transactionTotal = 1372.802707;
         };
     };
@@ -2821,6 +2833,7 @@ test "cart-2600" scenario computeCartTotals {
                 adjustments = [];
             }];
             creditLines = [];
+            summarized = true;
             transactionTotal = 78.1555;
         };
     };
@@ -3636,6 +3649,7 @@ test "cart-3300" scenario computeCartTotals {
             }, {
                 amount = 0.0001;
             }];
+            summarized = true;
             transactionTotal = 441.73432;
         };
     };
@@ -3795,6 +3809,7 @@ test "cart-3400" scenario computeCartTotals {
             }];
             shippingLines = [];
             creditLines = [];
+            summarized = true;
             transactionTotal = 10485777873.02524;
         };
     };
@@ -4127,6 +4142,7 @@ test "cart-3600" scenario computeCartTotals {
                 }];
             }];
             creditLines = [];
+            summarized = true;
             transactionTotal = 87019256.888428;
         };
     };
@@ -5029,6 +5045,7 @@ test "cart-4300" scenario computeCartTotals {
             }, {
                 amount = 0.0004;
             }];
+            summarized = true;
             transactionTotal = 0.079993;
         };
     };
@@ -5341,6 +5358,7 @@ test "cart-4600" scenario computeCartTotals {
                 }];
             }];
             creditLines = [];
+            summarized = true;
             transactionTotal = 460.085152;
         };
     };
@@ -5518,6 +5536,7 @@ test "cart-4800" scenario computeCartTotals {
             creditLines = [{
                 amount = 0.0004;
             }];
+            summarized = true;
             transactionTotal = 0.0005;
         };
     };
@@ -5699,6 +5718,7 @@ test "cart-5000" scenario computeCartTotals {
             items = [];
             shippingLines = [];
             creditLines = [];
+            summarized = true;
             transactionTotal = 0.5;
         };
     };
@@ -6089,6 +6109,7 @@ test "cart-5400" scenario computeCartTotals {
                 adjustments = [];
             }];
             creditLines = [];
+            summarized = true;
             transactionTotal = 5242880033.3333;
         };
     };
@@ -6680,6 +6701,7 @@ test "cart-5900" scenario computeCartTotals {
                 adjustments = [];
             }];
             creditLines = [];
+            summarized = true;
             transactionTotal = 2670.865221;
         };
     };
