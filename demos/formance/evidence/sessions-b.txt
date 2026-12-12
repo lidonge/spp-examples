@@ -1,0 +1,3 @@
+sessions 300 transactions 5964
+sessions 300 txs 5964 committed 3142 failed 2822 postings 6271 fields 17704 diffs 0 quantum_positions 4776 quantum_diffs 0 conservation_breaks 0 rejected_by_bounds 0
+oracle errors by code: {'INSUFFICIENT_FUNDS': 2156, 'VALIDATION': 330, 'NUMSCRIPT_COMPILE_ERROR': 109, 'NUMSCRIPT_EXECUTION_ERROR': 227}

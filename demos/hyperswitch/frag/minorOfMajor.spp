@@ -1,0 +1,4 @@
+// StringMajorUnit::to_minor_unit_as_i64: truncated toward zero (the DOWN rounding of minor)
+atomic calculate minorOfMajor(Money) {
+    money.minor = money.major * DECIMAL_BASE ^ money.digits;
+}

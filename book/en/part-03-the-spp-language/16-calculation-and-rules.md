@@ -200,6 +200,29 @@ atomic calculate schedule(Loan) {
 
 Adding months or years keeps the day number when the target month has it and otherwise clamps to the last day of the month: January 31 plus 1 month is February 28, or February 29 in a leap year. Properties are read-only. A quantity is a whole number (`1.5 days` is a compile error); an expression that is not a whole number at run time, a null date in an operator other than `==` and `!=`, and a result outside the supported calendar reject the scenario with `SPP_DATE_AMOUNT`, `SPP_DATE_NULL` and `SPP_DATE_RANGE`. Date operators are compile errors in quantum transfer amounts, quantum services and APP expressions.
 
+## Date Literals, Enum Values and Blank Text
+
+A date constant is written `Date("2026-12-10")` or `Date(2026, 12, 10)`. A constant that is not a calendar day is a compile error, a computed one rejects with `SPP_DATE_INVALID`, and `isDate(y, m, d)` tests the parts without rejecting. A date is never an eight-digit integer: keep the field a `Date` and use `d.year`, `d.month`, `d.day` and `d + n months`. The old integer helpers (`isGregorianDate`, `dateYear`, `dateMonth`, `dateDay`, `dateEpochDay`, `addUtcMonths`) and the text helpers `isAsciiDigits` and `parseUnsignedInteger` are reported as `SPP_LEGACY_SYNTAX`; write `s.isDigital` and `#s` for the text ones.
+
+```spp
+atomic calculate open(Clock) {
+    clock.day = Date("2026-12-10");
+    clock.end = Date(2026, 12, 31);
+    clock.valid = isDate(clock.y, clock.m, clock.d);
+}
+```
+
+An enum can carry values. They are declared once on the enum, every member gives every value as a literal, and reading one compiles to a table lookup with no runtime object. `BLANK` is the abstract empty text: `s.isBlank` means `s == BLANK`, and the application's read settings decide what BLANK matches (empty, spaces or NUL).
+
+```spp
+Enum Period(int months, int days) { MONTHLY(1, 0), WEEKLY(0, 7) }
+Role Plan { Period period; int months; String note; boolean blank; }
+atomic calculate c(Plan) {
+    plan.months = plan.period.months;
+    plan.blank = plan.note.isBlank;
+}
+```
+
 ## Collection Bounds per Member
 
 A call on a collection participant states one interval for every member. The endpoints may read a field of the member being checked, so each member uses its own value:

@@ -1,0 +1,205 @@
+domain ledger;
+
+const String WORLD = "world";
+
+// kind of a node of the flattened Numscript tree (source side SRC_*, destination side DST_*)
+Enum NodeKind { SRC_ACCOUNT, SRC_INORDER, SRC_ALLOT, SRC_CAPPED, DST_ACCOUNT, DST_KEPT, DST_ALLOT, DST_INORDER }
+Enum Overdraft { NO_OVERDRAFT, UNBOUNDED, UP_TO }
+Enum Failure { NONE, MISSING_FUNDS, INVALID_ALLOTMENT_SUM, INVALID_REMAINING }
+
+// one send statement of the parsed program; amount and asset are literals, srcRoot and dstRoot are node numbers inside the statement
+Role Send {
+    int stmt;
+    String(16) asset;
+    decimal(60,0,DOWN) amount;
+    int srcRoot;
+    int dstRoot;
+}
+
+// one node of the source or destination tree of a statement; a root has parent 0
+Role Node {
+    int stmt;
+    int nodeNo;
+    int parent;
+    int rank;                       // position among the siblings, from 0
+    NodeKind kind;
+    String(40) account;             // accounts: the account name
+    Overdraft overdraft;            // source accounts
+    decimal(60,0,DOWN) limit;    // source account with overdraft UP_TO: the overdraft bound, else 0
+    decimal(60,0,DOWN) cap;      // SRC_CAPPED: its cap; destination child of an inorder: the max of its clause
+    boolean isClause;               // destination child of an inorder: true for a max clause, false for the remaining clause
+    boolean isRemaining;            // item of an allotment written as remaining
+    decimal(60,0,DOWN) portionNum;    // item of an allotment: portion as numerator / denominator
+    decimal(60,0,DOWN) portionDen;
+    decimal(60,0,DOWN) arg;      // worked out: amount asked from (source) or sent to (destination) this node
+    decimal(60,0,DOWN) left;     // worked out: the part of arg not taken or not sent yet
+}
+
+// the balance of an account in an asset; the program runs on the balances of the accounts it mentions
+Role Balance {
+    String(40) account;
+    String(16) asset;
+    decimal(60,0,DOWN) amount;
+}
+
+// first-in first-out queue of funds pulled from sources and not yet sent; an emptied row has amount 0
+Role Fund {
+    String(40) account;
+    decimal(60,0,DOWN) amount;
+}
+
+// a result posting
+Role Posting {
+    String(40) source;
+    String(40) destination;
+    String(16) asset;
+    decimal(60,0,DOWN) amount;
+}
+
+// one program run: the statement and node being run, and how it failed
+Contract Run {
+    int stmt;
+    int cur;
+    String(16) asset;
+    decimal(60,0,DOWN) amount;
+    Failure failure;
+    decimal(60,0,DOWN) needed;
+    decimal(60,0,DOWN) available;
+}
+
+// the statements in order: take the amount from the source tree, then send it to the destination tree
+atomic calculate executeProgram(Run, Send[], Node[], Balance[], Fund[], Posting[]) {
+    for (Send send : sends) {
+        run.stmt = send.stmt;
+        run.asset = send.asset;
+        run.amount = send.amount;
+        run.cur = send.srcRoot;
+        walk;
+        run.cur = send.dstRoot;
+        walk;
+    }
+}
+
+// tryTakingUpTo (source tree) and sendTo (destination tree) without recursion: a walk down and up the tree whose root is
+// run.cur and gets run.amount; run.cur is the node being run, up tells that it is finished. Stops at the first failure.
+// A source root or an item of a source allotment that takes less than its arg fails; a destination node always sends
+// all it gets, because the sources took exactly the amount.
+atomic calculate walk(Run, Node[], Balance[], Fund[], Posting[]) {
+    Node root = nodes[stmt == run.stmt && nodeNo == run.cur].first;
+    root.arg = run.amount;
+    boolean up = false;
+    while (run.cur != 0 && run.failure == Failure.NONE) {
+        Node node = nodes[stmt == run.stmt && nodeNo == run.cur].first;
+        Node outer = nodes[stmt == run.stmt && nodeNo == node.parent].first;
+        if (up) {
+            Node sibling = nodes[stmt == run.stmt && parent == node.parent && rank == node.rank + 1].first;
+            run.cur = node.parent;
+            if (node.left > 0 && (outer == null || outer.kind == NodeKind.SRC_ALLOT)) {
+                run.failure = Failure.MISSING_FUNDS;
+                run.needed = node.arg;
+                run.available = node.arg - node.left;
+            } else if (outer != null) {
+                outer.left -= node.arg - node.left;
+                if (sibling != null) {
+                    run.cur = sibling.nodeNo;
+                    up = false;
+                }
+            }
+        } else {
+            // the items of an allotment got their arg from allot
+            if (outer != null && outer.kind == NodeKind.SRC_CAPPED) {
+                node.arg = max(0, min(outer.arg, outer.cap));
+            } else if (outer != null && (outer.kind == NodeKind.SRC_INORDER || outer.kind == NodeKind.DST_INORDER)) {
+                node.arg = node.isClause ? max(0, min(node.cap, outer.left)) : outer.left;
+            }
+            node.left = node.arg;
+            up = true;
+            if (outer != null && outer.kind == NodeKind.DST_INORDER && node.arg == 0) {
+                // a destination inorder skips a clause that gets nothing
+            } else if (node.kind == NodeKind.SRC_ACCOUNT) {
+                pull;
+            } else if (node.kind == NodeKind.DST_ACCOUNT || node.kind == NodeKind.DST_KEPT) {
+                drain;
+            } else {
+                if (node.kind == NodeKind.SRC_ALLOT || node.kind == NodeKind.DST_ALLOT) {
+                    allot;
+                }
+                Node first = nodes[stmt == run.stmt && parent == node.nodeNo && rank == 0].first;
+                run.cur = first.nodeNo;
+                up = false;
+            }
+        }
+    }
+}
+
+// tryTakingFromAccount and Pull: take up to arg, within the balance plus the overdraft (world and unbounded: no limit), and queue it
+atomic calculate pull(Run, Node[], Balance[], Fund[]) {
+    Node node = nodes[stmt == run.stmt && nodeNo == run.cur].first;
+    Balance balance = balances[account == node.account && asset == run.asset].first;
+    decimal(60,0,DOWN) pulled = node.arg;
+    if (node.overdraft != Overdraft.UNBOUNDED && node.account != WORLD) {
+        pulled = min(node.arg, max(0, balance.amount + node.limit));
+    }
+    balance.amount -= pulled;
+    node.left -= pulled;
+    if (pulled > 0) {
+        funds += {account: node.account, amount: pulled};
+    }
+}
+
+// Send: pay arg from the queue, oldest funds first, one posting per run of funds of the same account;
+// kept funds go back to the account they came from, without a posting
+atomic calculate drain(Run, Node[], Balance[], Fund[], Posting[]) {
+    Node node = nodes[stmt == run.stmt && nodeNo == run.cur].first;
+    int before = postings.length;
+    for (Fund fund : funds) {
+        decimal(60,0,DOWN) taken = min(node.left, fund.amount);
+        if (taken > 0) {
+            fund.amount -= taken;
+            node.left -= taken;
+            String credited = node.kind == NodeKind.DST_KEPT ? fund.account : node.account;
+            Balance balance = balances[account == credited && asset == run.asset].first;
+            balance.amount += taken;
+            if (node.kind == NodeKind.DST_ACCOUNT) {
+                Posting last = postings.last;
+                if (postings.length > before && last.source == fund.account) {
+                    last.amount += taken;
+                } else {
+                    postings += {source: fund.account, destination: node.account, asset: run.asset, amount: taken};
+                }
+            }
+        }
+    }
+}
+
+// makeAllotment: split arg over the items (fractions, at most one remaining that gets the rest of 1),
+// floors first, then 1 more to each of the first items until all of arg is allotted
+atomic calculate allot(Run, Node[]) {
+    Node node = nodes[stmt == run.stmt && nodeNo == run.cur].first;
+    decimal(60,0,DOWN) num = 0;
+    decimal(60,0,DOWN) den = 1;
+    for (Node item : nodes[stmt == run.stmt && parent == node.nodeNo && !isRemaining]) {
+        num = num * item.portionDen + item.portionNum * den;
+        den *= item.portionDen;
+    }
+    int remainings = nodes[stmt == run.stmt && parent == node.nodeNo && isRemaining].length;
+    if (remainings > 1) {
+        run.failure = Failure.INVALID_REMAINING;
+    } else if (num > den || (remainings == 0 && num < den)) {
+        run.failure = Failure.INVALID_ALLOTMENT_SUM;
+    }
+    decimal(60,0,DOWN) allotted = 0;
+    for (Node item : nodes[parent == node.nodeNo && stmt == run.stmt]) {
+        decimal(60,0,DOWN) over = item.isRemaining ? den : item.portionDen;
+        decimal(60,0,DOWN) share = (item.isRemaining ? den - num : item.portionNum) * node.arg;
+        item.arg = (share - share % over) / over;
+        allotted += item.arg;
+    }
+    for (Node item : nodes[parent == node.nodeNo && stmt == run.stmt]) {
+        if (item.rank < node.arg - allotted) {
+            item.arg += 1;
+        }
+    }
+}
+
+readonly Scenario executeNumscript = executeProgram;

@@ -209,7 +209,7 @@ html,body{overflow-x:hidden}
 .source-title{overflow-wrap:anywhere;font-size:clamp(25px,3vw,38px)!important}.source-path{font:12px monospace!important;color:#61756b!important}.book-article .source-code{padding:16px 0;font-size:12px}.source-line{display:block;min-height:1.65em;white-space:pre;padding-right:22px}.source-line:target{background:#284b5a}.source-line code{white-space:pre;tab-size:4}.book-article .line-number{display:inline-block;width:54px;text-align:right;padding-right:18px;color:#8eafa8;text-decoration:none;user-select:none}.source-code .source-line{scroll-margin-top:20px}
 .book-article pre code{background:none;padding:0;color:inherit;border-radius:0}.book-footer{background:transparent;padding:25px 0 0}
 </style><link rel="canonical" href="https://servpp.com/book/complete-manuscript/"><meta name="description" content="Role-Oriented Service Architecture — Complete English Book — S++ modeling, language mechanisms and engineering practice."><meta property="og:site_name" content="S++ (ServPP)"><meta property="og:type" content="website"><meta property="og:title" content="Role-Oriented Service Architecture — Complete English Book — S++"><meta property="og:description" content="Role-Oriented Service Architecture — Complete English Book — S++ modeling, language mechanisms and engineering practice."><meta property="og:url" content="https://servpp.com/book/complete-manuscript/"><meta property="og:locale" content="en_US"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="Role-Oriented Service Architecture — Complete English Book — S++"><meta name="twitter:description" content="Role-Oriented Service Architecture — Complete English Book — S++ modeling, language mechanisms and engineering practice."></head>
-<body class="book-page"><a class="skip-link" href="#main-content">Skip to main content</a><header class="topbar"><a href="https://servpp.com/" class="wordmark" aria-label="S++ home"><span class="mark">S<span>++</span></span><span class="wordmark-divider"></span><span class="wordmark-sub">Core systems, human-reviewable</span></a><nav aria-label="Main navigation"><a href="https://servpp.com/product/">Product</a><a href="https://servpp.com/conversion/">Conversion</a><a href="https://servpp.com/performance/">Performance</a><a href="https://servpp.com/demos/">Live demos</a><a href="https://servpp.com/pricing/">Pricing</a><a href="https://servpp.com/resources/" aria-current="page">Docs</a><a href="https://servpp.com/investors/">Investors</a><a href="https://github.com/lidonge/spp-basic">GitHub</a><a class="nav-contact" href="https://platform.servpp.top/login">Platform <span aria-hidden="true">&#8599;</span></a></nav><button class="menu-toggle" aria-label="Open menu" aria-expanded="false">Menu <span aria-hidden="true">&#9776;</span></button></header><div class="book-layout"><aside class="book-sidebar"><details class="book-toc" open><summary>Book contents</summary><nav aria-label="Book contents"><label class="toc-search">Find a chapter<input type="search" id="chapter-search" placeholder="Search chapter titles" autocomplete="off"></label><a class="book-index" href="https://servpp.com/book/">Full book contents</a><a class="toc-link toc-part" href="https://servpp.com/book/part-01-roles-and-services/" data-title="part i — the basic model of roles and services">Part I — The Basic Model of Roles and Services</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-01-roles-and-services/01-business-activities/" data-title="chapter 1 — from objects to business activities">Chapter 1 — From Objects to Business Activities</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-01-roles-and-services/02-service-model/" data-title="chapter 2 — service equals participants multiplied by behavior">Chapter 2 — Service Equals Participants Multiplied by Behavior</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-01-roles-and-services/03-roles/" data-title="chapter 3 — roles and business identity">Chapter 3 — Roles and Business Identity</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-01-roles-and-services/04-decomposition/" data-title="chapter 4 — service categories and scenario organization">Chapter 4 — Service Categories and Scenario Organization</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-01-roles-and-services/05-quantum-services/" data-title="chapter 5 — quantum behavior and quantum services">Chapter 5 — Quantum Behavior and Quantum Services</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-01-roles-and-services/06-composition-and-conservation/" data-title="chapter 6 — superposition, commutativity and entanglement">Chapter 6 — Superposition, Commutativity and Entanglement</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-01-roles-and-services/07-business-service-characteristics/" data-title="chapter 7 — queries, calculations, validations and ordinary updates">Chapter 7 — Queries, Calculations, Validations and Ordinary Updates</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-01-roles-and-services/08-polymorphism-and-separation/" data-title="chapter 8 — reusing services and scenarios through role polymorphism">Chapter 8 — Reusing Services and Scenarios Through Role Polymorphism</a><a class="toc-link toc-part" href="https://servpp.com/book/part-02-service-cooperation/" data-title="part ii — service cooperation and execution">Part II — Service Cooperation and Execution</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-02-service-cooperation/09-service-coordination/" data-title="chapter 9 — service cooperation and execution order">Chapter 9 — Service Cooperation and Execution Order</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-02-service-cooperation/10-parallelism-and-costs/" data-title="chapter 10 — parallel execution and service call costs">Chapter 10 — Parallel Execution and Service Call Costs</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-02-service-cooperation/11-deployment-granularity/" data-title="chapter 11 — minimum service granularity and deployment principles">Chapter 11 — Minimum Service Granularity and Deployment Principles</a><a class="toc-link toc-part" href="https://servpp.com/book/part-03-the-spp-language/" data-title="part iii — expressing roles and services in s++">Part III — Expressing Roles and Services in S++</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-03-the-spp-language/12-layers/" data-title="chapter 12 — responsibilities of spp, app and phy">Chapter 12 — Responsibilities of SPP, APP and PHY</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-03-the-spp-language/13-business-models/" data-title="chapter 13 — entity, reference, role and contract">Chapter 13 — Entity, Reference, Role and Contract</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-03-the-spp-language/14-take/" data-title="chapter 14 — role composition and take relationships">Chapter 14 — Role Composition and take Relationships</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-03-the-spp-language/15-atomic-services/" data-title="chapter 15 — four categories of atomic service">Chapter 15 — Four Categories of Atomic Service</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-03-the-spp-language/16-calculation-and-rules/" data-title="chapter 16 — calculation rules and collection participants">Chapter 16 — Calculation Rules and Collection Participants</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-03-the-spp-language/17-scenarios/" data-title="chapter 17 — serial and parallel scenarios and contract formation">Chapter 17 — Serial and Parallel Scenarios and Contract Formation</a><a class="toc-link toc-part" href="https://servpp.com/book/part-04-consistency-and-execution/" data-title="part iv — consistency and execution guarantees">Part IV — Consistency and Execution Guarantees</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-04-consistency-and-execution/18-facts-and-storage/" data-title="chapter 18 — business facts, participant identity and storage ownership">Chapter 18 — Business Facts, Participant Identity and Storage Ownership</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-04-consistency-and-execution/19-transactions/" data-title="chapter 19 — transaction boundaries, execution plans and deployment capabilities">Chapter 19 — Transaction Boundaries, Execution Plans and Deployment Capabilities</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-04-consistency-and-execution/20-quantum-execution/" data-title="chapter 20 — quantum properties, call bounds and conserved settlement">Chapter 20 — Quantum Properties, Call Bounds and Conserved Settlement</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-04-consistency-and-execution/21-recovery/" data-title="chapter 21 — rollback, inverse transactions, reversals and compensation">Chapter 21 — Rollback, Inverse Transactions, Reversals and Compensation</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-04-consistency-and-execution/22-generation-and-runtime/" data-title="chapter 22 — generation, physical resources and runtime configuration">Chapter 22 — Generation, Physical Resources and Runtime Configuration</a><a class="toc-link toc-part" href="https://servpp.com/book/part-05-business-and-technology/" data-title="part v — separating business and technology">Part V — Separating Business and Technology</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-05-business-and-technology/23-separation-benefits/" data-title="chapter 23 — benefits of separating business and technology">Chapter 23 — Benefits of Separating Business and Technology</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-05-business-and-technology/24-performance-services/" data-title="chapter 24 — performance through caching and on-demand data">Chapter 24 — Performance Through Caching and On-Demand Data</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-05-business-and-technology/25-security-services/" data-title="chapter 25 — encryption, fingerprints and security services">Chapter 25 — Encryption, Fingerprints and Security Services</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-05-business-and-technology/26-reliability-services/" data-title="chapter 26 — idempotency, duplicate guards and reliable execution">Chapter 26 — Idempotency, Duplicate Guards and Reliable Execution</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-05-business-and-technology/27-operations-and-evolution/" data-title="chapter 27 — runtime governance and technical evolution">Chapter 27 — Runtime Governance and Technical Evolution</a><a class="toc-link toc-part" href="https://servpp.com/book/part-06-petstore/" data-title="part vi — complete petstore practice">Part VI — Complete Petstore Practice</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-06-petstore/28-petstore-modeling/" data-title="chapter 28 — identifying roles, behavior and services from requirements">Chapter 28 — Identifying Roles, Behavior and Services from Requirements</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-06-petstore/29-opening-and-transfers/" data-title="chapter 29 — zero opening, funding and inventory receipt">Chapter 29 — Zero Opening, Funding and Inventory Receipt</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-06-petstore/30-order-lifecycle/" data-title="chapter 30 — quotation, ordering, payment and shipping">Chapter 30 — Quotation, Ordering, Payment and Shipping</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-06-petstore/31-returns-and-reservations/" data-title="chapter 31 — cancellation, returns, reservations and failure handling">Chapter 31 — Cancellation, Returns, Reservations and Failure Handling</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-06-petstore/32-validation-and-performance/" data-title="chapter 32 — technical configuration, deployment and integrated verification">Chapter 32 — Technical Configuration, Deployment and Integrated Verification</a><a class="toc-link toc-part" href="https://servpp.com/book/part-07-advanced-cases/" data-title="part vii — advanced cases and architectural methods">Part VII — Advanced Cases and Architectural Methods</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-07-advanced-cases/33-banking/" data-title="chapter 33 — bank deposits, repayment allocation and reversal">Chapter 33 — Bank Deposits, Repayment Allocation and Reversal</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-07-advanced-cases/34-migration/" data-title="chapter 34 — migrating an existing object-oriented system">Chapter 34 — Migrating an Existing Object-Oriented System</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-07-advanced-cases/35-design-review/" data-title="chapter 35 — architecture review and capability boundaries">Chapter 35 — Architecture Review and Capability Boundaries</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-07-advanced-cases/36-carddemo/" data-title="chapter 36 — case study: aws carddemo (cobol, cics, vsam, db2)">Chapter 36 — Case Study: AWS CardDemo (COBOL, CICS, VSAM, Db2)</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-07-advanced-cases/37-genapp/" data-title="chapter 37 — case study: ibm genapp (cobol, cics, db2 insurance)">Chapter 37 — Case Study: IBM GENAPP (COBOL, CICS, Db2 Insurance)</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-07-advanced-cases/38-opex/" data-title="chapter 38 — case study: opex digital-asset exchange (kotlin, partial conversion)">Chapter 38 — Case Study: OPEX Digital-Asset Exchange (Kotlin, Partial Conversion)</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-07-advanced-cases/39-claims-and-evidence/" data-title="chapter 39 — feature scenarios: claims checked against the cases">Chapter 39 — Feature Scenarios: Claims Checked Against the Cases</a><a class="toc-link toc-part" href="https://servpp.com/book/appendices/" data-title="appendices">Appendices</a><a class="toc-link toc-chapter" href="https://servpp.com/book/appendices/a-service-model/" data-title="appendix a — the service model and formal derivations">Appendix A — The Service Model and Formal Derivations</a><a class="toc-link toc-chapter" href="https://servpp.com/book/appendices/b-parallel-conditions/" data-title="appendix b — conditions for exchange, reordering and parallelism">Appendix B — Conditions for Exchange, Reordering and Parallelism</a><a class="toc-link toc-chapter" href="https://servpp.com/book/appendices/c-performance/" data-title="appendix c — performance models and experimental methods">Appendix C — Performance Models and Experimental Methods</a><a class="toc-link toc-chapter" href="https://servpp.com/book/appendices/d-quantum-contracts/" data-title="appendix d — quantum services and conservation mechanisms">Appendix D — Quantum Services and Conservation Mechanisms</a><a class="toc-link toc-chapter" href="https://servpp.com/book/appendices/e-language-and-build/" data-title="appendix e — language and engineering reference">Appendix E — Language and Engineering Reference</a><a class="toc-link toc-chapter" href="https://servpp.com/book/appendices/f-sources-and-evidence/" data-title="appendix f — sources and verification evidence">Appendix F — Sources and Verification Evidence</a><a class="book-index" href="https://servpp.com/book/complete-manuscript/" aria-current="page">Read the complete book</a><p id="chapter-search-empty" hidden>No matching chapters.</p></nav></details></aside><main id="main-content"><div class="book-meta"><span>ENGLISH EDITION · OCTOBER 15, 2026</span><div><a href="https://servpp.com/book/">Contents</a><a href="https://servpp.com/book/complete-manuscript/">Complete book</a></div></div><article class="book-article"><h1 id="role-oriented-service-architecture">Role-Oriented Service Architecture<a class="headerlink" href="#role-oriented-service-architecture" title="Permanent link">¶</a></h1>
+<body class="book-page"><a class="skip-link" href="#main-content">Skip to main content</a><header class="topbar"><a href="https://servpp.com/" class="wordmark" aria-label="S++ home"><span class="mark">S<span>++</span></span><span class="wordmark-divider"></span><span class="wordmark-sub">Core systems, human-reviewable</span></a><nav aria-label="Main navigation"><a href="https://servpp.com/product/">Product</a><a href="https://servpp.com/conversion/">Conversion</a><a href="https://servpp.com/performance/">Performance</a><a href="https://servpp.com/credit-card/">Credit card</a><a href="https://servpp.com/demos/">Live demos</a><a href="https://servpp.com/pricing/">Pricing</a><a href="https://servpp.com/resources/" aria-current="page">Docs</a><a href="https://servpp.com/get-started/">Get started</a><a href="https://servpp.com/investors/">Investors</a><a href="https://github.com/lidonge/spp-basic">GitHub</a><a class="nav-contact" href="https://platform.servpp.top/login">Platform <span aria-hidden="true">&#8599;</span></a></nav><button class="menu-toggle" aria-label="Open menu" aria-expanded="false">Menu <span aria-hidden="true">&#9776;</span></button></header><div class="book-layout"><aside class="book-sidebar"><details class="book-toc" open><summary>Book contents</summary><nav aria-label="Book contents"><label class="toc-search">Find a chapter<input type="search" id="chapter-search" placeholder="Search chapter titles" autocomplete="off"></label><a class="book-index" href="https://servpp.com/book/">Full book contents</a><a class="toc-link toc-part" href="https://servpp.com/book/part-01-roles-and-services/" data-title="part i — the basic model of roles and services">Part I — The Basic Model of Roles and Services</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-01-roles-and-services/01-business-activities/" data-title="chapter 1 — from objects to business activities">Chapter 1 — From Objects to Business Activities</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-01-roles-and-services/02-service-model/" data-title="chapter 2 — service equals participants multiplied by behavior">Chapter 2 — Service Equals Participants Multiplied by Behavior</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-01-roles-and-services/03-roles/" data-title="chapter 3 — roles and business identity">Chapter 3 — Roles and Business Identity</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-01-roles-and-services/04-decomposition/" data-title="chapter 4 — service categories and scenario organization">Chapter 4 — Service Categories and Scenario Organization</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-01-roles-and-services/05-quantum-services/" data-title="chapter 5 — quantum behavior and quantum services">Chapter 5 — Quantum Behavior and Quantum Services</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-01-roles-and-services/06-composition-and-conservation/" data-title="chapter 6 — superposition, commutativity and entanglement">Chapter 6 — Superposition, Commutativity and Entanglement</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-01-roles-and-services/07-business-service-characteristics/" data-title="chapter 7 — queries, calculations, validations and ordinary updates">Chapter 7 — Queries, Calculations, Validations and Ordinary Updates</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-01-roles-and-services/08-polymorphism-and-separation/" data-title="chapter 8 — reusing services and scenarios through role polymorphism">Chapter 8 — Reusing Services and Scenarios Through Role Polymorphism</a><a class="toc-link toc-part" href="https://servpp.com/book/part-02-service-cooperation/" data-title="part ii — service cooperation and execution">Part II — Service Cooperation and Execution</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-02-service-cooperation/09-service-coordination/" data-title="chapter 9 — service cooperation and execution order">Chapter 9 — Service Cooperation and Execution Order</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-02-service-cooperation/10-parallelism-and-costs/" data-title="chapter 10 — parallel execution and service call costs">Chapter 10 — Parallel Execution and Service Call Costs</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-02-service-cooperation/11-deployment-granularity/" data-title="chapter 11 — minimum service granularity and deployment principles">Chapter 11 — Minimum Service Granularity and Deployment Principles</a><a class="toc-link toc-part" href="https://servpp.com/book/part-03-the-spp-language/" data-title="part iii — expressing roles and services in s++">Part III — Expressing Roles and Services in S++</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-03-the-spp-language/12-layers/" data-title="chapter 12 — responsibilities of spp, app and phy">Chapter 12 — Responsibilities of SPP, APP and PHY</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-03-the-spp-language/13-business-models/" data-title="chapter 13 — entity, reference, role and contract">Chapter 13 — Entity, Reference, Role and Contract</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-03-the-spp-language/14-take/" data-title="chapter 14 — role composition and take relationships">Chapter 14 — Role Composition and take Relationships</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-03-the-spp-language/15-atomic-services/" data-title="chapter 15 — four categories of atomic service">Chapter 15 — Four Categories of Atomic Service</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-03-the-spp-language/16-calculation-and-rules/" data-title="chapter 16 — calculation rules and collection participants">Chapter 16 — Calculation Rules and Collection Participants</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-03-the-spp-language/17-scenarios/" data-title="chapter 17 — serial and parallel scenarios and contract formation">Chapter 17 — Serial and Parallel Scenarios and Contract Formation</a><a class="toc-link toc-part" href="https://servpp.com/book/part-04-consistency-and-execution/" data-title="part iv — consistency and execution guarantees">Part IV — Consistency and Execution Guarantees</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-04-consistency-and-execution/18-facts-and-storage/" data-title="chapter 18 — business facts, participant identity and storage ownership">Chapter 18 — Business Facts, Participant Identity and Storage Ownership</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-04-consistency-and-execution/19-transactions/" data-title="chapter 19 — transaction boundaries, execution plans and deployment capabilities">Chapter 19 — Transaction Boundaries, Execution Plans and Deployment Capabilities</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-04-consistency-and-execution/20-quantum-execution/" data-title="chapter 20 — quantum properties, call bounds and conserved settlement">Chapter 20 — Quantum Properties, Call Bounds and Conserved Settlement</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-04-consistency-and-execution/21-recovery/" data-title="chapter 21 — rollback, inverse transactions, reversals and compensation">Chapter 21 — Rollback, Inverse Transactions, Reversals and Compensation</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-04-consistency-and-execution/22-generation-and-runtime/" data-title="chapter 22 — generation, physical resources and runtime configuration">Chapter 22 — Generation, Physical Resources and Runtime Configuration</a><a class="toc-link toc-part" href="https://servpp.com/book/part-05-business-and-technology/" data-title="part v — separating business and technology">Part V — Separating Business and Technology</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-05-business-and-technology/23-separation-benefits/" data-title="chapter 23 — benefits of separating business and technology">Chapter 23 — Benefits of Separating Business and Technology</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-05-business-and-technology/24-performance-services/" data-title="chapter 24 — performance through caching and on-demand data">Chapter 24 — Performance Through Caching and On-Demand Data</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-05-business-and-technology/25-security-services/" data-title="chapter 25 — encryption, fingerprints and security services">Chapter 25 — Encryption, Fingerprints and Security Services</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-05-business-and-technology/26-reliability-services/" data-title="chapter 26 — idempotency, duplicate guards and reliable execution">Chapter 26 — Idempotency, Duplicate Guards and Reliable Execution</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-05-business-and-technology/27-operations-and-evolution/" data-title="chapter 27 — runtime governance and technical evolution">Chapter 27 — Runtime Governance and Technical Evolution</a><a class="toc-link toc-part" href="https://servpp.com/book/part-06-petstore/" data-title="part vi — complete petstore practice">Part VI — Complete Petstore Practice</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-06-petstore/28-petstore-modeling/" data-title="chapter 28 — identifying roles, behavior and services from requirements">Chapter 28 — Identifying Roles, Behavior and Services from Requirements</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-06-petstore/29-opening-and-transfers/" data-title="chapter 29 — zero opening, funding and inventory receipt">Chapter 29 — Zero Opening, Funding and Inventory Receipt</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-06-petstore/30-order-lifecycle/" data-title="chapter 30 — quotation, ordering, payment and shipping">Chapter 30 — Quotation, Ordering, Payment and Shipping</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-06-petstore/31-returns-and-reservations/" data-title="chapter 31 — cancellation, returns, reservations and failure handling">Chapter 31 — Cancellation, Returns, Reservations and Failure Handling</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-06-petstore/32-validation-and-performance/" data-title="chapter 32 — technical configuration, deployment and integrated verification">Chapter 32 — Technical Configuration, Deployment and Integrated Verification</a><a class="toc-link toc-part" href="https://servpp.com/book/part-07-advanced-cases/" data-title="part vii — advanced cases and architectural methods">Part VII — Advanced Cases and Architectural Methods</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-07-advanced-cases/33-banking/" data-title="chapter 33 — bank deposits, repayment allocation and reversal">Chapter 33 — Bank Deposits, Repayment Allocation and Reversal</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-07-advanced-cases/34-migration/" data-title="chapter 34 — migrating an existing object-oriented system">Chapter 34 — Migrating an Existing Object-Oriented System</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-07-advanced-cases/35-design-review/" data-title="chapter 35 — architecture review and capability boundaries">Chapter 35 — Architecture Review and Capability Boundaries</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-07-advanced-cases/36-carddemo/" data-title="chapter 36 — case study: aws carddemo (cobol, cics, vsam, db2)">Chapter 36 — Case Study: AWS CardDemo (COBOL, CICS, VSAM, Db2)</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-07-advanced-cases/37-genapp/" data-title="chapter 37 — case study: ibm genapp (cobol, cics, db2 insurance)">Chapter 37 — Case Study: IBM GENAPP (COBOL, CICS, Db2 Insurance)</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-07-advanced-cases/38-opex/" data-title="chapter 38 — case study: opex digital-asset exchange (kotlin, partial conversion)">Chapter 38 — Case Study: OPEX Digital-Asset Exchange (Kotlin, Partial Conversion)</a><a class="toc-link toc-chapter" href="https://servpp.com/book/part-07-advanced-cases/39-claims-and-evidence/" data-title="chapter 39 — feature scenarios: claims checked against the cases">Chapter 39 — Feature Scenarios: Claims Checked Against the Cases</a><a class="toc-link toc-part" href="https://servpp.com/book/appendices/" data-title="appendices">Appendices</a><a class="toc-link toc-chapter" href="https://servpp.com/book/appendices/a-service-model/" data-title="appendix a — the service model and formal derivations">Appendix A — The Service Model and Formal Derivations</a><a class="toc-link toc-chapter" href="https://servpp.com/book/appendices/b-parallel-conditions/" data-title="appendix b — conditions for exchange, reordering and parallelism">Appendix B — Conditions for Exchange, Reordering and Parallelism</a><a class="toc-link toc-chapter" href="https://servpp.com/book/appendices/c-performance/" data-title="appendix c — performance models and experimental methods">Appendix C — Performance Models and Experimental Methods</a><a class="toc-link toc-chapter" href="https://servpp.com/book/appendices/d-quantum-contracts/" data-title="appendix d — quantum services and conservation mechanisms">Appendix D — Quantum Services and Conservation Mechanisms</a><a class="toc-link toc-chapter" href="https://servpp.com/book/appendices/e-language-and-build/" data-title="appendix e — language and engineering reference">Appendix E — Language and Engineering Reference</a><a class="toc-link toc-chapter" href="https://servpp.com/book/appendices/f-sources-and-evidence/" data-title="appendix f — sources and verification evidence">Appendix F — Sources and Verification Evidence</a><a class="toc-link toc-chapter" href="https://servpp.com/book/appendices/g-language-reference-2612/" data-title="appendix g — s++ language quick reference (release 26.12 &quot;altair&quot;)">Appendix G — S++ Language Quick Reference (Release 26.12 &quot;Altair&quot;)</a><a class="toc-link toc-chapter" href="https://servpp.com/book/appendices/h-app-keys-and-targets/" data-title="appendix h — emit targets, app keys and implementation bindings (release 26.12 &quot;altair&quot;)">Appendix H — Emit Targets, APP Keys and Implementation Bindings (Release 26.12 &quot;Altair&quot;)</a><a class="book-index" href="https://servpp.com/book/complete-manuscript/" aria-current="page">Read the complete book</a><p id="chapter-search-empty" hidden>No matching chapters.</p></nav></details></aside><main id="main-content"><div class="book-meta"><span>ENGLISH EDITION · OCTOBER 15, 2026</span><div><a href="https://servpp.com/book/">Contents</a><a href="https://servpp.com/book/complete-manuscript/">Complete book</a></div></div><article class="book-article"><h1 id="role-oriented-service-architecture">Role-Oriented Service Architecture<a class="headerlink" href="#role-oriented-service-architecture" title="Permanent link">¶</a></h1>
 <blockquote>
 <p>© 2026 S++ project contributors. All rights reserved. <a href="https://servpp.com/book/copyright/">Book copyright</a>.</p>
 </blockquote>
@@ -269,6 +269,8 @@ html,body{overflow-x:hidden}
 <li><a href="#section-50">Appendix D — Quantum Services and Conservation Mechanisms</a></li>
 <li><a href="#section-51">Appendix E — Language and Engineering Reference</a></li>
 <li><a href="#section-52">Appendix F — Sources and Verification Evidence</a></li>
+<li><a href="#section-53">Appendix G — S++ Language Quick Reference (Release 26.12)</a></li>
+<li><a href="#section-54">Appendix H — Emit Targets, APP Keys and Implementation Bindings (Release 26.12)</a></li>
 </ul>
 <hr />
 <p><a id="section-00"></a></p>
@@ -1040,6 +1042,22 @@ atomic calculate priceAll(Cart) {
 </tbody>
 </table>
 <p>Adding months or years keeps the day number when the target month has it and otherwise clamps to the last day of the month: January 31 plus 1 month is February 28, or February 29 in a leap year. Properties are read-only. A quantity is a whole number (<code>1.5 days</code> is a compile error); an expression that is not a whole number at run time, a null date in an operator other than <code>==</code> and <code>!=</code>, and a result outside the supported calendar reject the scenario with <code>SPP_DATE_AMOUNT</code>, <code>SPP_DATE_NULL</code> and <code>SPP_DATE_RANGE</code>. Date operators are compile errors in quantum transfer amounts, quantum services and APP expressions.</p>
+<h2 id="date-literals-enum-values-and-blank-text">Date Literals, Enum Values and Blank Text<a class="headerlink" href="#date-literals-enum-values-and-blank-text" title="Permanent link">¶</a></h2>
+<p>A date constant is written <code>Date("2026-12-10")</code> or <code>Date(2026, 12, 10)</code>. A constant that is not a calendar day is a compile error, a computed one rejects with <code>SPP_DATE_INVALID</code>, and <code>isDate(y, m, d)</code> tests the parts without rejecting. A date is never an eight-digit integer: keep the field a <code>Date</code> and use <code>d.year</code>, <code>d.month</code>, <code>d.day</code> and <code>d + n months</code>. The old integer helpers (<code>isGregorianDate</code>, <code>dateYear</code>, <code>dateMonth</code>, <code>dateDay</code>, <code>dateEpochDay</code>, <code>addUtcMonths</code>) and the text helpers <code>isAsciiDigits</code> and <code>parseUnsignedInteger</code> are reported as <code>SPP_LEGACY_SYNTAX</code>; write <code>s.isDigital</code> and <code>#s</code> for the text ones.</p>
+<pre><code class="language-spp">atomic calculate open(Clock) {
+    clock.day = Date(&quot;2026-12-10&quot;);
+    clock.end = Date(2026, 12, 31);
+    clock.valid = isDate(clock.y, clock.m, clock.d);
+}
+</code></pre>
+<p>An enum can carry values. They are declared once on the enum, every member gives every value as a literal, and reading one compiles to a table lookup with no runtime object. <code>BLANK</code> is the abstract empty text: <code>s.isBlank</code> means <code>s == BLANK</code>, and the application's read settings decide what BLANK matches (empty, spaces or NUL).</p>
+<pre><code class="language-spp">Enum Period(int months, int days) { MONTHLY(1, 0), WEEKLY(0, 7) }
+Role Plan { Period period; int months; String note; boolean blank; }
+atomic calculate c(Plan) {
+    plan.months = plan.period.months;
+    plan.blank = plan.note.isBlank;
+}
+</code></pre>
 <h2 id="collection-bounds-per-member">Collection Bounds per Member<a class="headerlink" href="#collection-bounds-per-member" title="Permanent link">¶</a></h2>
 <p>A call on a collection participant states one interval for every member. The endpoints may read a field of the member being checked, so each member uses its own value:</p>
 <pre><code class="language-spp">transfer(source, accounts) bounds { accounts.balance: [accounts.floor, null]; };
@@ -1076,6 +1094,12 @@ atomic calculate priceAll(Cart) {
 <h2 id="explicit-orchestration-and-automatic-binding">Explicit Orchestration and Automatic Binding<a class="headerlink" href="#explicit-orchestration-and-automatic-binding" title="Permanent link">¶</a></h2>
 <p>Argument-free calls reduce repeated names without removing participants. The compiler finds unique type bindings; multiple instances need explicit arguments. Readability cannot depend on guessing ambiguity.</p>
 <p>Serial groups express order and parallel groups overlap execution. Inputs and effects must be established first; plans also check deployment support and recovery capabilities.</p>
+<h2 id="naming-an-entry-the-scenario-alias">Naming an Entry: the Scenario Alias<a class="headerlink" href="#naming-an-entry-the-scenario-alias" title="Permanent link">¶</a></h2>
+<p>A calculation, check or query that already states a whole business activity does not need a scenario written around it. One line gives it an entry name:</p>
+<pre><code class="language-spp">readonly Scenario summary = summarize;
+Scenario sortOut = classify;
+</code></pre>
+<p><code>summarize</code> and <code>classify</code> are atomic calculations. The alias exposes each as a front-end entry with its own name; <code>readonly</code> keeps its meaning, so the compiler still rejects any update behind it. An alias targets an atomic service (a check works as well); it cannot target another scenario, because scenarios are only called from the front end (<code>Scenario again cannot call Scenario summary; compose shared atomic services instead</code>). An alias adds no body, so there is nothing to review twice. Add a scenario body only when the entry orchestrates more than one service.</p>
 <h2 id="a-reviewable-business-entry">A Reviewable Business Entry<a class="headerlink" href="#a-reviewable-business-entry" title="Permanent link">¶</a></h2>
 <p>A scenario should correspond to a named activity. Packing many actions into a generic command string hides eligibility and participant scope inside branches. Separate payment, shipping and return entries state their facts more clearly.</p>
 <p>Scenarios turn combinations into readable business narratives. The next part explains identity, storage, transactions and resources that honor them.</p>
@@ -1284,7 +1308,7 @@ transaction {
         stockLines.available: [0, null]; stockLines.reserved: [0, null]; };
     confirmPetReservation; updatePetReservationAgreement;
 } fail {
-    if (resultInfo.failure.recoveryStatus == &quot;ROLLED_BACK&quot; || resultInfo.failure.recoveryStatus == &quot;REVERSED&quot;) {
+    if (ResultInfo.failure.recoveryStatus == &quot;ROLLED_BACK&quot; || ResultInfo.failure.recoveryStatus == &quot;REVERSED&quot;) {
         findStockLine; identify(stockLines);
         rejectPetReservation;
         transaction { updatePetReservationAgreement; }
@@ -1512,10 +1536,13 @@ transaction {
 <p>Starting at 100, +50 then +20 gives 170. Reversing the first subtracts 50, leaving 120. Restoring a snapshot of 100 would erase the second activity.</p>
 <p>The system inverses original settlement components and maintains participant identity, duplicate protection and confirmation. APP handles technical confirmation and recovery. Failure of the inverse request does not prove the inverse did not settle.</p>
 <h2 id="technical-compensation-is-declared-in-app">Technical Compensation Is Declared in APP<a class="headerlink" href="#technical-compensation-is-declared-in-app" title="Permanent link">¶</a></h2>
-<p>Restoring committed ordinary phases is technical work, so the scenario does not orchestrate it and the front end does not drive it. APP names the compensating service for each phase:</p>
-<pre><code class="language-app">compensate(releaseCredit) reserveCredit;
-compensate(restoreInventory) deductInventory;
-compensate(cancelSalesOrder) openSalesOrder;
+<p>Restoring committed ordinary phases is technical work, so the scenario does not orchestrate it and the front end does not drive it. APP names the compensating service for each phase. A compensated service and its compensation both declare the resource they run in and the argument snapshots that serve as recovery evidence (the call-time image before, the image after):</p>
+<pre><code class="language-app">at resource(shopRecords) snapshot(before, wallet.credit) snapshot(after, wallet.credit) compensate(releaseCredit) reserveCredit;
+at resource(shopRecords) snapshot(after, wallet.credit) releaseCredit;
+at resource(shopRecords) snapshot(before, stock.available) snapshot(after, stock.available) compensate(restoreInventory) deductInventory;
+at resource(shopRecords) snapshot(after, stock.available) restoreInventory;
+at resource(shopRecords) snapshot(before, salesOrder.total) snapshot(after, salesOrder.total) compensate(cancelSalesOrder) openSalesOrder;
+at resource(shopRecords) snapshot(after, salesOrder.total) cancelSalesOrder;
 </code></pre>
 <p>The compiler checks that each target is a registered local update with recovery evidence (an after-image snapshot of its arguments), and that compensation targets do not chain further compensation. With <code>sagaImplementation = SEATA_SAGA</code> in PHY, the scenario's transaction group is compiled to an Apache Seata state machine, which runs the steps and, on failure, calls the declared compensations in reverse order; a missing coordinator or state store fails at startup instead of falling back silently. Pure quantum services take no object compensation: their reversal is the negated-delta request handled inside the quantum service.</p>
 <h2 id="business-reversal-is-a-new-activity">Business Reversal Is a New Activity<a class="headerlink" href="#business-reversal-is-a-new-activity" title="Permanent link">¶</a></h2>
@@ -1567,6 +1594,167 @@ schedule reconcile(config, market, report) after recordBuy, recordSell;
 </code></pre>
 <p>Services that share a non-quantum structure move together; the compiler warns when a group is incomplete and <code>check pushdown strict</code> makes that an error. The scenario sends parameters in one command and receives the report or ticket in the reply; configuration, logs and history stay in the application. <code>schedule</code> declares that a reconcile round follows each entry; S++ source itself contains no endless loop.</p>
 <p>The publish build reads the checked S++ bodies and generates the group's Java methods. The hosted loader verifies the signed archive, links the group and runs signed smoke vectors before registering it. No server code is written by hand for the group, and without QService the same services run through S++ Community's general translation with the same semantics, though without the same efficiency. Chapter 38 reports the parity checks and measurements.</p>
+<h2 id="one-source-several-runtimes">One Source, Several Runtimes<a class="headerlink" href="#one-source-several-runtimes" title="Permanent link">¶</a></h2>
+<p>The business source stays the same when the runtime changes. The compiler takes the same SPP, APP and PHY and emits one of three things.</p>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Command</th>
+<th>Emitted project</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Native S++ Community runtime</td>
+<td>The Maven build above</td>
+<td>The generated Java application of this book's demos</td>
+</tr>
+<tr>
+<td>Spring Boot and MyBatis</td>
+<td><code>spp build --target spring-mybatis</code></td>
+<td>A standalone Spring Boot 3.5, MyBatis, Java 21 project: controllers, services, mapper XML, schema, OpenAPI and JUnit tests translated from the <code>.spptest</code> files</td>
+</tr>
+<tr>
+<td>TypeScript on NestJS and Kysely</td>
+<td><code>spp build --target ts-nest</code></td>
+<td>A standalone Node 22 project: Nest controllers and services, typed Kysely repositories, PostgreSQL schema and Vitest tests</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Choosing a target.</strong> Take the native runtime when the application needs several domains in one process, role performers, hosted services or the native test runner. Take <code>spring-mybatis</code> when the maintainers will own a plain Spring Boot and MyBatis project, and <code>ts-nest</code> when they will own a Node 22 and PostgreSQL project; both emit ordinary code that needs no S++ runtime library. Anything distributed is S++ Enterprise whatever the target. Technical settings that are not business rules, such as implementation bindings, 64-bit decimal storage, hosted keys and the concurrency mode of a table, are APP declarations and never compiler switches; <a href="#section-54">Appendix H</a> lists them with the commands.</p>
+<p>The message is that <strong>S++ is the source and Spring or Nest is a target</strong>. The emitted project is ordinary code in a widely used stack, and it needs no S++ runtime library. Leaving S++ is therefore always possible; that is a statement of trust, not a recommendation. Rules still change in the S++ source, never in generated files.</p>
+<p>Every <code>check</code>, <code>calculate</code>, <code>query</code>, <code>update</code>, quantum update, role projection, enum, date and decimal operation is lowered independently for each target, so the target never reinterprets the business meaning. A construct a target cannot yet express is a build error that names it; the build never publishes a half-translated project. A quantum update becomes one local database transaction: rows are locked in a fixed table and key order, the legs are staged, each position's final balance is checked against its declared bounds, and only then are the writes and the transfer journal committed. A bound violation rolls back and returns the same business rejection as the native runtime.</p>
+<h3 id="community-runs-in-one-process-enterprise-distributes">Community runs in one process; Enterprise distributes<a class="headerlink" href="#community-runs-in-one-process-enterprise-distributes" title="Permanent link">¶</a></h3>
+<p>S++ Community emits and runs a single process with LOCAL transactions on one database. Distribution is S++ Enterprise. Asking a target for a distributed deployment without it fails with a diagnostic (<code>SPRING_TARGET_ENTERPRISE_REQUIRED</code> or <code>TS_TARGET_ENTERPRISE_REQUIRED</code>) and never falls back silently. The compiler reads the unchanged business source; PHY chooses the technology, and an Enterprise module emits the deployment, wiring and migrations.</p>
+<p>Two decisions are kept apart, and the book's two coordinators map onto them.</p>
+<ul>
+<li>The <strong>transaction coordinator</strong> decides whether a source transaction completes or compensates across its participants. Enterprise uses established open-source engines (Seata, DTM) rather than a home-made one, and the generated code carries the fences and the compensation that such engines require: reserved columns and Try, Confirm and Cancel for TCC, undo images for ordinary rows with Seata AT, saga steps with their inverses.</li>
+<li>The <strong>space coordinator</strong> decides the outcome of one quantum group across the replicated spaces of QService. It stays in Java. The generated TypeScript client contains no voting or correction logic: it encodes a command, sends it with a stable idempotency key, receives the receipt and subscribes to pushes.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Deployment</th>
+<th>Spring Boot + MyBatis</th>
+<th>NestJS + Kysely</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LOCAL (S++ Community)</td>
+<td>Supported source shapes</td>
+<td>Supported source shapes</td>
+</tr>
+<tr>
+<td>Seata TCC and AT; DTM TCC (S++ Enterprise)</td>
+<td>Implemented for the Petstore slice; reverse-transfer TCC planned</td>
+<td>Seata has no Node client and is not offered; DTM is in development</td>
+</tr>
+<tr>
+<td>QService, topology T2 (S++ Enterprise)</td>
+<td>Planned generated wiring</td>
+<td>Planned generated wiring: a Java space-coordinator sidecar on the application host plus the thin TypeScript client</td>
+</tr>
+<tr>
+<td>Central quantum store, SAGA, Temporal</td>
+<td>Planned</td>
+<td>Planned</td>
+</tr>
+</tbody>
+</table>
+<p>Topology T2 has three process roles: the application, the Java space-coordinator sidecar and the independent space servers. The two hops are mutually authenticated TLS 1.3. Durability comes from replicated in-memory spaces, not from a disk write per transaction, so the spaces belong in independent failure domains. A focused proof ran the Petstore payment and refund through a Java client and through a generated-style TypeScript client against the same sidecar and two space servers. Both clients, each with an identically seeded wallet, saw the same steps:</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Receipt</th>
+<th style="text-align: right;">Wallet (cents)</th>
+<th style="text-align: right;">Merchant (cents)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pay 3.75 from a 10.00 wallet</td>
+<td>SUCCESS</td>
+<td style="text-align: right;">625</td>
+<td style="text-align: right;">1375</td>
+</tr>
+<tr>
+<td>Resend the identical payment</td>
+<td>SUCCESS, original receipt</td>
+<td style="text-align: right;">625</td>
+<td style="text-align: right;">1375</td>
+</tr>
+<tr>
+<td>Try to pay 99.00</td>
+<td>BUSINESS_FAILED (bound rejected)</td>
+<td style="text-align: right;">625</td>
+<td style="text-align: right;">1375</td>
+</tr>
+<tr>
+<td>Refund with a new reversal key</td>
+<td>SUCCESS</td>
+<td style="text-align: right;">1000</td>
+<td style="text-align: right;">1000</td>
+</tr>
+</tbody>
+</table>
+<p>This proof covers one journey over the existing Java boundary. It is not generated wiring, a full application or a physical-host failure test, and it carries no performance claim.</p>
+<h3 id="parity">Parity<a class="headerlink" href="#parity" title="Permanent link">¶</a></h3>
+<p>Each target runs the same business cases as the native runtime. The cases translate the <code>.spptest</code> assertions and the Java acceptance cases, compare HTTP status, reply, business rejection and the stored database state after each case, and run on H2 and on PostgreSQL 16.14. Counts from the Basic main at <code>816d0569</code> (release 26.12 "Altair"):</p>
+<table>
+<thead>
+<tr>
+<th>Demo</th>
+<th style="text-align: right;">Cases</th>
+<th style="text-align: right;">Native (H2)</th>
+<th style="text-align: right;">Spring (H2)</th>
+<th style="text-align: right;">Spring (PostgreSQL 16.14)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Petstore (several domains)</td>
+<td style="text-align: right;">68</td>
+<td style="text-align: right;">68</td>
+<td style="text-align: right;">68</td>
+<td style="text-align: right;">68</td>
+</tr>
+<tr>
+<td>Bank Deposit</td>
+<td style="text-align: right;">90</td>
+<td style="text-align: right;">90</td>
+<td style="text-align: right;">90</td>
+<td style="text-align: right;">90</td>
+</tr>
+<tr>
+<td>Invoicing</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">not listed</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">12</td>
+</tr>
+<tr>
+<td>Wallet ledger</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">not listed</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">11</td>
+</tr>
+<tr>
+<td>Booking</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">not listed</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">9</td>
+</tr>
+</tbody>
+</table>
+<p>The NestJS target is newer: the acceptance gate defined for it is the same Invoicing and Wallet ledger cases on PostgreSQL 16, and the book gives no TypeScript count until that run is published. The Spring parity run covers one database per application; multiple databases, network failures and the distributed modes above are outside it.</p>
+<blockquote>
+<p><strong>Case: an open credit card platform.</strong> <a href="https://github.com/lidonge/spp-credit-card"><code>spp-credit-card</code></a> is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its sixteen domain packages hold 111 scenarios, and the S++ sources are the requirements: no separate rule catalogue exists. It has 269 native S++ tests, built and run in CI against the public S++ Community SDK. It runs on the native S++ Community runtime; output for the other targets is planned.</p>
+</blockquote>
 <h2 id="numbers-and-resources">Numbers and Resources<a class="headerlink" href="#numbers-and-resources" title="Permanent link">¶</a></h2>
 <p>PHY selects representation and capacity; APP organizes technical mappings. SPP specifies rounding; inexact unsupported conversion must fail rather than silently alter meaning. An application may also declare the in-memory decimal representation in APP, for example <code>decimal default (32,14) as long128;</code> (Chapter 24).</p>
 <p>develop and testing can use different deployments and plans for one scenario. Compare selected environment, generated catalog and startup arguments rather than using artifacts from one to prove another.</p>
@@ -2300,8 +2488,8 @@ transaction {
     };
     confirmPetReservation; updatePetReservationAgreement;
 } fail {
-    if (resultInfo.failure.recoveryStatus == &quot;ROLLED_BACK&quot; ||
-        resultInfo.failure.recoveryStatus == &quot;REVERSED&quot;) {
+    if (ResultInfo.failure.recoveryStatus == &quot;ROLLED_BACK&quot; ||
+        ResultInfo.failure.recoveryStatus == &quot;REVERSED&quot;) {
         findStockLine; identify(stockLines);
         rejectPetReservation;
         transaction { updatePetReservationAgreement; }
@@ -2774,7 +2962,7 @@ Scenario postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
 <hr />
 <p><a id="section-44"></a></p>
 <h1 id="chapter-38-case-study-opex-digital-asset-exchange-kotlin-partial-conversion">Chapter 38 — Case Study: OPEX Digital-Asset Exchange (Kotlin, Partial Conversion)<a class="headerlink" href="#chapter-38-case-study-opex-digital-asset-exchange-kotlin-partial-conversion" title="Permanent link">¶</a></h1>
-<p>OPEX is an open-source spot exchange written in Kotlin (MIT, (c) 2021 OPEX). Unlike the two COBOL cases, its conversion is <strong>partial</strong>: release 26.12 (December 9, 2026) translates 373 of the 401 business REST endpoints. This chapter reports the verified part, the order-book model the conversion produced, and measurements of the generated matching service. The public demo is in the repository's <span class="repository-reference" title="Repository reference (not published here): ../../demos/opex-exchange/README.md">exchange directory</span>.</p>
+<p>OPEX is an open-source spot exchange written in Kotlin (MIT, (c) 2021 OPEX). Unlike the two COBOL cases, its conversion is <strong>partial</strong>: release 26.12 "Altair" (December 9, 2026) translates 373 of the 401 business REST endpoints. This chapter reports the verified part, the order-book model the conversion produced, and measurements of the generated matching service. The public demo is in the repository's <span class="repository-reference" title="Repository reference (not published here): ../../demos/opex-exchange/README.md">exchange directory</span>.</p>
 <h2 id="source-system-and-scope">Source System and Scope<a class="headerlink" href="#source-system-and-scope" title="Permanent link">¶</a></h2>
 <p>The upstream <a href="https://github.com/opexdev/core">OPEX core</a> is pinned at commit <code>c246a3cf</code>. Its business modules (API, wallet, accountant, market, profile, chain gateway, price management, matching engine and matching gateway) contain about 59.4k non-test Kotlin lines. Technical modules (authentication gateway, user management, OTP, device management, event log) are replaced by open-source components and are not translated.</p>
 <p>Coverage is counted per REST endpoint. The original has 476 REST endpoints; 75 are technical and replaced by open-source components, leaving 401 business endpoints. In release 26.12 (December 9, 2026), 373 of them (93.0%) are verified directly: their business logic was replayed against the pinned original at that endpoint. Counting the REST endpoints, the Kafka handlers and the jobs together, 396 of 424 (93.4%) are verified directly. (The previous status, on December 7, 2026, was 291 of 401, 72.6%.) The mapping from endpoint to checkpoint set is a judgement, not a machine proof.</p>
@@ -3663,6 +3851,14 @@ Other request effective: C = {e}, observed 700
 <td>Organize complete activities</td>
 </tr>
 <tr>
+<td>Scenario alias</td>
+<td><code>readonly Scenario a = b;</code> gives an atomic service its own front-end entry name; the target is an atomic service, never another scenario</td>
+</tr>
+<tr>
+<td><code>x in {A, B}</code></td>
+<td>Constant-set membership; <code>.empty</code> and <code>a[cond].length</code> on filtered collections</td>
+</tr>
+<tr>
 <td>transaction ... fail</td>
 <td>Business handling after execution and technical recovery</td>
 </tr>
@@ -4061,4 +4257,666 @@ for suffix in (&quot;.spp&quot;, &quot;.enum&quot;, &quot;.app&quot;, &quot;.phy
 </table>
 <p>Responsibilities are allocated to avoid duplication: business rejection belongs to scenario/checks; timeout confirmation to recovery/technical handling. Proposed general cache pruning and full security/governance not yet implemented in the case are excluded, as is developing the shared framework itself.</p>
 <p>A conventional monolith with local transactions, merged models, less domain adaptation and only local rollback may need 6,000–10,000 lines. That narrower scope omits domain deployment and its confirmation/recovery and is not an equivalent-capability baseline.</p>
-<p>Mature accounting, idempotency and coordination middleware reduces handwritten code; building such general facilities can exceed these ranges. Formatting also matters. Ten to twenty thousand describes maintenance scale, not an exact productivity multiplier or development time.</p></article><aside class="book-reference-note">Underlined repository references identify supporting engineering records outside this published English edition. Hover over a reference to see its original path. Demo source files are available in the <a href="https://servpp.com/sources/">source browser</a>.</aside><footer class="book-footer"><a href="https://servpp.com/book/">← Book contents</a><a href="https://servpp.com/">S++ home</a><a href="mailto:support@servpp.com">Get in touch</a><a href="https://servpp.com/book/copyright/">Book: all rights reserved</a><nav class="policy-links" aria-label="Pricing, policies and support"><a href="https://servpp.com/pricing/">Pricing</a><a href="https://servpp.com/terms/">Terms of Service</a><a href="https://servpp.com/privacy/">Privacy Policy</a><a href="https://servpp.com/refund/">Refund Policy</a><a href="mailto:support@servpp.com">Support: support@servpp.com</a></nav></footer></main></div></body></html>
+<p>Mature accounting, idempotency and coordination middleware reduces handwritten code; building such general facilities can exceed these ranges. Formatting also matters. Ten to twenty thousand describes maintenance scale, not an exact productivity multiplier or development time.</p>
+<hr />
+<p><a id="section-53"></a></p>
+<h1 id="appendix-g-s-language-quick-reference-release-2612-altair">Appendix G — S++ Language Quick Reference (Release 26.12 "Altair")<a class="headerlink" href="#appendix-g-s-language-quick-reference-release-2612-altair" title="Permanent link">¶</a></h1>
+<p>This appendix is a compact reference for the language as the 26.12 compiler accepts it. Every example in it compiles with the 26.12 compiler (checked with <code>spp-basic check</code> on the Basic main at <code>3b233968</code>). A construct that is not listed here is not promised: check it with the compiler before relying on it. The chapters explain why the language is shaped this way; this appendix says what to write.</p>
+<h2 id="g1-files-and-declarations">G1 Files and Declarations<a class="headerlink" href="#g1-files-and-declarations" title="Permanent link">¶</a></h2>
+<p>A domain has three files, each starting <code>domain x;</code>: <code>.spp</code> (business), <code>.app</code> (technical mapping) and <code>.phy</code> (facilities).</p>
+<table>
+<thead>
+<tr>
+<th>Construct</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entity (stored, has identity)</td>
+<td><code>Entity Account short account, accounts { String code; decimal(15,2) balance; }</code></td>
+</tr>
+<tr>
+<td>Role (field-less roles take their facts from the player)</td>
+<td><code>Role Origin short origin;</code> and <code>Role View { String code; }</code></td>
+</tr>
+<tr>
+<td>Contract (request and agreement facts)</td>
+<td><code>Contract Transfer short transfer { long amount; }</code></td>
+</tr>
+<tr>
+<td>Reference (another domain's entity, read-only)</td>
+<td><code>Reference BillingAccount from cardbilling.BillingAccount { String accountId; }</code></td>
+</tr>
+<tr>
+<td>Enum (<code>other</code> keeps an unknown raw code)</td>
+<td><code>Enum Rej { NOT_FOUND: "E01", BAD, ODD: other }</code></td>
+</tr>
+<tr>
+<td>Constant</td>
+<td><code>const int LIMIT = 10;</code></td>
+</tr>
+<tr>
+<td>Check (<code>require</code>, never changes facts)</td>
+<td><code>atomic check present(Account) { require(account, Rej.NOT_FOUND); }</code></td>
+</tr>
+<tr>
+<td>Calculate (changes in-memory facts)</td>
+<td><code>atomic calculate bump(Account) { account.balance += 1; }</code></td>
+</tr>
+<tr>
+<td>Query (bodyless, APP binds it)</td>
+<td><code>atomic query listAccounts(Account, Account[]);</code></td>
+</tr>
+<tr>
+<td>Implicit CRUD (every Entity has it, never declare it)</td>
+<td><code>findAccount</code>, <code>insertAccount</code>, <code>updateAccount</code>, <code>deleteAccount</code></td>
+</tr>
+<tr>
+<td>Quantum update (the only place for <code>-&gt;</code>)</td>
+<td><code>quantum update move(Origin, Dest, Transfer) { origin.cash -&gt; dest.cash : transfer.amount; }</code></td>
+</tr>
+<tr>
+<td>Scenario (front-end entry, orchestration only)</td>
+<td><code>Scenario pay(Account, Req) { findAccount by Req; identify(account); transaction { updateAccount; } }</code></td>
+</tr>
+<tr>
+<td>Read-only scenario</td>
+<td><code>readonly Scenario showAccount(Account, Req) { findAccount by Req; identify(account); }</code></td>
+</tr>
+<tr>
+<td>Scenario alias</td>
+<td><code>Scenario applyPromotion = flatPercentItemTotal;</code> exposes one atomic service of the same domain as a scenario</td>
+</tr>
+</tbody>
+</table>
+<p>Parameters are <strong>types only</strong>. <code>f(Account, Req)</code> is legal; the body uses the short name, which defaults to the lower-camel type name (arrays add <code>s</code>). <code>f(Account a)</code> and <code>f(Account, Account)</code> are errors: model a second participant of the same type as a Role (<code>take Account as Dest;</code>). A scenario that updates needs a <code>Contract</code> participant. A scenario cannot loop, and service and type names that differ only in the case of the first letter clash.</p>
+<p>Scenarios are serial by default; write <code>Scenario parallel name(...)</code> only for a parallel one. Control forms inside a scenario are <code>if ... else</code>, <code>serial { }</code>, <code>parallel { }</code>, <code>transaction { }</code>, <code>transaction REQUIRES_NEW { } fail { }</code> and the guarded call <code>present { updateAccount; };</code>. A failing plain check directly inside <code>transaction { }</code> rolls it back; <code>present, breakTransaction;</code> rolls back from any depth.</p>
+<p>Keyed reads:</p>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>findAccount by Req;</code></td>
+<td>The key fields flow from the participant through <code>take</code>; APP declares the primary key</td>
+</tr>
+<tr>
+<td><code>findX by A, B.field = CONST;</code></td>
+<td>Keys from several participants and a constant</td>
+</tr>
+<tr>
+<td><code>findAccount by Account.code = "X";</code></td>
+<td>A literal key</td>
+</tr>
+<tr>
+<td><code>unique findAccount by Req else Rej.BAD;</code></td>
+<td>Exactly one row, otherwise the named rejection</td>
+</tr>
+</tbody>
+</table>
+<h3 id="a-complete-minimal-domain">A complete minimal domain<a class="headerlink" href="#a-complete-minimal-domain" title="Permanent link">¶</a></h3>
+<p>The three files below compile together. They declare one quantum update with two transfers (one debit with several credits is several transfers, one per line) and the scenario that calls it.</p>
+<pre><code class="language-spp">domain ledger;
+Entity Account { String code; String owner; quantum long cash; quantum long hold; }
+Role Origin short origin;   Role Dest short dest;
+take Account as Origin;     take Account as Dest;
+Contract Transfer short transfer { long amount; }
+quantum update move(Origin, Dest, Transfer) {
+    origin.cash -&gt; dest.cash : transfer.amount;
+    dest.hold -&gt; origin.hold : transfer.amount;
+}
+Scenario transferCash(Origin, Dest, Transfer) {
+    transaction { move bounds { origin.cash: [0, null]; dest.hold: [0, null]; }; }
+}
+</code></pre>
+<pre><code class="language-app">domain ledger;
+application basicLedger { environment develop { deploy ledger; transactions { mode: LOCAL; resource: ledgerResource; } } }
+tables entities { table ACCOUNT(Account) { primarykey(Account.code); index byOwner(Account.owner); } }
+transactions { default at resource ledgerResource; }
+scope { local { repository account where (code == account.code) using records findAccount; } }
+play Origin by ledger.Account { code = code; cash = cash; hold = hold; }
+play Dest by ledger.Account { code = code; cash = cash; hold = hold; }
+</code></pre>
+<pre><code class="language-phy">domain ledger;
+phy { environment develop {
+    repository records { adapter jdbcObjectRepository; config default = true; config appDdlTables = true;
+        config datasourceUrl = &quot;jdbc:h2:mem:l;DB_CLOSE_DELAY=-1&quot;; config driverClassName = &quot;org.h2.Driver&quot;; config table = &quot;records&quot;; }
+    backend ledgerDb { adapter localJdbc; at ledgerResource; repository records; quantumStore q;
+        config datasourceUrl = &quot;jdbc:h2:mem:l;DB_CLOSE_DELAY=-1&quot;; config driverClassName = &quot;org.h2.Driver&quot;; }
+    quantumStore q { adapter jdbcQuantum; config datasourceUrl = &quot;jdbc:h2:mem:l;DB_CLOSE_DELAY=-1&quot;; config driverClassName = &quot;org.h2.Driver&quot;;
+        config journalStore = &quot;com.servpp.service.transaction.JdbcQuantumJournalStore&quot;; config journalTable = &quot;journal&quot;; config valueTable = &quot;vals&quot;; }
+} }
+</code></pre>
+<h2 id="g2-types-and-literals">G2 Types and Literals<a class="headerlink" href="#g2-types-and-literals" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Type or literal</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int</code>, <code>long</code>, <code>boolean</code>, <code>decimal</code></td>
+<td>Integers <code>12</code>, <code>1_000</code>; decimals <code>0.5</code>, <code>3.0</code>; a sign only on a <code>const</code></td>
+</tr>
+<tr>
+<td><code>String</code>, <code>String(10)</code>, <code>"x"</code></td>
+<td><code>BLANK</code> is the abstract empty text: <code>x == BLANK</code>, <code>x = BLANK</code> or <code>x.isBlank</code>; APP decides padding</td>
+</tr>
+<tr>
+<td><code>decimal(15,2)</code>, <code>decimal(15,0,DOWN)</code></td>
+<td>Scale and rounding are declared on the field or local; a plain <code>a / b</code> rounds once on assignment</td>
+</tr>
+<tr>
+<td><code>Date</code>, <code>DateTime</code></td>
+<td>Dates use operators (G3). Literals <code>Date("2026-12-10")</code> and <code>Date(2026, 12, 10)</code>; <code>isDate(y, m, d)</code> tests parts without rejecting</td>
+</tr>
+<tr>
+<td><code>quantum long x</code>, <code>quantum decimal(16,0) x</code></td>
+<td>Changed only by <code>-&gt;</code></td>
+</tr>
+<tr>
+<td><code>T[]</code></td>
+<td>Arrays of participants, numbers, Strings and enums</td>
+</tr>
+<tr>
+<td>Enum member</td>
+<td><code>Rej.BAD</code>; <code>Rej(text)</code> maps a raw code to a member (an unknown code gives the <code>other</code> member)</td>
+</tr>
+<tr>
+<td>Enum with values</td>
+<td><code>Enum Period(int months, int days) { MONTHLY(1, 0), WEEKLY(0, 7) }</code>; <code>p.months</code> reads that member's value from a compile-time table</td>
+</tr>
+</tbody>
+</table>
+<p>These forms were removed in 26.12 and the compiler reports <code>SPP_LEGACY_SYNTAX</code> for them: the types <code>short float double char BigInteger BigDecimal</code>; hexadecimal, octal and binary literals, the <code>L</code> suffix, <code>1e3</code>, <code>.5</code> and <code>'a'</code>; bit operators and <code>++</code>/<code>--</code> (write <code>x += 1</code>); 8-digit integers as dates and the helpers <code>isGregorianDate dateYear dateMonth dateDay dateEpochDay addUtcMonths</code> (keep a <code>Date</code> field and write <code>d.year</code>, <code>d.month</code>, <code>d.day</code>, <code>d + n months</code>); <code>isAsciiDigits</code> and <code>parseUnsignedInteger</code> (write <code>s.isDigital</code>, <code>#s</code>); <code>pick</code>, <code>copy(x)</code>, <code>append(xs, x)</code>, <code>abs(x)</code>, <code>floor(x)</code>, <code>x.round(n)</code> and <code>|x|</code> (use the member forms in G3); <code>TypeName.field</code> for a participant (use the short name); and the filter <code>[a = b]</code> (write <code>==</code>). The migration tool <code>spp-migrate</code> reports these calls.</p>
+<pre><code class="language-spp">domain datesdemo;
+Enum Period(int months, int days) { MONTHLY(1, 0), WEEKLY(0, 7) }
+Role Plan { Period period; int months; Date start; Date due; String note; boolean blank; boolean late; }
+atomic calculate describe(Plan) {
+    plan.months = plan.period.months;
+    plan.due = plan.start + 2 months;
+    plan.late = plan.due &gt; Date(&quot;2026-12-31&quot;) || plan.due &gt; Date(2026, 12, 10);
+    plan.blank = plan.note.isBlank;
+}
+</code></pre>
+<h2 id="g3-operators">G3 Operators<a class="headerlink" href="#g3-operators" title="Permanent link">¶</a></h2>
+<p>There is no function library: text, dates and math are operators.</p>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Forms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Arithmetic</td>
+<td><code>+ - * / %</code>, <code>x ^ 2</code> (power, right associative: <code>2 ^ 3 ^ 2</code> is 512; <code>x ^ 0.5</code> is a root), <code>x.ln</code>, <code>x.abs</code>, <code>x.sign</code>, <code>x.floor</code>, <code>x.ceil</code>, <code>x.roundDown(n)</code>, <code>x.roundUp(n)</code>, <code>x.roundHalfUp(n)</code>, <code>x.roundHalfEven(n)</code>, <code>x.clamp(lo, hi)</code>, <code>e</code>, <code>min(a, b)</code>, <code>max(a, b)</code>, <code>+= -= *= /=</code>. Results are deterministic decimals</td>
+</tr>
+<tr>
+<td>Compare and logic</td>
+<td><code>== != &lt; &lt;= &gt; &gt;=</code>, <code>&amp;&amp; \|\| !</code>, <code>c ? a : b</code>, <code>a ~= b</code> (Strings, ASCII case ignored)</td>
+</tr>
+<tr>
+<td>Membership</td>
+<td><code>x in arr</code> (numbers, Strings, enums), <code>s in t</code> (substring), <code>d in [d1, d2]</code> (Date only, inclusive; for numbers write <code>n &gt;= 1 &amp;&amp; n &lt;= 5</code>)</td>
+</tr>
+<tr>
+<td>Constant set</td>
+<td><code>x in {A, B, C}</code> and <code>x not in {A, B, C}</code>: elements are enum values, literals or named constants of x's type; an equality chain is emitted</td>
+</tr>
+<tr>
+<td>Array filter</td>
+<td><code>lines[status == Status.OPEN]</code>: inside <code>[]</code> a bare name is an element field and <code>==</code> is the only equality</td>
+</tr>
+<tr>
+<td>Filter terminals</td>
+<td><code>.first</code>, <code>.last</code> (no value when nothing matches), <code>.one</code> (exactly one, else rejected), <code>.exists</code>, <code>.empty</code>, <code>.length</code></td>
+</tr>
+<tr>
+<td>Projection and aggregates</td>
+<td><code>lines.amount</code> (array of the field), <code>lines[cond].amount.sum</code> (exact decimal, 0 when empty), <code>.min</code>, <code>.max</code> (no value when empty: guard with <code>.exists</code>). Every chain is one loop</td>
+</tr>
+<tr>
+<td>String</td>
+<td><code>s&lt;i&gt;</code> one character, <code>s&lt;i:j&gt;</code> from i inclusive to j exclusive, <code>s&lt;:j&gt;</code>, <code>s&lt;i:&gt;</code>, <code>s.length</code>, <code>a + b</code>, <code>s.isDigital</code>, <code>#s</code> (text as number), <code>s.isBlank</code></td>
+</tr>
+<tr>
+<td>Date</td>
+<td><code>d + 5 days</code>, <code>d - 2 months</code>, <code>d + 1 year</code>, <code>(b - a) / 1 day</code> (or <code>month</code>, <code>year</code>), <code>d.monthEnd</code>, <code>d.monthStart</code>, <code>d.yearEnd</code>, <code>d.daysInMonth</code>, <code>d.year</code>, <code>d.month</code>, <code>d.day</code>, <code>d.dayOfWeek</code>, <code>d.isLeapYear</code></td>
+</tr>
+<tr>
+<td>Array</td>
+<td><code>xs.length</code>, <code>xs += {amount: 5, code: "FEE"}</code> (new element, other fields default, quantum fields 0), <code>xs += x</code>, <code>xs -= x</code>, <code>x.copy</code> (snapshot), <code>for (Line l : xs) { }</code>, position <code>xs[i]</code> (from 0)</td>
+</tr>
+<tr>
+<td>Flow in a calculate</td>
+<td><code>long n = 0;</code>, <code>Line l = new Line();</code>, <code>if else while for switch break continue</code></td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-spp">domain opsdemo;
+Enum Status { OPEN, DONE }
+Role Line { Status status; decimal(15,2) amount; String code; }
+Contract Doc { Line[] lines; String text; String name; decimal(15,2) total; decimal(15,2) biggest; int count; String head; String mid; long number; boolean hasOpen; boolean match; }
+atomic calculate sample(Doc) {
+    doc.total = doc.lines[status == Status.OPEN].amount.sum;
+    if (doc.lines[status == Status.OPEN].exists) { doc.biggest = doc.lines[status == Status.OPEN].amount.max; }
+    doc.count = doc.lines.length;
+    doc.hasOpen = doc.lines[0].status in {Status.OPEN};
+    doc.head = doc.text&lt;:3&gt;;
+    doc.mid = doc.text&lt;1:3&gt;;
+    if (doc.text.isDigital) { doc.number = #doc.text; }
+    doc.match = doc.name ~= &quot;abc&quot; &amp;&amp; doc.text in doc.name;
+    doc.lines += {amount: 5, code: &quot;FEE&quot;};
+}
+</code></pre>
+<p><code>s&lt;i&gt;</code> and <code>s&lt;i:j&gt;</code> are String operators (zero-based code points; out of range rejects <code>SPP_TEXT_RANGE</code>); arrays have no slice. Write a space in <code>s&lt;i&gt; == t</code>. <code>#s</code> rejects <code>SPP_TEXT_NOT_NUMBER</code> unless guarded by <code>s.isDigital</code>. A date needs a unit: <code>d + 5</code>, <code>5 days + d</code> and <code>d += 5 days</code> are errors, and string and date operators are compile errors in quantum amounts. The brackets of <code>xs[...]</code> hold a filter when the expression is boolean and a position when it is a number; a position outside the array rejects <code>SPP_ARRAY_RANGE</code>, so test <code>xs.length</code> first. <code>xs[i] = v</code> is not supported.</p>
+<p>Absent values: <code>d == null</code> and <code>x != null</code> work, also inside a filter (<code>xs[note != null]</code>); dates accept only <code>==</code> and <code>!=</code>; an unset <code>boolean</code> is <code>false</code>; an unset number is <code>0</code>, so a field added later reads 0 in old data; a list left out of a request is an empty list, never null.</p>
+<h2 id="g4-data-idioms">G4 Data Idioms<a class="headerlink" href="#g4-data-idioms" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Write</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project a participant</td>
+<td><code>take Account as View { mapsame; }</code> then <code>View v = account;</code></td>
+</tr>
+<tr>
+<td>Rename or compute while mapping</td>
+<td><code>take Req as Account { String code = acctCode; }</code></td>
+</tr>
+<tr>
+<td>Capture and restore a scalar</td>
+<td><code>take Account as Image { mapsame; }</code> and <code>take Image as Account { mapsame; }</code>, then <code>image = account;</code></td>
+</tr>
+<tr>
+<td>All source facts plus your own</td>
+<td><code>take Funds as Wallet { takeall; quantum long amount; }</code></td>
+</tr>
+<tr>
+<td>Append a line</td>
+<td><code>page.lines += {debit: 1.00};</code></td>
+</tr>
+<tr>
+<td>One element by key</td>
+<td><code>items[acct == "A"].one</code>, or <code>.first</code> and <code>.last</code></td>
+</tr>
+<tr>
+<td>Keys from other participants</td>
+<td><code>findAccount by Selection, Pub;</code></td>
+</tr>
+<tr>
+<td>Call a calculate per element</td>
+<td><code>for (Item i : cart.items) { priceItem(i); }</code>: a loop variable is passed explicitly</td>
+</tr>
+<tr>
+<td>Rejection code</td>
+<td><code>require(c, Rej.BAD)</code> or an enum value; never a string</td>
+</tr>
+<tr>
+<td>Persist</td>
+<td><code>transaction { insertPayment; updateAccount; deleteAccount; }</code></td>
+</tr>
+<tr>
+<td>Explain a technical-looking field</td>
+<td><code>business("Transaction number from the channel") String transactionId;</code> removes the <code>SPP_TECHNICAL_FIELD_NAME</code> warning</td>
+</tr>
+</tbody>
+</table>
+<p>The same idioms in one compiled domain:</p>
+<pre><code class="language-spp">domain idiomdemo;
+Entity Account short account { String code; String owner; decimal(15,2) balance; }
+Role View { String code; String owner; }
+take Account as View { mapsame; }
+Role Image { String code; String owner; decimal(15,2) balance; }
+take Account as Image { mapsame; }
+take Image as Account { mapsame; }
+Role Line { String code; decimal(15,2) debit; }
+take Account as Line { mapsame; }
+Contract Page { Line[] lines; View shown; }
+Role Item { int qty; decimal(15,2) amount; }
+Contract Cart { Item[] items; }
+atomic calculate priceItem(Item) { item.amount = item.qty * 2.00; }
+atomic calculate show(Account, Page, Image) {
+    View v = account;
+    image = account;
+    account = image;
+    page.lines += {debit: 1.00};
+    Line line = account;
+    page.lines += line;
+}
+atomic calculate priceAll(Cart) {
+    for (Item i : cart.items) { priceItem(i); }
+}
+</code></pre>
+<h2 id="g5-quantum-rules">G5 Quantum Rules<a class="headerlink" href="#g5-quantum-rules" title="Permanent link">¶</a></h2>
+<ul>
+<li><code>a -&gt; b : x</code> is the only way to change a quantum field. <code>=</code> and <code>+=</code> on one are compile errors.</li>
+<li><code>-&gt;</code> is legal only inside a <code>quantum update</code>: not in a calculate (<code>QUANTUM_TRANSFER_IN_CALCULATE</code>) and not in a scenario. A calculate computes the amounts into facts, the quantum update moves them and the scenario calls the update inside <code>transaction { }</code>.</li>
+<li>A multi-leg movement is several transfers, one per line. There is no multi-leg syntax.</li>
+<li>One update is one command and every read sees the positions as they were when it started. The amount <code>dest.cash</code> in <code>dest.cash -&gt; origin.hold : dest.cash;</code> is the value the position held when the update began, whatever the statement order. To act on the result of a transfer, read it after the update.</li>
+<li>Every debited position needs a call-site bound, <code>bounds { origin.cash: [0, null]; }</code>, where <code>[null, null]</code> means unlimited. Without it the compiler reports <code>SPP_QUANTUM_BOUND_REQUIRED</code>.</li>
+<li>Two positions of one entity are two Roles of it. The same endpoint on both sides is an error; different fields of one object are fine (<code>origin.cash -&gt; origin.hold</code>).</li>
+<li>Across domains the provider domain owns the position. The consumer declares a field-less role and plays it in APP, so one update moves both domains' quanta and is checked as a whole.</li>
+<li>Rollback is the reverse of the executed transfers: there is no undo log of values and no two-phase protocol. A business reversal (冲正) is its own quantum update with the arrows flipped.</li>
+</ul>
+<pre><code class="language-spp">domain quantumdemo;
+Entity Account { String code; quantum long cash; quantum long hold; }
+Role Origin short origin;   Role Dest short dest;
+take Account as Origin;     take Account as Dest;
+Contract Transfer short transfer { long amount; }
+quantum update move(Origin, Dest, Transfer) {
+    origin.cash -&gt; dest.cash : transfer.amount;
+    dest.cash -&gt; origin.hold : dest.cash;
+}
+quantum update payBack(Origin, Dest, Transfer) {
+    dest.cash -&gt; origin.cash : transfer.amount;
+}
+</code></pre>
+<h2 id="g6-service-call-rules">G6 Service Call Rules<a class="headerlink" href="#g6-service-call-rules" title="Permanent link">¶</a></h2>
+<p>The compiler enforces these rules.</p>
+<ul>
+<li>Only the front end calls scenarios. A scenario never calls a scenario and there are no helper scenarios.</li>
+<li>A scenario calls atomic services. Atomic services never call each other, except that a calculate may call a calculate.</li>
+<li>There is no query inside a loop and no loop in a scenario: read the set with an array query and loop in a calculate.</li>
+<li>There is no bare database operation, in the domain or across domains. Reads and writes go through the owning domain's atomic service or implicit CRUD.</li>
+<li><code>require</code> belongs in <code>atomic check</code>. A quantum update takes only <code>check(expr)</code> on a quantum attribute.</li>
+<li>Aggregates, history and summaries are <code>atomic query</code> services that APP maps to SQL (<code>query totals using mybatis "mappers/x.xml#totals" totalsFor;</code>), never a calculate over found rows.</li>
+</ul>
+<h2 id="g7-names">G7 Names<a class="headerlink" href="#g7-names" title="Permanent link">¶</a></h2>
+<p>Keywords are contextual. Every keyword (<code>domain const Enum Entity Reference Role Contract from business String short take as takeall mapsame Scenario serial parallel atomic quantum query check calculate update insert delete require if else while for switch case default break continue new transaction REQUIRED REQUIRES_NEW NESTED identify bounds other boolean int long decimal</code>) is a legal field, local, member and argument name, yet it still starts a declaration or statement where one is expected, so a type or service cannot be named after one. Still reserved are the literals <code>null true false</code> and a field named <code>class</code>. Names are escaped for the target language and quoted for SQL, so words such as <code>order</code>, <code>group</code> and <code>value</code> are fine as field names.</p>
+<hr />
+<p><a id="section-54"></a></p>
+<h1 id="appendix-h-emit-targets-app-keys-and-implementation-bindings-release-2612-altair">Appendix H — Emit Targets, APP Keys and Implementation Bindings (Release 26.12 "Altair")<a class="headerlink" href="#appendix-h-emit-targets-app-keys-and-implementation-bindings-release-2612-altair" title="Permanent link">¶</a></h1>
+<p>This appendix collects the technical choices that change how a domain runs without changing what it means. Business SPP never changes for them. They are made in three places: the build target on the command line, APP keys and bindings, and PHY facilities. The owner rule for the compiler is simple: <strong>the compiler has no hidden switches</strong>. It applies no optimisation that APP did not select, and with every key omitted the generated output is byte-identical to the output without the key.</p>
+<h2 id="h1-choosing-an-emit-target">H1 Choosing an Emit Target<a class="headerlink" href="#h1-choosing-an-emit-target" title="Permanent link">¶</a></h2>
+<p>The compiler reads one business source and emits one of three things (Chapter 22). The choice follows what you need to own afterwards.</p>
+<table>
+<thead>
+<tr>
+<th>You need</th>
+<th>Choose</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The full S++ runtime: several domains in one application, role performers, hosted services, the native test runner, every APP feature</td>
+<td>Native (S++ Community)</td>
+<td><code>mvn</code> build of the generated sources, or <code>spp build</code> without <code>--target</code></td>
+</tr>
+<tr>
+<td>A standalone Java project that maintainers can extend in Spring and MyBatis, with no S++ runtime library</td>
+<td><code>spring-mybatis</code></td>
+<td><code>spp build --target spring-mybatis --source src/main/spp --out target/spring-app --group-id com.example --package com.example.shop</code></td>
+</tr>
+<tr>
+<td>A standalone Node 22 project on PostgreSQL 16, with no S++ runtime</td>
+<td><code>ts-nest</code></td>
+<td><code>spp build --target ts-nest --source src/main/spp --tests src/test/spp --out target/nest</code></td>
+</tr>
+<tr>
+<td>Several processes, distributed transactions or QService</td>
+<td>S++ Enterprise (any target)</td>
+<td>PHY chooses the technology; asking a target for it without Enterprise fails with <code>SPRING_TARGET_ENTERPRISE_REQUIRED</code> or <code>TS_TARGET_ENTERPRISE_REQUIRED</code></td>
+</tr>
+</tbody>
+</table>
+<p>Rules that hold for every target:</p>
+<ul>
+<li>The target lowers each construct independently (a <code>check</code>, a <code>calculate</code>, a role projection, a date or decimal operation). It never reinterprets the business meaning.</li>
+<li>A construct a target cannot yet express is a build error that names it. A half-translated project is never published.</li>
+<li>Spring and TypeScript run in one process with LOCAL transactions on one database. A quantum update becomes one local database transaction: rows are locked in a fixed order, the final balance of each position is checked against its bounds, and the writes and the transfer journal are committed together.</li>
+<li>A target translates the <code>.spptest</code> files, so the same cases run against each backend and compare HTTP status, reply, rejection and database state.</li>
+<li>Rules change in the S++ source, never in generated files.</li>
+</ul>
+<p>Build the compiler on JDK 25. The Spring target emits Java 21 bytecode by default.</p>
+<h2 id="h2-where-a-technical-choice-lives">H2 Where a Technical Choice Lives<a class="headerlink" href="#h2-where-a-technical-choice-lives" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Layer</th>
+<th>Form</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>How a collection or row store is implemented</td>
+<td>APP</td>
+<td><code>bind Owner.field implementation "class" { key: "value"; };</code></td>
+</tr>
+<tr>
+<td>How a decimal is stored</td>
+<td>APP</td>
+<td><code>decimal Type.field as long(P,S);</code></td>
+</tr>
+<tr>
+<td>Hosted (QService) optimisation</td>
+<td>APP</td>
+<td><code>hosted.&lt;name&gt; = &lt;value&gt;;</code></td>
+</tr>
+<tr>
+<td>Concurrency control of a table</td>
+<td>APP</td>
+<td><code>concurrency: snapshot;</code> inside the table</td>
+</tr>
+<tr>
+<td>Scenario code path</td>
+<td>APP</td>
+<td><code>scenarioPath: straight;</code> or <code>scenarioPath: direct;</code></td>
+</tr>
+<tr>
+<td>Which environment is built</td>
+<td>Command line or property</td>
+<td><code>--environment name</code>, or <code>-Dspp.environment=name</code></td>
+</tr>
+<tr>
+<td>Pooling and statement caches of a JDBC resource</td>
+<td>PHY</td>
+<td><code>config connectionPool = "true";</code> and similar keys on the backend or repository</td>
+</tr>
+</tbody>
+</table>
+<p>A new optimisation is added as a documented key or an <code>implementation</code> binding, never as a switch inside the compiler.</p>
+<h2 id="h3-implementation-bindings-for-collections-and-rows">H3 Implementation Bindings for Collections and Rows<a class="headerlink" href="#h3-implementation-bindings-for-collections-and-rows" title="Permanent link">¶</a></h2>
+<p>Every collection declared in SPP, such as <code>BookQueue[] bids ordered by price unique;</code>, has a default implementation (an ordered FIFO ring). APP can bind it to another class. The results must be identical for valid input.</p>
+<pre><code class="language-spp">domain exchange;
+Entity MarketAccount short market {
+    String(16) symbol;
+    quantum decimal(32,14) cash;
+    BookQueue[] bids ordered by price unique;
+    BookQueue[] asks ordered by price unique;
+    QueueItem[] fresh;
+}
+Role BookQueue {
+    decimal(18,10) price;
+    QueueItem[] items ordered by acceptNo;
+    retire when items.length == 0;
+}
+Role QueueItem {
+    long acceptNo;
+    quantum decimal(18,10) qty;
+}
+Entity Position { String code; quantum decimal(32,14) balance; }
+</code></pre>
+<pre><code class="language-app">domain exchange;
+decimal Position.balance as long(19,10);
+bind MarketAccount.bids implementation &quot;spp.lib.SteppedOrderedMap&quot; { step: &quot;0.01&quot;; low: &quot;50.00&quot;; slots: &quot;10000&quot;; };
+bind MarketAccount.asks implementation &quot;spp.lib.SteppedOrderedMap&quot; { step: &quot;0.01&quot;; low: &quot;50.00&quot;; slots: &quot;10000&quot;; };
+bind BookQueue.items    implementation &quot;spp.lib.MonotonicFifoRing&quot; { capacity: &quot;64&quot;; };
+bind MarketAccount.fresh : ring;
+bind Position rows implementation &quot;spp.lib.LongColumnStore&quot; { columns: &quot;balance&quot;; capacity: &quot;4096&quot;; };
+</code></pre>
+<ul>
+<li><code>implementation</code> names a class with a public no-argument constructor that implements <code>spp.lib.SppCollection&lt;E&gt;</code>. The block <code>{ key: "value"; }</code> goes to the class uninterpreted.</li>
+<li><code>bind Field : ring;</code> spells the default ring.</li>
+<li>The compiler generates, for each bound collection, an interface <code>&lt;Owner&gt;&lt;Field&gt;Collection</code> that carries the binding. A hand-written class may implement it.</li>
+<li>The system library <code>spp.lib</code> holds <code>MonotonicFifoRing</code> (the order key only grows, every insert is an append, a lower key fails with <code>SPP_COLLECTION_NOT_MONOTONIC</code>), <code>SteppedOrderedMap</code> (a unique decimal key on a grid is addressed directly, any other key goes to a sorted fallback, so it is correct for any keys) and <code>LongColumnStore</code> (fixed-capacity 64-bit fields with reusable row positions).</li>
+<li>A ladder (<code>SteppedOrderedMap</code>) holding queues (<code>MonotonicFifoRing</code>) lets the hosted lane store the book as per-level rings of record words. The compiler chooses by capability, never by class name or business field name. All bound ladders share <code>step</code>, <code>low</code> and <code>slots</code>; the queue takes <code>capacity</code> and the layout hints <code>layoutCold</code>, <code>layoutColdArrays</code>, <code>layoutOrderIndex</code>, <code>layoutOrderIndexCapacity</code> and <code>layoutRingGrowth</code>.</li>
+<li><code>bind Type rows implementation ...</code> binds the row store of a participant. Each column must be a scalar quantum decimal with explicit 64-bit storage. A full store fails with <code>PUSH_ROW_COLUMNS_FULL</code>.</li>
+</ul>
+<h2 id="h4-decimal-storage">H4 Decimal Storage<a class="headerlink" href="#h4-decimal-storage" title="Permanent link">¶</a></h2>
+<p><code>decimal Type.field, Type.other as long(P,S);</code> stores each named field in one 64-bit word at scale <code>S</code> (<code>P</code> at most 18, or 19 for the full signed range). Moves between two such fields use one word update per side. Omitted, the field keeps its declared representation. The default for all decimals of a domain can be declared with <code>decimal default (32,14) as long128;</code>, with narrower overrides such as <code>decimal (18,10) as long;</code>. The 64-bit declaration is the base for columnar rows and static-book slots.</p>
+<h2 id="h5-hosted-keys">H5 Hosted Keys<a class="headerlink" href="#h5-hosted-keys" title="Permanent link">¶</a></h2>
+<p>A hosted setting is one line in APP: <code>hosted.</code> followed by a dotted name, <code>=</code>, a value and <code>;</code>. An unknown key under the prefix is a generation error. The supported keys are:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Values (default first)</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hosted.reports</code></td>
+<td><code>rows</code>, <code>tuples</code></td>
+<td>Report rows are written as fixed tuples in per-round buffers</td>
+</tr>
+<tr>
+<td><code>hosted.reports.async</code></td>
+<td><code>false</code>, <code>true</code></td>
+<td>A report thread encodes replies from committed outputs</td>
+</tr>
+<tr>
+<td><code>hosted.lanes.capacity</code></td>
+<td><code>0</code> (off), or a positive integer</td>
+<td>Gives each caller thread a single-producer lane per market</td>
+</tr>
+<tr>
+<td><code>hosted.lanes.round</code></td>
+<td><code>true</code>, <code>false</code></td>
+<td>The round processes typed lane records in place</td>
+</tr>
+<tr>
+<td><code>hosted.lanes.fused</code></td>
+<td><code>false</code>, <code>true</code></td>
+<td>The round reads only the lane participants it needs</td>
+</tr>
+<tr>
+<td><code>hosted.calls.typed</code></td>
+<td><code>true</code>, <code>false</code></td>
+<td>Typed lane entry per service</td>
+</tr>
+<tr>
+<td><code>hosted.entry.cells</code></td>
+<td><code>Type.field, ...</code> (empty)</td>
+<td>Folded per-caller cells for clearing fields</td>
+</tr>
+<tr>
+<td><code>hosted.matcher.idle</code></td>
+<td><code>spinThenPark</code>, <code>spin</code></td>
+<td>Matcher thread idling; scheduling only</td>
+</tr>
+<tr>
+<td><code>hosted.rollback</code></td>
+<td><code>journal</code>, <code>reverse</code></td>
+<td>Rollback by reverse transfer on the typed matching path</td>
+</tr>
+<tr>
+<td><code>hosted.reconcile.fresh</code></td>
+<td><code>array</code>, <code>single</code></td>
+<td>One hidden slot instead of the unordered fresh array</td>
+</tr>
+</tbody>
+</table>
+<p>Each key has preconditions (for example, lanes need the typed static book) and a semantic guarantee: the same results, replies and committed state as without the key. Some keys measured no gain on the measured hardware and are kept off by default. Experimental keys (<code>hosted.atomic.typedTransfers</code>, <code>hosted.atomic.coalesceCredits</code>) are not part of the supported set. The former <code>hosted.book.*</code> and <code>hosted.rows.*</code> keys no longer exist; the geometry now comes from the bindings in H3 and an explicit old key is a compile error.</p>
+<p>Hosted pushdown is a QService (S++ Enterprise) feature. S++ Community runs the same services through its general translation with the same semantics.</p>
+<h2 id="h6-table-and-scenario-keys">H6 Table and Scenario Keys<a class="headerlink" href="#h6-table-and-scenario-keys" title="Permanent link">¶</a></h2>
+<pre><code class="language-app">tables entities {
+    table CARD_ACCOUNT_MASTER(CardAccountUpdateRow) {
+        concurrency: snapshot;
+        primarykey(CardAccountUpdateRow.id);
+    }
+}
+</code></pre>
+<p>By default every APP-mapped table carries a version column <code>spp_version</code> and a write is one versioned <code>UPDATE</code>; zero rows gives <code>PERSISTENCE_VERSION_CONFLICT</code>. <code>concurrency: snapshot</code> compares a snapshot image of the row instead, so a write by another system that does not touch a version column is still detected. Use it only for tables that other systems also write; it costs four more statements per written row. Spring keeps its revision column and TypeScript uses <code>spp_version</code> (or PostgreSQL's <code>xmin</code> for snapshot tables).</p>
+<p><code>scenarioPath: straight;</code> at domain level (default <code>generic</code>, which is also the way to switch it off) generates a straight-line path for declared LOCAL transactions whose steps are lock reads of typed tables, plain calculates and versioned upserts. <code>scenarioPath: direct;</code> adds a direct body for a whole scenario made of checks, calculates, key reads, <code>if</code> and serial blocks, and a LOCAL transaction of inserts with at most one fixed-amount quantum update. Anything that does not qualify runs the generic body of the same transaction, with the same failure codes and the same rollback.</p>
+<h2 id="h7-compiler-properties">H7 Compiler Properties<a class="headerlink" href="#h7-compiler-properties" title="Permanent link">¶</a></h2>
+<p>The compiler reads a <code>spp.*</code> system property only if it is listed here.</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spp.environment</code></td>
+<td>Selects the deployment environment of APP <code>environment</code> blocks (default <code>develop</code>); also the option <code>--environment</code></td>
+</tr>
+<tr>
+<td><code>spp.rule.&lt;rule&gt;=warning</code></td>
+<td>Turns a named migration rule error into a warning</td>
+</tr>
+<tr>
+<td><code>spp.lint.&lt;key&gt;</code></td>
+<td>Sets a numeric lint threshold of the review lint</td>
+</tr>
+<tr>
+<td><code>spp.lint.strict</code></td>
+<td><code>true</code> makes lint findings errors</td>
+</tr>
+<tr>
+<td><code>spp.straight.debug</code></td>
+<td>Prints the straight-line scenario path decisions; diagnostic only</td>
+</tr>
+<tr>
+<td><code>spp.migrate.allLiterals</code></td>
+<td>The <code>spp-migrate</code> tool rewrites every literal, not only the ambiguous ones</td>
+</tr>
+</tbody>
+</table>
+<p>Optimisations are never selected by a property. A guard test fails the build if the compiler reads an unlisted property.</p>
+<h2 id="h8-community-and-enterprise">H8 Community and Enterprise<a class="headerlink" href="#h8-community-and-enterprise" title="Permanent link">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>S++ Community</th>
+<th>S++ Enterprise</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Compiler, language, all three emit targets</td>
+<td>Yes, unrestricted</td>
+<td>Same compiler</td>
+</tr>
+<tr>
+<td>Process model</td>
+<td>One process, LOCAL transactions, one database</td>
+<td>Several processes and databases</td>
+</tr>
+<tr>
+<td>Distributed transactions (Seata AT and TCC, DTM TCC, Saga)</td>
+<td>Not offered</td>
+<td>Open-source engines with generated fences and compensation</td>
+</tr>
+<tr>
+<td>QService (space coordinator, central quantum store, hosted pushdown)</td>
+<td>Not included</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Hosted <code>hosted.*</code> keys and lane entry</td>
+<td>The services run through general translation, same semantics</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+<p>The compiler is never crippled in Community: limits apply only to the distributed and high-performance modules.</p></article><aside class="book-reference-note">Underlined repository references identify supporting engineering records outside this published English edition. Hover over a reference to see its original path. Demo source files are available in the <a href="https://servpp.com/sources/">source browser</a>.</aside><footer class="book-footer"><a href="https://servpp.com/book/">← Book contents</a><a href="https://servpp.com/">S++ home</a><a href="mailto:support@servpp.com">Get in touch</a><a href="https://servpp.com/book/copyright/">Book: all rights reserved</a><nav class="policy-links" aria-label="Pricing, policies and support"><a href="https://servpp.com/pricing/">Pricing</a><a href="https://servpp.com/terms/">Terms of Service</a><a href="https://servpp.com/privacy/">Privacy Policy</a><a href="https://servpp.com/refund/">Refund Policy</a><a href="mailto:support@servpp.com">Support: support@servpp.com</a></nav></footer></main></div></body></html>

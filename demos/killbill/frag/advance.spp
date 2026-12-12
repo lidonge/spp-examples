@@ -1,0 +1,7 @@
+// the next bill cycle date: one period later, on the bill cycle day for month based periods (alignProposedBillCycleDate)
+atomic calculate advance(Interval) {
+    interval.cycle = interval.cycle + interval.months months + interval.days days;
+    if (interval.months > 0) {
+        interval.cycle = interval.cycle.monthStart + (min(interval.billCycleDay, interval.cycle.daysInMonth) - 1) days;
+    }
+}

@@ -1,0 +1,32 @@
+# Original side of the fair line count (tools/loc.py UPSTREAM_DIR < tools/loc-slice.txt), UPSTREAM_DIR as in tools/env.sh:
+#   numscript/github.com/formancehq/numscript@v0.1.3 (the interpreter the ledger pins) and formance (ledger v3, commit 100aca4c).
+# Ranges are inclusive line numbers. Behaviour not translated is left out: colours, asset scaling, oneof, send-all,
+# save, variables and functions, Numscript metadata statements, references, account types, metadata limits, overflow
+# checks of the 256-bit volumes, post-commit volumes in the response, timestamps, Raft/storage/HTTP layers.
+#
+# --- Numscript posting engine (S++: spp/ledger.spp) ---
+# AST of the send statements in scope (S++: Node, Send, NodeKind)
+decl  numscript/github.com/formancehq/numscript@v0.1.3/internal/parser/ast.go:135-140,142-145,148-158,165-187,194-207,210-216,218,220-230,237-270,299-302,311-316
+# funds state: postings, balance cache, queue of funding sources (S++: Posting, Balance, Fund)
+decl  numscript/github.com/formancehq/numscript@v0.1.3/internal/funds/funds.go:53-61,71-76,80-85,90-93,103-108,113
+# failures (S++: Failure) and the kept marker
+decl  numscript/github.com/formancehq/numscript@v0.1.3/internal/interpreter/interpreter_error.go:35-40,175-177,212-215
+decl  numscript/github.com/formancehq/numscript@v0.1.3/internal/interpreter/interpreter.go:191,197,202,209,823
+# statement loop, runSendStatement (literal amounts), pushReceiver, tryTakingExact, tryTakingFromAccount (no colour),
+# tryTakingUpTo (account, overdraft, inorder, allotment, capped), sendTo (account, allotment, inorder), sendToKeptOrDest, makeAllotment
+logic numscript/github.com/formancehq/numscript@v0.1.3/internal/interpreter/interpreter.go:168-173,247-262,319-320,334-357,505-520,523,530-537,548-553,557-563,620-642,683-716,718-793,817-821,825-838,840-907
+# Pull, enqueue, Send (no colour filter), postings, credit/refund, balance cache, compaction of the queue
+logic numscript/github.com/formancehq/numscript@v0.1.3/internal/funds/funds.go:116-121,128-130,264-303,332-337,353-359,364-382,542-546,552-560,563-570,574-587,592-599,605-609,624-638,646-659,662-664
+#
+# --- Posting service (S++: session/src/ledger-postings.spp) ---
+# compile check: remaining only as the last allotment item (S++: validateProgram)
+logic numscript/github.com/formancehq/numscript@v0.1.3/internal/analysis/check.go:742-745,755-761,766,903-906,919-925,928
+# create a transaction from a script: empty transaction, run the script, journal (transaction state), transaction and account metadata
+decl  formance/internal/domain/processing/processor_transaction.go:516-520
+logic formance/internal/domain/processing/processor_transaction.go:28-33,41-45,65,69-70,162-172,177-182,184-190,200,215-220,238-245,260-265,269,303-312,349
+# postings -> volumes (input/output per account and asset), balances read by the script
+decl  formance/internal/domain/processing/processor_transaction_numscript.go:21-24,29,329-332
+logic formance/internal/domain/processing/processor_transaction_numscript.go:31-34,121-126,129,137,175-201,216-237,250-252,318-323,334-357
+logic formance/internal/domain/processing/processor_posting.go:33-44
+# Not listed: the aggregate read side (internal/query/aggregate.go). In S++ it is four query declarations (counted) whose
+# SQL sits in the APP mapper session/src/mappers/ledger.xml (APP, not counted by the rule).

@@ -1,0 +1,51 @@
+// to_currency_base_unit: u32::try_from(amount) fails outside 0..=4294967295
+atomic check checkU32Range(Money) {
+    require(money.minor >= 0 && money.minor <= 4294967295, RejectionCode.AMOUNT_NOT_U32);
+}
+
+// Decimal::to_i64 fails when the converted amount does not fit an i64
+atomic check checkI64Range(Money) {
+    require(money.minor >= -9223372036854775808 && money.minor <= 9223372036854775807, RejectionCode.DECIMAL_TO_I64_FAILED);
+}
+
+// Percentage::from_string: a decimal text, 0..=100, at most 2 significant decimals (trailing zeros do not count)
+atomic check checkPercentage(Pct) {
+    require(pct.text.isDigital && #pct.text >= 0 && #pct.text <= 100 && (#pct.text).roundDown(2) == #pct.text, RejectionCode.INVALID_PERCENTAGE);
+}
+
+// apply_and_ceil_result refuses amounts above i64::MAX / 10000
+atomic check checkApplicable(Pct) {
+    require(pct.base <= 922337203685477, RejectionCode.UNABLE_TO_APPLY_PERCENTAGE);
+}
+
+// validate_payment_status_against_(not_)allowed_statuses with the status lists of the payment operations
+atomic check checkGate(Gate) {
+    IntentStatus s = gate.status;
+    PaymentAction a = gate.action;
+    boolean allowed = true;
+    if (a == PaymentAction.CONFIRM || a == PaymentAction.CONFIRM_CUSTOMER) {
+        allowed = !(s == IntentStatus.CANCELLED || s == IntentStatus.SUCCEEDED || s == IntentStatus.PROCESSING || s == IntentStatus.REQUIRES_CAPTURE
+            || s == IntentStatus.REQUIRES_MERCHANT_ACTION || s == IntentStatus.REVIEW || a == PaymentAction.CONFIRM_CUSTOMER && s == IntentStatus.REQUIRES_CUSTOMER_ACTION);
+    } else if (a == PaymentAction.CANCEL) {
+        allowed = !(s == IntentStatus.FAILED || s == IntentStatus.SUCCEEDED || s == IntentStatus.CANCELLED || s == IntentStatus.REQUIRES_MERCHANT_ACTION
+            || s == IntentStatus.REVIEW || s == IntentStatus.PROCESSING && !gate.processingVoid);
+    } else if (a == PaymentAction.REJECT) {
+        allowed = !(s == IntentStatus.CANCELLED || s == IntentStatus.FAILED || s == IntentStatus.SUCCEEDED || s == IntentStatus.PROCESSING || s == IntentStatus.REVIEW);
+    } else if (a == PaymentAction.APPROVE) {
+        allowed = !(s == IntentStatus.FAILED || s == IntentStatus.SUCCEEDED || s == IntentStatus.REVIEW);
+    } else if (a == PaymentAction.CANCEL_POST_CAPTURE) {
+        allowed = s == IntentStatus.SUCCEEDED || s == IntentStatus.PARTIALLY_CAPTURED;
+    } else if (a == PaymentAction.EXTEND_AUTHORIZATION) {
+        allowed = s == IntentStatus.REQUIRES_CAPTURE || s == IntentStatus.PARTIALLY_AUTHORIZED_AND_REQUIRES_CAPTURE;
+    } else if (a == PaymentAction.INCREMENT_AUTHORIZATION) {
+        allowed = s == IntentStatus.REQUIRES_CAPTURE;
+    } else if (a == PaymentAction.UPDATE_METADATA) {
+        allowed = s == IntentStatus.SUCCEEDED || s == IntentStatus.FAILED || s == IntentStatus.PARTIALLY_CAPTURED
+            || s == IntentStatus.PARTIALLY_CAPTURED_AND_CAPTURABLE || s == IntentStatus.REQUIRES_CAPTURE;
+    } else if (a == PaymentAction.UPDATE) {
+        allowed = s == IntentStatus.REQUIRES_PAYMENT_METHOD || s == IntentStatus.REQUIRES_CONFIRMATION || s == IntentStatus.REQUIRES_CUSTOMER_ACTION;
+    } else if (a == PaymentAction.RECURRENCE) {
+        allowed = s == IntentStatus.REQUIRES_CUSTOMER_ACTION;
+    }
+    require(allowed, RejectionCode.PRECONDITION_FAILED);
+}
