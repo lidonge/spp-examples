@@ -1,0 +1,5 @@
+earn: 1200 cases, 40512 fields, 0 differences
+redeem: 1200 cases, 36804 fields, 0 differences
+expire: 1200 cases, 38868 fields, 0 differences
+reverse: 1200 cases, 37200 fields, 0 differences
+total: 4800 cases, 153384 fields, 0 differences

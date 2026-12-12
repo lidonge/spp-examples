@@ -1,0 +1,4 @@
+inventory: 1200 cases, 18664 fields, 0 differing cases, 0 differing fields
+pricing: 1200 cases, 15582 fields, 0 differing cases, 0 differing fields
+cancellation: 1246 cases, 8722 fields, 0 differing cases, 0 differing fields
+folio: 1200 cases, 19520 fields, 0 differing cases, 0 differing fields

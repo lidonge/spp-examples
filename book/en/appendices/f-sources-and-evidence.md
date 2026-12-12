@@ -163,6 +163,26 @@ Tests passing, with 0 differences against the native run (S++ Community runtime)
 
 Petstore counts differ per runtime because each runtime's suite has its own test set; they are not meant to be equal. GENAPP's generated project uses no database tables, so the PostgreSQL run verifies datasource wiring, not DB-backed logic. "pending" means the run is not finished.
 
+## F9 Open-Source Slice Demos
+
+Eleven slices of widely used open-source projects were rewritten in S++ and replayed against the unmodified upstream code at a pinned commit: 153,113 cases and 1,959,885 compared fields, with no unexplained difference. Each demo directory holds the S++ source, the case generator, the oracle driver, the recorded evidence (comparison, mutation check, line counts), the upstream license and a NOTICE; the upstream source is fetched at the pinned commit and is not stored in the repository. Hyperswitch has 624 cases where the original computes money in floating point; those are classified departures against the exact decimal value. OFBiz has 165 classified departures. The per-slice figures, pinned commits and out-of-scope parts are in the downloadable `oss-slices.csv` on the Performance and test data page.
+
+|Upstream project|Demo directory|License|Slice|Cases|
+|---|---|---|---|---|
+|Apache Fineract|[`demos/fineract`](https://github.com/lidonge/spp-examples/tree/main/demos/fineract)|Apache-2.0|Loan repayment schedule generation|2,880|
+|Kill Bill|[`demos/killbill`](https://github.com/lidonge/spp-examples/tree/main/demos/killbill)|Apache-2.0|Recurring and fixed invoice items, proration|7,697|
+|Formance Ledger and Numscript|[`demos/formance`](https://github.com/lidonge/spp-examples/tree/main/demos/formance)|MIT|Numscript posting semantics|7,620|
+|eShop Ordering.Domain|[`demos/eshop`](https://github.com/lidonge/spp-examples/tree/main/demos/eshop)|MIT|Order, order item and buyer aggregates|69,669|
+|Apache OFBiz manufacturing|[`demos/ofbiz-bom`](https://github.com/lidonge/spp-examples/tree/main/demos/ofbiz-bom)|Apache-2.0|Bill of materials explosion|9,400|
+|Solidus|[`demos/solidus`](https://github.com/lidonge/spp-examples/tree/main/demos/solidus)|BSD-3-Clause|Promotion calculators, default tax, eligibility rules|9,000|
+|Hyperswitch|[`demos/hyperswitch`](https://github.com/lidonge/spp-examples/tree/main/demos/hyperswitch)|Apache-2.0|Amount conversion, surcharges, status rules|29,041|
+|Cbox Tax|[`demos/cbox-tax`](https://github.com/lidonge/spp-examples/tree/main/demos/cbox-tax)|MIT|EU VAT place of supply, rate bands, invoice rounding|3,840|
+|Kamra PMS|[`demos/kamra-pms`](https://github.com/lidonge/spp-examples/tree/main/demos/kamra-pms)|Apache-2.0|Hotel inventory, pricing, cancellation fees, folio|4,846|
+|LoyaltyOS|[`demos/loyaltyos`](https://github.com/lidonge/spp-examples/tree/main/demos/loyaltyos)|MIT|Points earn, redeem, expire, reverse|4,800|
+|ClaimPilot|[`demos/claimpilot`](https://github.com/lidonge/spp-examples/tree/main/demos/claimpilot)|MIT|Insurance rating, endorsement planning, claim handling|4,320|
+
+These are differential tests on seeded grids. They are evidence, not a proof of equivalence.
+
 ---
 
 [Appendix Contents](README.md) · [Full Book Contents](../README.md) · [Previous](e-language-and-build.md)

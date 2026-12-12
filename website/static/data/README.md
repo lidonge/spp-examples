@@ -66,7 +66,7 @@ The business S++ and APP files were identical in every run and were not edited f
 | `genapp-programs.csv` | IBM CICS GENAPP: per program and per 8-step lifecycle, compared operations against the original (0 differences). |
 | `opex-checkpoints.csv` | OPEX exchange translation, release 26.12: replay checkpoints per suite run (82 runs) against the pinned original, split into exact, classified departure and differ. Regenerated from the release logs with `tally.py --json` (OPEX2SPP tag `opex2spp-26.12`). |
 | `opex-coverage-summary.json` | The one coverage figure we publish for OPEX (REST endpoints verified directly against the original), its denominator rule and the checkpoint total. |
-| `oss-slices.csv` | Six open-source slices converted to S++: upstream, licence, pinned commit, scope, cases, compared fields and differences. |
+| `oss-slices.csv` | Eleven open-source slices converted to S++: upstream, licence, pinned commit, scope, cases, compared fields and differences. |
 | `oss/*-difftest-summary.txt` | The result line(s) printed by the difftest runner for each slice, unedited. |
 
 CardDemo and GENAPP: the per-case reports (`*-difftest.json`), the `.spptest` suites and the commands to
@@ -78,8 +78,7 @@ OPEX: the translation workspace and its PostgreSQL oracle harness are not yet pu
 scenarios and their stored traces are in `demos/opex-exchange/`. Classified departures are listed on the
 page and in `opex-checkpoints.csv`.
 
-OSS slices: the converted S++ and the oracle drivers are not yet public. The oracle in each slice runs
-the unmodified upstream project at the pinned commit; the result files here are the runner output.
+OSS slices: the converted S++, the oracle drivers and the recorded evidence of each slice are in the public examples repository under `demos/` (`fineract`, `killbill`, `formance`, `eshop`, `ofbiz-bom`, `solidus`, `hyperswitch`, `cbox-tax`, `kamra-pms`, `loyaltyos`, `claimpilot`). The oracle in each slice runs the upstream project at the pinned commit, which is fetched, not stored; the result files here are the runner output.
 
 ### Terms
 

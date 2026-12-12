@@ -1,0 +1,3 @@
+rating cases=1440 fields=19166 differences=0 cases_with_differences=0
+endorsement cases=1440 fields=25004 differences=0 cases_with_differences=0
+claim cases=1440 fields=18633 differences=0 cases_with_differences=0

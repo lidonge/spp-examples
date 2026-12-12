@@ -1,0 +1,3 @@
+split: 1280 cases, 3840 fields, 0 differences, 0 amount invariant failures
+supply: 1280 cases, 8834 fields, 0 differences, 0 amount invariant failures
+invoice: 1280 cases, 49024 fields, 0 differences, 0 amount invariant failures
