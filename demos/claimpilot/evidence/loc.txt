@@ -7,7 +7,7 @@ Command:
 
 Result:
   original logic          267
-  S++ declarations        107
-  S++ logic               168
-  S++ total               275
-  S++ logic / original logic = 0.63
+  S++ declarations        92
+  S++ logic               162
+  S++ total               254
+  S++ logic / original logic = 0.61
