@@ -1,0 +1,32 @@
+# Fair count of the Java this slice translates: tools/loc.py .upstream < tools/loc-slice.txt
+# (.upstream/killbill = pinned Kill Bill source, .upstream/killbill-api = killbill-api 0.55.1 sources; both from tools/fetch-upstream.sh).
+# KIND decl = data declarations, KIND logic = the translated behaviour (rule in tools/loc.py). Line ranges are inclusive.
+# Not counted: logging, notification dates (updatePerSubscriptionNextNotificationDate, getNextBillingCycleDate), safety bounds,
+# the DateTime overload of alignProposedBillCycleDate, toString/equals/hashCode, enum values and getters the slice does not use,
+# and RecurringInvoiceItemData (an intermediate type with no S++ counterpart).
+
+# translated behaviour
+logic killbill/invoice/src/main/java/org/killbill/billing/invoice/generator/FixedAndRecurringInvoiceItemGenerator.java:139-146,149-165,167       # processRecurringBillingEvents
+logic killbill/invoice/src/main/java/org/killbill/billing/invoice/generator/FixedAndRecurringInvoiceItemGenerator.java:170-177,180-206,208       # processFixedBillingEvents
+logic killbill/invoice/src/main/java/org/killbill/billing/invoice/generator/FixedAndRecurringInvoiceItemGenerator.java:211-221                   # isSameDayAndSameSubscription
+logic killbill/invoice/src/main/java/org/killbill/billing/invoice/generator/FixedAndRecurringInvoiceItemGenerator.java:225-280,283-284,289-290,293-296   # processRecurringEvent
+logic killbill/invoice/src/main/java/org/killbill/billing/invoice/generator/FixedAndRecurringInvoiceItemGenerator.java:334-374,376,378-419,421-425   # generateInvoiceItemData
+logic killbill/invoice/src/main/java/org/killbill/billing/invoice/generator/FixedAndRecurringInvoiceItemGenerator.java:427-463,466-472           # generateFixedPriceItem
+logic killbill/invoice/src/main/java/org/killbill/billing/invoice/generator/BillingIntervalDetail.java:47-66,76-79,92-95,102-241                # constructor, getFutureBillingDateFor, hasSomethingToBill, compute*
+logic killbill/invoice/src/main/java/org/killbill/billing/invoice/generator/InvoiceDateUtils.java:34-64,75-89,92-107                           # whole periods, proration, advanceByNPeriods
+logic killbill/util/src/main/java/org/killbill/billing/util/bcd/BillCycleDayCalculator.java:74-88                                              # alignProposedBillCycleDate
+logic killbill/util/src/main/java/org/killbill/billing/util/currency/KillBillMoney.java:32-35                                                  # of: currency rounding (S++ rounds itself)
+
+# data declarations with an S++ counterpart
+decl  killbill/invoice/src/main/java/org/killbill/billing/invoice/generator/BillingIntervalDetail.java:27-45,68-74,81-83,97-99                 # fields and getters (S++ Interval)
+decl  killbill/util/src/main/java/org/killbill/billing/util/currency/KillBillMoney.java:25-28,36                                               # rounding mode and scale (S++ decimal types)
+decl  killbill/util/src/main/java/org/killbill/billing/util/config/definition/InvoiceConfig.java:58-61,203,243                                 # InArrearMode, in-arrear mode, proration fixed days (S++ BillingContext)
+decl  killbill/api/src/main/java/org/killbill/billing/junction/BillingEvent.java:35,46,48,58,63,68,73,83,88,98,114                             # S++ BillingEvent
+decl  killbill/api/src/main/java/org/killbill/billing/subscription/api/SubscriptionBaseTransitionType.java:22,26,34,38,50,54,71                # S++ TransitionType
+decl  killbill-api/org/killbill/billing/catalog/api/BillingPeriod.java:26-31,35-37,39-40,44-55                                                 # the nine periods S++ declares, with their lengths
+decl  killbill-api/org/killbill/billing/catalog/api/BillingMode.java:19-22
+decl  killbill-api/org/killbill/billing/catalog/api/PhaseType.java:19-20,23-24
+decl  killbill-api/org/killbill/billing/catalog/api/Plan.java:39                                                                                # getRecurringBillingMode
+decl  killbill-api/org/killbill/billing/catalog/api/PlanPhase.java:48,53                                                                        # getDuration, getPhaseType
+decl  killbill-api/org/killbill/billing/invoice/api/InvoiceItem.java:27,29,43,50,52,78,94                                                      # S++ InvoiceItem
+decl  killbill-api/org/killbill/billing/invoice/api/InvoiceItemType.java:19,23,25,41                                                           # S++ ItemKind

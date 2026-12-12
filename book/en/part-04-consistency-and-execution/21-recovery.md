@@ -80,12 +80,15 @@ The system inverses original settlement components and maintains participant ide
 
 ## Technical Compensation Is Declared in APP
 
-Restoring committed ordinary phases is technical work, so the scenario does not orchestrate it and the front end does not drive it. APP names the compensating service for each phase:
+Restoring committed ordinary phases is technical work, so the scenario does not orchestrate it and the front end does not drive it. APP names the compensating service for each phase. A compensated service and its compensation both declare the resource they run in and the argument snapshots that serve as recovery evidence (the call-time image before, the image after):
 
 ```app
-compensate(releaseCredit) reserveCredit;
-compensate(restoreInventory) deductInventory;
-compensate(cancelSalesOrder) openSalesOrder;
+at resource(shopRecords) snapshot(before, wallet.credit) snapshot(after, wallet.credit) compensate(releaseCredit) reserveCredit;
+at resource(shopRecords) snapshot(after, wallet.credit) releaseCredit;
+at resource(shopRecords) snapshot(before, stock.available) snapshot(after, stock.available) compensate(restoreInventory) deductInventory;
+at resource(shopRecords) snapshot(after, stock.available) restoreInventory;
+at resource(shopRecords) snapshot(before, salesOrder.total) snapshot(after, salesOrder.total) compensate(cancelSalesOrder) openSalesOrder;
+at resource(shopRecords) snapshot(after, salesOrder.total) cancelSalesOrder;
 ```
 
 The compiler checks that each target is a registered local update with recovery evidence (an after-image snapshot of its arguments), and that compensation targets do not chain further compensation. With `sagaImplementation = SEATA_SAGA` in PHY, the scenario's transaction group is compiled to an Apache Seata state machine, which runs the steps and, on failure, calls the declared compensations in reverse order; a missing coordinator or state store fails at startup instead of falling back silently. Pure quantum services take no object compensation: their reversal is the negated-delta request handled inside the quantum service.

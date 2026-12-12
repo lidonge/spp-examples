@@ -1,0 +1,198 @@
+"""Declarations each book excerpt needs so that it compiles. Keys are `<file>#<n>`: the n-th SPP, APP or PHY
+block of the file, counted from 0 (see `check_book_snippets.py --list`). A block found verbatim in a compiled
+demo needs no entry. Fields: `spp`, `app`, `phy` (a prelude placed before the excerpt), `wrap` (a template with
+{code}), `siblings` (other blocks that complete the domain), `extra` (files of other domains), `domain`,
+`environment`, `demo` (compile inside a copy of this demo source directory), `compile` (never accept a
+verbatim match, always compile)."""
+
+BUYER_GOODS = 'Entity Buyer short buyer { String no; }\nEntity Goods short goods { String code; String name; decimal(19,2) price; }\n'
+CART_LINE = BUYER_GOODS + 'Role CartLine { Buyer; Goods; int quantity; }\n'
+
+# A one-domain application with a local quantum store. `tables` lists the entity tables.
+def ledger_app(tables, plays='', repos=''):
+    return f'''application bkApp {{ environment develop {{ deploy bk; transactions {{ mode: LOCAL; resource: bkRes; }} }} }}
+tables entities {{ {tables} }}
+transactions {{ default at resource bkRes; }}
+scope {{ local {{ {repos} }} }}
+{plays}
+'''
+
+LEDGER_PHY = '''phy { environment develop {
+    repository records { adapter jdbcObjectRepository; config default = true; config appDdlTables = true;
+        config datasourceUrl = "jdbc:h2:mem:l;DB_CLOSE_DELAY=-1"; config driverClassName = "org.h2.Driver"; config table = "records"; }
+    backend ledgerDb { adapter localJdbc; at bkRes; repository records; quantumStore q;
+        config datasourceUrl = "jdbc:h2:mem:l;DB_CLOSE_DELAY=-1"; config driverClassName = "org.h2.Driver"; }
+    quantumStore q { adapter jdbcQuantum; config datasourceUrl = "jdbc:h2:mem:l;DB_CLOSE_DELAY=-1"; config driverClassName = "org.h2.Driver";
+        config journalStore = "com.servpp.service.transaction.JdbcQuantumJournalStore"; config journalTable = "journal"; config valueTable = "vals"; }
+} }
+'''
+
+MARKET_APP = ledger_app('table MARKET(MarketAccount) { primarykey(MarketAccount.symbol); } table POT(Pot) { primarykey(Pot.code); }',
+                        repos='repository market where (symbol == market.symbol) using records findMarketAccount;\n'
+                              '        repository pot where (code == pot.code) using records findPot;')
+# a scenario that moves quantum into an entity, so that the application needs a quantum store and its resource
+MARKET_HOST = '''Entity Pot { String code; quantum decimal(32,14) cash; }
+Contract Req short req { decimal(32,14) amount; }
+quantum update fill(MarketAccount, Pot, Req) { pot.cash -> market.cash : req.amount; }
+Scenario host(MarketAccount, Pot, Req) { transaction { fill bounds { pot.cash: [0, null]; }; } }
+'''
+
+MOVE = 'Entity Account { String code; quantum long cash; quantum long hold; }\nRole Origin short origin;   Role Dest short dest;\ntake Account as Origin;     take Account as Dest;\nContract Transfer short transfer { long amount; }\n'
+MOVE_APP = ledger_app('table ACCOUNT(Account) { primarykey(Account.code); }',
+                      repos='repository account where (code == account.code) using records findAccount;',
+                      plays='play Origin by bk.Account { code = code; cash = cash; hold = hold; }\nplay Dest by bk.Account { code = code; cash = cash; hold = hold; }')
+
+# A quantum store without a scenario: the quantum attributes are listed in APP and PHY gives the store.
+def q_app(attrs, plays=''):
+    attributes = ''.join(f'    attribute {a};\n' for a in attrs)
+    return f'application bkApp {{ deploy bk; }}\nquantumStore q {{\n{attributes}}}\n{plays}\n'
+
+Q_PHY = '''phy {
+    quantumStore q {
+        adapter jdbcQuantum;
+        config datasourceUrl = "jdbc:h2:mem:bk;DB_CLOSE_DELAY=-1";
+        config driverClassName = "org.h2.Driver";
+        config journalTable = "bk_journal";
+        config valueTable = "bk_values";
+        config journalStore = "com.servpp.service.transaction.JdbcQuantumJournalStore";
+    }
+}
+'''
+
+def plain_phy(res='bkRes'):
+    return PLAIN_PHY.replace('bkRes', res)
+
+
+PLAIN_PHY = '''phy { environment develop {
+    repository records { adapter jdbcObjectRepository; config default = true; config appDdlTables = true;
+        config datasourceUrl = "jdbc:h2:mem:l;DB_CLOSE_DELAY=-1"; config driverClassName = "org.h2.Driver"; config table = "records"; }
+    backend ledgerDb { adapter localJdbc; at bkRes; repository records;
+        config datasourceUrl = "jdbc:h2:mem:l;DB_CLOSE_DELAY=-1"; config driverClassName = "org.h2.Driver"; }
+} }
+'''
+
+SLIP = '''Entity Slot { String owner; String kind; quantum long pieces; }
+Role Giving short giving, givings;
+Role Receiving short receiving, receivings;
+take Slot as Giving;
+take Slot as Receiving;
+Role SlipLine { String kind; long units; }
+Contract Slip { String giver; String taker; SlipLine[] lines; }
+'''
+SLIP_APP = '''application bkApp { environment develop { deploy bk; transactions { mode: LOCAL; resource: bkRes; } } }
+tables entities { table SLOT(Slot) { primarykey(Slot.owner, Slot.kind); } }
+transactions { default at resource bkRes; }
+scope { local { repository slot where (owner == slot.owner and kind == slot.kind) using records findSlot; } }
+play Giving by bk.Slot { owner = owner; kind = kind; pieces = pieces; }
+play Receiving by bk.Slot { owner = owner; kind = kind; pieces = pieces; }
+'''
+
+SLIP_SCENARIO = 'Scenario s(Slip, Giving[], Receiving[]) { transaction { moveSlip bounds { givings.pieces: [0, null]; }; } }\n'
+
+OPEX_APP_HEAD = '''decimal default (32,14) as long128;
+decimal (18,10) as long;
+application opexv11App { deploy opexv11; }
+'''
+OPEX_APP_TAIL = '''bind BookQueue.items : ring;
+bind MarketAccount.bids : ring;
+bind MarketAccount.asks : ring;
+bind MarketAccount.fresh : ring;
+quantumStore localValues {
+    attribute MarketAccount.cash;
+    attribute QueueItem.qty;
+    attribute QueueItem.claim;
+    attribute QueueItem.improvement;
+    attribute Position.balance;
+}
+primary {
+    MarketAccount.symbol;
+    QueueItem.orderId;
+    Position.account;
+}
+'''
+
+TECH_SPP = 'Contract Doc short doc { int n; }\natomic calculate bump(Doc) { doc.n += 1; }\nScenario run(Doc) { bump; }\n'
+
+LINES = '''Enum Status { OPEN, DONE }
+Enum Phase { SAVED, DELETED, OPEN }
+Role Line short line, lines { Status status; decimal(15,2) amount; }
+Contract Order short order { decimal(15,2) biggest; decimal(15,2) openTotal; boolean known; String kind; Phase phase; }
+'''
+
+CART = '''Enum Kind { FEE, TAX }
+Role Detail { Kind kind; decimal(15,2) total; }
+Role Item { int qty; decimal(15,2) amount; String note; Date due; Detail[] details; }
+Contract Cart { Item[] items; int unnoted; boolean hasGap; decimal(15,2) fees; }
+'''
+
+CONTEXTS = {
+    '14-take.md#1': {'spp': CART_LINE + 'Entity ReservationSource { String no; }\n'},
+    '14-take.md#2': {'spp': 'Entity A { String k; }\nEntity B { String k; }\nEntity C { String k; }\nEntity D { String k; }\n'},
+    '14-take.md#3': {'spp': 'Entity A { String k; }\nEntity B { String k; }\nRole R1; Role R2;\n'},
+    '14-take.md#4': {'spp': 'Entity Product { String code; }\nEntity Package { String code; }\n'},
+    '14-take.md#5': {'spp': 'Entity Goods short goods { String name; decimal(19,2) price; }\n'},
+    '14-take.md#7': {'spp': CART_LINE.replace('Role CartLine { Buyer; Goods; int quantity; }', 'Role CartLine { String cartLineId; Buyer; Goods; int quantity; }')},
+    '15-atomic-services.md#0': {'app': 'tables roles { table BOOKS(Book) { primarykey(Book.code, Book.edition); } }\n'},
+    '16-calculation-and-rules.md#0': {'spp': 'Role OrderLine { decimal(19,2) amount; }\nContract ShopOrder { decimal(19,2) subtotal; OrderLine[] lines; }\n'},
+    '16-calculation-and-rules.md#1': {'spp': 'Role QueueItem { long acceptNo; }\n' + MARKET_HOST, 'app': MARKET_APP, 'phy': LEDGER_PHY},
+    '16-calculation-and-rules.md#2': {'spp': LINES + 'atomic calculate reset(Order) { order.known = false; }\n', 'wrap': 'atomic calculate t(Order) {\n{code}\n}'},
+    '16-calculation-and-rules.md#3': {'spp': LINES, 'wrap': 'atomic calculate t(Order, Line[]) {\n{code}\n}'},
+    '16-calculation-and-rules.md#4': {'spp': CART},
+    '16-calculation-and-rules.md#5': {'spp': CART},
+    '16-calculation-and-rules.md#6': {'spp': CART},
+    '16-calculation-and-rules.md#7': {'spp': 'Role Line { decimal(15,2) amount; String code; }\nContract Statement { decimal(15,2) fee; Line[] lines; }\n'},
+    '16-calculation-and-rules.md#8': {'spp': 'Contract Offer { decimal(15,6) annual; decimal(15,6) monthly; decimal(15,6) bid; decimal(15,6) ask; decimal(15,6) spread; decimal(15,6) growth; decimal(15,6) shown; int months; }\n'},
+    '16-calculation-and-rules.md#9': {'spp': 'Contract Loan { Date startDate; Date dueDate; Date reviewDate; Date maturity; Date asOfDate; Date lastDayOfMonth; int elapsedDays; boolean overdue; boolean inGrace; }\n'},
+    '17-scenarios.md#1': {'spp': 'Contract Doc { int n; }\natomic calculate summarize(Doc) { doc.n = 1; }\natomic calculate classify(Doc) { doc.n = 2; }\n'},
+    '16-calculation-and-rules.md#12': {
+    # (the new section before it adds blocks 10 and 11)
+        'spp': 'Entity Account short account, accounts { String code; long floor; quantum long balance; }\nRole Source short source;\ntake Account as Source;\nContract Req { long amount; }\n'
+               'quantum update transfer(Source, Account[]) { for (Account a : accounts) { a.balance -> source.balance : 1; } }\n',
+        'wrap': 'Scenario s(Source, Account[], Req) {\n    transaction {\n        {code}\n    }\n}',
+        'app': ledger_app('table ACCOUNT(Account) { primarykey(Account.code); }', repos='repository account where (code == account.code) using records findAccount;',
+                          plays='play Source by bk.Account { code = code; balance = balance; }'),
+        'phy': LEDGER_PHY},
+    '19-transactions.md#0': {'demo': 'demos/petstore/src/main/spp', 'domain': 'petshop', 'files': {'spp': 'petshop/reservation/petshop-scene-reserveShopPet.spp'},
+        'wrap': 'Scenario reserveShopPet(Buyer, Goods, StockLine[], PetReservationAgreement) {\n{code}\n}'},
+    '20-quantum-execution.md#1': {'spp': SLIP + SLIP_SCENARIO, 'app': SLIP_APP, 'phy': LEDGER_PHY},
+    '20-quantum-execution.md#2': {'spp': SLIP + SLIP_SCENARIO, 'app': SLIP_APP, 'phy': LEDGER_PHY},
+    '20-quantum-execution.md#3': {'spp': MOVE + 'Scenario host(Origin, Dest, Transfer) { transaction { move bounds { origin.cash: [0, null]; dest.cash: [0, null]; }; } }\n',
+                                  'app': MOVE_APP, 'phy': LEDGER_PHY},
+    '21-recovery.md#0': {'spp': 'Contract Wallet short wallet { long credit; }\nContract Stock short stock { long available; }\nContract SalesOrder short salesOrder { long total; }\n'
+                                + ''.join(f'atomic update {n}({p});\n' for n, p in (('reserveCredit', 'Wallet'), ('releaseCredit', 'Wallet'), ('deductInventory', 'Stock'), ('restoreInventory', 'Stock'), ('openSalesOrder', 'SalesOrder'), ('cancelSalesOrder', 'SalesOrder'))),
+                         'app': 'application bkApp { environment develop { deploy bk; transactions { mode: AT; resource: shopRecords; } } }\ntransactions { default at resource shopRecords; }\n',
+                         'phy': plain_phy('shopRecords'),
+                         'wrap': 'scope { local {\n{code}\n} }'},
+    '22-generation-and-runtime.md#0': {'spp': 'Enum Rej { FACILITY_NOT_FOUND, FACILITY_NOT_ACTIVE }\nEntity Deposit short deposit { String depositId; decimal(15,2) amount; }\nContract Order short order { String facilityId; decimal(15,2) amount; }\n'
+                                       'Scenario initiateDeposit(Deposit, Order) { transaction { insertDeposit; } }\n',
+                                       'app': ledger_app('table DEPOSIT(Deposit) { primarykey(Deposit.depositId); }', repos='repository deposit where (depositId == deposit.depositId) using records findDeposit;'),
+                                       'phy': PLAIN_PHY},
+    '22-generation-and-runtime.md#1': {'basic': 'generator/src/test/resources/opex-trading-v011', 'domain': 'opexv11', 'files': {'app': 'opexv11.app'},
+                                       'app': OPEX_APP_HEAD + OPEX_APP_TAIL},
+    '23-separation-benefits.md#3': {'siblings': ['23-separation-benefits.md#2']},
+    '27-operations-and-evolution.md#0': {'spp': TECH_SPP, 'siblings': ['27-operations-and-evolution.md#1']},
+    '27-operations-and-evolution.md#1': {'spp': TECH_SPP, 'siblings': ['27-operations-and-evolution.md#0']},
+    '36-carddemo.md#1': {'by_line': True},
+    '38-opex.md#1': {'by_line': True},
+    '38-opex.md#2': {'basic': 'generator/src/test/resources/opex-trading-v011', 'domain': 'opexv11', 'files': {'app': 'opexv11.app'},
+                     'app': 'application opexv11App { deploy opexv11; }\npush group OrderBook services recordBuy, recordSell, reconcile, cancelOrder;\ncheck pushdown strict;\n'
+                            'bind MarketAccount.fresh : ring;\ngroup value OrderBook Market on MarketAccount.symbol;\nschedule reconcile(config, market, report) after recordBuy, recordSell;\n'
+                            'quantumStore localValues {\n    attribute MarketAccount.cash;\n    attribute QueueItem.qty;\n    attribute QueueItem.claim;\n    attribute QueueItem.improvement;\n    attribute Position.balance;\n}\n'
+                            'primary {\n    MarketAccount.symbol;\n    QueueItem.orderId;\n    Position.account;\n}\n'},
+    '39-claims-and-evidence.md#0': {'spp': 'Role TransferReceipt { String transferId; long amount; }\n', 'app': q_app(['CreditLedger.allowance']) + 'primary { CreditLedger.trader; }\n', 'phy': Q_PHY},
+    'g-language-reference-2612.md#0': {'siblings': ['g-language-reference-2612.md#1', 'g-language-reference-2612.md#2']},
+    'g-language-reference-2612.md#1': {'siblings': ['g-language-reference-2612.md#0', 'g-language-reference-2612.md#2']},
+    'g-language-reference-2612.md#2': {'siblings': ['g-language-reference-2612.md#0', 'g-language-reference-2612.md#1']},
+    'g-language-reference-2612.md#6': {'extra': {
+        'host.spp': 'domain quantumdemo;\nScenario host(Origin, Dest, Transfer) { transaction { move bounds { origin.cash: [0, null]; dest.cash: [0, null]; }; } }\n',
+        'quantumdemo.app': 'domain quantumdemo;\n' + MOVE_APP.replace('bk', 'quantumdemo'),
+        'quantumdemo.phy': 'domain quantumdemo;\n' + LEDGER_PHY.replace('bk', 'quantumdemo')}},
+    'h-app-keys-and-targets.md#0': {'extra': {
+        'exchange-store.app': 'domain exchange;\napplication exchangeApp { deploy exchange; }\nquantumStore q { attribute MarketAccount.cash; attribute QueueItem.qty; attribute Position.balance; }\nprimary { MarketAccount.symbol; Position.code; }\n',
+        'exchange.phy': 'domain exchange;\n' + Q_PHY}},
+    'h-app-keys-and-targets.md#1': {'siblings': ['h-app-keys-and-targets.md#0'], 'extra': {
+        'exchange-store.app': 'domain exchange;\napplication exchangeApp { deploy exchange; }\nquantumStore q { attribute MarketAccount.cash; attribute QueueItem.qty; attribute Position.balance; }\nprimary { MarketAccount.symbol; Position.code; }\n',
+        'exchange.phy': 'domain exchange;\n' + Q_PHY}},
+    'h-app-keys-and-targets.md#2': {'spp': 'Entity CardAccountUpdateRow { String id; long balance; }\n'},
+    '16-calculation-and-rules.md#10': {'spp': 'Role Clock { Date day; Date end; boolean valid; int y; int m; int d; }\n'},
+}

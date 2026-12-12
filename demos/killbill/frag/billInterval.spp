@@ -1,0 +1,35 @@
+// generateInvoiceItemData: leading proration, one item per whole period, trailing proration
+atomic calculate billInterval(BillingEvent, Interval, Proration, InvoiceItem[], BillingContext) {
+    decimal(15,2,HALF_UP) rate = billingEvent.recurringPrice * billingContext.quantity;
+    Date end = billingEvent.nextDay;
+    Date start = billingEvent.effectiveDay;
+    // up to the first bill cycle date, or up to the end when that comes first (then always billed)
+    proration.fromDay = start;
+    proration.toDay = end != null && end <= interval.first ? end : interval.first;
+    proration.trailing = false;
+    if (proration.toDay > start) {
+        prorate;
+        if (proration.ratio > 0 || proration.toDay == end) {
+            invoiceItems += {kind: ItemKind.RECURRING, startDay: start, endDay: proration.toDay, rate: rate, amount: (proration.ratio * rate).roundHalfUp(billingContext.currencyScale)};
+            start = proration.toDay;
+        }
+    }
+    Date last = interval.first;
+    interval.cycle = interval.first;
+    advance;
+    while (interval.cycle <= interval.billedTo) {
+        invoiceItems += {kind: ItemKind.RECURRING, startDay: start, endDay: interval.cycle, rate: rate, amount: rate.roundHalfUp(billingContext.currencyScale)};
+        start = interval.cycle;
+        last = interval.cycle;
+        advance;
+    }
+    if (interval.billedTo > last) {
+        proration.fromDay = last;
+        proration.toDay = interval.billedTo;
+        proration.trailing = true;
+        prorate;
+        if (proration.ratio > 0) {
+            invoiceItems += {kind: ItemKind.RECURRING, startDay: last, endDay: interval.billedTo, rate: rate, amount: (proration.ratio * rate).roundHalfUp(billingContext.currencyScale)};
+        }
+    }
+}
