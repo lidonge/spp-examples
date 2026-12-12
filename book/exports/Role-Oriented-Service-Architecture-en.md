@@ -4622,6 +4622,17 @@ Each key has preconditions (for example, lanes need the typed static book) and a
 
 Hosted pushdown is a QService (S++ Enterprise) feature. S++ Community runs the same services through its general translation with the same semantics.
 
+### Placing the matcher and its ingress lanes
+
+Lanes (`hosted.lanes.capacity`) and the matcher are threads, and where the operating system runs them matters on machines whose last-level cache (L3) is split into groups of cores. AMD EPYC and Ryzen server parts are the common case. On the Zen 5 server parts we tested, one L3 group has 8 cores.
+
+- **Keep the matcher thread and its ingress lanes in one L3 group.** An order that a lane wrote is read by the matcher straight from the shared cache. When a lane runs in another group, every order crosses between caches and the matcher's cost per order rises.
+- **Do not add lanes beyond what the group holds.** One lane already accepts orders much faster than one matcher can finish them, so a handful of lanes is enough: about 6 on a Zen 5 group of 8 cores, which leaves room for the matcher, the report thread and the log hand-off thread. More lanes raise how fast orders are accepted but not how many are completed, and once a lane no longer fits in the matcher's group, completed throughput falls.
+- **Pin the process to one group.** Restrict the QService process to the cores of one L3 group (for example with `taskset -c` or a systemd `CPUAffinity=` setting, or by sizing a container to that group). Check the group layout with `lscpu -e=CPU,CORE,CACHE` or `lstopo`.
+- **Machines with one L3 for all cores** (a single shared last-level cache) have no other group to fall into, so this rule does not apply; measure before choosing the lane count.
+
+This is deployment guidance, not an APP key: the S++ and APP source do not change, and results, replies and committed state are identical wherever the threads run.
+
 ## H6 Table and Scenario Keys
 
 ```app
