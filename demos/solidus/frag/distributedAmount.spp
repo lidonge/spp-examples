@@ -1,0 +1,39 @@
+// Money#allocate in cents of the default currency over the actionable line items, the last one first:
+// each takes the remaining cents times its amount over the amounts not yet served, truncated
+// (all amounts zero: equal parts); the answer is the share of the line item asked for
+atomic calculate distributedAmount(Distribution, DistItem[], Cur, Result) {
+    result.amount = 0;
+    DistItem target = distItems[isTarget == true].first;
+    if (target != null && target.actionable && target.currency ~= distribution.prefCurrency) {
+        cur.code = distribution.defaultCurrency;
+        currencyExponent;
+        decimal(38,0,DOWN) remaining = (distribution.prefAmount * 10 ^ cur.exponent).roundHalfEven(0);
+        decimal(38,12,HALF_UP) partsSum = 0;
+        boolean allZero = true;
+        int step = 0;
+        for (DistItem item : distItems) {
+            item.position = step;
+            step += 1;
+            if (item.actionable) {
+                partsSum += item.amount;
+                allZero = allZero && item.amount == 0;
+            }
+        }
+        if (allZero) {
+            partsSum = distItems[actionable == true].length;
+        }
+        decimal(38,0,DOWN) share = 0;
+        while (step > target.position) {
+            step -= 1;
+            int at = step;
+            DistItem item = distItems[position == at].first;
+            if (item.actionable) {
+                decimal(30,6,HALF_UP) part = allZero ? 1 : item.amount;
+                share = partsSum > 0 ? remaining * part / partsSum : 0;
+                remaining -= share;
+                partsSum -= part;
+            }
+        }
+        result.amount = share / 10 ^ cur.exponent;
+    }
+}

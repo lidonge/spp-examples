@@ -1,0 +1,5 @@
+readonly Scenario generateSchedule(LoanTerms, Rates, ScheduleRow[]) {
+    generateDueDates;
+    assessPeriodRates;
+    allocateInstalments;
+}

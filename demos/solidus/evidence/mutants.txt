@@ -1,0 +1,17 @@
+tax-round-down: cases 9000  results 9000  fields compared 9000  differing cases 534  differing fields 534
+dist-parts-sum-all: cases 9000  results 9000  fields compared 9000  differing cases 485  differing fields 485
+tier-lowest: cases 9000  results 9000  fields compared 9000  differing cases 213  differing fields 213
+tier-pct-strict: cases 9000  results 9000  fields compared 9000  differing cases 204  differing fields 204
+included-not-deducted: cases 9000  results 9000  fields compared 9000  differing cases 273  differing fields 273
+exponent-kwd: cases 9000  results 9000  fields compared 9000  differing cases 116  differing fields 116
+flexi-max: cases 9000  results 9000  fields compared 9000  differing cases 322  differing fields 322
+cap-missing: cases 9000  results 9000  fields compared 9000  differing cases 4  differing fields 4
+dist-halfup: cases 9000  results 9000  fields compared 9000  differing cases 18  differing fields 18
+dist-zero-parts-kept: cases 9000  results 9000  fields compared 9000  differing cases 45  differing fields 45
+dist-any-currency: cases 9000  results 9000  fields compared 9000  differing cases 126  differing fields 126
+dist-target-off-by-one: cases 9000  results 9000  fields compared 9000  differing cases 1070  differing fields 1070
+zone-inactive-counted: cases 9000  results 9000  fields compared 9000  differing cases 37  differing fields 37
+order-any-category: cases 9000  results 9000  fields compared 9000  differing cases 313  differing fields 313
+itemtotal-gte-as-gt: cases 9000  results 9000  fields compared 9000  differing cases 136  differing fields 136
+minqty-all-lines: cases 9000  results 9000  fields compared 9000  differing cases 59  differing fields 59
+flat-rate-no-object: cases 9000  results 9000  fields compared 9000  differing cases 16  differing fields 16

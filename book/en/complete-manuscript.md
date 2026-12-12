@@ -59,6 +59,8 @@ S++ (SPP): Modeling, Language Mechanisms and Engineering Practice
   - [Appendix D — Quantum Services and Conservation Mechanisms](#section-50)
   - [Appendix E — Language and Engineering Reference](#section-51)
   - [Appendix F — Sources and Verification Evidence](#section-52)
+  - [Appendix G — S++ Language Quick Reference (Release 26.12)](#section-53)
+  - [Appendix H — Emit Targets, APP Keys and Implementation Bindings (Release 26.12)](#section-54)
 
 
 ---
@@ -1010,6 +1012,29 @@ atomic calculate schedule(Loan) {
 
 Adding months or years keeps the day number when the target month has it and otherwise clamps to the last day of the month: January 31 plus 1 month is February 28, or February 29 in a leap year. Properties are read-only. A quantity is a whole number (`1.5 days` is a compile error); an expression that is not a whole number at run time, a null date in an operator other than `==` and `!=`, and a result outside the supported calendar reject the scenario with `SPP_DATE_AMOUNT`, `SPP_DATE_NULL` and `SPP_DATE_RANGE`. Date operators are compile errors in quantum transfer amounts, quantum services and APP expressions.
 
+## Date Literals, Enum Values and Blank Text
+
+A date constant is written `Date("2026-12-10")` or `Date(2026, 12, 10)`. A constant that is not a calendar day is a compile error, a computed one rejects with `SPP_DATE_INVALID`, and `isDate(y, m, d)` tests the parts without rejecting. A date is never an eight-digit integer: keep the field a `Date` and use `d.year`, `d.month`, `d.day` and `d + n months`. The old integer helpers (`isGregorianDate`, `dateYear`, `dateMonth`, `dateDay`, `dateEpochDay`, `addUtcMonths`) and the text helpers `isAsciiDigits` and `parseUnsignedInteger` are reported as `SPP_LEGACY_SYNTAX`; write `s.isDigital` and `#s` for the text ones.
+
+```spp
+atomic calculate open(Clock) {
+    clock.day = Date("2026-12-10");
+    clock.end = Date(2026, 12, 31);
+    clock.valid = isDate(clock.y, clock.m, clock.d);
+}
+```
+
+An enum can carry values. They are declared once on the enum, every member gives every value as a literal, and reading one compiles to a table lookup with no runtime object. `BLANK` is the abstract empty text: `s.isBlank` means `s == BLANK`, and the application's read settings decide what BLANK matches (empty, spaces or NUL).
+
+```spp
+Enum Period(int months, int days) { MONTHLY(1, 0), WEEKLY(0, 7) }
+Role Plan { Period period; int months; String note; boolean blank; }
+atomic calculate c(Plan) {
+    plan.months = plan.period.months;
+    plan.blank = plan.note.isBlank;
+}
+```
+
 ## Collection Bounds per Member
 
 A call on a collection participant states one interval for every member. The endpoints may read a field of the member being checked, so each member uses its own value:
@@ -1272,7 +1297,7 @@ transaction {
         stockLines.available: [0, null]; stockLines.reserved: [0, null]; };
     confirmPetReservation; updatePetReservationAgreement;
 } fail {
-    if (resultInfo.failure.recoveryStatus == "ROLLED_BACK" || resultInfo.failure.recoveryStatus == "REVERSED") {
+    if (ResultInfo.failure.recoveryStatus == "ROLLED_BACK" || ResultInfo.failure.recoveryStatus == "REVERSED") {
         findStockLine; identify(stockLines);
         rejectPetReservation;
         transaction { updatePetReservationAgreement; }
@@ -1514,12 +1539,15 @@ The system inverses original settlement components and maintains participant ide
 
 ## Technical Compensation Is Declared in APP
 
-Restoring committed ordinary phases is technical work, so the scenario does not orchestrate it and the front end does not drive it. APP names the compensating service for each phase:
+Restoring committed ordinary phases is technical work, so the scenario does not orchestrate it and the front end does not drive it. APP names the compensating service for each phase. A compensated service and its compensation both declare the resource they run in and the argument snapshots that serve as recovery evidence (the call-time image before, the image after):
 
 ```app
-compensate(releaseCredit) reserveCredit;
-compensate(restoreInventory) deductInventory;
-compensate(cancelSalesOrder) openSalesOrder;
+at resource(shopRecords) snapshot(before, wallet.credit) snapshot(after, wallet.credit) compensate(releaseCredit) reserveCredit;
+at resource(shopRecords) snapshot(after, wallet.credit) releaseCredit;
+at resource(shopRecords) snapshot(before, stock.available) snapshot(after, stock.available) compensate(restoreInventory) deductInventory;
+at resource(shopRecords) snapshot(after, stock.available) restoreInventory;
+at resource(shopRecords) snapshot(before, salesOrder.total) snapshot(after, salesOrder.total) compensate(cancelSalesOrder) openSalesOrder;
+at resource(shopRecords) snapshot(after, salesOrder.total) cancelSalesOrder;
 ```
 
 The compiler checks that each target is a registered local update with recovery evidence (an after-image snapshot of its arguments), and that compensation targets do not chain further compensation. With `sagaImplementation = SEATA_SAGA` in PHY, the scenario's transaction group is compiled to an Apache Seata state machine, which runs the steps and, on failure, calls the declared compensations in reverse order; a missing coordinator or state store fails at startup instead of falling back silently. Pure quantum services take no object compensation: their reversal is the negated-delta request handled inside the quantum service.
@@ -1623,6 +1651,8 @@ The business source stays the same when the runtime changes. The compiler takes 
 |Spring Boot and MyBatis|`spp build --target spring-mybatis`|A standalone Spring Boot 3.5, MyBatis, Java 21 project: controllers, services, mapper XML, schema, OpenAPI and JUnit tests translated from the `.spptest` files|
 |TypeScript on NestJS and Kysely|`spp build --target ts-nest`|A standalone Node 22 project: Nest controllers and services, typed Kysely repositories, PostgreSQL schema and Vitest tests|
 
+**Choosing a target.** Take the native runtime when the application needs several domains in one process, role performers, hosted services or the native test runner. Take `spring-mybatis` when the maintainers will own a plain Spring Boot and MyBatis project, and `ts-nest` when they will own a Node 22 and PostgreSQL project; both emit ordinary code that needs no S++ runtime library. Anything distributed is S++ Enterprise whatever the target. Technical settings that are not business rules, such as implementation bindings, 64-bit decimal storage, hosted keys and the concurrency mode of a table, are APP declarations and never compiler switches; [Appendix H](#section-54) lists them with the commands.
+
 The message is that **S++ is the source and Spring or Nest is a target**. The emitted project is ordinary code in a widely used stack, and it needs no S++ runtime library. Leaving S++ is therefore always possible; that is a statement of trust, not a recommendation. Rules still change in the S++ source, never in generated files.
 
 Every `check`, `calculate`, `query`, `update`, quantum update, role projection, enum, date and decimal operation is lowered independently for each target, so the target never reinterprets the business meaning. A construct a target cannot yet express is a build error that names it; the build never publishes a half-translated project. A quantum update becomes one local database transaction: rows are locked in a fixed table and key order, the legs are staged, each position's final balance is checked against its declared bounds, and only then are the writes and the transfer journal committed. A bound violation rolls back and returns the same business rejection as the native runtime.
@@ -1668,7 +1698,7 @@ Each target runs the same business cases as the native runtime. The cases transl
 
 The NestJS target is newer: the acceptance gate defined for it is the same Invoicing and Wallet ledger cases on PostgreSQL 16, and the book gives no TypeScript count until that run is published. The Spring parity run covers one database per application; multiple databases, network failures and the distributed modes above are outside it.
 
-> **Case: an open credit card platform.** [`spp-credit-card`](https://github.com/lidonge/spp-credit-card) is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its sixteen domain packages hold 111 scenarios, and the S++ sources are the requirements: no separate rule catalogue exists. It has 269 native S++ tests, built and run in CI against the public S++ Community SDK. It runs on the native S++ Community runtime; output for the other targets is planned.
+> **Case: an open credit card platform.** [`spp-credit-card`](https://github.com/lidonge/spp-credit-card) is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its sixteen domain packages hold 111 scenarios, and the S++ sources are the requirements: no separate rule catalogue exists. It has 269 native S++ tests, built and run in CI against the public S++ Community SDK. It runs on the native S++ Community runtime, and the TypeScript target passes the same 269 tests; the Spring Boot target is in progress.
 
 
 ## Numbers and Resources
@@ -2422,8 +2452,8 @@ transaction {
     };
     confirmPetReservation; updatePetReservationAgreement;
 } fail {
-    if (resultInfo.failure.recoveryStatus == "ROLLED_BACK" ||
-        resultInfo.failure.recoveryStatus == "REVERSED") {
+    if (ResultInfo.failure.recoveryStatus == "ROLLED_BACK" ||
+        ResultInfo.failure.recoveryStatus == "REVERSED") {
         findStockLine; identify(stockLines);
         rejectPetReservation;
         transaction { updatePetReservationAgreement; }
@@ -4245,3 +4275,405 @@ A conventional monolith with local transactions, merged models, less domain adap
 
 Mature accounting, idempotency and coordination middleware reduces handwritten code; building such general facilities can exceed these ranges. Formatting also matters. Ten to twenty thousand describes maintenance scale, not an exact productivity multiplier or development time.
 
+## F8 Test Parity Across Runtimes
+
+Tests passing, with 0 differences against the native run (S++ Community runtime). Measured on the full CardDemo suite (126 files, 3,823 tests). The public demo in this repo contains 115 of those files, 3,481 tests, all passing (tools/run-spptest.sh, Basic 26.12).
+
+|Demo|Native|Spring Boot, H2|Spring Boot, PostgreSQL|TypeScript|
+|---|---|---|---|---|
+|AWS CardDemo|3,823|3,823|3,823|3,823|
+|IBM GENAPP|842|842|842|842|
+|Bank deposit|90|90|90|90|
+|Petstore|42 (+1 skipped)|68|68|28|
+|Credit card platform|269|pending|—|269|
+
+Petstore counts differ per runtime because each runtime's suite has its own test set; they are not meant to be equal. GENAPP's generated project uses no database tables, so the PostgreSQL run verifies datasource wiring, not DB-backed logic. "pending" means the run is not finished.
+
+---
+
+<a id="section-53"></a>
+
+# Appendix G — S++ Language Quick Reference (Release 26.12 "Altair")
+
+This appendix is a compact reference for the language as the 26.12 compiler accepts it. Every example in it compiles with the 26.12 compiler (checked with `spp-basic check` on the Basic main at `3b233968`). A construct that is not listed here is not promised: check it with the compiler before relying on it. The chapters explain why the language is shaped this way; this appendix says what to write.
+
+## G1 Files and Declarations
+
+A domain has three files, each starting `domain x;`: `.spp` (business), `.app` (technical mapping) and `.phy` (facilities).
+
+|Construct|Example|
+|---|---|
+|Entity (stored, has identity)|`Entity Account short account, accounts { String code; decimal(15,2) balance; }`|
+|Role (field-less roles take their facts from the player)|`Role Origin short origin;` and `Role View { String code; }`|
+|Contract (request and agreement facts)|`Contract Transfer short transfer { long amount; }`|
+|Reference (another domain's entity, read-only)|`Reference BillingAccount from cardbilling.BillingAccount { String accountId; }`|
+|Enum (`other` keeps an unknown raw code)|`Enum Rej { NOT_FOUND: "E01", BAD, ODD: other }`|
+|Constant|`const int LIMIT = 10;`|
+|Check (`require`, never changes facts)|`atomic check present(Account) { require(account, Rej.NOT_FOUND); }`|
+|Calculate (changes in-memory facts)|`atomic calculate bump(Account) { account.balance += 1; }`|
+|Query (bodyless, APP binds it)|`atomic query listAccounts(Account, Account[]);`|
+|Implicit CRUD (every Entity has it, never declare it)|`findAccount`, `insertAccount`, `updateAccount`, `deleteAccount`|
+|Quantum update (the only place for `->`)|`quantum update move(Origin, Dest, Transfer) { origin.cash -> dest.cash : transfer.amount; }`|
+|Scenario (front-end entry, orchestration only)|`Scenario pay(Account, Req) { findAccount by Req; identify(account); transaction { updateAccount; } }`|
+|Read-only scenario|`readonly Scenario showAccount(Account, Req) { findAccount by Req; identify(account); }`|
+|Scenario alias|`Scenario applyPromotion = flatPercentItemTotal;` exposes one atomic service of the same domain as a scenario|
+
+Parameters are **types only**. `f(Account, Req)` is legal; the body uses the short name, which defaults to the lower-camel type name (arrays add `s`). `f(Account a)` and `f(Account, Account)` are errors: model a second participant of the same type as a Role (`take Account as Dest;`). A scenario that updates needs a `Contract` participant. A scenario cannot loop, and service and type names that differ only in the case of the first letter clash.
+
+Scenarios are serial by default; write `Scenario parallel name(...)` only for a parallel one. Control forms inside a scenario are `if ... else`, `serial { }`, `parallel { }`, `transaction { }`, `transaction REQUIRES_NEW { } fail { }` and the guarded call `present { updateAccount; };`. A failing plain check directly inside `transaction { }` rolls it back; `present, breakTransaction;` rolls back from any depth.
+
+Keyed reads:
+
+|Form|Meaning|
+|---|---|
+|`findAccount by Req;`|The key fields flow from the participant through `take`; APP declares the primary key|
+|`findX by A, B.field = CONST;`|Keys from several participants and a constant|
+|`findAccount by Account.code = "X";`|A literal key|
+|`unique findAccount by Req else Rej.BAD;`|Exactly one row, otherwise the named rejection|
+
+### A complete minimal domain
+
+The three files below compile together. They declare one quantum update with two transfers (one debit with several credits is several transfers, one per line) and the scenario that calls it.
+
+```spp
+domain ledger;
+Entity Account { String code; String owner; quantum long cash; quantum long hold; }
+Role Origin short origin;   Role Dest short dest;
+take Account as Origin;     take Account as Dest;
+Contract Transfer short transfer { long amount; }
+quantum update move(Origin, Dest, Transfer) {
+    origin.cash -> dest.cash : transfer.amount;
+    dest.hold -> origin.hold : transfer.amount;
+}
+Scenario transferCash(Origin, Dest, Transfer) {
+    transaction { move bounds { origin.cash: [0, null]; dest.hold: [0, null]; }; }
+}
+```
+
+```app
+domain ledger;
+application basicLedger { environment develop { deploy ledger; transactions { mode: LOCAL; resource: ledgerResource; } } }
+tables entities { table ACCOUNT(Account) { primarykey(Account.code); index byOwner(Account.owner); } }
+transactions { default at resource ledgerResource; }
+scope { local { repository account where (code == account.code) using records findAccount; } }
+play Origin by ledger.Account { code = code; cash = cash; hold = hold; }
+play Dest by ledger.Account { code = code; cash = cash; hold = hold; }
+```
+
+```phy
+domain ledger;
+phy { environment develop {
+    repository records { adapter jdbcObjectRepository; config default = true; config appDdlTables = true;
+        config datasourceUrl = "jdbc:h2:mem:l;DB_CLOSE_DELAY=-1"; config driverClassName = "org.h2.Driver"; config table = "records"; }
+    backend ledgerDb { adapter localJdbc; at ledgerResource; repository records; quantumStore q;
+        config datasourceUrl = "jdbc:h2:mem:l;DB_CLOSE_DELAY=-1"; config driverClassName = "org.h2.Driver"; }
+    quantumStore q { adapter jdbcQuantum; config datasourceUrl = "jdbc:h2:mem:l;DB_CLOSE_DELAY=-1"; config driverClassName = "org.h2.Driver";
+        config journalStore = "com.servpp.service.transaction.JdbcQuantumJournalStore"; config journalTable = "journal"; config valueTable = "vals"; }
+} }
+```
+
+## G2 Types and Literals
+
+|Type or literal|Notes|
+|---|---|
+|`int`, `long`, `boolean`, `decimal`|Integers `12`, `1_000`; decimals `0.5`, `3.0`; a sign only on a `const`|
+|`String`, `String(10)`, `"x"`|`BLANK` is the abstract empty text: `x == BLANK`, `x = BLANK` or `x.isBlank`; APP decides padding|
+|`decimal(15,2)`, `decimal(15,0,DOWN)`|Scale and rounding are declared on the field or local; a plain `a / b` rounds once on assignment|
+|`Date`, `DateTime`|Dates use operators (G3). Literals `Date("2026-12-10")` and `Date(2026, 12, 10)`; `isDate(y, m, d)` tests parts without rejecting|
+|`quantum long x`, `quantum decimal(16,0) x`|Changed only by `->`|
+|`T[]`|Arrays of participants, numbers, Strings and enums|
+|Enum member|`Rej.BAD`; `Rej(text)` maps a raw code to a member (an unknown code gives the `other` member)|
+|Enum with values|`Enum Period(int months, int days) { MONTHLY(1, 0), WEEKLY(0, 7) }`; `p.months` reads that member's value from a compile-time table|
+
+These forms were removed in 26.12 and the compiler reports `SPP_LEGACY_SYNTAX` for them: the types `short float double char BigInteger BigDecimal`; hexadecimal, octal and binary literals, the `L` suffix, `1e3`, `.5` and `'a'`; bit operators and `++`/`--` (write `x += 1`); 8-digit integers as dates and the helpers `isGregorianDate dateYear dateMonth dateDay dateEpochDay addUtcMonths` (keep a `Date` field and write `d.year`, `d.month`, `d.day`, `d + n months`); `isAsciiDigits` and `parseUnsignedInteger` (write `s.isDigital`, `#s`); `pick`, `copy(x)`, `append(xs, x)`, `abs(x)`, `floor(x)`, `x.round(n)` and `|x|` (use the member forms in G3); `TypeName.field` for a participant (use the short name); and the filter `[a = b]` (write `==`). The migration tool `spp-migrate` reports these calls.
+
+```spp
+domain datesdemo;
+Enum Period(int months, int days) { MONTHLY(1, 0), WEEKLY(0, 7) }
+Role Plan { Period period; int months; Date start; Date due; String note; boolean blank; boolean late; }
+atomic calculate describe(Plan) {
+    plan.months = plan.period.months;
+    plan.due = plan.start + 2 months;
+    plan.late = plan.due > Date("2026-12-31") || plan.due > Date(2026, 12, 10);
+    plan.blank = plan.note.isBlank;
+}
+```
+
+## G3 Operators
+
+There is no function library: text, dates and math are operators.
+
+|Group|Forms|
+|---|---|
+|Arithmetic|`+ - * / %`, `x ^ 2` (power, right associative: `2 ^ 3 ^ 2` is 512; `x ^ 0.5` is a root), `x.ln`, `x.abs`, `x.sign`, `x.floor`, `x.ceil`, `x.roundDown(n)`, `x.roundUp(n)`, `x.roundHalfUp(n)`, `x.roundHalfEven(n)`, `x.clamp(lo, hi)`, `e`, `min(a, b)`, `max(a, b)`, `+= -= *= /=`. Results are deterministic decimals|
+|Compare and logic|`== != < <= > >=`, `&& \|\| !`, `c ? a : b`, `a ~= b` (Strings, ASCII case ignored)|
+|Membership|`x in arr` (numbers, Strings, enums), `s in t` (substring), `d in [d1, d2]` (Date only, inclusive; for numbers write `n >= 1 && n <= 5`)|
+|Constant set|`x in {A, B, C}` and `x not in {A, B, C}`: elements are enum values, literals or named constants of x's type; an equality chain is emitted|
+|Array filter|`lines[status == Status.OPEN]`: inside `[]` a bare name is an element field and `==` is the only equality|
+|Filter terminals|`.first`, `.last` (no value when nothing matches), `.one` (exactly one, else rejected), `.exists`, `.empty`, `.length`|
+|Projection and aggregates|`lines.amount` (array of the field), `lines[cond].amount.sum` (exact decimal, 0 when empty), `.min`, `.max` (no value when empty: guard with `.exists`). Every chain is one loop|
+|String|`s<i>` one character, `s<i:j>` from i inclusive to j exclusive, `s<:j>`, `s<i:>`, `s.length`, `a + b`, `s.isDigital`, `#s` (text as number), `s.isBlank`|
+|Date|`d + 5 days`, `d - 2 months`, `d + 1 year`, `(b - a) / 1 day` (or `month`, `year`), `d.monthEnd`, `d.monthStart`, `d.yearEnd`, `d.daysInMonth`, `d.year`, `d.month`, `d.day`, `d.dayOfWeek`, `d.isLeapYear`|
+|Array|`xs.length`, `xs += {amount: 5, code: "FEE"}` (new element, other fields default, quantum fields 0), `xs += x`, `xs -= x`, `x.copy` (snapshot), `for (Line l : xs) { }`, position `xs[i]` (from 0)|
+|Flow in a calculate|`long n = 0;`, `Line l = new Line();`, `if else while for switch break continue`|
+
+```spp
+domain opsdemo;
+Enum Status { OPEN, DONE }
+Role Line { Status status; decimal(15,2) amount; String code; }
+Contract Doc { Line[] lines; String text; String name; decimal(15,2) total; decimal(15,2) biggest; int count; String head; String mid; long number; boolean hasOpen; boolean match; }
+atomic calculate sample(Doc) {
+    doc.total = doc.lines[status == Status.OPEN].amount.sum;
+    if (doc.lines[status == Status.OPEN].exists) { doc.biggest = doc.lines[status == Status.OPEN].amount.max; }
+    doc.count = doc.lines.length;
+    doc.hasOpen = doc.lines[0].status in {Status.OPEN};
+    doc.head = doc.text<:3>;
+    doc.mid = doc.text<1:3>;
+    if (doc.text.isDigital) { doc.number = #doc.text; }
+    doc.match = doc.name ~= "abc" && doc.text in doc.name;
+    doc.lines += {amount: 5, code: "FEE"};
+}
+```
+
+`s<i>` and `s<i:j>` are String operators (zero-based code points; out of range rejects `SPP_TEXT_RANGE`); arrays have no slice. Write a space in `s<i> == t`. `#s` rejects `SPP_TEXT_NOT_NUMBER` unless guarded by `s.isDigital`. A date needs a unit: `d + 5`, `5 days + d` and `d += 5 days` are errors, and string and date operators are compile errors in quantum amounts. The brackets of `xs[...]` hold a filter when the expression is boolean and a position when it is a number; a position outside the array rejects `SPP_ARRAY_RANGE`, so test `xs.length` first. `xs[i] = v` is not supported.
+
+Absent values: `d == null` and `x != null` work, also inside a filter (`xs[note != null]`); dates accept only `==` and `!=`; an unset `boolean` is `false`; an unset number is `0`, so a field added later reads 0 in old data; a list left out of a request is an empty list, never null.
+
+## G4 Data Idioms
+
+|Need|Write|
+|---|---|
+|Project a participant|`take Account as View { mapsame; }` then `View v = account;`|
+|Rename or compute while mapping|`take Req as Account { String code = acctCode; }`|
+|Capture and restore a scalar|`take Account as Image { mapsame; }` and `take Image as Account { mapsame; }`, then `image = account;`|
+|All source facts plus your own|`take Funds as Wallet { takeall; quantum long amount; }`|
+|Append a line|`page.lines += {debit: 1.00};`|
+|One element by key|`items[acct == "A"].one`, or `.first` and `.last`|
+|Keys from other participants|`findAccount by Selection, Pub;`|
+|Call a calculate per element|`for (Item i : cart.items) { priceItem(i); }`: a loop variable is passed explicitly|
+|Rejection code|`require(c, Rej.BAD)` or an enum value; never a string|
+|Persist|`transaction { insertPayment; updateAccount; deleteAccount; }`|
+|Explain a technical-looking field|`business("Transaction number from the channel") String transactionId;` removes the `SPP_TECHNICAL_FIELD_NAME` warning|
+
+The same idioms in one compiled domain:
+
+```spp
+domain idiomdemo;
+Entity Account short account { String code; String owner; decimal(15,2) balance; }
+Role View { String code; String owner; }
+take Account as View { mapsame; }
+Role Image { String code; String owner; decimal(15,2) balance; }
+take Account as Image { mapsame; }
+take Image as Account { mapsame; }
+Role Line { String code; decimal(15,2) debit; }
+take Account as Line { mapsame; }
+Contract Page { Line[] lines; View shown; }
+Role Item { int qty; decimal(15,2) amount; }
+Contract Cart { Item[] items; }
+atomic calculate priceItem(Item) { item.amount = item.qty * 2.00; }
+atomic calculate show(Account, Page, Image) {
+    View v = account;
+    image = account;
+    account = image;
+    page.lines += {debit: 1.00};
+    Line line = account;
+    page.lines += line;
+}
+atomic calculate priceAll(Cart) {
+    for (Item i : cart.items) { priceItem(i); }
+}
+```
+
+## G5 Quantum Rules
+
+- `a -> b : x` is the only way to change a quantum field. `=` and `+=` on one are compile errors.
+- `->` is legal only inside a `quantum update`: not in a calculate (`QUANTUM_TRANSFER_IN_CALCULATE`) and not in a scenario. A calculate computes the amounts into facts, the quantum update moves them and the scenario calls the update inside `transaction { }`.
+- A multi-leg movement is several transfers, one per line. There is no multi-leg syntax.
+- One update is one command and every read sees the positions as they were when it started. The amount `dest.cash` in `dest.cash -> origin.hold : dest.cash;` is the value the position held when the update began, whatever the statement order. To act on the result of a transfer, read it after the update.
+- Every debited position needs a call-site bound, `bounds { origin.cash: [0, null]; }`, where `[null, null]` means unlimited. Without it the compiler reports `SPP_QUANTUM_BOUND_REQUIRED`.
+- Two positions of one entity are two Roles of it. The same endpoint on both sides is an error; different fields of one object are fine (`origin.cash -> origin.hold`).
+- Across domains the provider domain owns the position. The consumer declares a field-less role and plays it in APP, so one update moves both domains' quanta and is checked as a whole.
+- Rollback is the reverse of the executed transfers: there is no undo log of values and no two-phase protocol. A business reversal (冲正) is its own quantum update with the arrows flipped.
+
+```spp
+domain quantumdemo;
+Entity Account { String code; quantum long cash; quantum long hold; }
+Role Origin short origin;   Role Dest short dest;
+take Account as Origin;     take Account as Dest;
+Contract Transfer short transfer { long amount; }
+quantum update move(Origin, Dest, Transfer) {
+    origin.cash -> dest.cash : transfer.amount;
+    dest.cash -> origin.hold : dest.cash;
+}
+quantum update payBack(Origin, Dest, Transfer) {
+    dest.cash -> origin.cash : transfer.amount;
+}
+```
+
+## G6 Service Call Rules
+
+The compiler enforces these rules.
+
+- Only the front end calls scenarios. A scenario never calls a scenario and there are no helper scenarios.
+- A scenario calls atomic services. Atomic services never call each other, except that a calculate may call a calculate.
+- There is no query inside a loop and no loop in a scenario: read the set with an array query and loop in a calculate.
+- There is no bare database operation, in the domain or across domains. Reads and writes go through the owning domain's atomic service or implicit CRUD.
+- `require` belongs in `atomic check`. A quantum update takes only `check(expr)` on a quantum attribute.
+- Aggregates, history and summaries are `atomic query` services that APP maps to SQL (`query totals using mybatis "mappers/x.xml#totals" totalsFor;`), never a calculate over found rows.
+
+## G7 Names
+
+Keywords are contextual. Every keyword (`domain const Enum Entity Reference Role Contract from business String short take as takeall mapsame Scenario serial parallel atomic quantum query check calculate update insert delete require if else while for switch case default break continue new transaction REQUIRED REQUIRES_NEW NESTED identify bounds other boolean int long decimal`) is a legal field, local, member and argument name, yet it still starts a declaration or statement where one is expected, so a type or service cannot be named after one. Still reserved are the literals `null true false` and a field named `class`. Names are escaped for the target language and quoted for SQL, so words such as `order`, `group` and `value` are fine as field names.
+
+
+---
+
+<a id="section-54"></a>
+
+# Appendix H — Emit Targets, APP Keys and Implementation Bindings (Release 26.12 "Altair")
+
+This appendix collects the technical choices that change how a domain runs without changing what it means. Business SPP never changes for them. They are made in three places: the build target on the command line, APP keys and bindings, and PHY facilities. The owner rule for the compiler is simple: **the compiler has no hidden switches**. It applies no optimisation that APP did not select, and with every key omitted the generated output is byte-identical to the output without the key.
+
+## H1 Choosing an Emit Target
+
+The compiler reads one business source and emits one of three things (Chapter 22). The choice follows what you need to own afterwards.
+
+|You need|Choose|Command|
+|---|---|---|
+|The full S++ runtime: several domains in one application, role performers, hosted services, the native test runner, every APP feature|Native (S++ Community)|`mvn` build of the generated sources, or `spp build` without `--target`|
+|A standalone Java project that maintainers can extend in Spring and MyBatis, with no S++ runtime library|`spring-mybatis`|`spp build --target spring-mybatis --source src/main/spp --out target/spring-app --group-id com.example --package com.example.shop`|
+|A standalone Node 22 project on PostgreSQL 16, with no S++ runtime|`ts-nest`|`spp build --target ts-nest --source src/main/spp --tests src/test/spp --out target/nest`|
+|Several processes, distributed transactions or QService|S++ Enterprise (any target)|PHY chooses the technology; asking a target for it without Enterprise fails with `SPRING_TARGET_ENTERPRISE_REQUIRED` or `TS_TARGET_ENTERPRISE_REQUIRED`|
+
+Rules that hold for every target:
+
+- The target lowers each construct independently (a `check`, a `calculate`, a role projection, a date or decimal operation). It never reinterprets the business meaning.
+- A construct a target cannot yet express is a build error that names it. A half-translated project is never published.
+- Spring and TypeScript run in one process with LOCAL transactions on one database. A quantum update becomes one local database transaction: rows are locked in a fixed order, the final balance of each position is checked against its bounds, and the writes and the transfer journal are committed together.
+- A target translates the `.spptest` files, so the same cases run against each backend and compare HTTP status, reply, rejection and database state.
+- Rules change in the S++ source, never in generated files.
+
+Build the compiler on JDK 25. The Spring target emits Java 21 bytecode by default.
+
+## H2 Where a Technical Choice Lives
+
+|Choice|Layer|Form|
+|---|---|---|
+|How a collection or row store is implemented|APP|`bind Owner.field implementation "class" { key: "value"; };`|
+|How a decimal is stored|APP|`decimal Type.field as long(P,S);`|
+|Hosted (QService) optimisation|APP|`hosted.<name> = <value>;`|
+|Concurrency control of a table|APP|`concurrency: snapshot;` inside the table|
+|Scenario code path|APP|`scenarioPath: straight;` or `scenarioPath: direct;`|
+|Which environment is built|Command line or property|`--environment name`, or `-Dspp.environment=name`|
+|Pooling and statement caches of a JDBC resource|PHY|`config connectionPool = "true";` and similar keys on the backend or repository|
+
+A new optimisation is added as a documented key or an `implementation` binding, never as a switch inside the compiler.
+
+## H3 Implementation Bindings for Collections and Rows
+
+Every collection declared in SPP, such as `BookQueue[] bids ordered by price unique;`, has a default implementation (an ordered FIFO ring). APP can bind it to another class. The results must be identical for valid input.
+
+```spp
+domain exchange;
+Entity MarketAccount short market {
+    String(16) symbol;
+    quantum decimal(32,14) cash;
+    BookQueue[] bids ordered by price unique;
+    BookQueue[] asks ordered by price unique;
+    QueueItem[] fresh;
+}
+Role BookQueue {
+    decimal(18,10) price;
+    QueueItem[] items ordered by acceptNo;
+    retire when items.length == 0;
+}
+Role QueueItem {
+    long acceptNo;
+    quantum decimal(18,10) qty;
+}
+Entity Position { String code; quantum decimal(32,14) balance; }
+```
+
+```app
+domain exchange;
+decimal Position.balance as long(19,10);
+bind MarketAccount.bids implementation "spp.lib.SteppedOrderedMap" { step: "0.01"; low: "50.00"; slots: "10000"; };
+bind MarketAccount.asks implementation "spp.lib.SteppedOrderedMap" { step: "0.01"; low: "50.00"; slots: "10000"; };
+bind BookQueue.items    implementation "spp.lib.MonotonicFifoRing" { capacity: "64"; };
+bind MarketAccount.fresh : ring;
+bind Position rows implementation "spp.lib.LongColumnStore" { columns: "balance"; capacity: "4096"; };
+```
+
+- `implementation` names a class with a public no-argument constructor that implements `spp.lib.SppCollection<E>`. The block `{ key: "value"; }` goes to the class uninterpreted.
+- `bind Field : ring;` spells the default ring.
+- The compiler generates, for each bound collection, an interface `<Owner><Field>Collection` that carries the binding. A hand-written class may implement it.
+- The system library `spp.lib` holds `MonotonicFifoRing` (the order key only grows, every insert is an append, a lower key fails with `SPP_COLLECTION_NOT_MONOTONIC`), `SteppedOrderedMap` (a unique decimal key on a grid is addressed directly, any other key goes to a sorted fallback, so it is correct for any keys) and `LongColumnStore` (fixed-capacity 64-bit fields with reusable row positions).
+- A ladder (`SteppedOrderedMap`) holding queues (`MonotonicFifoRing`) lets the hosted lane store the book as per-level rings of record words. The compiler chooses by capability, never by class name or business field name. All bound ladders share `step`, `low` and `slots`; the queue takes `capacity` and the layout hints `layoutCold`, `layoutColdArrays`, `layoutOrderIndex`, `layoutOrderIndexCapacity` and `layoutRingGrowth`.
+- `bind Type rows implementation ...` binds the row store of a participant. Each column must be a scalar quantum decimal with explicit 64-bit storage. A full store fails with `PUSH_ROW_COLUMNS_FULL`.
+
+## H4 Decimal Storage
+
+`decimal Type.field, Type.other as long(P,S);` stores each named field in one 64-bit word at scale `S` (`P` at most 18, or 19 for the full signed range). Moves between two such fields use one word update per side. Omitted, the field keeps its declared representation. The default for all decimals of a domain can be declared with `decimal default (32,14) as long128;`, with narrower overrides such as `decimal (18,10) as long;`. The 64-bit declaration is the base for columnar rows and static-book slots.
+
+## H5 Hosted Keys
+
+A hosted setting is one line in APP: `hosted.` followed by a dotted name, `=`, a value and `;`. An unknown key under the prefix is a generation error. The supported keys are:
+
+|Key|Values (default first)|Effect|
+|---|---|---|
+|`hosted.reports`|`rows`, `tuples`|Report rows are written as fixed tuples in per-round buffers|
+|`hosted.reports.async`|`false`, `true`|A report thread encodes replies from committed outputs|
+|`hosted.lanes.capacity`|`0` (off), or a positive integer|Gives each caller thread a single-producer lane per market|
+|`hosted.lanes.round`|`true`, `false`|The round processes typed lane records in place|
+|`hosted.lanes.fused`|`false`, `true`|The round reads only the lane participants it needs|
+|`hosted.calls.typed`|`true`, `false`|Typed lane entry per service|
+|`hosted.entry.cells`|`Type.field, ...` (empty)|Folded per-caller cells for clearing fields|
+|`hosted.matcher.idle`|`spinThenPark`, `spin`|Matcher thread idling; scheduling only|
+|`hosted.rollback`|`journal`, `reverse`|Rollback by reverse transfer on the typed matching path|
+|`hosted.reconcile.fresh`|`array`, `single`|One hidden slot instead of the unordered fresh array|
+
+Each key has preconditions (for example, lanes need the typed static book) and a semantic guarantee: the same results, replies and committed state as without the key. Some keys measured no gain on the measured hardware and are kept off by default. Experimental keys (`hosted.atomic.typedTransfers`, `hosted.atomic.coalesceCredits`) are not part of the supported set. The former `hosted.book.*` and `hosted.rows.*` keys no longer exist; the geometry now comes from the bindings in H3 and an explicit old key is a compile error.
+
+Hosted pushdown is a QService (S++ Enterprise) feature. S++ Community runs the same services through its general translation with the same semantics.
+
+## H6 Table and Scenario Keys
+
+```app
+tables entities {
+    table CARD_ACCOUNT_MASTER(CardAccountUpdateRow) {
+        concurrency: snapshot;
+        primarykey(CardAccountUpdateRow.id);
+    }
+}
+```
+
+By default every APP-mapped table carries a version column `spp_version` and a write is one versioned `UPDATE`; zero rows gives `PERSISTENCE_VERSION_CONFLICT`. `concurrency: snapshot` compares a snapshot image of the row instead, so a write by another system that does not touch a version column is still detected. Use it only for tables that other systems also write; it costs four more statements per written row. Spring keeps its revision column and TypeScript uses `spp_version` (or PostgreSQL's `xmin` for snapshot tables).
+
+`scenarioPath: straight;` at domain level (default `generic`, which is also the way to switch it off) generates a straight-line path for declared LOCAL transactions whose steps are lock reads of typed tables, plain calculates and versioned upserts. `scenarioPath: direct;` adds a direct body for a whole scenario made of checks, calculates, key reads, `if` and serial blocks, and a LOCAL transaction of inserts with at most one fixed-amount quantum update. Anything that does not qualify runs the generic body of the same transaction, with the same failure codes and the same rollback.
+
+## H7 Compiler Properties
+
+The compiler reads a `spp.*` system property only if it is listed here.
+
+|Property|Effect|
+|---|---|
+|`spp.environment`|Selects the deployment environment of APP `environment` blocks (default `develop`); also the option `--environment`|
+|`spp.rule.<rule>=warning`|Turns a named migration rule error into a warning|
+|`spp.lint.<key>`|Sets a numeric lint threshold of the review lint|
+|`spp.lint.strict`|`true` makes lint findings errors|
+|`spp.straight.debug`|Prints the straight-line scenario path decisions; diagnostic only|
+|`spp.migrate.allLiterals`|The `spp-migrate` tool rewrites every literal, not only the ambiguous ones|
+
+Optimisations are never selected by a property. A guard test fails the build if the compiler reads an unlisted property.
+
+## H8 Community and Enterprise
+
+|Capability|S++ Community|S++ Enterprise|
+|---|---|---|
+|Compiler, language, all three emit targets|Yes, unrestricted|Same compiler|
+|Process model|One process, LOCAL transactions, one database|Several processes and databases|
+|Distributed transactions (Seata AT and TCC, DTM TCC, Saga)|Not offered|Open-source engines with generated fences and compensation|
+|QService (space coordinator, central quantum store, hosted pushdown)|Not included|Yes|
+|Hosted `hosted.*` keys and lane entry|The services run through general translation, same semantics|Yes|
+
+The compiler is never crippled in Community: limits apply only to the distributed and high-performance modules.

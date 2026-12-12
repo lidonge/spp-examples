@@ -1,0 +1,32 @@
+# Fair count of the Java this slice translates (pinned Fineract cb93c40; tools/loc.py UPSTREAM < tools/loc-slice.txt).
+# KIND decl = data declarations, KIND logic = the translated behaviour (rule in tools/loc.py). Line ranges are inclusive.
+# Method level: only the methods, and inside them the branches, that the S++ translates. Not counted: grace periods,
+# interest recalculation and compounding, term variations, multi-disbursement, down payment, charges, holidays, fixed
+# EMI / fixed principal / percentage overrides, instalment multiples, partial periods, the DAYS, YEARS and SEMI_MONTHLY
+# frequencies, empty INVALID cases, annotations, constructors and the generator wiring.
+# The schedule loop (generate) and its helpers
+logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/AbstractCumulativeLoanScheduleGenerator.java:77-80,82-83,86,92,103-104,106-108,120,128-134,136,146-147,149,177,216-219,223-224,311-317,328,331,337,362-366,382,391,393-396,403,438,444
+logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/AbstractCumulativeLoanScheduleGenerator.java:680-681,700-702,1343-1346,1350-1354,2661-2668
+# Interest and principal of a period
+logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/CumulativeDecliningBalanceInterestLoanScheduleGenerator.java:84-90,92-93,95,153-155,157,166,173-174,184,187-188,190-191,193-194
+logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/CumulativeFlatInterestLoanScheduleGenerator.java:58-64,66-69,71-72,76-77,80-81,91-92,94-95
+# Rates, EMI, flat interest and the last-instalment adjustments
+logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/LoanApplicationTerms.java:945-954,962-973,975-992,996-997,1003-1009,1015-1016,1019-1022,1024-1041,1044-1045,1048-1051,1053-1067,1069-1071,1073-1074,1082-1084
+logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/LoanApplicationTerms.java:1086-1093,1098-1099,1103-1110,1115-1119,1122,1124-1128,1133,1142,1145-1148,1150-1152,1161-1170,1175-1178,1180-1191,1193-1199,1203-1206,1218-1221
+logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/LoanApplicationTerms.java:1311-1316,1318-1320,1327-1328,1330-1334,1338-1341,1379-1380,1382-1387,1398-1399,1406-1409,1414-1416,1421,1423-1425,1442-1445
+logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/LoanApplicationTerms.java:1447-1451,1453-1469,1472-1479,1485-1487,1497-1502,1522-1533,1538-1544,1553-1580,1582-1585,1587-1593,1595,1599,1605,1607-1610,1615-1618,1626,1633,1640-1641
+logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/LoanApplicationTerms.java:1701-1713,1717-1720,1722-1732,1734-1739,1764-1765,1771-1778,1781-1783,1787-1788,1790-1795,1797,1804-1805,1807-1809,1813-1814,1816-1822
+logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/FinanicalFunctions.java:44-55
+logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/DefaultPaymentPeriodsInOneYearCalculator.java:35,37-38,40-41,46-48
+# Due dates (monthly dates keep the anchor day, clamped to the month end)
+logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/DefaultScheduledDateGenerator.java:104-113,119-120,123-126,130,147-150,177-180,315-317,319-320,331-333
+logic fineract-core/src/main/java/org/apache/fineract/portfolio/common/domain/MonthlyDueDateResolver.java:53-58,62-66
+# Declarations: the loan terms the slice reads, the schedule period it writes, the enum constants it uses
+decl  fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/LoanApplicationTerms.java:75,83,87-88,90,92,109,112,116,118,123,125,170,178,181,197,199,201
+decl  fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/LoanScheduleModelRepaymentPeriod.java:35,37-42
+decl  fineract-core/src/main/java/org/apache/fineract/portfolio/common/domain/PeriodFrequencyType.java:23,26-27
+decl  fineract-loan/src/main/java/org/apache/fineract/portfolio/loanproduct/domain/AmortizationMethod.java:21,23-24
+decl  fineract-loan/src/main/java/org/apache/fineract/portfolio/loanproduct/domain/InterestMethod.java:21,23-24
+decl  fineract-loan/src/main/java/org/apache/fineract/portfolio/loanproduct/domain/InterestCalculationPeriodMethod.java:21,23-24
+decl  fineract-core/src/main/java/org/apache/fineract/portfolio/common/domain/DaysInMonthType.java:32,35-36
+decl  fineract-core/src/main/java/org/apache/fineract/portfolio/common/domain/DaysInYearType.java:34,37-38,40

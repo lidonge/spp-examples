@@ -1,0 +1,41 @@
+domain loan;
+
+const int PERCENT = 100;
+
+Enum PeriodFreq { MONTHS, WEEKS }
+Enum Amortization { EQUAL_INSTALLMENTS, EQUAL_PRINCIPAL }
+Enum InterestMethod { DECLINING_BALANCE, FLAT }
+Enum CalcPeriod { SAME_AS_REPAYMENT_PERIOD, DAILY }
+Enum DaysInMonth { DAYS_30, ACTUAL }
+Enum DaysInYear { DAYS_360, DAYS_365, ACTUAL }
+
+// the loan as agreed
+Role LoanTerms {
+    decimal(15,2,HALF_EVEN) principal;
+    decimal(12,6) annualRate;      // percent per year
+    int numberOfRepayments;
+    int repaymentEvery;
+    PeriodFreq freq;
+    Amortization amortization;
+    InterestMethod interestMethod;
+    CalcPeriod calcPeriod;
+    DaysInMonth daysInMonth;
+    DaysInYear daysInYear;
+    Date disbursementDate;
+}
+
+// the annual rate as a fraction per period of the year: per repayment period, or per day for daily interest
+Contract Rates {
+    decimal(38,30,HALF_EVEN) periodic;
+}
+
+// one repayment period
+Role ScheduleRow {
+    int number;
+    Date startDay;
+    Date dueDay;
+    decimal(38,30,HALF_EVEN) periodRate;
+    decimal(15,2,HALF_EVEN) principal;
+    decimal(15,2,HALF_EVEN) interest;
+    decimal(15,2,HALF_EVEN) balance;
+}

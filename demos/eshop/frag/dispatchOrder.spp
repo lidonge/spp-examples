@@ -1,0 +1,6 @@
+atomic calculate dispatchOrder(Order, DomainEvent) {
+    order.status = OrderStatus.SHIPPED;
+    order.descriptionKind = DescriptionKind.SHIPPED;
+    domainEvent.kind = EventKind.SHIPPED;
+    domainEvent.orderNumber = order.orderNumber;
+}

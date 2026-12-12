@@ -1,0 +1,75 @@
+LAYOUT-NEUTRAL COUNT (2026-12-10, tools/loc.py)
+Counting rule (since 2026-12-10, layout-neutral, same on both sides and in every language): blank and comment-only lines, imports and
+lines holding only delimiters ({ } ) ]; }); and Ruby end) are not counted; a statement or declaration wrapped over several physical lines
+counts as ONE line (open brackets, trailing operator or dot, leading dot-chain). Full text: header of tools/loc.py.
+
+                    decl   logic   total
+  original           44     341     385
+  S++                30      83     113
+  S++ / original   0.68    0.24    0.29
+  (earlier physical-line count: original 44/529/573, S++ 33/104/137, ratios 0.75/0.20/0.24)
+
+Tool output, original side then (after ---) the S++ files:
+   33 logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/AbstractCumulativeLoanScheduleGenerator.java:77-80,82-83,86,92,103-104,106-108,120,128-134,136,146-147,149,177,216-219,223-224,311-317,328,331,337,362-366,382,391,393-396,403,438,444
+   11 logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/AbstractCumulativeLoanScheduleGenerator.java:680-681,700-702,1343-1346,1350-1354,2661-2668
+   12 logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/CumulativeDecliningBalanceInterestLoanScheduleGenerator.java:84-90,92-93,95,153-155,157,166,173-174,184,187-188,190-191,193-194
+    9 logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/CumulativeFlatInterestLoanScheduleGenerator.java:58-64,66-69,71-72,76-77,80-81,91-92,94-95
+   58 logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/LoanApplicationTerms.java:945-954,962-973,975-992,996-997,1003-1009,1015-1016,1019-1022,1024-1041,1044-1045,1048-1051,1053-1067,1069-1071,1073-1074,1082-1084
+   42 logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/LoanApplicationTerms.java:1086-1093,1098-1099,1103-1110,1115-1119,1122,1124-1128,1133,1142,1145-1148,1150-1152,1161-1170,1175-1178,1180-1191,1193-1199,1203-1206,1218-1221
+   25 logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/LoanApplicationTerms.java:1311-1316,1318-1320,1327-1328,1330-1334,1338-1341,1379-1380,1382-1387,1398-1399,1406-1409,1414-1416,1421,1423-1425,1442-1445
+   70 logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/LoanApplicationTerms.java:1447-1451,1453-1469,1472-1479,1485-1487,1497-1502,1522-1533,1538-1544,1553-1580,1582-1585,1587-1593,1595,1599,1605,1607-1610,1615-1618,1626,1633,1640-1641
+   38 logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/LoanApplicationTerms.java:1701-1713,1717-1720,1722-1732,1734-1739,1764-1765,1771-1778,1781-1783,1787-1788,1790-1795,1797,1804-1805,1807-1809,1813-1814,1816-1822
+    9 logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/FinanicalFunctions.java:44-55
+    6 logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/DefaultPaymentPeriodsInOneYearCalculator.java:35,37-38,40-41,46-48
+   21 logic fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/DefaultScheduledDateGenerator.java:104-113,119-120,123-126,130,147-150,177-180,315-317,319-320,331-333
+    7 logic fineract-core/src/main/java/org/apache/fineract/portfolio/common/domain/MonthlyDueDateResolver.java:53-58,62-66
+   18 decl  fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/LoanApplicationTerms.java:75,83,87-88,90,92,109,112,116,118,123,125,170,178,181,197,199,201
+    7 decl  fineract-loan/src/main/java/org/apache/fineract/portfolio/loanaccount/loanschedule/domain/LoanScheduleModelRepaymentPeriod.java:35,37-42
+    3 decl  fineract-core/src/main/java/org/apache/fineract/portfolio/common/domain/PeriodFrequencyType.java:23,26-27
+    3 decl  fineract-loan/src/main/java/org/apache/fineract/portfolio/loanproduct/domain/AmortizationMethod.java:21,23-24
+    3 decl  fineract-loan/src/main/java/org/apache/fineract/portfolio/loanproduct/domain/InterestMethod.java:21,23-24
+    3 decl  fineract-loan/src/main/java/org/apache/fineract/portfolio/loanproduct/domain/InterestCalculationPeriodMethod.java:21,23-24
+    3 decl  fineract-core/src/main/java/org/apache/fineract/portfolio/common/domain/DaysInMonthType.java:32,35-36
+    4 decl  fineract-core/src/main/java/org/apache/fineract/portfolio/common/domain/DaysInYearType.java:34,37-38,40
+   44 decl   341 logic   385 TOTAL
+---
+   30 decl    83 logic  spp/loan.spp
+   30 decl    83 logic   113 TOTAL
+
+The per-class and per-part line numbers in the text below come from the earlier physical-line count (every wrapped line and
+brace-only line counted); only the new totals above and the tool output are current.
+--------------------------------------------------------------------------------
+
+Line counts: one rule for both sides (tools/loc.py). Code lines only: no blank lines, no comment lines, no
+import/package lines. DECL = data declarations, LOGIC = behaviour.
+  Java: tools/loc-slice.txt lists, method by method, the line ranges of exactly the code the S++ translates:
+        the schedule loop (generate) and its helpers, the per-period interest/principal of the two cumulative
+        generators, the rate, EMI (pmt), flat-interest and last-instalment methods of LoanApplicationTerms, the
+        due-date generator and the month-end clamp. Branches that are not translated (grace, recalculation,
+        compounding, term variations, multi-disbursement, down payment, charges, holidays, fixed EMI/principal
+        overrides, instalment multiples, DAYS/YEARS/SEMI_MONTHLY frequencies, empty INVALID cases) are left out.
+        DECL = the loan-term fields the slice reads, the schedule-period fields it writes, the enum constants it uses.
+  S++:  every check/calculate/Scenario and prefab function is LOGIC; domain, const, Enum, Role, Contract are DECL.
+
+Original Java (Fineract cb93c40; python3 tools/loc.py UPSTREAM < tools/loc-slice.txt):
+     76 logic  AbstractCumulativeLoanScheduleGenerator.java (generate loop, balance, EMI/principal setup)
+     45 logic  CumulativeDecliningBalance/CumulativeFlat...LoanScheduleGenerator.java (interest and principal of a period)
+    347 logic  LoanApplicationTerms.java (rates, leap-year split, EMI, flat interest, last-instalment adjustments)
+     20 logic  FinanicalFunctions.pmt, DefaultPaymentPeriodsInOneYearCalculator.calculate
+     41 logic  DefaultScheduledDateGenerator.java, MonthlyDueDateResolver.adjustDate (due dates)
+     44 decl   LoanApplicationTerms fields, LoanScheduleModelRepaymentPeriod fields, 6 enums (constants used)
+    573 TOTAL  (44 decl, 529 logic)
+
+S++ (spp/loan.spp = parts/decls.spp + frag/*.spp + parts/scenarios.spp; python3 tools/loc.py --spp spp/loan.spp):
+     33 decl   domain, 1 const, 6 enums, LoanTerms, Rates, ScheduleRow
+    104 logic  2 prefab functions, 3 calculates, 1 scenario
+    137 TOTAL
+
+S++ / Java:  logic 104 / 529 = 0.20   decl 33 / 44 = 0.75   total 137 / 573 = 0.24
+
+Before this rewrite the S++ had 267 lines (49 decl, 218 logic: 8 calculates and a scratch Sig19 role that every
+19-digit rounding went through in 3 lines). Still spelled out in S++ (see the language-gap notes): significant-digit
+rounding (java.math.MathContext, not counted on the Java side) is 2 prefab functions, a prefab result must first go
+into a local, a date min() takes 4 lines and the last row needs a filter.
+
+Context: the whole fineract-loan module has about 86,900 Java lines (wc -l, all of src/main).

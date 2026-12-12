@@ -1,0 +1,40 @@
+readonly Scenario createOrder = startOrder;
+
+readonly Scenario addOrderItem(OrderLine[], OrderLine) {
+    checkLineAddition;
+    addLine;
+}
+
+readonly Scenario setPaymentMethodVerified = setPaymentVerified;
+
+readonly Scenario setAwaitingValidationStatus = awaitValidation;
+
+readonly Scenario setStockConfirmedStatus = confirmStock;
+
+readonly Scenario setPaidStatus = settlePayment;
+
+readonly Scenario setShippedStatus(Order, DomainEvent) {
+    checkShippable;
+    dispatchOrder;
+}
+
+readonly Scenario setCancelledStatus(Order, DomainEvent) {
+    checkCancellable;
+    cancelOrder;
+}
+
+readonly Scenario setCancelledStatusWhenStockIsRejected = cancelRejectedStock;
+
+readonly Scenario getTotal(Order, OrderLine[]) {
+    computeTotal;
+    checkTotalRange;
+}
+
+readonly Scenario createBuyer(Buyer) {
+    checkBuyerArguments;
+}
+
+readonly Scenario verifyOrAddPaymentMethod(PaymentMethod[], PaymentRequest, DomainEvent) {
+    checkPaymentToken;
+    verifyOrAddMethod;
+}

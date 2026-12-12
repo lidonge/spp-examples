@@ -1,0 +1,5 @@
+// MinorUnit::to_major_unit_as_string: the exact major amount, shown with the currency's decimals
+atomic calculate majorFromMinor(Money) {
+    money.major = money.minor / DECIMAL_BASE ^ money.digits;
+    money.scale = money.digits;
+}

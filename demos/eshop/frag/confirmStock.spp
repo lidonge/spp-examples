@@ -1,0 +1,8 @@
+atomic calculate confirmStock(Order, DomainEvent) {
+    if (order.status == OrderStatus.AWAITING_VALIDATION) {
+        order.status = OrderStatus.STOCK_CONFIRMED;
+        order.descriptionKind = DescriptionKind.STOCK_CONFIRMED;
+        domainEvent.kind = EventKind.STOCK_CONFIRMED;
+        domainEvent.orderNumber = order.orderNumber;
+    }
+}

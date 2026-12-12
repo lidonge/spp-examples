@@ -1,0 +1,4 @@
+.scratch/
+.upstream/
+oracle/build/
+oracle/driver/*.class

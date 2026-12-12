@@ -1,0 +1,3 @@
+atomic calculate percentOnLineItem(LinePercent, Result) {
+    result.amount = linePercent.amount * linePercent.percent / PERCENT;
+}

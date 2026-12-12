@@ -1,0 +1,12 @@
+// monthly due dates keep the day of the disbursement (clamped to the month end), weekly ones are whole weeks
+atomic calculate generateDueDates(LoanTerms, ScheduleRow[]) {
+    Date startDay = loanTerms.disbursementDate;
+    for (int k = 1; k <= loanTerms.numberOfRepayments; k += 1) {
+        Date dueDay = loanTerms.disbursementDate + (k * loanTerms.repaymentEvery) months;
+        if (loanTerms.freq == PeriodFreq.WEEKS) {
+            dueDay = loanTerms.disbursementDate + (7 * k * loanTerms.repaymentEvery) days;
+        }
+        scheduleRows += {number: k, startDay: startDay, dueDay: dueDay};
+        startDay = dueDay;
+    }
+}

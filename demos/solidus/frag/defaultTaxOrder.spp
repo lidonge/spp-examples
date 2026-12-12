@@ -1,0 +1,13 @@
+// a whole order (legacy): the matching line items together
+atomic calculate defaultTaxOrder(TaxRate, TaxItem[], Result) {
+    result.amount = 0;
+    if (taxRate.active) {
+        decimal(38,12,HALF_UP) total = 0;
+        for (TaxItem item : taxItems) {
+            if (item.category in taxRate.categories) {
+                total += item.total;
+            }
+        }
+        result.amount = (taxRate.included ? total - total / (1 + taxRate.amount) : total * taxRate.amount).roundHalfUp(TAX_PLACES);
+    }
+}

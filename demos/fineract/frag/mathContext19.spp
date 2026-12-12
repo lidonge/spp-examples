@@ -1,0 +1,9 @@
+// Fineract computes rates and interest in a MathContext of 19 significant digits, half-even:
+// mul19(a, b) and div19(a, b) are a.multiply(b, mc) and a.divide(b, mc)
+prefab decimal(38,30) mul19(decimal a, decimal b) {
+    return (a * b).roundHalfEven(a * b == 0 ? 0 : 18 - ((a * b).ln / 10.ln).floor);
+}
+
+prefab decimal(38,30) div19(decimal a, decimal b) {
+    return (a / b).roundHalfEven(a == 0 ? 0 : 18 - ((a / b).ln / 10.ln).floor);
+}

@@ -1,0 +1,6 @@
+atomic calculate cancelOrder(Order, DomainEvent) {
+    order.status = OrderStatus.CANCELLED;
+    order.descriptionKind = DescriptionKind.CANCELLED;
+    domainEvent.kind = EventKind.CANCELLED;
+    domainEvent.orderNumber = order.orderNumber;
+}

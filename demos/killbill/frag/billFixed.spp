@@ -1,0 +1,12 @@
+// processFixedBillingEvents: a fixed price item per event, unless the next event other than a BCD change replaces it on the same day
+atomic calculate billFixed(BillingEvent[], InvoiceItem[], BillingContext) {
+    for (BillingEvent event : billingEvents) {
+        if (event.fixedPrice != null && event.transition != TransitionType.BCD_CHANGE && !event.replacedSameDay && event.effectiveDay <= billingContext.targetDay) {
+            Date end = null;
+            if (event.recurringPrice == null && event.phaseType != PhaseType.EVERGREEN) {
+                end = event.nextIsPhase ? event.nextDay : event.effectiveDay + event.trialDays days;
+            }
+            invoiceItems += {kind: ItemKind.FIXED, startDay: event.effectiveDay, endDay: end, amount: event.fixedPrice * billingContext.quantity};
+        }
+    }
+}

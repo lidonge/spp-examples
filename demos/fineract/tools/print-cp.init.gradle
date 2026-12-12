@@ -1,0 +1,13 @@
+allprojects { p ->
+  if (p.name in ["fineract-loan","fineract-progressive-loan","fineract-core","fineract-progressive-loan-embeddable-schedule-generator"]) {
+    p.afterEvaluate {
+      p.tasks.register("printCp") {
+        doLast {
+          def files = ["compileClasspath","testCompileClasspath","runtimeClasspath"].collectMany { cn ->
+            p.configurations.getByName(cn).incoming.artifactView { v -> v.lenient = true; v.componentFilter { it instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier } }.files.files as List }
+          new File(System.getenv("OUTCP")).text += files.collect{it.absolutePath}.join("\n") + "\n"
+        }
+      }
+    }
+  }
+}

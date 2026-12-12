@@ -1,0 +1,10 @@
+// IntentStatus: is_in_terminal_state, is_eligible_for_manual_retry, should_force_sync_with_connector
+atomic calculate intentFacts(Intent) {
+    IntentStatus s = intent.status;
+    intent.terminal = s == IntentStatus.SUCCEEDED || s == IntentStatus.FAILED || s == IntentStatus.CANCELLED || s == IntentStatus.CANCELLED_POST_CAPTURE
+        || s == IntentStatus.PARTIALLY_CAPTURED || s == IntentStatus.EXPIRED;
+    intent.manualRetry = s == IntentStatus.FAILED;
+    intent.forceSync = s == IntentStatus.PROCESSING || s == IntentStatus.REQUIRES_CUSTOMER_ACTION || s == IntentStatus.REQUIRES_MERCHANT_ACTION
+        || s == IntentStatus.PARTIALLY_CAPTURED_AND_CAPTURABLE || s == IntentStatus.PARTIALLY_AUTHORIZED_AND_REQUIRES_CAPTURE
+        || s == IntentStatus.PARTIALLY_CAPTURED_AND_PROCESSING;
+}

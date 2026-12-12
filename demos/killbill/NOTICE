@@ -1,0 +1,14 @@
+Kill Bill
+Copyright Ning, Inc., Groupon, Inc. and The Billing Project, LLC, as marked in the upstream sources.
+Original source: https://github.com/killbill/killbill
+Pinned version: 66ad03152702c821b36693c3c92d06f3947618ca (master, 2026-12-04, 0.25.8-SNAPSHOT)
+
+The S++ translation (spp/, parts/, frag/), the case grid (cases/), the
+results of the original program on that grid (expected/), the oracle
+driver (oracle/), the scripts (tools/) and the comparison results
+(evidence/) are derived from the Kill Bill sources and are supplied under
+the Apache License, Version 2.0 (see LICENSE). Where this directory is
+distributed, keep this NOTICE and the LICENSE.
+
+The original Java is not stored in this repository. tools/fetch-upstream.sh
+downloads it from the URL above at the pinned commit.
