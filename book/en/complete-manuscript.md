@@ -1698,7 +1698,7 @@ Each target runs the same business cases as the native runtime. The cases transl
 
 The NestJS target is newer: the acceptance gate defined for it is the same Invoicing and Wallet ledger cases on PostgreSQL 16, and the book gives no TypeScript count until that run is published. The Spring parity run covers one database per application; multiple databases, network failures and the distributed modes above are outside it.
 
-> **Case: an open credit card platform.** [`spp-credit-card`](https://github.com/lidonge/spp-credit-card) is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its sixteen domain packages hold 111 scenarios, and the S++ sources are the requirements: no separate rule catalogue exists. It has 269 native S++ tests, built and run in CI against the public S++ Community SDK. It runs on the native S++ Community runtime; output for the other targets is planned.
+> **Case: an open credit card platform.** [`spp-credit-card`](https://github.com/lidonge/spp-credit-card) is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its sixteen domain packages hold 111 scenarios, and the S++ sources are the requirements: no separate rule catalogue exists. It has 269 native S++ tests, built and run in CI against the public S++ Community SDK. It runs on the native S++ Community runtime, and the TypeScript target passes the same 269 tests; the Spring Boot target is in progress.
 
 
 ## Numbers and Resources
@@ -4274,6 +4274,20 @@ Responsibilities are allocated to avoid duplication: business rejection belongs 
 A conventional monolith with local transactions, merged models, less domain adaptation and only local rollback may need 6,000–10,000 lines. That narrower scope omits domain deployment and its confirmation/recovery and is not an equivalent-capability baseline.
 
 Mature accounting, idempotency and coordination middleware reduces handwritten code; building such general facilities can exceed these ranges. Formatting also matters. Ten to twenty thousand describes maintenance scale, not an exact productivity multiplier or development time.
+
+## F8 Test Parity Across Runtimes
+
+Tests passing, with 0 differences against the native run (S++ Community runtime). Measured on the full CardDemo suite (126 files, 3,823 tests). The public demo in this repo contains 115 of those files, 3,481 tests, all passing (tools/run-spptest.sh, Basic 26.12).
+
+|Demo|Native|Spring Boot, H2|Spring Boot, PostgreSQL|TypeScript|
+|---|---|---|---|---|
+|AWS CardDemo|3,823|3,823|not run|3,823|
+|IBM GENAPP|842|842|not run|842|
+|Bank deposit|90|90|90|90|
+|Petstore|42 (+1 skipped)|68|68|28|
+|Credit card platform|269|pending|—|269|
+
+Petstore counts differ per runtime because each runtime's suite has its own test set; they are not meant to be equal. "Not run" means the combination was not run; "pending" means the run is not finished.
 
 ---
 
