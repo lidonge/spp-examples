@@ -8,9 +8,9 @@ This book is for developers familiar with object-oriented programming. Roles des
 
 The main text explains concepts through business examples and can be read in order. Formal definitions, proofs, counterexamples and performance derivations appear in the appendices. Equations use plain text without requiring a LaTeX plugin; examples link to case source.
 
-The complete manuscript has seven parts, 39 chapters and eight appendices. Each part has its own introduction and contents; each chapter links to its part, the whole book and adjacent chapters.
+The complete manuscript has seven parts, 39 chapters and nine appendices. Each part has its own introduction and contents; each chapter links to its part, the whole book and adjacent chapters.
 
-The initial English translation follows the Chinese manuscript at revision `39287373`, including the discussions of modeling expressiveness and the bank case. S++ keywords, identifiers and executable examples retain their source forms; referenced engineering documents and editorial issue records retain their original language. The bank is described generically; real repository paths remain in source links. Chapters 3 and 14 were updated in both languages on October 16, 2026 for intrinsic role composition, joint and alternative take relationships and independent APP storage identity; translation-map.json records those section updates. On December 6, 2026 the English edition alone gained Chapters 36–39 (conversion case studies and claim checks) and short updates in Chapters 16 and 19–24 and 34; the Chinese edition is no longer published. For release 26.12 "Altair" the English edition gained Appendix G (language quick reference, checked against the compiler) and Appendix H (emit targets, APP keys, implementation bindings, compiler properties and the Community and Enterprise split).
+The initial English translation follows the Chinese manuscript at revision `39287373`, including the discussions of modeling expressiveness and the bank case. S++ keywords, identifiers and executable examples retain their source forms; referenced engineering documents and editorial issue records retain their original language. The bank is described generically; real repository paths remain in source links. Chapters 3 and 14 were updated in both languages on October 16, 2026 for intrinsic role composition, joint and alternative take relationships and independent APP storage identity; translation-map.json records those section updates. On December 6, 2026 the English edition alone gained Chapters 36–39 (conversion case studies and claim checks) and short updates in Chapters 16 and 19–24 and 34; the Chinese edition is no longer published. For release 26.12 "Altair" the English edition gained Appendix G (language quick reference, checked against the compiler) and Appendix H (emit targets, APP keys, implementation bindings, compiler properties and the Community and Enterprise split), and Appendix I (moving work into APP and writing implementation classes, with OPEX as the worked example).
 
 
 ## [Part I — The Basic Model of Roles and Services](part-01-roles-and-services/README.md)
@@ -83,6 +83,7 @@ The initial English translation follows the Chinese manuscript at revision `3928
 - [Appendix F — Sources and Verification Evidence](appendices/f-sources-and-evidence.md)
 - [Appendix G — S++ Language Quick Reference (Release 26.12)](appendices/g-language-reference-2612.md)
 - [Appendix H — Emit Targets, APP Keys and Implementation Bindings (Release 26.12)](appendices/h-app-keys-and-targets.md)
+- [Appendix I — Moving Work into APP: Writing Implementation Classes (Worked Example: OPEX)](appendices/i-sinking-and-implementation.md)
 
 ## Supporting Material
 

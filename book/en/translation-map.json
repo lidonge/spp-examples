@@ -285,6 +285,11 @@
       "source": null,
       "english": "appendices/h-app-keys-and-targets.md",
       "revision_note": "English-only appendix added 2026-12-12 for release 26.12; no Chinese counterpart."
+    },
+    {
+      "source": null,
+      "english": "appendices/i-sinking-and-implementation.md",
+      "revision_note": "English-only appendix added 2026-12-12; no Chinese counterpart."
     }
   ],
   "english_presentation": {
