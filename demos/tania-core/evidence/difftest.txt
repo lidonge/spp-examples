@@ -1,0 +1,5 @@
+sow: 1000 cases, 1000 steps, 1000 compared fields, 0 differences
+move: 1000 cases, 5543 steps, 44227 compared fields, 0 differences
+harvest: 1000 cases, 5459 steps, 44570 compared fields, 0 differences
+dump: 1000 cases, 5565 steps, 45089 compared fields, 0 differences
+lifecycle: 1000 cases, 5436 steps, 44618 compared fields, 0 differences
