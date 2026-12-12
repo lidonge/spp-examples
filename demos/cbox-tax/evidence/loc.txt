@@ -1,19 +1,13 @@
-Line counts, original definitions against S++ (rule: tools/line-counts.py).
+Line counts, original against S++, by one layout-neutral rule (tools/loc.py: code lines only, delimiter-only lines
+and comments not counted, a wrapped statement counts once; identical on both sides).
 
-  Upstream file                                          Definitions  Whole file
-  src/Concerns/AssessesOrders.php                                 28         177
-  src/Concerns/RoundsInvoices.php                                146         208
-  src/DefaultTaxCalculator.php                                   132         587
-  src/Enums/TaxClass.php                                          18         207
-  src/RateSource/ResolvesRates.php                                21          34
-  src/Regime/Concerns/AppliesTaxRate.php                          46          97
-  src/Regime/DestinationTaxRegime.php                             71         122
-  src/Regime/EuVatRegime.php                                     129         455
-  src/Register/Reader/CategoryMap.php                             60         114
-  src/ValueObjects/OrderAssessment.php                            21         153
-  src/ValueObjects/OssStatus.php                                   4          13
-  src/ValueObjects/TaxExemption.php                               23          46
-  src/ValueObjects/TaxRate.php                                    36         136
-  Upstream total                                                 735        2349
-  spp/tax.spp                                                    183
-  spp/tax.app                                                      6
+Command:
+  tools/loc.py .scratch/upstream < tools/loc-slice.txt      original side (PHP definitions listed in tools/loc-slice.txt)
+  tools/loc.py --spp spp/tax.spp      S++ side
+
+Result:
+  original logic          434
+  S++ declarations        50
+  S++ logic               95
+  S++ total               145
+  S++ logic / original logic = 0.22

@@ -43,7 +43,7 @@ e4b3928eb923feb317ad82c5663f042683c4efe5. The recorded results were produced wit
     tools/test-spp.sh
     tools/difftest.py
     tools/mutate.py
-    tools/line-counts.py
+    tools/loc.py .scratch/upstream < tools/loc-slice.txt
 
 Set SDK_M2 (default ~/.m2/repository) to a Maven cache containing the dependencies listed in
 [build-spp.sh](tools/build-spp.sh) to use a different cache. The fetch script
@@ -64,27 +64,9 @@ All three compiled hand mutants were caught. Rounding the tax instead of the
 net on an inclusive split caused 30 field differences. Swapping the qualifying
 OSS status caused 954. Reversing the invoice tie-break caused 328.
 
-| Original file | Selected definitions | Whole file |
-|---|---:|---:|
-| src/Concerns/AssessesOrders.php | 28 | 177 |
-| src/Concerns/RoundsInvoices.php | 146 | 208 |
-| src/DefaultTaxCalculator.php | 132 | 587 |
-| src/Enums/TaxClass.php | 18 | 207 |
-| src/RateSource/ResolvesRates.php | 21 | 34 |
-| src/Regime/Concerns/AppliesTaxRate.php | 46 | 97 |
-| src/Regime/DestinationTaxRegime.php | 71 | 122 |
-| src/Regime/EuVatRegime.php | 129 | 455 |
-| src/Register/Reader/CategoryMap.php | 60 | 114 |
-| src/ValueObjects/OrderAssessment.php | 21 | 153 |
-| src/ValueObjects/OssStatus.php | 4 | 13 |
-| src/ValueObjects/TaxExemption.php | 23 | 46 |
-| src/ValueObjects/TaxRate.php | 36 | 136 |
-| Total | 735 | 2,349 |
+## Size
 
-The S++ slice is 183 non-blank, non-comment lines in spp/tax.spp plus six APP
-lines in spp/tax.app. The counter identifies the exact selected PHP methods,
-counts each physical line once, and includes all branches inside those methods.
-PHP file totals exclude comment-only lines, blank lines and PHP boundary tags.
+Counted by one layout-neutral rule for both sides ([`tools/loc.py`](tools/loc.py): code lines only, comments, imports and delimiter-only lines not counted, a wrapped statement counts once). The original side is the PHP definitions listed in [`tools/loc-slice.txt`](tools/loc-slice.txt), logic only; its data declarations are not counted. The S++ is 50 declaration lines and 95 logic lines (145 in total). **S++ logic is 95 lines against 434 for the original (0.22).** See [`evidence/loc.txt`](evidence/loc.txt). Command: `tools/loc.py .scratch/upstream < tools/loc-slice.txt` and `tools/loc.py --spp spp/tax.spp`.
 
 Remaining upstream features include live and historical rate registers, special
 territories, import schemes, delivery apportionment, authority breakdowns and
@@ -101,4 +83,4 @@ interfaces. The S++ Community CLI compiled and ran the slice unmodified.
 | Comparison, mutation check and line counts as recorded | [`evidence/`](evidence/) |
 | Scripts | [`tools/`](tools/) |
 
-Cbox Tax (https://github.com/cboxdk/laravel-tax) is licensed under the MIT License, and so is this translation. The original source is not copied into this repository: `tools/fetch-upstream.sh` downloads it at the pinned tag `v0.25.2`, commit `dd8f550953314a0bf953db2a7fc53d09f49930b4` and checks the pin and the license text. The upstream license is in [`LICENSE`](LICENSE); attribution is in [`NOTICE`](NOTICE). The case grid is generated deterministically by `oracle/cases.py` on every run, so it is not stored. The line counts use the rule in `tools/line-counts.py` (blank and comment-only lines excluded, original side limited to the selected definitions); it is an earlier and simpler rule than the layout-neutral counter of the other demos, so the ratios are not directly comparable with theirs. The comparison covers the synthetic grid. It is evidence, not a proof of equivalence.
+Cbox Tax (https://github.com/cboxdk/laravel-tax) is licensed under the MIT License, and so is this translation. The original source is not copied into this repository: `tools/fetch-upstream.sh` downloads it at the pinned tag `v0.25.2`, commit `dd8f550953314a0bf953db2a7fc53d09f49930b4` and checks the pin and the license text. The upstream license is in [`LICENSE`](LICENSE); attribution is in [`NOTICE`](NOTICE). The case grid is generated deterministically by `oracle/cases.py` on every run, so it is not stored. The line counts use the same layout-neutral rule as the other demos (`tools/loc.py`). The comparison covers the synthetic grid. It is evidence, not a proof of equivalence.

@@ -1,0 +1,10 @@
+# Original-side line count for tools/loc.py: tools/loc.py .scratch/upstream < tools/loc-slice.txt
+# (.scratch/upstream = the pinned upstream tree from tools/fetch-upstream.sh). Line ranges are inclusive.
+# Every listed range is KIND logic: the TypeScript definitions the S++ translates, as the comparison uses them
+# (docstrings and comments are not counted by the rule). Data declarations of the original (records, classes, types) are
+# not listed, so the S++ declarations are reported separately and the comparison is logic against logic.
+logic packages/core/src/expiry.ts:8-16,23-25
+logic packages/core/src/ledger.ts:92-106
+logic packages/core/src/repository.ts:13-19,21-26,58-62,64-68,106-120,122-131,133-138,169-174
+logic packages/core/src/rules.ts:8-27,29-62,64-70
+logic packages/core/src/service.ts:52-54,83-172,174-230,315-446,511-519,526-539,541-588,590-643,779-789,796-831,837-840,843-852,888-899,901-913,915-922

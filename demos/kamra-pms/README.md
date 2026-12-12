@@ -5,8 +5,7 @@ The oracle uses [Kamra PMS v2.8.9](https://github.com/Kamra-PMS/kamra-pms/releas
 | Unit | Comparison scope |
 |---|---|
 | Inventory | A single room type with zero overbooking allowance. Live assigned and unassigned stays, out-of-sale rooms, outstanding group holds, same-day stays and different remaining capacity on different nights. |
-| Pricing | Overnight accommodation, nightly season adjustments, the agreed-rate override and the percentage, amount or absolute plan that applies to the whole stay. The property uses tax-exclusive rates and has no room tax configured for this unit. |
-| Cancellation | Pre-tax estimates from non-refundable seasons, tiers and the fallback window. The first-night basis uses the locked rate. The fee's PHY numeric adapter performs multiplication and division in binary64, then rounds the exact binary result to cents with ties to even, as Python does. Both systems return 0.56 for 50% of 1.13. |
+| Pricing | Cancellation | Pre-tax estimates from non-refundable seasons, tiers and the fallback window. The first-night basis uses the locked rate. The fee's PHY numeric adapter performs multiplication and division in binary64, then rounds the exact binary result to cents with ties to even, as Python does. Both systems return 0.56 for 50% of 1.13. |
 | Folio | Guest charges and credits, line tax, payments and refunds, signed balance, and open or closed rounding in a two-decimal currency. |
 
 `oracle/original.py` executes unmodified pinned Python definitions. It imports the upstream booking, reservation, availability, pricing and folio modules. Selected API and ledger functions execute from their pinned AST nodes. Pricing receives the applicable season per night, and Kamra runs its selectors against the corresponding rows.
@@ -26,36 +25,28 @@ tools/build-spp.sh
 tools/test-spp.sh
 tools/difftest.py all
 tools/mutants.py
-tools/line-counts.py
+tools/loc.py .scratch/upstream < tools/loc-slice.txt
 ```
 
 The S++ Community CLI was built from spp-basic main `e4b3928eb923feb317ad82c5663f042683c4efe5`. Set `SDK_M2` (default `~/.m2/repository`) to the Maven repository that holds the dependencies listed in `tools/build-spp.sh`. The shell build combines the S++ declarations in `parts/` and implementations in `spp/` with `app/`. The difftest compares named values and array lengths with exact decimal equality. Case generation is deterministic. `--count` controls seeded cases per unit. Cancellation also runs 46 fixed cases covering exact and near half-cents, fractional percentages and operation order. Mutation checks use separately generated source trees and count only differences produced by executable mutants.
 
 ## Results
 
-| Unit | Cases | Compared fields | Differences | S++ lines | Original definition lines |
-|---|---:|---:|---:|---:|---:|
-| Inventory | 1,200 | 18,664 | 0 | 52 | 577 |
-| Pricing | 1,200 | 15,582 | 0 | 51 | 542 |
-| Cancellation | 1,246 | 8,722 | 0 | 61 | 176 |
-| Folio | 1,200 | 19,520 | 0 | 64 | 39 |
-| **Total** | **4,846** | **62,488** | **0** | **228** | **1,334** |
+| Unit | Cases | Compared fields | Differences |
+|---|---:|---:|---:|
+| Inventory | 1,200 | 18,664 | 0 |
+| Pricing | 1,200 | 15,582 | 0 |
+| Cancellation | 1,246 | 8,722 | 0 |
+| Folio | 1,200 | 19,520 | 0 |
+| **Total** | **4,846** | **62,488** | **0** |
 
-The inventory oracle accepted 243 requests and refused 957. In 366 refusals, at least one room had already been saved and the transaction restored all of them to `Requested`. On the expanded grid, the prior commit differed on eight cancellation fees. The original 4,800 seeded inputs are retained. S++ stays at 228 lines. The added inventory definitions bring the selected Python total from 825 to 1,334. The PHY binding adds 3 lines and its Java fee adapter adds 18 nonblank, non-comment lines.
+The inventory oracle accepted 243 requests and refused 957. In 366 refusals, at least one room had already been saved and the transaction restored all of them to `Requested`. On the expanded grid, the prior commit differed on eight cancellation fees. The original 4,800 seeded inputs are retained. The PHY binding adds 3 lines.
 
-The counts exclude blank and comment-only lines. S++ includes declarations and implementation, including the bounded journal movements. Python counts include docstrings and the full selected definitions. For example, the denominator includes the full `quote` definition, whose ancillary branches are outside the tested seam. `tools/line-counts.py` reads the definitions listed in `oracle/original.py`.
+The only Java is `app/KamraFeeNumbers.java`, a PHY `numeric` binding that makes `Cancellation.fee` a binary64 number with Python's `round` behaviour (exact binary value, ties to even). It holds no fee rules, tiers or tables: every business decision is in S++. The Community SDK has no built-in binary64 type, so this adapter stands in for one; it should become a system-library numeric type.
 
-| Original file | Selected definitions | Whole file |
-|---|---:|---:|
-| `kamra/siu/availability.py` | 103 | 548 |
-| `kamra/pricing.py` | 603 | 1,387 |
-| `kamra/api.py` | 150 | 9,171 |
-| `kamra/booking_requests.py` | 75 | 235 |
-| `kamra/kamra/doctype/reservation/reservation.py` | 282 | 1,435 |
-| `kamra/reservation_state.py` | 35 | 158 |
-| `kamra/folio.py` | 69 | 2,150 |
-| `kamra/ledger.py` | 17 | 2,346 |
-| **Total** | **1,334** | **17,430** |
+## Size
+
+Counted by one layout-neutral rule for both sides ([`tools/loc.py`](tools/loc.py): code lines only, comments, imports and delimiter-only lines not counted, a wrapped statement counts once). The original side is the Python definitions listed in [`tools/loc-slice.txt`](tools/loc-slice.txt), logic only; its data declarations are not counted. The S++ is 81 declaration lines and 103 logic lines (184 in total). **S++ logic is 103 lines against 703 for the original (0.15).** See [`evidence/loc.txt`](evidence/loc.txt). Command: `tools/loc.py .scratch/upstream < tools/loc-slice.txt` and `tools/loc.py --spp parts/*.spp spp/*.spp`.
 
 All six compiled mutants were caught. Moving only one room changed 70 inventory cases (230 fields). Reducing the non-refundable percentage to 99 changed 172 cancellation cases (344 fields). Counting departure as occupied changed 602 cases, reversing the percentage plan changed 237, making the free cancellation boundary inclusive changed 54, and dropping the closed-folio adjustment changed 155. A separate folio bound case verified rollback of a posting above the configured monetary limit.
 
@@ -63,7 +54,7 @@ The S++ Community CLI rejected digit separators in numeric constants even though
 
 ## Sources, evidence and license
 
-| What | Where |
+|
 | --- | --- |
 | S++ source | [`spp/`](spp/) with the application and physical bindings in [`app/`](app/) |
 | Rule cards the S++ was written from | [`specs/`](specs/) |
@@ -71,4 +62,4 @@ The S++ Community CLI rejected digit separators in numeric constants even though
 | Comparison, mutation check and line counts as recorded | [`evidence/`](evidence/) |
 | Scripts | [`tools/`](tools/) |
 
-Kamra PMS (https://github.com/Kamra-PMS/kamra-pms) is licensed under the Apache License 2.0, and so is this translation. The original source is not copied into this repository: `tools/fetch-upstream.sh` downloads it at the pinned tag `v2.8.9`, commit `3e6c39c3757b67393ff9447178771ad81354f281` and checks the pin and the license text. The upstream license is in [`LICENSE`](LICENSE); attribution is in [`NOTICE`](NOTICE). The case grid is generated deterministically by `oracle/cases.py` on every run, so it is not stored. The line counts use the rule in `tools/line-counts.py` (blank and comment-only lines excluded, original side limited to the selected definitions); it is an earlier and simpler rule than the layout-neutral counter of the other demos, so the ratios are not directly comparable with theirs. The comparison covers the synthetic grid. It is evidence, not a proof of equivalence.
+Kamra PMS (https://github.com/Kamra-PMS/kamra-pms) is licensed under the Apache License 2.0, and so is this translation. The original source is not copied into this repository: `tools/fetch-upstream.sh` downloads it at the pinned tag `v2.8.9`, commit `3e6c39c3757b67393ff9447178771ad81354f281` and checks the pin and the license text. The upstream license is in [`LICENSE`](LICENSE); attribution is in [`NOTICE`](NOTICE). The case grid is generated deterministically by `oracle/cases.py` on every run, so it is not stored. The line counts use the same layout-neutral rule as the other demos (`tools/loc.py`). The comparison covers the synthetic grid. It is evidence, not a proof of equivalence.
