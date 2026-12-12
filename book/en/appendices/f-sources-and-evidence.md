@@ -151,15 +151,15 @@ Mature accounting, idempotency and coordination middleware reduces handwritten c
 
 ## F8 Test Parity Across Runtimes
 
-Tests passing, with 0 differences against the native run (S++ Community runtime). The CardDemo figure is for the public copy (115 files).
+Tests passing, with 0 differences against the native run (S++ Community runtime). The CardDemo native count was measured on the published copy (115 files); the Spring Boot and TypeScript runs used the full internal copy of the suite, 3,823 tests each, so those cells are not directly comparable with the native cell.
 
 |Demo|Native|Spring Boot, H2|Spring Boot, PostgreSQL|TypeScript|
 |---|---|---|---|---|
-|AWS CardDemo (public copy)|3,823|3,823|not run|3,823|
+|AWS CardDemo|3,481 (public copy)|3,823 (full copy)|not run|3,823 (full copy)|
 |IBM GENAPP|842|842|not run|842|
 |Bank deposit|90|90|90|90|
 |Petstore|42 (+1 skipped)|68|68|28|
-|Credit card platform|4,145|pending|—|269|
+|Credit card platform|269|pending|—|269|
 
 Petstore counts differ per runtime because each runtime's suite has its own test set; they are not meant to be equal. "Not run" means the combination was not run; "pending" means the run is not finished.
 

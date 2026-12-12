@@ -386,7 +386,7 @@ def conversion():
 <thead><tr><th scope="col">Source system</th><th scope="col">Language</th><th scope="col">Result</th></tr></thead>
 <tbody>
 <tr><th scope="row">OPEX open-source exchange</th><td>Kotlin / JVM</td><td>Release 26.12: 93.0% of the business REST endpoints (373 of 401) verified directly against the original; 2,783 replay checkpoints in 82 runs, 0 unexplained differences. The 28 remaining endpoints proxy to services absent from the open-source tree.</td></tr>
-<tr><th scope="row">AWS CardDemo (public sample, Apache-2.0)</th><td>COBOL (batch, CICS online, Db2)</td><td>34 programs converted (three IMS programs as specifications only); 2,693 difftest cases with 0 differences; 3,823 exported <code>.spptest</code> tests pass on S++.</td></tr>
+<tr><th scope="row">AWS CardDemo (public sample, Apache-2.0)</th><td>COBOL (batch, CICS online, Db2)</td><td>34 programs converted (three IMS programs as specifications only); 2,693 difftest cases with 0 differences; 3,481 exported <code>.spptest</code> tests pass on S++.</td></tr>
 <tr><th scope="row">IBM GENAPP insurance sample</th><td>COBOL (CICS, Db2)</td><td>All 31 programs converted; 746 compared operations (714 cases and four 8-step lifecycles) with 0 differences; 842 exported <code>.spptest</code> tests pass on S++. <a href="/demos/#genapp">Live demo</a>.</td></tr>
 </tbody></table></div>
 <p class="table-note">Per-program counts, the performance tables, methodology and downloadable data: <a class="link-arrow" href="/performance/">Performance and test data</a>.</p></div></section>
@@ -426,7 +426,7 @@ def demos():
 <p class="lead">Three public demos you can try and read: two legacy COBOL samples converted to S++, and an exchange that runs on one desktop machine.</p></div></section>
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Demo 1 {demo_badge()}</p><h2>AWS CardDemo converted from COBOL to S++: try it.</h2>
-<div class="split"><div><p>The public AWS CardDemo credit-card sample (Apache-2.0): 34 programs converted (12 core batch programs and 22 online flows, including CICS and Db2 access); the three IMS authorization programs are delivered as specifications only. 2,693 difftest cases against the COBOL original show 0 differences, and the exported native <code>.spptest</code> suites (3,823 tests) pass on S++.</p>
+<div class="split"><div><p>The public AWS CardDemo credit-card sample (Apache-2.0): 34 programs converted (12 core batch programs and 22 online flows, including CICS and Db2 access); the three IMS authorization programs are delivered as specifications only. 2,693 difftest cases against the COBOL original show 0 differences, and the exported native <code>.spptest</code> suites (3,481 tests) pass on S++.</p>
 <p>Read the converted source alongside the original behaviour, and see what a concise, reviewable business layer looks like for a real card-management application.</p>
 <div class="btn-row">{demo_buttons('/demo/carddemo/', CARDDEMO_SOURCE, 'Try CardDemo')}</div></div>
 <div class="card"><h3>What you can check</h3><ul><li>Customer, account, card and transaction flows</li><li>Batch and online behaviour in one system</li><li>Business rules written once, in SPP</li><li>The difftest and <code>.spptest</code> evidence</li></ul><p style="margin-top:12px"><a class="link-arrow" href="/conversion/#carddemo">Case study</a></p></div></div></div></section>
@@ -561,19 +561,19 @@ def performance():
         'Counts come from the evidence files published below; each file lists every program or suite.',
         ['System', 'Original language', 'Compared', 'Differences', 'Exported .spptest tests'],
         [
-            ('AWS CardDemo (public sample)', 'COBOL: batch, CICS online, Db2', '2,693 cases, 34 programs', '0', '3,823 pass, 0 fail'),
+            ('AWS CardDemo (public sample)', 'COBOL: batch, CICS online, Db2', '2,693 cases, 34 programs', '0', '3,481 pass, 0 fail, 0 skipped'),
             ('IBM CICS GENAPP (public sample)', 'COBOL: CICS, Db2', '746 operations: 714 cases plus four 8-step lifecycles; 31 programs converted', '0', '842 pass, 0 fail, 0 skipped'),
             ('OPEX exchange (open source)', 'Kotlin / JVM, PostgreSQL', '2,783 checkpoints in 82 runs (release 26.12)', '0 unexplained; 55 classified departures (2,728 exact)', 'not exported'),
         ], 'Differential test results')
     parity = perf_table(
-        'Tests passing, with 0 differences against the native run. &ldquo;Native&rdquo; is the S++ Community runtime. &ldquo;Not run&rdquo; means that combination was not run. The Petstore counts differ per runtime because each runtime&rsquo;s suite has its own test set; they are not meant to be equal. The CardDemo figure is for the public copy (115 files).',
+        'Tests passing, with 0 differences against the native run. &ldquo;Native&rdquo; is the S++ Community runtime. &ldquo;Not run&rdquo; means that combination was not run. The Petstore counts differ per runtime because each runtime&rsquo;s suite has its own test set; they are not meant to be equal. The CardDemo native count was measured on the published copy (115 files); the Spring Boot and TypeScript runs used the full internal copy of the suite, 3,823 tests each, so those cells are not directly comparable with the native cell.',
         ['Demo', 'Native', 'Spring Boot, H2', 'Spring Boot, PostgreSQL', 'TypeScript'],
         [
-            ('AWS CardDemo (public copy)', '3,823', '3,823', 'not run', '3,823'),
+            ('AWS CardDemo', '3,481 (public copy)', '3,823 (full copy)', 'not run', '3,823 (full copy)'),
             ('IBM GENAPP', '842', '842', 'not run', '842'),
             ('Bank deposit', '90', '90', '90', '90'),
             ('Petstore', '42 (+1 skipped)', '68', '68', '28'),
-            ('Credit card platform', '4,145', 'pending', '&mdash;', '269'),
+            ('Credit card platform', '269', 'pending', '&mdash;', '269'),
         ], 'Test parity across runtimes')
 
     oss = perf_table(
@@ -906,7 +906,7 @@ def credit_card():
 <div class="card"><div class="stat">269</div><p class="stat-label">native S++ tests, built and run in CI against the public S++ Community SDK</p></div>
 <div class="card"><div class="stat">BIAN 14.0</div><p class="stat-label">service landscape; Card Transaction Tracking replaces the earlier Credit Card Position Keeping domain</p></div>
 <div class="card"><div class="stat">Apache-2.0</div><p class="stat-label">licence; third-party sources keep their own, listed in the licence register</p></div></div>
-<p class="section-intro" style="margin-top:24px">Runs today on S++ Community (native): 16 domain packages, 111 scenarios and 269 tests. The Spring Boot, TypeScript and S++ Enterprise deployment targets for the credit card platform are planned, not yet available.</p></div></section>
+<p class="section-intro" style="margin-top:24px">Runs today on S++ Community (native): 16 domain packages, 111 scenarios and 269 native tests. The TypeScript target passes the same 269 tests; the Spring Boot target is in progress. The S++ Enterprise deployment is planned, not yet available.</p></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Scope</p><h2>Issuer side, end to end.</h2>
 <ul>
@@ -1099,7 +1099,7 @@ def cobol_to_java():
 <section class="band"><div class="wrap"><p class="kicker">Proof</p><h2>Our COBOL to Java migration approach: how equivalence is shown.</h2>
 <p class="section-intro">Difftest runs the original COBOL and the converted S++ on the same cases. It compares outputs, records, COMMAREA bytes and abend codes, and every difference is classified as intentional, converter defect, approved, or environment limit. Accepted cases are exported as <code>.spptest</code> tests, so the converted system can be tested without the COBOL.</p>
 <div class="grid grid-2">
-<div class="card"><h3>AWS CardDemo (Apache-2.0)</h3><p>34 programs converted, three IMS programs as specifications only. 2,693 difftest cases against the COBOL original, 0 differences. 3,823 exported <code>.spptest</code> tests pass on S++. <a class="link-arrow" href="/conversion/#carddemo">Case study</a></p></div>
+<div class="card"><h3>AWS CardDemo (Apache-2.0)</h3><p>34 programs converted, three IMS programs as specifications only. 2,693 difftest cases against the COBOL original, 0 differences. 3,481 exported <code>.spptest</code> tests pass on S++. <a class="link-arrow" href="/conversion/#carddemo">Case study</a></p></div>
 <div class="card"><h3>IBM GENAPP (EPL-2.0)</h3><p>All 31 programs converted. 746 compared operations (714 cases and four 8-step lifecycles), 0 differences. Each comparison covers the full 32,500-byte COMMAREA, the abend code and the database tables. <a class="link-arrow" href="/demos/#genapp">Live demo</a></p></div>
 </div>
 
@@ -1191,7 +1191,7 @@ def ai_legacy_migration():
 <li><strong>Early runs fail.</strong> The first round of the account-update transaction had three cases that differed on required diagnostics. Each was corrected one by one.</li>
 </ul>
 
-<p>Results on the two public samples: 2,693 CardDemo cases and 746 GENAPP operations with 0 differences, and 3,823 and 842 exported <code>.spptest</code> tests passing. Details: <a class="link-arrow" href="/performance/">test data</a>, <a class="link-arrow" href="/product/testing/">testing and debugging</a>.</p>
+<p>Results on the two public samples: 2,693 CardDemo cases and 746 GENAPP operations with 0 differences, and 3,481 and 842 exported <code>.spptest</code> tests passing. Details: <a class="link-arrow" href="/performance/">test data</a>, <a class="link-arrow" href="/product/testing/">testing and debugging</a>.</p>
 
 </div></section>
 

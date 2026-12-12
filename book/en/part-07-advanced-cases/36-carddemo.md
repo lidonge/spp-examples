@@ -21,7 +21,7 @@ The oracle is the original program compiled with GnuCOBOL 3.1.2 (IBM dialect, Be
 |Evidence|Result|
 |---|---|
 |Differential cases, 34 programs|2,693 cases, 0 differences|
-|Native `.spptest` suites exported from the archived runs|115 files, 3,823 tests, all pass|
+|Native `.spptest` suites exported from the archived runs|115 files, 3,481 tests, all pass|
 |Case IDs with a complete native projection|2,652 of 2,693 (13 partial, 28 none)|
 
 Source defects are reproduced, not fixed. In the daily transaction report (CBTRN03C) the last amount is added twice at end of file; in the interest job (CBACT04C) the last account group's totals are not rolled forward. Each such behaviour is listed per program and covered by cases. The fixtures are synthetic and finite: this is differential evidence, not a proof, and z/OS record framing and real CICS/IMS behaviour are outside it.
