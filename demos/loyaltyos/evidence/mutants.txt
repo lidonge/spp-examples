@@ -1,0 +1,10 @@
+Mutation check: built-in one-line S++ mutants run on the 96-case smoke grid; each must change at least one case.
+
+Command:
+  tools/mutants.py .scratch/smoke.jsonl .scratch/smoke-oracle.jsonl
+
+Result (summary lines; per-field listings omitted):
+  Caught ignore-tier with 55 differences
+  Caught newest-tie-first with 10 differences
+  Caught exclude-expiry-boundary with 35 differences
+  Caught skip-refund-lot-priority with 5 differences

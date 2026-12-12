@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "source_language": "typescript",
+  "program": "reverse",
+  "unit": "PointsService.reverse / consumeLots / applyTxToBalance",
+  "inputs": [
+    "Referenced ledger entry, opening account and lots, optional stored replay and claim status"
+  ],
+  "rules": [
+    "Return missing for an absent or out-of-program reference. Replay returns the recorded absolute amount. Reject reversal of a reversal, or a second claim under a different key.",
+    "A held earn reversal reduces pending. A settled earn reversal debits its own residual lot first, then uses normal FIFO. Uncovered points become debt and a negative balance records an audit.",
+    "Reversing a redemption credits the wallet. Credit pays down debt first and only its surplus forms a new lot.",
+    "Persisted REVERSE amount has the original transaction's signed effect, so redemption reversals store a negative amount. Lifetime counters do not change."
+  ],
+  "boundary": "Refund-style full reversals of EARN or REDEEM, plus matching replay and rejection cases. Audit actor, prose, and other adjustment/coalition transaction types are outside the seam."
+}

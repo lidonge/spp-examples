@@ -1,0 +1,29 @@
+domain loyalty;
+phy {
+    environment testing {
+        repository records {
+            adapter jdbcObjectRepository;
+            config default = true;
+            config appDdlTables = true;
+            config datasourceUrl = "jdbc:h2:mem:loyalty_spp;DB_CLOSE_DELAY=-1";
+            config driverClassName = "org.h2.Driver";
+            config table = "loyalty_records";
+        }
+        backend loyaltyDatabase {
+            adapter localJdbc;
+            at loyaltyResource;
+            repository records;
+            quantumStore positions;
+            config datasourceUrl = "jdbc:h2:mem:loyalty_spp;DB_CLOSE_DELAY=-1";
+            config driverClassName = "org.h2.Driver";
+        }
+        quantumStore positions {
+            adapter jdbcQuantum;
+            config datasourceUrl = "jdbc:h2:mem:loyalty_spp;DB_CLOSE_DELAY=-1";
+            config driverClassName = "org.h2.Driver";
+            config journalStore = "com.servpp.service.transaction.JdbcQuantumJournalStore";
+            config journalTable = "loyalty_journal";
+            config valueTable = "loyalty_values";
+        }
+    }
+}

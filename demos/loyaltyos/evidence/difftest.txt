@@ -1,0 +1,17 @@
+Differential test: the original LoyaltyOS PointsService (v1.9.3, commit 1387117be3035df4ae0ff4b347d2cd4b34f50fa4, Prisma 5.22.0 on PostgreSQL 16) against the generated S++ scenarios.
+
+Original:  unmodified upstream PointsService methods, run by oracle/original.ts
+S++:       generated and compiled by the S++ Community CLI (spp-basic main e4b3928eb923feb317ad82c5663f042683c4efe5), JDK 25.0.5.1
+Cases:     seeded and deterministic (oracle/cases.py), 1,200 per unit
+
+Command:
+  oracle/cases.py all > .scratch/cases.jsonl
+  tools/run-oracle.sh .scratch/cases.jsonl .scratch/oracle.jsonl
+  tools/difftest.py .scratch/cases.jsonl .scratch/oracle.jsonl
+
+Result:
+  earn: 1200 cases, 40512 fields, 0 differences
+  redeem: 1200 cases, 36804 fields, 0 differences
+  expire: 1200 cases, 38868 fields, 0 differences
+  reverse: 1200 cases, 37200 fields, 0 differences
+  total: 4800 cases, 153384 fields, 0 differences

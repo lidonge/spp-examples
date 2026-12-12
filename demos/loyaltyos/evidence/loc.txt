@@ -1,0 +1,14 @@
+Line counts, original definitions against S++ (rule: tools/line-counts.py).
+
+  S++ 273 spp/loyalty.spp
+   458 selected,  765 whole  packages/core/src/service.ts
+      isUniqueViolation, PointsService.earn, PointsService.redeem, PointsService.reverse, PointsService.expire, PointsService.backfillLotExpiry, PointsService.expireLots, PointsService.expireInactiveAccounts, PointsService.lockAccount, PointsService.consumeLots, PointsService.programHoldDays, PointsService.programExpiry, PointsService.ensureAccount, PointsService.idempotentEarn, PointsService.idempotentResult
+    60 selected,  186 whole  packages/core/src/repository.ts
+      createRepository.findProgramHoldDays, createRepository.findProgramExpiry, createRepository.findTxByIdempotencyKey, createRepository.findTxById, createRepository.findActiveRules, createRepository.findExpiredLots, createRepository.findActiveAccounts, createRepository.findLotsWithoutExpiry
+    55 selected,   60 whole  packages/core/src/rules.ts
+      evaluateRules, matchesConditions, calculateEffectiveAmount
+    12 selected,   13 whole  packages/core/src/expiry.ts
+      addMonths, lotExpiresAt
+    15 selected,   85 whole  packages/core/src/ledger.ts
+      applyTxToBalance
+   600 selected, 1109 whole  total

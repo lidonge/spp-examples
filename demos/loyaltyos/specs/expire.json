@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "source_language": "typescript",
+  "program": "expire",
+  "unit": "PointsService.expire / backfillLotExpiry / expireLots / expireInactiveAccounts",
+  "inputs": [
+    "Program and account expiry policy, current time, existing lot dates, opening balance"
+  ],
+  "rules": [
+    "NONE leaves all positions alone. PER_LOT assigns absent deadlines to lots with positive remaining based on later of creation and policy change, plus calendar months.",
+    "Items with positive remaining expire on or before the sweep instant. Expire only the remaining points, ordered by deadline, with one posting per qualifying lot.",
+    "INACTIVITY uses the later of the last activity and policy change. If due and balance is positive, consume all remaining lots and write one expiry entry."
+  ],
+  "boundary": "One account and first expiry attempt for each fixture. A subsequent sweep of exhausted lots is represented by zero remaining. Due per-lot deadlines are distinct in expiry fixtures."
+}
