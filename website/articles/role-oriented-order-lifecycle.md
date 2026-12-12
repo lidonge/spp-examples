@@ -15,7 +15,7 @@ The [order model](/sources/petstore-demo/petshop/order/petshop-00-model.spp/) de
 ```spp
 take Goods as OrderLine {
     String name = name;
-    BigDecimal unitPrice = price;
+    decimal unitPrice = price;
 }
 ```
 
@@ -26,7 +26,7 @@ These roles describe different business responsibilities rather than subclasses 
 The payment scenario declares its participants by role:
 
 ```spp
-Scenario serial payShopOrder(Buyer, Merchant, ShopOrder, PaymentAgreement)
+Scenario payShopOrder(Buyer, Merchant, ShopOrder, PaymentAgreement)
 ```
 
 This is the declaration from the [payment scenario](/sources/petstore-demo/petshop/payment/petshop-scene-payShopOrder.spp/). The buyer pays, the merchant receives funds, the order changes state and the agreement carries this payment's business facts.

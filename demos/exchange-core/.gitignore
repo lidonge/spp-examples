@@ -1,0 +1,5 @@
+.scratch/
+cases/*.jsonl
+cases/*.txt
+expected/*.jsonl
+expected/*.log

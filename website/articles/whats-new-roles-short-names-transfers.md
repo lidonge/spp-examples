@@ -9,7 +9,7 @@ The public basic SDK moved quickly in the last weeks of November 2026. This note
 A service or scenario now lists participant **types only**. It no longer declares parameter names. Inside the body each participant is referred to by a short name: the type name in lower camel case, so `Buyer` is `buyer` and `StockLine[]` is `stockLines`.
 
 ```spp
-Scenario serial fundShopWallet(Buyer, SettlementAccount, WalletFundingAgreement) {
+Scenario fundShopWallet(Buyer, SettlementAccount, WalletFundingAgreement) {
     checkBuyerCredential;
     checkFundingAmount;
     prepareWalletFunding;

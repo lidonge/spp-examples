@@ -32,19 +32,19 @@ The daily posting job (CBTRN02C, 731 COBOL lines, 102 S++ lines) decides the out
 
 ```spp
 quantum update postMovements(PostingFacts, PostingPlan, PostingLegs) {
-    if (PostingPlan.balanceDelta < 0) {
-        PostingFacts.balance -> PostingLegs.clearing : -PostingPlan.balanceDelta;
+    if (postingPlan.balanceDelta < 0) {
+        postingFacts.balance -> postingLegs.clearing : -postingPlan.balanceDelta;
     } else {
-        PostingLegs.clearing -> PostingFacts.balance : PostingPlan.balanceDelta;
+        postingLegs.clearing -> postingFacts.balance : postingPlan.balanceDelta;
     }
     // the same pattern for cycleCredit, cycleDebit and categoryBalance
 }
 
-Scenario serial postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
+Scenario postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
     decidePosting;
-    if (PostingPlan.outcome == PostingOutcome.Posted) {
+    if (postingPlan.outcome == PostingOutcome.POSTED) {
         transaction {
-            postMovements bounds { PostingFacts.balance: [null, null]; /* ... */ };
+            postMovements bounds { postingFacts.balance: [null, null]; /* ... */ };
         }
     }
 }
@@ -54,22 +54,22 @@ The bill payment flow (COBIL00C, 572 COBOL lines, 77 S++ lines) keeps the whole 
 
 ```spp
 atomic calculate planBillPayment(BillPaymentFacts, BillPaymentAccount, BillPaymentPlan) {
-    if (!BillPaymentFacts.accountIdPresent) {
-        BillPaymentPlan.outcome = BillOutcome.MissingAccountId;
-    } else if (BillPaymentFacts.confirmation == BillConfirmation.No) {
-        BillPaymentPlan.outcome = BillOutcome.Cancelled;
-    } else if (BillPaymentFacts.lookup == BillAccountLookup.NotFound) {
-        BillPaymentPlan.outcome = BillOutcome.MissingAccount;
-    } else if (BillPaymentAccount.balance <= 0) {
-        BillPaymentPlan.outcome = BillOutcome.NothingDue;
+    if (!billPaymentFacts.accountIdPresent) {
+        billPaymentPlan.outcome = BillOutcome.MISSING_ACCOUNT_ID;
+    } else if (billPaymentFacts.confirmation == BillConfirmation.NO) {
+        billPaymentPlan.outcome = BillOutcome.CANCELLED;
+    } else if (billPaymentFacts.lookup == BillAccountLookup.NOT_FOUND) {
+        billPaymentPlan.outcome = BillOutcome.MISSING_ACCOUNT;
+    } else if (billPaymentAccount.balance <= 0) {
+        billPaymentPlan.outcome = BillOutcome.NOTHING_DUE;
     } else {
-        BillPaymentPlan.outcome = BillOutcome.AttemptPayment;
-        BillPaymentPlan.amount = BillPaymentAccount.balance % amountModulus;
+        billPaymentPlan.outcome = BillOutcome.ATTEMPT_PAYMENT;
+        billPaymentPlan.amount = billPaymentAccount.balance % amountModulus;
     }
 }
 ```
 
-The excerpt omits three branches, the initial assignments, the transaction-number line and the modulus constants that reproduce the legacy field widths. The payment itself is a one-line quantum update, `BillPaymentAccount.balance -> BillPaymentLeg.clearing : BillPaymentPlan.amount;`.
+The excerpt omits three branches, the initial assignments, the transaction-number line and the modulus constants that reproduce the legacy field widths. The payment itself is a one-line quantum update, `billPaymentAccount.balance -> billPaymentLeg.clearing : billPaymentPlan.amount;`.
 
 ## Size and Structure
 

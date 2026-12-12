@@ -20,7 +20,7 @@ A short Petstore contract is:
 Contract WalletFundingAgreement {
     Buyer buyer;
     SettlementAccount source;
-    BigDecimal(19, 2) amount;
+    decimal(19, 2) amount;
 }
 ```
 
@@ -36,7 +36,7 @@ Aggregating lines in a contract does not mean the contract plays each line. Comp
 
 S++ provides a business-invisible internal entity key for technical identity. Database uniqueness alone does not justify declaring a business `id`.
 
-Habitual fields such as `id` or `customerId` can imply nonexistent business credentials. The compiler checks suspicious habitual IDs and warns developers to confirm real meaning.
+Habitual fields such as `id` or `customerId` can imply nonexistent business credentials. The compiler checks suspicious habitual IDs (`id`, `version`, `rowKey`, `rowId`, `requestId`, `recordId` and any name ending in `Id`) and warns with `SPP_TECHNICAL_FIELD_NAME`. It is a warning, not an error: the build continues, and a blank `business("")` is still an error.
 
 Where an ID truly serves business, `business` explains its purpose and removes the warning. A receipt identifier used by customers to query results is one example:
 
@@ -47,6 +47,18 @@ Entity Receipt {
 ```
 
 Review asks who uses the number, in which activity and how it supports processing or verification. The `business` annotation explains that purpose rather than merely asserting uniqueness.
+
+## Names and Keywords
+
+Keywords are contextual. A word that starts a declaration or a statement (`transaction`, `check`, `query`, `update`, `default`, `domain`, `quantum`, `other` and the type names) is also a legal name for a field, a local variable, a member (`order.update`), an enum value or an argument, so a business term never has to be bent to avoid the language:
+
+```spp
+Contract Ticket { String check; String default; Mode mode; }
+Enum Mode { transaction, update, other }
+atomic calculate relabel(Ticket) { String delete = ticket.check; ticket.default = delete; }
+```
+
+Only the literals `null`, `true` and `false` stay reserved, plus a field named `class` (its Java accessor would override `getClass()`). A type, entity or service still cannot be named after a keyword. Generated code escapes the name for the target language and quotes it for SQL, so a column called `limit`, `order`, `group` or `user` is created and queried as a quoted identifier on H2 and PostgreSQL.
 
 Models are organized by membership, goods, cart, orders and other functions. See the [Petstore source guide](../../../demos/petstore/docs/language-tour.md).
 

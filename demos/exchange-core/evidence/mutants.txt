@@ -1,0 +1,9 @@
+maker-price: cases 206  commands 3835  fields compared 11917  differing cases 96  differing fields 1437  classified 0  store mismatches 0
+time-priority: cases 206  commands 3835  fields compared 11917  differing cases 143  differing fields 2607  classified 0  store mismatches 0
+fee-sides: cases 206  commands 3835  fields compared 11917  differing cases 117  differing fields 2053  classified 0  store mismatches 0
+fok-partial: cases 206  commands 3835  fields compared 11917  differing cases 28  differing fields 439  classified 0  store mismatches 0
+fok-budget: cases 206  commands 3835  fields compared 11917  differing cases 1  differing fields 8  classified 0  store mismatches 0
+no-ioc-release: cases 206  commands 3835  fields compared 11917  differing cases 190  differing fields 2725  classified 0  store mismatches 0
+no-nsf: cases 206  commands 3835  fields compared 11917  differing cases 52  differing fields 112  classified 0  store mismatches 0
+cancel-no-refund: cases 206  commands 3835  fields compared 11917  differing cases 74  differing fields 734  classified 0  store mismatches 0
+move-keeps-prio: cases 206  commands 3835  fields compared 11917  differing cases 66  differing fields 566  classified 0  store mismatches 0
