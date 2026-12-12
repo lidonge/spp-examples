@@ -1,5 +1,5 @@
 // to_currency_base_unit(_with_zero_decimal_check): two decimals rounded half up; none for a zero decimal currency under the zero decimal check
 atomic calculate baseUnitFromMinor(Money) {
-    money.major = roundHalfUp(money.minor / DECIMAL_BASE ^ money.digits, TWO_DECIMALS);
+    money.major = (money.minor / DECIMAL_BASE ^ money.digits).roundHalfUp(TWO_DECIMALS);
     money.scale = money.digits == 0 && money.zeroCheck ? 0 : TWO_DECIMALS;
 }

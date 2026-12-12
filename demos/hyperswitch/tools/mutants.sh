@@ -9,13 +9,13 @@ run() { n=$1; name=$2; sedexp=$3; d=.scratch/mut/$n-$name; rm -rf $d; mkdir -p $
   if ! SRC=$d/spp GEN=$d/gen tools/build-spp.sh > /dev/null 2>&1; then echo "$name: build failed" > $d/result; return; fi
   echo "$name: $(python3 tools/difftest.py --gen $d/gen --show 0 | grep -o 'differing cases [0-9]*')" > $d/result; rm -rf $d/gen; }
 cat > .scratch/mut/list <<'LIST'
-ceil-becomes-floor	s/ceil\(pct.base/floor(pct.base/
+ceil-becomes-floor	s/100\)\.ceil;/100).floor;/
 three-decimals-without-KWD	s/ \|\| c == Currency.KWD//
 JPY-replaced-by-JOD	s/c == Currency.JPY/c == Currency.JOD/
 major-of-3-decimals-by-100	s/money.major = money.minor \/ DECIMAL_BASE \^ money.digits;/money.major = money.minor \/ DECIMAL_BASE ^ min(money.digits, 2);/
-base-unit-rounds-down	s/roundHalfUp\(money.minor/roundDown(money.minor/
+base-unit-rounds-down	s/\.roundHalfUp\(TWO_DECIMALS\)/.roundDown(TWO_DECIMALS)/
 zero-check-keeps-decimals	s/\? 0 : TWO_DECIMALS;/? TWO_DECIMALS : TWO_DECIMALS;/
-minor-rounds-half-up	s/money.minor = money.major \* DECIMAL_BASE \^ money.digits;/money.minor = roundHalfUp(money.major * DECIMAL_BASE ^ money.digits, 0);/
+minor-rounds-half-up	s/money.minor = money.major \* DECIMAL_BASE \^ money.digits;/money.minor = (money.major * DECIMAL_BASE ^ money.digits).roundHalfUp(0);/
 additional-without-order	s/charge.additional = charge.netTotal - charge.order/charge.additional = charge.netTotal/
 base-without-previous-tax	s/ \+ charge.prevTaxOnSurcharge//
 auto-refunded-not-succeeded	s/s == AttemptStatus.CHARGED \|\| s == AttemptStatus.AUTO_REFUNDED\)/s == AttemptStatus.CHARGED || s == AttemptStatus.AUTHORIZED)/

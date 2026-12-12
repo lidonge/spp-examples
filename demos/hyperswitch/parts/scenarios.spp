@@ -1,37 +1,35 @@
-readonly Scenario serial currencyExponent(Money) {
-    currencyDigits;
-}
+readonly Scenario currencyExponent = currencyDigits;
 
-readonly Scenario serial majorString(Money) {
+readonly Scenario majorString(Money) {
     currencyDigits;
     majorFromMinor;
 }
 
-readonly Scenario serial baseUnit(Money) {
+readonly Scenario baseUnit(Money) {
     checkU32Range;
     currencyDigits;
     baseUnitFromMinor;
 }
 
-readonly Scenario serial minorFromMajor(Money) {
+readonly Scenario minorFromMajor(Money) {
     currencyDigits;
     minorOfMajor;
     checkI64Range;
 }
 
-readonly Scenario serial percentageValid(Pct) {
+readonly Scenario percentageValid(Pct) {
     trimPercentage;
     checkPercentage;
 }
 
-readonly Scenario serial applyPercentage(Pct) {
+readonly Scenario applyPercentage(Pct) {
     trimPercentage;
     checkPercentage;
     checkApplicable;
     ceilPercentage;
 }
 
-readonly Scenario serial surchargeDetails(Charge, Surcharge, SurchargeRate, SurchargeTax) {
+readonly Scenario surchargeDetails(Charge, Surcharge, SurchargeRate, SurchargeTax) {
     if (surcharge.isRate) {
         trimPercentage(rate);
         checkPercentage(rate);
@@ -53,23 +51,17 @@ readonly Scenario serial surchargeDetails(Charge, Surcharge, SurchargeRate, Surc
     chargeTotals;
 }
 
-readonly Scenario serial attemptStatusFacts(Attempt) {
+readonly Scenario attemptStatusFacts(Attempt) {
     attemptFlags;
     attemptIntent;
 }
 
-readonly Scenario serial intentStatusFacts(Intent) {
-    intentFacts;
-}
+readonly Scenario intentStatusFacts = intentFacts;
 
-readonly Scenario serial paymentMethodTransition(MethodMove) {
-    canTransition;
-}
+readonly Scenario paymentMethodTransition = canTransition;
 
-readonly Scenario serial payoutStatusFacts(Payout) {
-    payoutFacts;
-}
+readonly Scenario payoutStatusFacts = payoutFacts;
 
-readonly Scenario serial gateAction(Gate) {
+readonly Scenario gateAction(Gate) {
     checkGate;
 }

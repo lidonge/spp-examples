@@ -1,4 +1,4 @@
 // Percentage::apply_and_ceil_result, in exact decimals
 atomic calculate ceilPercentage(Pct) {
-    pct.amount = ceil(pct.base * #pct.text / 100);
+    pct.amount = (pct.base * #pct.text / 100).ceil;
 }

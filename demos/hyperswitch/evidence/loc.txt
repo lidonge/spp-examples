@@ -5,8 +5,8 @@ counts as ONE line (open brackets, trailing operator or dot, leading dot-chain).
 
                     decl   logic   total
   original          279     695     974
-  S++                73     171     244
-  S++ / original   0.26    0.25    0.25
+  S++                73     167     240
+  S++ / original   0.26    0.24    0.25
   (earlier physical-line count: original 293/960/1253, S++ 82/226/308, ratios 0.28/0.24/0.25)
 
 Tool output, original side then (after ---) the S++ files:
@@ -56,8 +56,8 @@ Tool output, original side then (after ---) the S++ files:
     1 logic crates/router/src/core/payments/operations/payment_recurrence.rs:87-91
   279 decl   695 logic   974 TOTAL
 ---
-   73 decl   171 logic  spp/payments.spp
-   73 decl   171 logic   244 TOTAL
+   73 decl   167 logic  spp/payments.spp
+   73 decl   167 logic   240 TOTAL
 
 The per-class and per-part line numbers in the text below come from the earlier physical-line count (every wrapped line and
 brace-only line counted); only the new totals above and the tool output are current.

@@ -23,21 +23,21 @@ Role Money {
     boolean zeroCheck;
     int digits;
     int scale;
-    BigDecimal(40,0,DOWN) minor;
-    BigDecimal(70,28,DOWN) major;
+    decimal(40,0,DOWN) minor;
+    decimal(70,28,DOWN) major;
 }
 
 // A percentage with at most two significant decimals (Percentage<2>), given as the text received, applied to an amount (base)
 Role Pct {
     String text;
-    BigDecimal(40,0,DOWN) base;
-    BigDecimal(40,0,DOWN) amount;
+    decimal(40,0,DOWN) base;
+    decimal(40,0,DOWN) amount;
 }
 
 // the surcharge decided for a payment: a fixed amount or a rate, and an optional tax rate on the surcharge
 Role Surcharge {
     boolean isRate;
-    BigDecimal(40,0,DOWN) fixedAmount;
+    decimal(40,0,DOWN) fixedAmount;
     boolean hasTax;
 }
 Role SurchargeRate short rate;
@@ -47,19 +47,19 @@ take Pct as SurchargeTax;
 
 // the amounts of a payment attempt (NetAmount) before the surcharge decision (an earlier surcharge and its tax may be on it) and the outcome
 Role Charge {
-    BigDecimal(40,0,DOWN) order;
-    BigDecimal(40,0,DOWN) shipping;
-    BigDecimal(40,0,DOWN) orderTax;
-    BigDecimal(40,0,DOWN) prevSurcharge;
-    BigDecimal(40,0,DOWN) prevTaxOnSurcharge;
-    BigDecimal(40,0,DOWN) interest;
-    BigDecimal(40,0,DOWN) offer;
-    BigDecimal(40,0,DOWN) base;
-    BigDecimal(40,0,DOWN) surcharge;
-    BigDecimal(40,0,DOWN) taxOnSurcharge;
-    BigDecimal(40,0,DOWN) totalSurcharge;
-    BigDecimal(40,0,DOWN) netTotal;
-    BigDecimal(40,0,DOWN) additional;
+    decimal(40,0,DOWN) order;
+    decimal(40,0,DOWN) shipping;
+    decimal(40,0,DOWN) orderTax;
+    decimal(40,0,DOWN) prevSurcharge;
+    decimal(40,0,DOWN) prevTaxOnSurcharge;
+    decimal(40,0,DOWN) interest;
+    decimal(40,0,DOWN) offer;
+    decimal(40,0,DOWN) base;
+    decimal(40,0,DOWN) surcharge;
+    decimal(40,0,DOWN) taxOnSurcharge;
+    decimal(40,0,DOWN) totalSurcharge;
+    decimal(40,0,DOWN) netTotal;
+    decimal(40,0,DOWN) additional;
 }
 
 // facts derived from the status of a payment attempt

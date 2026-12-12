@@ -4,7 +4,7 @@
 
 | What | Where |
 | --- | --- |
-| S++ source, assembled (one file, 244 code lines) | [`spp/payments.spp`](spp/payments.spp), APP declaration [`spp/payments.app`](spp/payments.app) |
+| S++ source, assembled (one file, 240 code lines) | [`spp/payments.spp`](spp/payments.spp), APP declaration [`spp/payments.app`](spp/payments.app) |
 | The same source in parts: declarations, 5 checks, 14 calculates, 12 scenarios | [`parts/`](parts/), [`frag/`](frag/) (`tools/assemble.sh` joins them) |
 | Case grid and the original code's results | [`cases/grid.jsonl`](cases/grid.jsonl), [`expected/grid.jsonl`](expected/grid.jsonl) |
 | Oracle driver: a small Rust crate that calls the original functions | [`oracle/driver/`](oracle/driver/) |
@@ -25,7 +25,7 @@ The Rust it replaces lives in `common_enums`, `common_utils`, `hyperswitch_domai
 
 * **29,041 cases, 85,207 compared fields, 0 unexplained differences.** 28,417 cases match the original exactly. In the other 624 the original computes money through floating point (`f64`) and gets a wrong result; there the comparison expects the exact decimal value, which the S++ produces in every case. See [`evidence/difftest.txt`](evidence/difftest.txt).
 * **The grid catches deliberate bugs.** 28 one-line mutants were put into the S++ one at a time, and every one changes at least one case (up to 5,797). The status grids list each status once, so a mutant of one status changes only a few cases. See [`evidence/mutants.txt`](evidence/mutants.txt).
-* **Size: 974 lines of Rust become 244 lines of S++**, counted by one layout-neutral rule on both sides (code lines only, declarations and logic apart, [`tools/loc.py`](tools/loc.py)): declarations 279 against 73 (S++/Rust 0.26), logic 695 against 171 (0.25), total 0.25. The Rust side is the slice in [`tools/loc-slice.txt`](tools/loc-slice.txt), including the status lists at the call sites of the payment operations. Two Rust functions list every currency with its decimal class (319 logic lines) and the `Currency` enum takes 162 lines; S++ declares the enum in one line and names the 24 exceptional currencies in one 7-line calculate. Without those two tables the logic is 376 Rust lines against 164 S++ lines (0.44). Counting rule (since 2026-12-10, layout-neutral, identical on both sides and in every language): blank lines, comment lines, imports and lines that hold only delimiters (`{`, `}`, `)`, `];`, `});`, Ruby `end`) are not counted, and a statement or declaration wrapped over several lines counts as one line, so line breaks and brace placement do not change the numbers. The rule is written at the top of [`tools/loc.py`](tools/loc.py). See [`evidence/loc.txt`](evidence/loc.txt).
+* **Size: 974 lines of Rust become 240 lines of S++**, counted by one layout-neutral rule on both sides (code lines only, declarations and logic apart, [`tools/loc.py`](tools/loc.py)): declarations 279 against 73 (S++/Rust 0.26), logic 695 against 167 (0.24), total 0.25. The Rust side is the slice in [`tools/loc-slice.txt`](tools/loc-slice.txt), including the status lists at the call sites of the payment operations. Two Rust functions list every currency with its decimal class (319 logic lines) and the `Currency` enum takes 162 lines; S++ declares the enum in one line and names the 24 exceptional currencies in one 7-line calculate. Without those two tables the logic is 376 Rust lines against 160 S++ lines (0.43). Counting rule (since 2026-12-10, layout-neutral, identical on both sides and in every language): blank lines, comment lines, imports and lines that hold only delimiters (`{`, `}`, `)`, `];`, `});`, Ruby `end`) are not counted, and a statement or declaration wrapped over several lines counts as one line, so line breaks and brace placement do not change the numbers. The rule is written at the top of [`tools/loc.py`](tools/loc.py). See [`evidence/loc.txt`](evidence/loc.txt).
 * The comparison covers the synthetic grid. It is evidence, not a proof of equivalence.
 
 ### The 624 floating point cases
@@ -51,7 +51,7 @@ atomic calculate surchargeAmount(Charge, Surcharge, SurchargeRate, SurchargeTax)
 
 // Percentage::apply_and_ceil_result, in exact decimals
 atomic calculate ceilPercentage(Pct) {
-    pct.amount = ceil(pct.base * #pct.text / 100);
+    pct.amount = (pct.base * #pct.text / 100).ceil;
 }
 ```
 
@@ -71,6 +71,8 @@ The first drafts of the calculates came from a local code model trained on S++, 
 Where the S++ is still longer than it needs to be: S++ has no enum set test (`status in {A, B}`) or mapping expression yet, so status lists are written as `==` comparisons and the attempt-to-intent mapping as an if/else chain (35 lines).
 
 ## Run it
+
+Last checked with the S++ Community CLI built from spp-basic main 8acf569 (current syntax: `decimal(p,s,mode)`, filters `[a == b]`, `+= 1`, `x.roundHalfUp(n)`, `Scenario name = calculate;`). The recorded test counts below are unchanged by that migration.
 
 Requirements: Git, curl, Python 3.9 or newer, JDK 25, the S++ Community CLI jar, a Maven repository with H2 2.2.224, MyBatis 3.5.15, jakarta.annotation-api 2.1.1, jakarta.validation-api 3.0.2, swagger-annotations 2.2.17 and jackson-databind-nullable 0.2.6; for the oracle, a Rust toolchain (rustup, stable) and a C compiler (OpenSSL is built from source).
 

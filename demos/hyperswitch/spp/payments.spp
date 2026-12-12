@@ -23,21 +23,21 @@ Role Money {
     boolean zeroCheck;
     int digits;
     int scale;
-    BigDecimal(40,0,DOWN) minor;
-    BigDecimal(70,28,DOWN) major;
+    decimal(40,0,DOWN) minor;
+    decimal(70,28,DOWN) major;
 }
 
 // A percentage with at most two significant decimals (Percentage<2>), given as the text received, applied to an amount (base)
 Role Pct {
     String text;
-    BigDecimal(40,0,DOWN) base;
-    BigDecimal(40,0,DOWN) amount;
+    decimal(40,0,DOWN) base;
+    decimal(40,0,DOWN) amount;
 }
 
 // the surcharge decided for a payment: a fixed amount or a rate, and an optional tax rate on the surcharge
 Role Surcharge {
     boolean isRate;
-    BigDecimal(40,0,DOWN) fixedAmount;
+    decimal(40,0,DOWN) fixedAmount;
     boolean hasTax;
 }
 Role SurchargeRate short rate;
@@ -47,19 +47,19 @@ take Pct as SurchargeTax;
 
 // the amounts of a payment attempt (NetAmount) before the surcharge decision (an earlier surcharge and its tax may be on it) and the outcome
 Role Charge {
-    BigDecimal(40,0,DOWN) order;
-    BigDecimal(40,0,DOWN) shipping;
-    BigDecimal(40,0,DOWN) orderTax;
-    BigDecimal(40,0,DOWN) prevSurcharge;
-    BigDecimal(40,0,DOWN) prevTaxOnSurcharge;
-    BigDecimal(40,0,DOWN) interest;
-    BigDecimal(40,0,DOWN) offer;
-    BigDecimal(40,0,DOWN) base;
-    BigDecimal(40,0,DOWN) surcharge;
-    BigDecimal(40,0,DOWN) taxOnSurcharge;
-    BigDecimal(40,0,DOWN) totalSurcharge;
-    BigDecimal(40,0,DOWN) netTotal;
-    BigDecimal(40,0,DOWN) additional;
+    decimal(40,0,DOWN) order;
+    decimal(40,0,DOWN) shipping;
+    decimal(40,0,DOWN) orderTax;
+    decimal(40,0,DOWN) prevSurcharge;
+    decimal(40,0,DOWN) prevTaxOnSurcharge;
+    decimal(40,0,DOWN) interest;
+    decimal(40,0,DOWN) offer;
+    decimal(40,0,DOWN) base;
+    decimal(40,0,DOWN) surcharge;
+    decimal(40,0,DOWN) taxOnSurcharge;
+    decimal(40,0,DOWN) totalSurcharge;
+    decimal(40,0,DOWN) netTotal;
+    decimal(40,0,DOWN) additional;
 }
 
 // facts derived from the status of a payment attempt
@@ -115,7 +115,7 @@ atomic check checkI64Range(Money) {
 
 // Percentage::from_string: a decimal text, 0..=100, at most 2 significant decimals (trailing zeros do not count)
 atomic check checkPercentage(Pct) {
-    require(pct.text.isDigital && #pct.text >= 0 && #pct.text <= 100 && roundDown(#pct.text, 2) == #pct.text, RejectionCode.INVALID_PERCENTAGE);
+    require(pct.text.isDigital && #pct.text >= 0 && #pct.text <= 100 && (#pct.text).roundDown(2) == #pct.text, RejectionCode.INVALID_PERCENTAGE);
 }
 
 // apply_and_ceil_result refuses amounts above i64::MAX / 10000
@@ -216,7 +216,7 @@ atomic calculate attemptIntent(Attempt) {
 
 // to_currency_base_unit(_with_zero_decimal_check): two decimals rounded half up; none for a zero decimal currency under the zero decimal check
 atomic calculate baseUnitFromMinor(Money) {
-    money.major = roundHalfUp(money.minor / DECIMAL_BASE ^ money.digits, TWO_DECIMALS);
+    money.major = (money.minor / DECIMAL_BASE ^ money.digits).roundHalfUp(TWO_DECIMALS);
     money.scale = money.digits == 0 && money.zeroCheck ? 0 : TWO_DECIMALS;
 }
 
@@ -229,7 +229,7 @@ atomic calculate canTransition(MethodMove) {
 
 // Percentage::apply_and_ceil_result, in exact decimals
 atomic calculate ceilPercentage(Pct) {
-    pct.amount = ceil(pct.base * #pct.text / 100);
+    pct.amount = (pct.base * #pct.text / 100).ceil;
 }
 
 // NetAmount::get_total_amount before the surcharge decision: the base of a rate surcharge
@@ -304,40 +304,38 @@ atomic calculate trimPercentage(Pct) {
     }
 }
 
-readonly Scenario serial currencyExponent(Money) {
-    currencyDigits;
-}
+readonly Scenario currencyExponent = currencyDigits;
 
-readonly Scenario serial majorString(Money) {
+readonly Scenario majorString(Money) {
     currencyDigits;
     majorFromMinor;
 }
 
-readonly Scenario serial baseUnit(Money) {
+readonly Scenario baseUnit(Money) {
     checkU32Range;
     currencyDigits;
     baseUnitFromMinor;
 }
 
-readonly Scenario serial minorFromMajor(Money) {
+readonly Scenario minorFromMajor(Money) {
     currencyDigits;
     minorOfMajor;
     checkI64Range;
 }
 
-readonly Scenario serial percentageValid(Pct) {
+readonly Scenario percentageValid(Pct) {
     trimPercentage;
     checkPercentage;
 }
 
-readonly Scenario serial applyPercentage(Pct) {
+readonly Scenario applyPercentage(Pct) {
     trimPercentage;
     checkPercentage;
     checkApplicable;
     ceilPercentage;
 }
 
-readonly Scenario serial surchargeDetails(Charge, Surcharge, SurchargeRate, SurchargeTax) {
+readonly Scenario surchargeDetails(Charge, Surcharge, SurchargeRate, SurchargeTax) {
     if (surcharge.isRate) {
         trimPercentage(rate);
         checkPercentage(rate);
@@ -359,23 +357,17 @@ readonly Scenario serial surchargeDetails(Charge, Surcharge, SurchargeRate, Surc
     chargeTotals;
 }
 
-readonly Scenario serial attemptStatusFacts(Attempt) {
+readonly Scenario attemptStatusFacts(Attempt) {
     attemptFlags;
     attemptIntent;
 }
 
-readonly Scenario serial intentStatusFacts(Intent) {
-    intentFacts;
-}
+readonly Scenario intentStatusFacts = intentFacts;
 
-readonly Scenario serial paymentMethodTransition(MethodMove) {
-    canTransition;
-}
+readonly Scenario paymentMethodTransition = canTransition;
 
-readonly Scenario serial payoutStatusFacts(Payout) {
-    payoutFacts;
-}
+readonly Scenario payoutStatusFacts = payoutFacts;
 
-readonly Scenario serial gateAction(Gate) {
+readonly Scenario gateAction(Gate) {
     checkGate;
 }

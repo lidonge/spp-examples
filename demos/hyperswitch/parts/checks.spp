@@ -10,7 +10,7 @@ atomic check checkI64Range(Money) {
 
 // Percentage::from_string: a decimal text, 0..=100, at most 2 significant decimals (trailing zeros do not count)
 atomic check checkPercentage(Pct) {
-    require(pct.text.isDigital && #pct.text >= 0 && #pct.text <= 100 && roundDown(#pct.text, 2) == #pct.text, RejectionCode.INVALID_PERCENTAGE);
+    require(pct.text.isDigital && #pct.text >= 0 && #pct.text <= 100 && (#pct.text).roundDown(2) == #pct.text, RejectionCode.INVALID_PERCENTAGE);
 }
 
 // apply_and_ceil_result refuses amounts above i64::MAX / 10000
