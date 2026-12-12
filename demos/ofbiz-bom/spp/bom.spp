@@ -26,8 +26,8 @@ Role Assoc {
     Date fromDay;
     Date thruDay;
     int seq;
-    BigDecimal(60,40,DOWN) quantity;
-    BigDecimal(60,40,DOWN) scrap;
+    decimal(60,40,DOWN) quantity;
+    decimal(60,40,DOWN) scrap;
     int row;                        // position in the table
     boolean live;                   // effective on the run day
 }
@@ -40,7 +40,7 @@ Role MfgRule {
     String(20) productFeature;
     String(10) ruleOperator;
     String(20) productIdInSubst;
-    BigDecimal(60,40,DOWN) quantity;
+    decimal(60,40,DOWN) quantity;
     String(10) ruleSeq;
     Date fromDay;
     Date thruDay;
@@ -58,9 +58,9 @@ Role Node {
     int depth;
     String(20) subst;           // the substituted node's product, empty if none
     String(10) rule;                // the applied rule, empty if none
-    BigDecimal(60,40,DOWN) multiplier;
-    BigDecimal(60,40,DOWN) scrap;
-    BigDecimal(60,40,DOWN) quantity;
+    decimal(60,40,DOWN) multiplier;
+    decimal(60,40,DOWN) scrap;
+    decimal(60,40,DOWN) quantity;
     boolean printed;
     boolean done;
     int lastSeq;                    // the child line taken last: sequenceNum, productIdTo tie text, row
@@ -72,9 +72,9 @@ Role Node {
 Role Line {
     String(20) partNo;
     int depth;
-    BigDecimal(60,40,DOWN) quantity;
-    BigDecimal(60,40,DOWN) multiplier;
-    BigDecimal(60,40,DOWN) scrap;
+    decimal(60,40,DOWN) quantity;
+    decimal(60,40,DOWN) multiplier;
+    decimal(60,40,DOWN) scrap;
     String(20) subst;
     String(10) rule;
 }
@@ -82,14 +82,14 @@ Role Line {
 // summarised quantity of a product over the whole tree (first-visit order)
 Role Sum {
     String(20) partNo;
-    BigDecimal(60,40,DOWN) quantity;
+    decimal(60,40,DOWN) quantity;
 }
 
 Contract Run {
     String(20) partNo;
     String(30) bomType;
     Date day;
-    BigDecimal(60,40,DOWN) rootQuantity;
+    decimal(60,40,DOWN) rootQuantity;
     boolean excludeWips;
     int mode;                       // 0 explosion, 1 single level
     Failure failure;
@@ -102,9 +102,9 @@ Contract Run {
 // below depth 1 the product for rules is null (getRootNode() returns the parent)
 atomic calculate configure(Run, Part[], Assoc[], MfgRule[], Node[], Line[], Sum[]) {
     Node child = nodes.last;
-    Node parent = nodes[depth = child.depth - 1].last;
-    Assoc line = assocs[row = parent.lastRow].first;
-    Part part = parts[partNo = child.partNo].first;
+    Node parent = nodes[depth == child.depth - 1].last;
+    Assoc line = assocs[row == parent.lastRow].first;
+    Part part = parts[partNo == child.partNo].first;
     if (part != null && part.isVirtual) {
         String forRules = parent.depth <= 1 ? run.rootForRules : "";
         MfgRule rule = mfgRules[usable && productIdIn == child.partNo && partNo == forRules && productIdFor == line.partNo].first;
@@ -122,7 +122,7 @@ atomic calculate configure(Run, Part[], Assoc[], MfgRule[], Node[], Line[], Sum[
             child.rule = rule.ruleSeq;
             child.multiplier = rule.quantity > 0 ? rule.quantity : child.multiplier;
         }
-        part = parts[partNo = child.partNo].first;
+        part = parts[partNo == child.partNo].first;
     }
     if (part == null) {
         run.failure = Failure.DANGLING_COMPONENT;
@@ -139,21 +139,21 @@ atomic calculate explode(Run, Part[], Assoc[], MfgRule[], Feature[], Node[], Lin
     for (Assoc assoc : assocs) {
         assoc.row = row;
         assoc.live = (assoc.fromDay == null || assoc.fromDay <= run.day) && (assoc.thruDay == null || assoc.thruDay > run.day);
-        row++;
+        row += 1;
     }
     for (MfgRule rule : mfgRules) {
         rule.usable = (rule.fromDay == null || rule.fromDay <= run.day) && (rule.thruDay == null || rule.thruDay > run.day)
-            && rule.ruleOperator == OP_OR && (rule.productFeature == BLANK || features[feature = rule.productFeature].length > 0);
+            && rule.ruleOperator == OP_OR && (rule.productFeature == BLANK || features[feature == rule.productFeature].length > 0);
     }
     resolveRoot;
-    while (run.failure == Failure.NONE && nodes[done = false].length > 0) {
+    while (run.failure == Failure.NONE && nodes[done == false].length > 0) {
         nextChild;
     }
 }
 
 // the open node takes its next BOM line: its own lines ordered by (sequenceNum, productIdTo), without own lines those of its substituted node ordered by sequenceNum (ties in table order)
 atomic calculate nextChild(Run, Part[], Assoc[], MfgRule[], Node[], Line[], Sum[]) {
-    Node parent = nodes[done = false].last;
+    Node parent = nodes[done == false].last;
     boolean ownLines = parent.subst == BLANK || assocs[partNo == parent.partNo && assocType == run.bomType && live].length > 0;
     String owner = ownLines ? parent.partNo : parent.subst;
     Assoc next = null;
@@ -189,7 +189,7 @@ atomic calculate resolveRoot(Run, Part[], Assoc[], Node[], Line[], Sum[]) {
     run.rootForRules = variant == null || hasBom ? run.partNo : variant.partNo;
     Assoc rootMade = assocs[partNo == run.rootForRules && assocType == TYPE_MANUFACTURED && live].first;
     String rootNo = rootMade == null ? run.rootForRules : rootMade.productIdTo;
-    if (parts[partNo = original].length == 0 || parts[partNo = rootNo].length == 0) {
+    if (parts[partNo == original].length == 0 || parts[partNo == rootNo].length == 0) {
         run.failure = Failure.NO_ROOT;
     } else {
         nodes += {partNo: rootNo, subst: original, rule: BLANK, multiplier: 1, scrap: 1, quantity: run.rootQuantity, printed: true,
@@ -205,16 +205,14 @@ atomic calculate visit(Run, Part[], Node[], Line[], Sum[]) {
         lines += {partNo: node.partNo, depth: node.depth, quantity: node.quantity, multiplier: node.multiplier, scrap: node.scrap,
                   subst: node.subst, rule: node.rule};
     }
-    Sum sum = sums[partNo = node.partNo].first;
+    Sum sum = sums[partNo == node.partNo].first;
     if (sum == null) {
         sums += {partNo: node.partNo, quantity: node.quantity};
     } else {
         sum.quantity += node.quantity;
     }
-    Part part = parts[partNo = node.partNo].first;
+    Part part = parts[partNo == node.partNo].first;
     run.virtualSeen = run.virtualSeen || part.isVirtual;
 }
 
-readonly Scenario serial explodeBom(Run, Part[], Assoc[], MfgRule[], Feature[], Node[], Line[], Sum[]) {
-    explode;
-}
+readonly Scenario explodeBom = explode;

@@ -5,8 +5,8 @@ counts as ONE line (open brackets, trailing operator or dot, leading dot-chain).
 
                     decl   logic   total
   original           47     182     229
-  S++                69      85     154
-  S++ / original   1.47    0.47    0.67
+  S++                69      84     153
+  S++ / original   1.47    0.46    0.67
   (earlier physical-line count: original 47/268/315, S++ 77/107/184, ratios 1.64/0.40/0.58)
 
 Tool output, original side then (after ---) the S++ files:
@@ -18,8 +18,8 @@ Tool output, original side then (after ---) the S++ files:
    11 decl  applications/datamodel/entitydef/manufacturing-entitymodel.xml:43,47-55,57
    47 decl   182 logic   229 TOTAL
 ---
-   69 decl    85 logic  spp/bom.spp
-   69 decl    85 logic   154 TOTAL
+   69 decl    84 logic  spp/bom.spp
+   69 decl    84 logic   153 TOTAL
 
 The per-class and per-part line numbers in the text below come from the earlier physical-line count (every wrapped line and
 brace-only line counted); only the new totals above and the tool output are current.

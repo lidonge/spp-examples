@@ -1,6 +1,6 @@
 // the open node takes its next BOM line: its own lines ordered by (sequenceNum, productIdTo), without own lines those of its substituted node ordered by sequenceNum (ties in table order)
 atomic calculate nextChild(Run, Part[], Assoc[], MfgRule[], Node[], Line[], Sum[]) {
-    Node parent = nodes[done = false].last;
+    Node parent = nodes[done == false].last;
     boolean ownLines = parent.subst == BLANK || assocs[partNo == parent.partNo && assocType == run.bomType && live].length > 0;
     String owner = ownLines ? parent.partNo : parent.subst;
     Assoc next = null;

@@ -8,7 +8,7 @@ atomic calculate resolveRoot(Run, Part[], Assoc[], Node[], Line[], Sum[]) {
     run.rootForRules = variant == null || hasBom ? run.partNo : variant.partNo;
     Assoc rootMade = assocs[partNo == run.rootForRules && assocType == TYPE_MANUFACTURED && live].first;
     String rootNo = rootMade == null ? run.rootForRules : rootMade.productIdTo;
-    if (parts[partNo = original].length == 0 || parts[partNo = rootNo].length == 0) {
+    if (parts[partNo == original].length == 0 || parts[partNo == rootNo].length == 0) {
         run.failure = Failure.NO_ROOT;
     } else {
         nodes += {partNo: rootNo, subst: original, rule: BLANK, multiplier: 1, scrap: 1, quantity: run.rootQuantity, printed: true,

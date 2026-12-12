@@ -26,8 +26,8 @@ Role Assoc {
     Date fromDay;
     Date thruDay;
     int seq;
-    BigDecimal(60,40,DOWN) quantity;
-    BigDecimal(60,40,DOWN) scrap;
+    decimal(60,40,DOWN) quantity;
+    decimal(60,40,DOWN) scrap;
     int row;                        // position in the table
     boolean live;                   // effective on the run day
 }
@@ -40,7 +40,7 @@ Role MfgRule {
     String(20) productFeature;
     String(10) ruleOperator;
     String(20) productIdInSubst;
-    BigDecimal(60,40,DOWN) quantity;
+    decimal(60,40,DOWN) quantity;
     String(10) ruleSeq;
     Date fromDay;
     Date thruDay;
@@ -58,9 +58,9 @@ Role Node {
     int depth;
     String(20) subst;           // the substituted node's product, empty if none
     String(10) rule;                // the applied rule, empty if none
-    BigDecimal(60,40,DOWN) multiplier;
-    BigDecimal(60,40,DOWN) scrap;
-    BigDecimal(60,40,DOWN) quantity;
+    decimal(60,40,DOWN) multiplier;
+    decimal(60,40,DOWN) scrap;
+    decimal(60,40,DOWN) quantity;
     boolean printed;
     boolean done;
     int lastSeq;                    // the child line taken last: sequenceNum, productIdTo tie text, row
@@ -72,9 +72,9 @@ Role Node {
 Role Line {
     String(20) partNo;
     int depth;
-    BigDecimal(60,40,DOWN) quantity;
-    BigDecimal(60,40,DOWN) multiplier;
-    BigDecimal(60,40,DOWN) scrap;
+    decimal(60,40,DOWN) quantity;
+    decimal(60,40,DOWN) multiplier;
+    decimal(60,40,DOWN) scrap;
     String(20) subst;
     String(10) rule;
 }
@@ -82,14 +82,14 @@ Role Line {
 // summarised quantity of a product over the whole tree (first-visit order)
 Role Sum {
     String(20) partNo;
-    BigDecimal(60,40,DOWN) quantity;
+    decimal(60,40,DOWN) quantity;
 }
 
 Contract Run {
     String(20) partNo;
     String(30) bomType;
     Date day;
-    BigDecimal(60,40,DOWN) rootQuantity;
+    decimal(60,40,DOWN) rootQuantity;
     boolean excludeWips;
     int mode;                       // 0 explosion, 1 single level
     Failure failure;
