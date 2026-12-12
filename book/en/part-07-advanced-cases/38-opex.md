@@ -27,7 +27,7 @@ The work was cut into slices. Each slice was replayed checkpoint by checkpoint a
 |Blockchain deposit gateway (12)|12 checkpoints|All exact|
 |Recovery and full-stack acceptance (13)|Process-halt tests; compact Compose replay of 5 engine steps|Passed; the full Compose comparison against the pinned stack is open|
 
-The table reports each slice at its acceptance. Release 26.12 re-ran every suite on one tree: 82 runs give 2,783 checkpoints, of which 2,728 are exact, 55 are classified departures and none differs unexplained (December 9, 2026; the December 7 run had 1,930 checkpoints in 45 suites). The classified departures are intentional and named, for example where the original crashes or loses information, or where a declared precision limit applies. The full-stack Docker Compose comparison was not part of this run and remains open. The figures were measured on 2× AMD EPYC 7571 (Zen 1, 2.2 GHz). Slice acceptance is by feature and checkpoint, not by line coverage; the endpoint count above is the coverage measure.
+The table reports each slice at its acceptance. Release 26.12 re-ran every suite on one tree: 82 runs give 2,783 checkpoints, of which 2,728 are exact, 55 are classified departures and none differs unexplained (December 9, 2026; the December 7 run had 1,930 checkpoints in 45 suites). The classified departures are intentional and named, for example where the original crashes or loses information, or where a declared precision limit applies. The full-stack Docker Compose comparison was not part of this run and remains open. Slice acceptance is by feature and checkpoint, not by line coverage; the endpoint count above is the coverage measure.
 
 ## Two Books and Reconciliation
 
@@ -70,18 +70,23 @@ bind MarketAccount.asks : ring;
 
 Inputs to every measurement below are the business S++ (read-only, not edited for speed), the APP configuration and the compiler, which generates the pushed-down QService services. There is no hand-written QService server code and no OPEX-specific optimisation; the typed push engine is a general runtime used by every S++ program.
 
-**Hardware:** 2× AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz max), 128 threads, 128 GB RAM, JDK 25 (Temurin), Linux 6.8. This is an older, low-clock server CPU.
+**Hardware:** AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux; cloud host, results vary by about ±20%. Fully generated code (S++ + APP + compiler), no hand-written server code.
 
-**Workload:** one market, 23,266 commands from 150 seeds (19,427 limit orders, 3,839 cancellations), in memory.
+**Workload:** one market, 1 million orders, in memory.
 
-|Path|Measured|
-|---|---|
-|Generated services in one space, single thread, no network or encoding (window: generated services, APP schedule, retirement, result reads, in-memory commit and undo)|2.247 µs per command on average, p50 1.71 µs, p99 7.28 µs; 445,107 commands/s (median of 6 runs, range 439,548–469,921); 1,094 bytes allocated per command|
-|Hosted direct path, one caller (window adds binary request decoding, binding and synchronous reply encoding; omits HTTP and voting)|198,794 orders entered/s, 144,149 fills/s (median of 6 runs)|
+|Measure|Result|Basis|
+|---|---|---|
+|Order matching, one thread, GC set as in the [GC deployment advice](https://servpp.com/data/gc-deployment-advice.md)|1.56 million orders/s (median of 5 runs, spread 18%)|measured|
+|Same, JVM default G1|0.88 million orders/s|measured|
+|End to end: remote clients, intake, matching, receipt|about 1.2 million orders/s|measured; six remote clients on a second host, six intake threads in the matcher's L3 cache group|
+|One typed quantum transfer|13.6 ns|measured|
+|One generic quantum transfer|about 48 ns|estimated|
+|Four independent markets in parallel, GC as advised|about 2.44 million orders/s|estimated|
+|Same, JVM default G1|about 1.34 million orders/s|estimated|
 
-Measured 2026-12-06 on the merged main branches, pinned to 8 hardware threads, median of six independent runs. The server was shared; its load average was 20–42 during the runs, so the numbers carry noise. A hand-written single-thread prototype of the same order book is still about 3.9 times faster than the generated path.
+Estimated rows are not measured on the c8a host: they are estimated from a measurement on an Intel Xeon E3-1275 v3 (Haswell, 3.5 GHz) plus the PassMark single-thread ladder, ±30%, conservative end. The markets share nothing, so the multi-market rows scale with the number of cores. S++ Enterprise will add GPU-accelerated matching in the next release.
 
-Per-path tables, the coordinator layer, the hand-written floors, known limits, correctness counts and the raw data files are on the public page <https://servpp.com/performance/>.
+Known limits, a CPU ladder (estimated, not measured), correctness counts and data files are on the public page <https://servpp.com/performance/>.
 
 ## Demo
 
