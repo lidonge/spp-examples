@@ -4991,9 +4991,9 @@ The order of work for one optimisation:
 - A class of your own must pass the conformance test and the zero-difference run. A parameter may change speed only, never a result.
 - You do not need to change the compiler, set JVM switches or find a hidden mode. If an optimisation is not in the two reference pages, it does not exist.
 
-## I8 The OPEX Tuning APP, Item by Item
+## I8 The OPEX APP, Item by Item
 
-The tuned OPEX APP below was generated with the compiler on the current `main` of `spp-basic` (JDK 25). The business SPP is the unchanged file of the OPEX model.
+The OPEX APP below was generated with the compiler on the current `main` of `spp-basic` (JDK 25). The business SPP is the unchanged file of the OPEX model.
 
 ```text
 domain opexv11;
@@ -5036,11 +5036,11 @@ Everything from `push group` onward is the S++ Enterprise hosted path (QService)
 |`hosted.lanes.fused = true`|Each lane service converts only the participants it reads|Needs typed lane rounds. Same order of rounds, results, replies and snapshot|
 |`hosted.rollback = reverse`|Rollback is a reverse transfer, newest first, in one pass|Records (slot, signed amount) instead of old values; needs `typedTransfers`|
 
-The keys `hosted.atomic.typedTransfers` and `hosted.atomic.coalesceCredits` are Experimental: they are not in the supported key set of Appendix H, may change or be removed, and the tuned configuration above depends on the first of them. Do not use them in production APP without that in mind.
+The keys `hosted.atomic.typedTransfers` and `hosted.atomic.coalesceCredits` are Experimental: they are not in the supported key set of Appendix H, may change or be removed, and the configuration above depends on the first of them. Do not use them in production APP without that in mind.
 
 ## I9 Measured Result
 
-The original and tuned APP were both run on the same OPEX business source. The numbers are published on the S++ Performance page together with their hardware. For the 26.12 release they come from the final benchmark run. Read the appendix for the method. Read the Performance page for the figures. This keeps the numbers in one place, so the two never disagree.
+The APP above was run on the unchanged OPEX business source. The numbers for the final build are published on the S++ Performance page together with their hardware. Read the appendix for the method. Read the Performance page for the figures. This keeps the numbers in one place, so the two never disagree.
 
 ## I10 Limits of This Appendix
 

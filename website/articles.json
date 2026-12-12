@@ -1,5 +1,12 @@
 [
   {
+    "slug": "whats-new-26-12",
+    "title": "What’s New in S++ 26.12 “Altair”",
+    "description": "Spring Boot and TypeScript targets, one spelling per construct, set and filter operators, text, numeric and date operators, contextual keywords, parallel updates and the two editions.",
+    "date": "2026-12-12",
+    "file": "whats-new-26-12.md"
+  },
+  {
     "slug": "whats-new-syntax-lists-recovery",
     "title": "What’s New in S++: One Spelling per Construct, Safer Lists and Restart Recovery",
     "description": "The syntax consolidation (one spelling per construct, spp-migrate), null tests in filters, empty absent lists, per-element calculate calls, constants in repository where-terms, command-start snapshot reads, and the QService coordinator log with restart recovery (S++ Enterprise).",
