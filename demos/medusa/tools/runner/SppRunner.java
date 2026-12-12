@@ -20,9 +20,24 @@ public final class SppRunner {
                 String sc = env.required("scenario").asText();
                 Class<?> c = Class.forName(pkg + "." + Character.toUpperCase(sc.charAt(0)) + sc.substring(1) + "Request");
                 Object req = mapper.treeToValue(env.required("request"), c);
+                zeroUnset(req);
                 rt.executeGeneratedService(domain + "." + sc, req);
                 System.out.println("@RESULT " + mapper.writeValueAsString(req));
             }
+        }
+    }
+
+    /** The language reads a numeric that a request leaves out as 0 (the functional tests and the platform do so); fill it in the same way before the call. */
+    private static void zeroUnset(Object o) throws Exception {
+        if (o == null) return;
+        if (o instanceof java.util.Collection<?> list) { for (Object e : list) zeroUnset(e); return; }
+        if (!o.getClass().getPackageName().startsWith("demo.")) return;
+        for (var f : o.getClass().getDeclaredFields()) {
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+            f.setAccessible(true);
+            Object v = f.get(o);
+            if (v == null && f.getType() == java.math.BigDecimal.class) f.set(o, java.math.BigDecimal.ZERO);
+            else zeroUnset(v);
         }
     }
 }

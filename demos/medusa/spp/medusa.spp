@@ -74,11 +74,12 @@ Role ShippingLine {
     decimal(100,60,HALF_UP) originalTaxTotal;
 }
 
-// currency is upper case; transactionTotal is the cart summary (no value = no summary)
+// currency is upper case; transactionTotal is the cart summary, only read when summarized (an unset number is 0, so presence is a flag)
 Role Cart {
     Currency currency;
     boolean includeTaxes;
     boolean automaticTaxes;
+    boolean summarized;
     decimal(100,60,HALF_UP) transactionTotal;
     Item[] items;
     ShippingLine[] shippingLines;
@@ -148,16 +149,18 @@ Role Action {
 }
 
 // application method of a standard promotion with its campaign budget (budgetType NONE = no budget);
-// no maxQuantity / limit / attributeUsed = undefined; allotted = amount already given out under the budget (in and out)
+// hasMaxQuantity / hasAttributeUsed tell a given 0 from no value (limit 0 = no limit); allotted = amount already given out under the budget (in and out)
 Role Promotion {
     PromoType type;
     Allocation allocation;
     decimal(100,60,HALF_UP) value;
+    boolean hasMaxQuantity;
     decimal(100,60,HALF_UP) maxQuantity;
     boolean taxInclusive;
     BudgetType budgetType;
     decimal(100,60,HALF_UP) limit;
     decimal(100,60,HALF_UP) used;
+    boolean hasAttributeUsed;
     decimal(100,60,HALF_UP) attributeUsed;
     decimal(100,60,HALF_UP) allotted;
     PromoItem[] items;
@@ -288,7 +291,7 @@ atomic calculate cartTotals(Cart) {
     cart.originalTaxTotal = cart.originalItemTaxTotal + cart.originalShippingTaxTotal;
     cart.total = cart.subtotal + cart.taxTotal - cart.discountSubtotal - cart.creditLineTotal;
     cart.pendingDifference = 0;
-    if (cart.transactionTotal != null) {
+    if (cart.summarized) {
         decimal(100,60,HALF_UP) pending = cart.total - cart.returnRequestedTotal - cart.transactionTotal;
         if (pending.abs > epsilon) {
             cart.pendingDifference = pending;
@@ -299,9 +302,9 @@ atomic calculate cartTotals(Cart) {
 // the campaign budget of the promotion: promotion.amount is the discount about to be given; sets promotion.exceeded, and books a spend budget
 atomic calculate budgetExceeded(Promotion) {
     promotion.exceeded = false;
-    if (promotion.budgetType != BudgetType.NONE && (promotion.budgetType != BudgetType.USE_BY_ATTRIBUTE || promotion.attributeUsed != null)) {
+    if (promotion.budgetType != BudgetType.NONE && (promotion.budgetType != BudgetType.USE_BY_ATTRIBUTE || promotion.hasAttributeUsed)) {
         boolean spend = promotion.budgetType in {BudgetType.SPEND, BudgetType.SPEND_BY_ATTRIBUTE};
-        decimal(100,60,HALF_UP) used = promotion.attributeUsed != null ? promotion.attributeUsed : promotion.budgetType == BudgetType.SPEND_BY_ATTRIBUTE ? 0 : promotion.used;
+        decimal(100,60,HALF_UP) used = promotion.hasAttributeUsed ? promotion.attributeUsed : promotion.budgetType == BudgetType.SPEND_BY_ATTRIBUTE ? 0 : promotion.used;
         decimal(100,60,HALF_UP) totalUsed = spend ? used + promotion.allotted + promotion.amount : used + 1;
         promotion.exceeded = promotion.limit != null && promotion.limit != 0 && totalUsed > promotion.limit;
         if (spend && !promotion.exceeded) {
@@ -313,7 +316,7 @@ atomic calculate budgetExceeded(Promotion) {
 atomic calculate itemActions(Promotion) {
     boolean across = promotion.allocation == Allocation.ACROSS;
     boolean once = promotion.allocation == Allocation.ONCE;
-    decimal(100,60,HALF_UP) quota = promotion.maxQuantity != null ? promotion.maxQuantity : 0;
+    decimal(100,60,HALF_UP) quota = promotion.maxQuantity;
     decimal(100,60,HALF_UP) pool = 0;
     for (PromoItem item : promotion.items) {
         item.done = item.undiscountable || item.subtotal <= 0;
@@ -335,9 +338,9 @@ atomic calculate itemActions(Promotion) {
             if (once) {
                 cap = min(quota, item.quantity);
             }
-            decimal(100,60,HALF_UP) capQuantity = cap != null ? cap : 1;
+            decimal(100,60,HALF_UP) capQuantity = once || promotion.hasMaxQuantity ? cap : 1;
             decimal(100,20,HALF_UP) unit = item.base / item.quantity;
-            decimal(100,60,HALF_UP) applicable = across ? unit * (cap != null && cap != 0 ? min(item.quantity, cap) : item.quantity) - item.appliedBase : min(item.base - item.appliedBase, unit * capQuantity);
+            decimal(100,60,HALF_UP) applicable = across ? unit * (cap != 0 ? min(item.quantity, cap) : item.quantity) - item.appliedBase : min(item.base - item.appliedBase, unit * capQuantity);
             decimal(100,60,HALF_UP) value = promotion.value;
             if (promotion.type == PromoType.PERCENTAGE) {
                 value = (promotion.value / PERCENT).roundHalfUp(DIVISION_PLACES) * applicable;
@@ -367,7 +370,7 @@ atomic calculate itemActions(Promotion) {
 atomic calculate shippingActions(Promotion) {
     boolean across = promotion.allocation == Allocation.ACROSS;
     boolean once = promotion.allocation == Allocation.ONCE;
-    decimal(100,60,HALF_UP) quota = promotion.maxQuantity != null ? promotion.maxQuantity : 0;
+    decimal(100,60,HALF_UP) quota = promotion.maxQuantity;
     decimal(100,60,HALF_UP) pool = promotion.methods.subtotal.sum - promotion.methods.applied.sum;
     for (PromoShipping method : promotion.methods) {
         method.price = method.subtotal != null ? method.subtotal : 0;

@@ -24,7 +24,7 @@ results = [json.loads(l[8:], parse_float=Decimal) for l in p.stdout.splitlines()
 if a.dump: open(a.dump, "w").write("\n".join(json.dumps(r) for r in results) + "\n")
 def get(o, path):
     for k in path.split("."):
-        o = len(o) if isinstance(o, list) and k == "length" else o[int(k)] if isinstance(o, list) else o.get(k) if isinstance(o, dict) else None
+        o = len(o) if isinstance(o, list) and k == "length" else (o[int(k)] if int(k) < len(o) else None) if isinstance(o, list) else o.get(k) if isinstance(o, dict) else None
         if o is None: return None
     return o
 def same(x, y):
@@ -41,5 +41,5 @@ fields = sum(len(expected.get(c["id"], {})) for c in cases)
 print("cases %d  results %d  fields compared %d  differing cases %d  differing fields %d" % (len(cases), len(results), fields, len(bad_cases), len(diffs)))
 for d in diffs[:a.show]: print("DIFF %s %s expected %s got %s" % d)
 if len(results) < len(cases): print(p.stderr[-800:])
-if a.report: json.dump({"cases": len(cases), "differing_cases": sorted(bad_cases), "diffs": diffs[:500]}, open(a.report, "w"))
+if a.report: json.dump({"cases": len(cases), "differing_cases": sorted(bad_cases), "diffs": diffs[:500]}, open(a.report, "w"), default=str)
 sys.exit(1 if diffs else 0)
