@@ -18,18 +18,6 @@ Role CoverRow {
     SegmentReason reason;
     String endorsementRef;
 }
-Role CoverSegment {
-    long validFrom;
-    long validTo;
-    long recordedFrom;
-    int productVersion;
-    long sumInsuredMinor;
-    long annualPremiumMinor;
-    SegmentReason reason;
-    String endorsementRef;
-}
-take CoverRow as CoverSegment { mapsame; }
-
 Contract Endorsement {
     CoverRow[] rows;
     long effective;
@@ -42,7 +30,7 @@ Contract Endorsement {
     long recordedAt;
     long premiumDeltaMinor;
     long[] closeIds;
-    CoverSegment[] segments;
+    CoverRow[] segments;
 }
 
 atomic calculate planChange(Endorsement) {
@@ -66,7 +54,7 @@ atomic calculate planChange(Endorsement) {
                 CoverRow row = endorsement.rows[current && validFrom == nextStart].first;
                 if (row.validTo > endorsement.effective) {
                     endorsement.closeIds += row.rowId;
-                    CoverSegment segment = row;
+                    CoverRow segment = row.copy;
                     segment.recordedFrom = endorsement.recordedAt;
                     if (row.validFrom < endorsement.effective) {
                         segment.validTo = endorsement.effective;

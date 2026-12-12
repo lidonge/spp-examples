@@ -3,11 +3,6 @@ domain insurance;
 Enum ProductLine { HEALTH, MOTOR }
 Enum RatingOutcome { PRICED, INVALID_SUM, INVALID_AGE, MISSING_NUMERIC, BAND_NOT_FOUND, MISSING_CATEGORY, UNKNOWN_CATEGORY, INVALID_YEARS, UNKNOWN_RIDER }
 const int MAX_AGE = 100;
-Enum NoClaim(int discount) { NONE(0), FIRST(20), SECOND(25), THIRD(35), FOURTH(45), FIFTH(50) }
-const String BASE_STEP = "base";
-const String NCB_STEP = "no-claim bonus";
-const String MINIMUM_STEP = "minimum";
-const String TAX_STEP = "tax";
 
 Role Band { decimal(20,4) upper; boolean openEnded; decimal(12,4) factor; }
 Role NumericFactor { String step; boolean supplied; decimal(20,4) value; Band[] bands; }
@@ -46,7 +41,7 @@ atomic calculate priceBase(Rating) {
     } else {
         rating.outcome = RatingOutcome.PRICED;
         rating.premium = rating.sumInsuredMinor * rating.baseBands[openEnded || upper >= insuredRupees].first.factor * 0.001;
-        rating.breakdown += {step: BASE_STEP, runningMinor: rating.premium.roundHalfEven(0)};
+        rating.breakdown += {step: "base", runningMinor: rating.premium.roundHalfEven(0)};
     }
 }
 
@@ -80,17 +75,10 @@ atomic calculate applyNoClaimDiscount(Rating) {
         rating.outcome = RatingOutcome.INVALID_YEARS;
     } else {
         int years = rating.years.floor;
-        NoClaim tier = NoClaim.FIFTH;
-        switch (years) {
-            case 0: tier = NoClaim.NONE; break;
-            case 1: tier = NoClaim.FIRST; break;
-            case 2: tier = NoClaim.SECOND; break;
-            case 3: tier = NoClaim.THIRD; break;
-            case 4: tier = NoClaim.FOURTH; break;
-        }
-        if (tier.discount > 0) {
-            rating.premium -= rating.premium * tier.discount * 0.01;
-            rating.breakdown += {step: NCB_STEP, runningMinor: rating.premium.roundHalfEven(0)};
+        int discount = years == 0 ? 0 : years == 1 ? 20 : years == 2 ? 25 : years == 3 ? 35 : years == 4 ? 45 : 50;
+        if (discount > 0) {
+            rating.premium -= rating.premium * discount * 0.01;
+            rating.breakdown += {step: "no-claim bonus", runningMinor: rating.premium.roundHalfEven(0)};
         }
     }
 }
@@ -110,12 +98,12 @@ atomic calculate applyRiders(Rating) {
 atomic calculate finishPremium(Rating) {
     if (rating.premium < rating.minimumMinor) {
         rating.premium = rating.minimumMinor;
-        rating.breakdown += {step: MINIMUM_STEP, runningMinor: rating.minimumMinor};
+        rating.breakdown += {step: "minimum", runningMinor: rating.minimumMinor};
     }
     rating.netMinor = rating.premium.roundHalfEven(0);
     rating.taxMinor = (rating.netMinor * rating.taxPct * 0.01).roundHalfEven(0);
     rating.totalMinor = rating.netMinor + rating.taxMinor;
-    rating.breakdown += {step: TAX_STEP, runningMinor: rating.totalMinor};
+    rating.breakdown += {step: "tax", runningMinor: rating.totalMinor};
 }
 
 readonly Scenario runRating(Rating) {
