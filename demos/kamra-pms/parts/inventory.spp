@@ -1,0 +1,24 @@
+domain hospitality;
+
+Contract Stay {
+    long requested;
+    long physicalFree;
+    ExistingStay[] existing;
+    long sellable;
+    boolean accepted;
+}
+
+Role ExistingStay {
+    Date arrival;
+    Date departure;
+}
+
+Entity RoomNight short roomNight, roomNights {
+    business("Room type and date inventory position") String(64) nightKey;
+    Date night;
+    long capacity;
+    long groupHeld;
+    long left;
+    quantum long free;
+    quantum long committed;
+}

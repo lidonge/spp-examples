@@ -1,0 +1,33 @@
+atomic calculate assessInventory(Stay, RoomNight[]) {
+    stay.sellable = stay.physicalFree;
+    for (RoomNight bucket : roomNights) {
+        long occupied = 0;
+        for (ExistingStay booking : stay.existing) {
+            if ((booking.arrival <= bucket.night && bucket.night < booking.departure)
+                    || (booking.departure <= booking.arrival && bucket.night == booking.arrival)) {
+                occupied += 1;
+            }
+        }
+        bucket.left = max(0, bucket.capacity - bucket.groupHeld - occupied);
+        stay.sellable = min(stay.sellable, bucket.left);
+    }
+    stay.accepted = stay.requested <= stay.sellable;
+}
+
+quantum update reserveNights(Stay, RoomNight[]) {
+    for (RoomNight bucket : roomNights) {
+        bucket.free -> bucket.committed : stay.requested;
+    }
+}
+
+Scenario bookStay(Stay, RoomNight[]) {
+    assessInventory;
+    if (stay.accepted) {
+        transaction {
+            reserveNights bounds {
+                roomNights.free: [0, roomNights.capacity];
+                roomNights.committed: [0, roomNights.capacity];
+            };
+        }
+    }
+}

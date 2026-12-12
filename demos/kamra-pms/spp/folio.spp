@@ -1,0 +1,36 @@
+atomic calculate calculateFolio(Folio) {
+    for (Charge charge : folio.charges) {
+        charge.tax = charge.amount * charge.taxRate / 100;
+        charge.total = charge.amount + charge.tax;
+    }
+    folio.chargesTotal = folio.charges.amount.sum;
+    folio.taxTotal = folio.charges.tax.sum;
+    folio.paymentsTotal = folio.payments.amount.sum;
+
+    decimal(22,8) raw = folio.chargesTotal + folio.taxTotal;
+    folio.adjustment = 0;
+    if (folio.closed) {
+        folio.adjustment = folio.savedAdjustment;
+    } else if (folio.roundTotal) {
+        folio.adjustment = raw.roundHalfUp(4).roundHalfUp(2) - raw;
+    }
+    folio.grandTotal = raw + folio.adjustment;
+}
+
+quantum update settleFolio(Folio, FolioBook) {
+    book.chargePool -> book.balance : max(folio.grandTotal, 0);
+    book.balance -> book.chargePool : max(0 - folio.grandTotal, 0);
+    book.balance -> book.paymentPool : max(folio.paymentsTotal, 0);
+    book.paymentPool -> book.balance : max(0 - folio.paymentsTotal, 0);
+}
+
+Scenario repriceFolio(Folio, FolioBook) {
+    calculateFolio;
+    transaction {
+        settleFolio bounds {
+            book.chargePool: [0, POOL_BOUND];
+            book.paymentPool: [0, POOL_BOUND];
+            book.balance: [NEGATIVE_MONEY_BOUND, MONEY_BOUND];
+        };
+    }
+}

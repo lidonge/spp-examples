@@ -1,0 +1,26 @@
+domain hospitality;
+
+Enum FeeBasis { NONE, FIRST_NIGHT, FULL_STAY, PERCENT }
+
+Contract Cancellation short cancel {
+    Date today;
+    Date arrival;
+    int freeDays;
+    FeeBasis basis;
+    boolean nonRefundable;
+    decimal(16,2) firstNight;
+    decimal(16,2) subtotal;
+    Tier[] tiers;
+    long daysBefore;
+    boolean insideWindow;
+    FeeBasis appliedBasis;
+    boolean hasTier;
+    long tierDays;
+    decimal(5,2) chargePercent;
+    decimal(16,2) fee;
+}
+
+Role Tier {
+    int threshold;
+    decimal(5,2) percent;
+}

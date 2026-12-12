@@ -1,0 +1,12 @@
+Kamra PMS
+Copyright held by the Kamra PMS authors; licensed under the Apache License, Version 2.0
+Original source: https://github.com/Kamra-PMS/kamra-pms
+Pinned version: tag v2.8.9, commit 3e6c39c3757b67393ff9447178771ad81354f281
+
+The S++ translation (spp/ and parts/, where present), the application and physical bindings (app/),
+the rule cards (specs/), the case generator and oracle driver (oracle/), the scripts (tools/) and the
+comparison results (evidence/) are derived from the Kamra PMS sources and are supplied under the
+Apache License, Version 2.0 of the original (see LICENSE). Where this directory is distributed, keep this NOTICE and the license file.
+
+The original source code is not stored in this repository. tools/fetch-upstream.sh downloads it from
+the URL above at the pinned version and checks it against the pin. The upstream repository has no NOTICE file at this commit. oracle/upstream.sha256 holds the checksums of the eight upstream files the oracle executes. The Java fee adapter app/KamraFeeNumbers.java and the Python fixtures in oracle/ are our own.

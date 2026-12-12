@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "unit": {
+    "name": "unsold_by_night",
+    "kind": "function",
+    "language": "python",
+    "file": "kamra/siu/availability.py"
+  },
+  "purpose": "Admit a request against one room type with zero overbooking allowance.",
+  "inputs": [
+    {
+      "name": "stay",
+      "type_or_field": "Requested count, remaining physical rooms, and existing live stays with date windows"
+    },
+    {
+      "name": "roomNights",
+      "type_or_field": "One position for each billable date with in-service capacity and outstanding group holds"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "sellable",
+      "type_or_field": "Smallest free count across physical inventory and every requested night"
+    },
+    {
+      "name": "accepted",
+      "type_or_field": "Whether every requested room can be sold"
+    },
+    {
+      "name": "roomNights",
+      "type_or_field": "Preflight availability and journal balances for each date"
+    }
+  ],
+  "rules": [
+    {
+      "when": "For each requested night",
+      "then": "Count a live overnight stay from arrival inclusive up to departure exclusive. A same-day stay occupies only its arrival date."
+    },
+    {
+      "when": "After counting live stays",
+      "then": "Subtract outstanding group holds and those stays from in-service capacity and floor at zero."
+    },
+    {
+      "when": "Across a stay",
+      "then": "The smallest nightly count and the remaining physical room count limit the sale."
+    },
+    {
+      "when": "When the request fits",
+      "then": "Move the requested count on every night in one transaction. Reject the entire movement if any locked position would violate its bounds."
+    }
+  ],
+  "branches": [],
+  "errors": [],
+  "quantum": [
+    {
+      "from": "roomNight.free",
+      "to": "roomNight.committed",
+      "amount": "Requested rooms",
+      "when": "Enough capacity across all nights"
+    }
+  ],
+  "persistence": [],
+  "calls": [],
+  "invariants": [
+    "A room-night unit can occupy only one of the free or committed positions. Each is between zero and that night's capacity."
+  ],
+  "differences": [],
+  "target": {
+    "header": "atomic calculate assessInventory(Stay, RoomNight[])"
+  }
+}

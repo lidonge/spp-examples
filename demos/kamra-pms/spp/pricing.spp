@@ -1,0 +1,35 @@
+atomic calculate priceStay(Quote) {
+    int offset = 0;
+    decimal(26,10,DOWN) subtotal = 0;
+    for (PriceNight line : quote.nights) {
+        line.night = quote.arrival + offset days;
+        if (quote.agreedRate > 0) {
+            line.rate = quote.agreedRate;
+        } else if (line.season == Modifier.PERCENT) {
+            line.rate = quote.baseRate * (1 + line.seasonValue / 100);
+        } else if (line.season == Modifier.AMOUNT) {
+            line.rate = quote.baseRate + line.seasonValue;
+        } else if (line.season == Modifier.ABSOLUTE) {
+            line.rate = line.seasonValue;
+        } else {
+            line.rate = quote.baseRate;
+        }
+        subtotal += line.rate;
+        offset += 1;
+    }
+    if (quote.agreedRate == 0 && quote.plan != Modifier.NONE) {
+        if (quote.plan == Modifier.PERCENT) {
+            subtotal *= 1 + quote.planValue / 100;
+        } else if (quote.plan == Modifier.AMOUNT) {
+            subtotal += quote.planValue;
+        } else {
+            subtotal = quote.planValue;
+        }
+        subtotal = max(0, subtotal);
+    }
+    quote.roomTotal = subtotal;
+}
+
+readonly Scenario quoteStay(Quote) {
+    priceStay;
+}

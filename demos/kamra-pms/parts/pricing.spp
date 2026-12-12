@@ -1,0 +1,20 @@
+domain hospitality;
+
+Enum Modifier { NONE, PERCENT, AMOUNT, ABSOLUTE }
+
+Contract Quote {
+    Date arrival;
+    decimal(16,2) baseRate;
+    decimal(16,2) agreedRate;
+    Modifier plan;
+    decimal(16,2) planValue;
+    PriceNight[] nights;
+    decimal(26,10,DOWN) roomTotal;
+}
+
+Role PriceNight {
+    Date night;
+    Modifier season;
+    decimal(16,2) seasonValue;
+    decimal(20,6) rate;
+}

@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "unit": {
+    "name": "_cancellation_terms",
+    "kind": "function",
+    "language": "python",
+    "file": "kamra/api.py"
+  },
+  "purpose": "Estimate the pre-tax fee for cancelling an overnight reservation with locked night prices.",
+  "inputs": [
+    {
+      "name": "cancellation",
+      "type_or_field": "Today, check-in, fallback window and fee basis, first-night rate, pre-tax stay subtotal and nonrefundable flag"
+    },
+    {
+      "name": "tiers",
+      "type_or_field": "Threshold in days and charge percentage"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "daysBefore",
+      "type_or_field": "Arrival relative to today in days"
+    },
+    {
+      "name": "insideWindow",
+      "type_or_field": "Whether the policy is chargeable by timing or tier"
+    },
+    {
+      "name": "appliedBasis",
+      "type_or_field": "Semantic fee basis"
+    },
+    {
+      "name": "tierDays",
+      "type_or_field": "Selected threshold if a tier applies"
+    },
+    {
+      "name": "chargePercent",
+      "type_or_field": "Selected percentage if a tier applies"
+    },
+    {
+      "name": "fee",
+      "type_or_field": "Pre-tax cancellation estimate"
+    }
+  ],
+  "rules": [
+    {
+      "when": "When any covered season is nonrefundable",
+      "then": "Use 100 percent and report the days remaining as the synthetic tier threshold."
+    },
+    {
+      "when": "Otherwise when tiers exist",
+      "then": "Pick the highest threshold at or below days remaining. Below all thresholds use the lowest threshold. A positive percentage is inside the window."
+    },
+    {
+      "when": "Otherwise",
+      "then": "Compare days remaining strictly below the free window. Inside it use the locked first-night rate, full pre-tax total, or zero according to the fallback basis."
+    },
+    {
+      "when": "For percentage fees",
+      "then": "Multiply pre-tax subtotal by percentage and round to cents. The comparison domain excludes exact half-cent ties arising from the original binary-float calculation."
+    }
+  ],
+  "branches": [],
+  "errors": [],
+  "quantum": [],
+  "persistence": [],
+  "calls": [],
+  "invariants": [
+    "Tier display labels are omitted from the API projection. Equal thresholds keep the first supplied tier."
+  ],
+  "differences": [],
+  "target": {
+    "header": "atomic calculate estimateFee(Cancellation)"
+  }
+}
