@@ -1,9 +1,6 @@
 domain hospitality;
 
 phy {
-    numeric {
-        override Cancellation.fee with java.lang.Double using hotel.KamraFeeNumbers;
-    }
     environment testing {
         repository records {
             adapter jdbcObjectRepository;

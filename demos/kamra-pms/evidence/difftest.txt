@@ -7,8 +7,17 @@ Cases:     seeded and deterministic (oracle/cases.py); the grid is regenerated o
 Command:
   tools/fetch-upstream.sh && tools/build-spp.sh && tools/difftest.py all
 
-Result:
+Result (the 8 classified departures D1 are float rounding of a tier fee in the original; the S++ equals the exact decimal in each):
   inventory: 1200 cases, 18664 fields, 0 differing cases, 0 differing fields
   pricing: 1200 cases, 15582 fields, 0 differing cases, 0 differing fields
   cancellation: 1246 cases, 8722 fields, 0 differing cases, 0 differing fields
+    classified departure D1 case 1207: subtotal 0.03, tiers [{'threshold': 0, 'percent': 50}]: original 0.01, exact decimal 0.02, S++ 0.02
+    classified departure D1 case 1212: subtotal 0.25, tiers [{'threshold': 0, 'percent': 50}]: original 0.12, exact decimal 0.13, S++ 0.13
+    classified departure D1 case 1222: subtotal 1.13, tiers [{'threshold': 0, 'percent': 50}]: original 0.56, exact decimal 0.57, S++ 0.57
+    classified departure D1 case 1227: subtotal 1.15, tiers [{'threshold': 0, 'percent': 50}]: original 0.57, exact decimal 0.58, S++ 0.58
+    classified departure D1 case 1232: subtotal 5.35, tiers [{'threshold': 0, 'percent': 50}]: original 2.67, exact decimal 2.68, S++ 2.68
+    classified departure D1 case 1241: subtotal 175.00, tiers [{'threshold': 0, 'percent': 0.1}]: original 0.17, exact decimal 0.18, S++ 0.18
+    classified departure D1 case 1244: subtotal 65.00, tiers [{'threshold': 0, 'percent': 1.1}]: original 0.71, exact decimal 0.72, S++ 0.72
+    classified departure D1 case 1245: subtotal 70.00, tiers [{'threshold': 0, 'percent': 17.35}]: original 12.14, exact decimal 12.15, S++ 12.15
+    8 cancellation fees classified as D1 (S++ equals the exact decimal in every one)
   folio: 1200 cases, 19520 fields, 0 differing cases, 0 differing fields

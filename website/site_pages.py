@@ -588,7 +588,7 @@ def performance():
             ('<a class="link-arrow" href="https://github.com/solidusio/solidus">Solidus</a> (BSD-3-Clause)', 'Promotion calculators, default tax, promotion eligibility rules', '9,000', '9,000', '0'),
             ('<a class="link-arrow" href="https://github.com/juspay/hyperswitch">Hyperswitch</a> (Apache-2.0)', 'Amount conversion, surcharges, payment and payout status rules', '29,041', '85,207', '0 (28,417 exact, 624 classified departures)'),
             ('<a class="link-arrow" href="https://github.com/cboxdk/laravel-tax">Cbox Tax</a> (MIT)', 'EU VAT place of supply, rate bands, invoice rounding', '3,840', '61,698', '0'),
-            ('<a class="link-arrow" href="https://github.com/Kamra-PMS/kamra-pms">Kamra PMS</a> (Apache-2.0)', 'Hotel inventory, pricing, cancellation fees, folio', '4,846', '62,488', '0'),
+            ('<a class="link-arrow" href="https://github.com/Kamra-PMS/kamra-pms">Kamra PMS</a> (Apache-2.0)', 'Hotel inventory, pricing, cancellation fees, folio', '4,846', '62,488', '0 (8 classified departures)'),
             ('<a class="link-arrow" href="https://github.com/jvillatox/loyaltyos">LoyaltyOS</a> (MIT)', 'Points earn, redeem, expire and reverse over lots', '4,800', '153,384', '0'),
             ('<a class="link-arrow" href="https://github.com/dkunall/claimpilot">ClaimPilot</a> (MIT)', 'Insurance rating, endorsement planning, claim triage and payout', '4,320', '62,803', '0'),
         ], 'Open-source slice results')

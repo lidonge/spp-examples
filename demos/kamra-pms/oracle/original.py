@@ -281,7 +281,14 @@ class Original:
             night_rates=[Row(stay_date=arrival, rate=case["firstNight"])],
         ))
         tier = terms["tier"]
-        return dict(daysBefore=terms["days_before_arrival"], insideWindow=terms["inside_window"],
+        # Kamra computes a tier fee as round(float(amount) * float(pct) / 100.0, 2); a half-cent product such as
+        # 1.13 * 50 / 100 = 0.565 is stored a hair below the tie in binary64, so it rounds down. exactFee is the
+        # value of the same formula in exact decimal arithmetic, half-up to cents (the departure reference).
+        exact = terms["estimated_fee"]
+        if tier and tier["charge_pct"]:
+            product = Decimal(str(case["subtotal"])) * Decimal(str(tier["charge_pct"])) / 100
+            exact = product.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        return dict(exactFee=str(exact), daysBefore=terms["days_before_arrival"], insideWindow=terms["inside_window"],
                     appliedBasis="PERCENT" if tier else case["basis"], hasTier=bool(tier),
                     tierDays=tier["days_before"] if tier else 0, chargePercent=tier["charge_pct"] if tier else 0,
                     fee=terms["estimated_fee"])

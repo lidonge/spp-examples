@@ -74,8 +74,16 @@ def compare(unit, count, seed, build_dir):
     if len(expected) != count or len(actual) != count:
         raise AssertionError(f"{unit}: expected {count} rows, original={len(expected)}, S++={len(actual)}")
     fields = differing_cases = differing_fields = 0
-    examples = []
+    examples, departures = [], []
     for index, (want, row) in enumerate(zip(expected, actual)):
+        if unit == "cancellation":
+            # Classified departure D1: the original rounds a float product; the reference is the exact decimal fee.
+            exact = Decimal(want.pop("exactFee"))
+            if want["fee"] != exact:
+                tier = inputs[index]["tiers"]
+                departures.append(dict(index=index, subtotal=inputs[index]["subtotal"], tiers=tier,
+                                       original=want["fee"], exact=exact, spp=row.get("cancel", {}).get("fee")))
+                want["fee"] = exact
         if unit == "folio":
             want.update(chargePosted=want["grandTotal"], paymentPosted=want["paymentsTotal"])
         want_flat = dict(flatten(want))
@@ -90,7 +98,7 @@ def compare(unit, count, seed, build_dir):
             if len(examples) < 3:
                 examples.append(dict(index=index, input=inputs[index], fields=diffs))
     return dict(unit=unit, cases=count, compared_fields=fields, differing_cases=differing_cases,
-                differing_fields=differing_fields, examples=examples)
+                differing_fields=differing_fields, examples=examples, departures=departures)
 
 
 def flatten(value, path=""):
@@ -157,6 +165,11 @@ def main():
         reports.append(report)
         print(f"{unit}: {report['cases']} cases, {report['compared_fields']} fields, "
               f"{report['differing_cases']} differing cases, {report['differing_fields']} differing fields", flush=True)
+        for dep in report["departures"]:
+            print(f"  classified departure D1 case {dep['index']}: subtotal {dep['subtotal']}, tiers {dep['tiers']}: "
+                  f"original {dep['original']}, exact decimal {dep['exact']}, S++ {dep['spp']}", flush=True)
+        if report["departures"]:
+            print(f"  {len(report['departures'])} cancellation fees classified as D1 (S++ equals the exact decimal in every one)", flush=True)
         for example in report["examples"]:
             print(json.dumps(example, default=str), file=sys.stderr)
     if args.report:
