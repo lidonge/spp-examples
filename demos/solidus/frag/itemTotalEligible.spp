@@ -1,0 +1,5 @@
+atomic calculate itemTotalEligible(ItemTotalRule, Result) {
+    result.eligible = itemTotalRule.orderCurrency == itemTotalRule.prefCurrency
+        && (itemTotalRule.itemTotal > itemTotalRule.prefAmount
+            || itemTotalRule.operator == RuleOperator.GTE && itemTotalRule.itemTotal == itemTotalRule.prefAmount);
+}

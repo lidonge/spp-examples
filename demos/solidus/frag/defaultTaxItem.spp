@@ -1,0 +1,13 @@
+// included in price: the rate's part of a total that includes every active zone rate of the item's tax category
+atomic calculate defaultTaxItem(TaxRate, TaxRate[], TaxItem, Result) {
+    result.amount = 0;
+    if (taxRate.active) {
+        decimal(38,12,HALF_UP) rates = 0;
+        for (TaxRate zoneRate : taxRates) {
+            if (zoneRate.active && taxItem.category in zoneRate.categories) {
+                rates += zoneRate.amount;
+            }
+        }
+        result.amount = (taxRate.included ? taxRate.amount * taxItem.total / (1 + rates) : taxItem.total * taxRate.amount).roundHalfUp(TAX_PLACES);
+    }
+}
