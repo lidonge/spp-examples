@@ -2780,7 +2780,7 @@ Interest owed separately falls by 10: this is a debt-settlement fact.
 <p>AWS CardDemo is a public COBOL sample of credit-card processing (Apache-2.0). It applies the legacy-language route of Chapter 34 to batch jobs, CICS online flows and Db2 programs. The public material is in the repository's <span class="repository-reference" title="Repository reference (not published here): ../../demos/carddemo/README.md">CardDemo directory</span> and its <span class="repository-reference" title="Repository reference (not published here): ../../demos/carddemo/REPORT.md">report</span>.</p>
 <h2 id="source-system-and-scale">Source System and Scale<a class="headerlink" href="#source-system-and-scale" title="Permanent link">¶</a></h2>
 <p>The upstream is pinned at commit <code>59cc6c2f</code>. Its tracked files contain 44 COBOL sources (30,175 physical lines; 25 use <code>EXEC CICS</code>, 12 are core batch), 62 copybooks, 55 JCL members and 21 BMS maps. Data lives in VSAM key-sequenced files and, for an extension, in Db2 tables.</p>
-<p>The published conversion covers 44 programs: the 12 core batch jobs and 22 online flows, three of which use Db2 (34 programs, 25,640 COBOL lines), and ten further programs added later, each with its own difftest suite and 0 differences (4,535 COBOL lines). Together the 44 programs have 30,175 COBOL lines and use 59 copybooks with 10,467 lines. The ten added programs are: the three IMS authorization programs, the IMS batch utilities (PAUDBUNL, DBUNLDGS, PAUDBLOD, CBPAUP0C), the date-validation utility CSUTLDTC, the wait utility COBSWAIT and the Db2 batch COBTUPDT. The IMS programs run against a DL/I call shim in the oracle, because no IMS runtime is available. All line counts below cover the 44 programs, counted by the same rule on both sides (physical lines of whole COBOL programs against the S++ files that hold their rules).</p>
+<p>The published conversion covers 34 programs: the 12 core batch jobs and 22 online flows, three of which use Db2. These 34 programs have 25,640 COBOL lines and use 52 copybooks with 9,315 lines. Ten further programs were added later, each with its own difftest suite and 0 differences: the three IMS authorization programs, the IMS batch utilities (PAUDBUNL, DBUNLDGS, PAUDBLOD, CBPAUP0C), the date-validation utility CSUTLDTC, the wait utility COBSWAIT and the Db2 batch COBTUPDT. The IMS programs run against a DL/I call shim in the oracle, because no IMS runtime is available. The COBOL and copybook line counts above cover the first 34 programs.</p>
 <h2 id="approach">Approach<a class="headerlink" href="#approach" title="Permanent link">¶</a></h2>
 <p>Each program received a rule card and an S++ skeleton generated from its AST. The specialised model drafted S++ from them; the lead corrected the draft, and the per-program record states which parts were kept (in COACTUPC, for example, the draft mixed in Java and was rewritten). Money is integer cents with legacy field widths made explicit; outcomes are enums; balance effects are quantum transfers. A small adapter per program supplies what the original receives from files and the 3270 terminal: keyed access, fixed-width records and screen text. Adapters are migration scaffolding and are not counted as S++.</p>
 <h2 id="verification">Verification<a class="headerlink" href="#verification" title="Permanent link">¶</a></h2>
@@ -2828,7 +2828,7 @@ Scenario postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
     }
 }
 </code></pre>
-<p>The bill payment flow (COBIL00C, 572 COBOL lines, 74 S++ lines) keeps the whole decision chain in one calculate. The order of the branches is the order of the original checks:</p>
+<p>The bill payment flow (COBIL00C, 572 COBOL lines, 77 S++ lines) keeps the whole decision chain in one calculate. The order of the branches is the order of the original checks:</p>
 <pre><code class="language-spp">atomic calculate planBillPayment(BillPaymentFacts, BillPaymentAccount, BillPaymentPlan) {
     if (!billPaymentFacts.accountIdPresent) {
         billPaymentPlan.outcome = BillOutcome.MISSING_ACCOUNT_ID;
@@ -2856,19 +2856,19 @@ Scenario postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
 </thead>
 <tbody>
 <tr>
-<td>COBOL programs (44)</td>
-<td style="text-align: right;">44</td>
-<td style="text-align: right;">30,175</td>
+<td>COBOL programs (34)</td>
+<td style="text-align: right;">34</td>
+<td style="text-align: right;">25,640</td>
 </tr>
 <tr>
 <td>Copybooks they use</td>
-<td style="text-align: right;">59</td>
-<td style="text-align: right;">10,467</td>
+<td style="text-align: right;">52</td>
+<td style="text-align: right;">9,315</td>
 </tr>
 <tr>
 <td>S++ business code</td>
-<td style="text-align: right;">41</td>
-<td style="text-align: right;">3,976: 2,527 logic (scenarios, calculations), 1,128 definitions (entities, roles, contracts, enums), 321 blank</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;">3,422: 2,219 logic (scenarios, calculations), 949 definitions (entities, roles, contracts, enums), 254 blank</td>
 </tr>
 <tr>
 <td>APP/PHY platform configuration, counted separately</td>
@@ -2877,7 +2877,7 @@ Scenario postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
 </tr>
 </tbody>
 </table>
-<p>Structure changed more than size. COBOL paragraphs that move records field by field, check file status and format screens became adapter or APP concerns; what remains in S++ is the decision order, the amounts and the transfers. Three indexed listing programs share one 23-line S++ file, configured in APP for one or two output passes, and the two pending-authorization unload utilities share one 12-line file. The first 34 programs alone are 25,640 COBOL lines against 3,372 S++ lines (13.2 %); the ten added ones are 4,535 against 604 (13.3 %).</p>
+<p>Structure changed more than size. COBOL paragraphs that move records field by field, check file status and format screens became adapter or APP concerns; what remains in S++ is the decision order, the amounts and the transfers. Three indexed listing programs share one 25-line S++ file, configured in APP for one or two output passes.</p>
 <hr />
 <p><a id="section-43"></a></p>
 <h1 id="chapter-37-case-study-ibm-genapp-cobol-cics-db2-insurance">Chapter 37 — Case Study: IBM GENAPP (COBOL, CICS, Db2 Insurance)<a class="headerlink" href="#chapter-37-case-study-ibm-genapp-cobol-cics-db2-insurance" title="Permanent link">¶</a></h1>
@@ -3125,7 +3125,7 @@ bind MarketAccount.asks : ring;
 <p>The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated order matching on one thread measured 1.56 million orders/s (JVM default G1: 880,000) on AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU, JDK 25, a cloud host with about ±20% variation, with no hand-written server code (Chapter 38 gives the table and its hardware line).</p>
 <h2 id="scenario-4-cobol-paragraphs-collapse-into-one-calculate">Scenario 4 — COBOL Paragraphs Collapse into One Calculate<a class="headerlink" href="#scenario-4-cobol-paragraphs-collapse-into-one-calculate" title="Permanent link">¶</a></h2>
 <p><strong>Claim:</strong> business rules live in one place, concise enough for reviewers to read line by line; redundancy is a defect.</p>
-<p>The CardDemo bill payment flow (572 COBOL lines) becomes 74 S++ lines; its decision chain is one calculate whose branch order is the original check order (Chapter 36). Field-by-field record moves, file-status handling and screen formatting leave the business code. Across the 44 published CardDemo programs, 30,175 COBOL lines and 10,467 copybook lines correspond to 2,527 lines of S++ logic and 1,128 lines of definitions; three listing programs share one 23-line file and two unload utilities one 12-line file. In GENAPP, 8,982 COBOL lines correspond to 850 lines of per-program S++, with storage still in a migration adapter.</p>
+<p>The CardDemo bill payment flow (572 COBOL lines) becomes 77 S++ lines; its decision chain is one calculate whose branch order is the original check order (Chapter 36). Field-by-field record moves, file-status handling and screen formatting leave the business code. Across the 34 published CardDemo programs, 25,640 COBOL lines and 9,315 copybook lines correspond to 2,219 lines of S++ logic and 949 lines of definitions; three listing programs share one 25-line file. In GENAPP, 8,982 COBOL lines correspond to 850 lines of per-program S++, with storage still in a migration adapter.</p>
 <p><strong>Does not cover:</strong> effort or productivity. Physical lines measure what a reviewer must read, not how long the conversion took; APP/PHY configuration (268 lines in CardDemo) is counted separately.</p>
 <h2 id="scenario-5-reversal-as-transfers-back">Scenario 5 — Reversal as Transfers Back<a class="headerlink" href="#scenario-5-reversal-as-transfers-back" title="Permanent link">¶</a></h2>
 <p><strong>Claim:</strong> money is never created or lost; totals are checked at runtime and in every test.</p>
@@ -3171,7 +3171,7 @@ bind MarketAccount.asks : ring;
 <tr>
 <td>4 Paragraphs into one calculate</td>
 <td>Rules in one reviewable place</td>
-<td>CardDemo 2,527 + 1,128 S++ lines for 44 programs; GENAPP 850 lines for 31 programs</td>
+<td>CardDemo 2,219 + 949 S++ lines for 34 programs; GENAPP 850 lines for 31 programs</td>
 </tr>
 <tr>
 <td>5 Reversal as transfers back</td>
