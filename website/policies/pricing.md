@@ -22,4 +22,8 @@ S++ Community is free and open source (single process). S++ Enterprise features,
 
 Paid subscriptions bill monthly. Included conversion credits reset every seven days from the start of your plan, and unused plan credits expire at reset. {{CREDIT_PACKS}}
 
+### Credit packs and conversion project bills
+
+Credits you buy in a pack can also be applied to a conversion project bill. They are applied at the amount you actually paid for them: each credit counts at the unit price of the pack it came from, not at the project's per-credit tier price, so a pack never covers more than it cost. Included plan credits (the weekly allowance) and credits we grant free of charge are not applied to project bills.
+
 Open the [ServPP platform](https://platform.servpp.top/login) to view plans and billing. Paddle.com is the reseller and merchant of record for orders and handles billing, taxes and refunds under the [Paddle Buyer Terms](https://www.paddle.com/legal/checkout-buyer-terms). Checkout shows your total, including applicable taxes. See the [Refund Policy](/refund/) for eligibility and instructions.
