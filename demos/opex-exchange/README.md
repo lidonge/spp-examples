@@ -78,7 +78,7 @@ What you can do in the page: place buy or sell orders as `alice` or `bob` (`make
 
 **Isolation and limits.** Every visitor gets a private market: all rows are namespaced by a random session id and purged on expiry. Request bodies are limited to 2 KB, at most 200 sessions are held, sessions expire after 30 minutes idle, each market holds at most 150 live orders and 200 trades, API requests are rate limited per client address, and requests never touch the file system. The load test is limited to one run per 30 seconds per session and 12 seconds of work; set `LOAD_TEST=off` to disable it.
 
-**Load test.** The test sends pseudo-random GTC and IOC limit orders (fixed seed) around a mid price of 50,000 into a fresh private market, after a 100-order warm-up, and reports orders accepted and rejected, trades, wall time, orders per second and p50/p99 latency, together with the number of cores of the machine it ran on. The result is an honest measurement of this local H2 configuration, not a claim about exchange-grade throughput: expect hundreds of orders per second on a desktop, not tens of thousands. The page shows the measured value for the machine that is serving it.
+**Load test.** The test sends pseudo-random GTC and IOC limit orders (fixed seed) around a mid price of 50,000 into a fresh private market, after a 100-order warm-up, and reports orders accepted and rejected, trades, wall time, orders per second and p50/p99 latency, together with the number of cores of the machine it ran on. The orders run through a throw-away embedded QService host, not a SQL database. The result is a measurement of the machine that is serving the page, not a published performance figure.
 
 ## Measured equivalence with OPEX
 
