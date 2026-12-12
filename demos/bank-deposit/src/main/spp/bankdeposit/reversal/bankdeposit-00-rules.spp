@@ -176,11 +176,7 @@ atomic check checkOriginalSettlementAccounts(
     );
 }
 
-readonly Scenario assessCashReversalFunding(
-    DepositAccount,
-    CashDepositAgreement,
-    DepositReversalCapacity
-) {
+readonly Scenario assessCashReversalFunding( DepositAccount, CashDepositAgreement, DepositReversalCapacity ) {
     checkOriginalCashMovement;
     checkCashReversalCapacity;
 }
@@ -196,11 +192,7 @@ readonly Scenario previewCashReversalMetadata(
     calculateBankDepositCashReversalMetadata;
 }
 
-readonly Scenario quoteCashReversal(
-    CashDepositAgreement,
-    CashReversalAgreement,
-    CashReversalMetadataPlan
-) {
+readonly Scenario quoteCashReversal( CashDepositAgreement, CashReversalAgreement, CashReversalMetadataPlan ) {
     checkOriginalCashMovement;
     prepareCashReversalAgreement;
 }

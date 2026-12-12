@@ -23,7 +23,10 @@ atomic check checkInterestPeriod(InterestPeriod) {
 atomic check checkBankDate(BankDate) {
     require(start.encoded != null && start.encoded != 0, RejectionCode.EEC28);
     require(start.encoded >= 10000101 && start.encoded <= 99991231, RejectionCode.EE374);
-    require(isDate((start.encoded / 10000).floor, (start.encoded / 100 % 100).floor, start.encoded % 100), RejectionCode.EE374);
+    require(
+        isDate((start.encoded / 10000).floor, (start.encoded / 100 % 100).floor, start.encoded % 100),
+        RejectionCode.EE374
+    );
 }
 
 atomic check checkBankDays(BankDate, PeriodEnd, InterestCalendar) {

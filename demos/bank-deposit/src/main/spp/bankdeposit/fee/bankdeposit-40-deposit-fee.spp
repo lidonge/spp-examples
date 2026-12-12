@@ -80,7 +80,9 @@ atomic check checkFeeRate(DepositFeePlan, DepositFeeRate) {
 
 atomic calculate calculateDepositFee(DepositRequest, DepositFeeRate, DepositFeePlan) {
     if (depositFeePlan.applicable) {
-        depositFeePlan.variableAmount = (depositRequest.amount * depositFeeRate.rate * depositFeeRate.discount).roundHalfUp(2);
+        depositFeePlan.variableAmount = (depositRequest.amount
+            * depositFeeRate.rate
+            * depositFeeRate.discount).roundHalfUp(2);
         depositFeePlan.fee = depositFeePlan.variableAmount + depositFeeRate.fixedAmount;
         if (depositFeePlan.fee > depositFeeRate.maximum) {
             depositFeePlan.fee = depositFeeRate.maximum;

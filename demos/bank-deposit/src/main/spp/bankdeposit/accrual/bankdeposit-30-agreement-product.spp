@@ -49,11 +49,19 @@ atomic calculate calculateAgreementProduct(
         for (AgreementBand band : agreementBands) {
             if (agreementProduct.appliedMode == "2") {
                 if (agreementProduct.remainingAmount > band.threshold) {
-                    band.product = ((agreementProduct.remainingAmount - band.threshold) / normal.unit).roundDown(0) * normal.unit * overlap.days;
+                    band.product = ((agreementProduct.remainingAmount
+                        - band.threshold)
+                        / normal.unit).roundDown(0)
+                        * normal.unit
+                        * overlap.days;
                     agreementProduct.bandProduct += band.product;
                     agreementProduct.remainingAmount = band.threshold;
                     if (band.slot == 1) {
-                        agreementProduct.normalProduct -= ((normal.amount - band.threshold) / normal.unit).roundDown(0) * normal.unit * overlap.days;
+                        agreementProduct.normalProduct -= ((normal.amount
+                            - band.threshold)
+                            / normal.unit).roundDown(0)
+                            * normal.unit
+                            * overlap.days;
                     }
                 }
             } else {

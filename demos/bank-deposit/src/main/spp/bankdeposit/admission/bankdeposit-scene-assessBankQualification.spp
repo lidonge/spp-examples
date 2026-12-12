@@ -1,11 +1,6 @@
 domain bankdeposit;
 
-Scenario assessBankQualification(
-    DepositBankProfile,
-    DepositOperatorFacts,
-    CashChannel,
-    DepositNotices
-) {
+Scenario assessBankQualification( DepositBankProfile, DepositOperatorFacts, CashChannel, DepositNotices ) {
     checkDepositBranchRange;
     assessDepositDocumentNotices;
 }

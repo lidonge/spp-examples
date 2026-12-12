@@ -1,12 +1,6 @@
 domain bankdeposit;
 
-Scenario previewInterestProduct(
-    BankDate,
-    PeriodEnd,
-    InterestCalendar,
-    InterestPeriod,
-    InterestProduct
-) {
+Scenario previewInterestProduct( BankDate, PeriodEnd, InterestCalendar, InterestPeriod, InterestProduct ) {
     checkBankDate(start);
     checkBankDate(end);
     decodeBankDate(start);

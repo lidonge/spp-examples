@@ -103,7 +103,7 @@ tables roles {
         index goodsActive(Goods.active);
     }
     table SHOP_BUYERS(Buyer) {
-        concurrency: snapshot;   // tests inspect the snapshot representation
+        concurrency: snapshot; // tests inspect the snapshot representation
         primarykey(Buyer.membershipNumber);
     }
 
