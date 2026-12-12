@@ -5,8 +5,8 @@ counts as ONE line (open brackets, trailing operator or dot, leading dot-chain).
 
                     decl   logic   total
   original           55     141     196
-  S++                75     115     190
-  S++ / original   1.36    0.82    0.97
+  S++                75     104     179
+  S++ / original   1.36    0.74    0.91
   (earlier physical-line count: original 62/204/266, S++ 91/161/252, ratios 1.47/0.79/0.95)
 
 Tool output, original side then (after ---) the S++ files:
@@ -44,8 +44,8 @@ Tool output, original side then (after ---) the S++ files:
     1 decl  legacy_promotions/app/models/spree/promotion_rule.rb:8-8
    55 decl   109 logic   164 TOTAL
 ---
-   75 decl   115 logic  spp/solidus.spp
-   75 decl   115 logic   190 TOTAL
+   75 decl   104 logic  spp/solidus.spp
+   75 decl   104 logic   179 TOTAL
 
 Money gem methods (python3 tools/loc.py /path/to/gems/money-6.19.0 < tools/loc-slice-money.txt):
     3 logic lib/money/money.rb:595-598

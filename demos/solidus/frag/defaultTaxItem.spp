@@ -2,12 +2,12 @@
 atomic calculate defaultTaxItem(TaxRate, TaxRate[], TaxItem, Result) {
     result.amount = 0;
     if (taxRate.active) {
-        BigDecimal(38,12,HALF_UP) rates = 0;
+        decimal(38,12,HALF_UP) rates = 0;
         for (TaxRate zoneRate : taxRates) {
             if (zoneRate.active && taxItem.category in zoneRate.categories) {
                 rates += zoneRate.amount;
             }
         }
-        result.amount = roundHalfUp(taxRate.included ? taxRate.amount * taxItem.total / (1 + rates) : taxItem.total * taxRate.amount, TAX_PLACES);
+        result.amount = (taxRate.included ? taxRate.amount * taxItem.total / (1 + rates) : taxItem.total * taxRate.amount).roundHalfUp(TAX_PLACES);
     }
 }

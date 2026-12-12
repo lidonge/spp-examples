@@ -3,7 +3,7 @@ atomic calculate tieredFlatRate(TieredFlat, Tier[], Result) {
     result.amount = 0;
     if (tieredFlat.prefCurrency ~= tieredFlat.objectCurrency) {
         result.amount = tieredFlat.baseAmount;
-        BigDecimal(30,6,HALF_UP) reached = 0;
+        decimal(30,6,HALF_UP) reached = 0;
         for (Tier tier : tiers) {
             if (tier.key <= tieredFlat.amount && tier.key > reached) {
                 reached = tier.key;

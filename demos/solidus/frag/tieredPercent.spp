@@ -2,8 +2,8 @@
 atomic calculate tieredPercent(TieredPct, Tier[], Cur, Result) {
     result.amount = 0;
     if (tieredPct.prefCurrency ~= tieredPct.orderCurrency) {
-        BigDecimal(30,6,HALF_UP) percent = tieredPct.basePercent;
-        BigDecimal(30,6,HALF_UP) reached = 0;
+        decimal(30,6,HALF_UP) percent = tieredPct.basePercent;
+        decimal(30,6,HALF_UP) reached = 0;
         for (Tier tier : tiers) {
             if (tier.key <= tieredPct.itemTotal && tier.key > reached) {
                 reached = tier.key;
@@ -12,6 +12,6 @@ atomic calculate tieredPercent(TieredPct, Tier[], Cur, Result) {
         }
         cur.code = tieredPct.prefCurrency;
         currencyExponent;
-        result.amount = roundHalfUp(tieredPct.amount * percent / PERCENT, cur.exponent);
+        result.amount = (tieredPct.amount * percent / PERCENT).roundHalfUp(cur.exponent);
     }
 }

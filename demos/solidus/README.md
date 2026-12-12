@@ -4,7 +4,7 @@
 
 | What | Where |
 | --- | --- |
-| S++ source, assembled (one file, 190 code lines) | [`spp/solidus.spp`](spp/solidus.spp), APP declaration [`spp/solidus.app`](spp/solidus.app) |
+| S++ source, assembled (one file, 179 code lines) | [`spp/solidus.spp`](spp/solidus.spp), APP declaration [`spp/solidus.app`](spp/solidus.app) |
 | The same source in parts: declarations, 12 calculates, 11 scenarios | [`parts/`](parts/), [`frag/`](frag/) (`tools/assemble.sh` joins them) |
 | Case grid and the original code's results | [`cases/grid.jsonl`](cases/grid.jsonl), [`expected/grid.jsonl`](expected/grid.jsonl) |
 | Oracle driver: a Ruby script that loads the original files | [`oracle/oracle.rb`](oracle/oracle.rb) |
@@ -25,7 +25,7 @@ Out of scope: ActiveRecord persistence, Rails, database lookups of promotion rul
 
 * **9,000 cases, 9,000 compared fields, 0 differences.** Each case calls the original Ruby class and the generated S++ service with the same input and compares the amount or the verdict. There are no departures from the original and no classified differences. See [`evidence/difftest.txt`](evidence/difftest.txt).
 * **The grid catches deliberate bugs.** MUTANTS_SENTENCE See [`evidence/mutants.txt`](evidence/mutants.txt).
-* **Size: 196 lines of Ruby become 190 lines of S++ (0.97 times), counted by one layout-neutral rule on both sides.** Logic: 141 Ruby lines (109 in Solidus, 32 in the money gem methods the S++ spells out: `Money#allocate`, `Money::Allocation.generate`, `Money::Currency.find` and `#exponent`) against 115 S++ lines (0.82). Declarations: 55 Ruby lines (class headers, preferences, the schema columns and associations the slice uses) against 75 S++ lines (1.36). The declarations are still larger: the S++ types every input that Ruby reads by duck typing, and names the five currency codes that are not two-decimal where Ruby uses the gem's ISO table. Without the money gem the Ruby is 164 lines and the S++ is 1.16 times larger. Counting rule (since 2026-12-10, layout-neutral, identical on both sides and in every language): blank lines, comment lines, imports and lines that hold only delimiters (`{`, `}`, `)`, `];`, `});`, Ruby `end`) are not counted, and a statement or declaration wrapped over several lines counts as one line, so line breaks and brace placement do not change the numbers. The rule is written at the top of [`tools/loc.py`](tools/loc.py). See [`evidence/loc.txt`](evidence/loc.txt); the language features that would shorten it further (a currency minor-unit property, sum and max-by over a filter, reverse iteration) are proposals, not part of S++ today.
+* **Size: 196 lines of Ruby become 179 lines of S++ (0.91 times), counted by one layout-neutral rule on both sides.** Logic: 141 Ruby lines (109 in Solidus, 32 in the money gem methods the S++ spells out: `Money#allocate`, `Money::Allocation.generate`, `Money::Currency.find` and `#exponent`) against 104 S++ lines (0.74). Declarations: 55 Ruby lines (class headers, preferences, the schema columns and associations the slice uses) against 75 S++ lines (1.36). The declarations are still larger: the S++ types every input that Ruby reads by duck typing, and names the five currency codes that are not two-decimal where Ruby uses the gem's ISO table. Without the money gem the Ruby is 164 lines and the S++ is 1.09 times larger. Counting rule (since 2026-12-10, layout-neutral, identical on both sides and in every language): blank lines, comment lines, imports and lines that hold only delimiters (`{`, `}`, `)`, `];`, `});`, Ruby `end`) are not counted, and a statement or declaration wrapped over several lines counts as one line, so line breaks and brace placement do not change the numbers. The rule is written at the top of [`tools/loc.py`](tools/loc.py). See [`evidence/loc.txt`](evidence/loc.txt); the language features that would shorten it further (a currency minor-unit property, sum and max-by over a filter, reverse iteration) are proposals, not part of S++ today.
 * The comparison covers the synthetic grid. It is evidence, not a proof of equivalence.
 
 The grid covers ten currencies with 0 to 4 decimals, ties at the rounding digit, tier tables, included, additional and inactive tax rates that share categories, and allocation inputs with zero, negative and non-actionable parts. 1,038 cases use lower-case currency codes, because Ruby compares them with `casecmp`; S++ writes this as `~=`. With `==` instead of `~=` 701 cases differ.
@@ -36,11 +36,11 @@ The money gem's allocation hands out the remainder from the last part to the fir
 
 ```spp
         while (step > target.position) {
-            step--;
+            step -= 1;
             int at = step;
-            DistItem item = distItems[position = at].first;
+            DistItem item = distItems[position == at].first;
             if (item.actionable) {
-                BigDecimal(30,6,HALF_UP) part = allZero ? 1 : item.amount;
+                decimal(30,6,HALF_UP) part = allZero ? 1 : item.amount;
                 share = partsSum > 0 ? remaining * part / partsSum : 0;
                 remaining -= share;
                 partsSum -= part;
@@ -70,6 +70,8 @@ The money gem's allocation hands out the remainder from the last part to the fir
 The first drafts of the calculates came from a local code model trained on S++, working from one rule card per Ruby method. Drafts had to compile and pass a sample of the grid before they were kept; the rest were corrected or rewritten by the lead model. The S++ was later rewritten for concision (400 to 252 lines: no scratch contracts, one allocation pass, rounding to a variable scale) and checked again on the full grid and the mutants.
 
 ## Run it
+
+Last checked with the S++ Community CLI built from spp-basic main 8acf569 (current syntax: `decimal(p,s,mode)`, filters `[a == b]`, `+= 1`, `x.roundHalfUp(n)`, `Scenario name = calculate;`). The recorded test counts below are unchanged by that migration.
 
 Requirements: Git, curl, Python 3.9 or newer, JDK 25, the S++ Community CLI jar, a Maven repository with H2 2.2.224, MyBatis 3.5.15, jakarta.annotation-api 2.1.1, jakarta.validation-api 3.0.2, swagger-annotations 2.2.17 and jackson-databind-nullable 0.2.6; for the oracle, Ruby 3.3 or newer with the gems `money` 6.19.0, `monetize` 1.13.0, `activesupport` and `bigdecimal` (`tools/install-gems.sh`).
 

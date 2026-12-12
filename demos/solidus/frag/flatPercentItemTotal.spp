@@ -2,5 +2,5 @@
 atomic calculate flatPercentItemTotal(FlatPercent, Cur, Result) {
     cur.code = flatPercent.orderCurrency;
     currencyExponent;
-    result.amount = min(roundHalfUp(flatPercent.amount * flatPercent.percent / PERCENT, cur.exponent), flatPercent.amount);
+    result.amount = min((flatPercent.amount * flatPercent.percent / PERCENT).roundHalfUp(cur.exponent), flatPercent.amount);
 }
