@@ -1,0 +1,12 @@
+diff --git a/sdk-tools/samples/custom-services/src/main/spp/ledger.app b/sdk-tools/samples/custom-services/src/main/spp/ledger.app
+index 66d745f6..60d0b230 100644
+--- a/sdk-tools/samples/custom-services/src/main/spp/ledger.app
++++ b/sdk-tools/samples/custom-services/src/main/spp/ledger.app
+@@ -1,5 +1,7 @@
+ domain ledger;
+ 
++scenarioPath: direct;
++
+ application basicLedger {
+     environment develop {
+         deploy ledger;

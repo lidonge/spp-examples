@@ -1,5 +1,7 @@
 domain xcore;
 
+scenarioPath: straight;
+
 application xcoreApp {
     environment develop {
         deploy xcore;
