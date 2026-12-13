@@ -1,0 +1,29 @@
+LAYOUT-NEUTRAL COUNT (tools/loc.py): original = the 24 PHP classes of the slice as whole files, S++ = spp/sylius.spp
+   13 logic src/Sylius/Component/Promotion/Processor/PromotionProcessor.php
+   12 logic src/Sylius/Component/Promotion/Checker/Eligibility/PromotionRulesEligibilityChecker.php
+   15 logic src/Sylius/Component/Promotion/Action/PromotionApplicator.php
+   14 logic src/Sylius/Component/Promotion/Checker/Comparison/ComparisonOperatorMatcher.php
+   14 logic src/Sylius/Component/Core/Promotion/Checker/Rule/CartQuantityRuleChecker.php
+   18 logic src/Sylius/Component/Core/Promotion/Checker/Rule/ItemTotalRuleChecker.php
+   14 logic src/Sylius/Component/Core/Promotion/Checker/Rule/NthOrderRuleChecker.php
+   16 logic src/Sylius/Component/Core/Promotion/Checker/Rule/HasTaxonRuleChecker.php
+   12 logic src/Sylius/Component/Core/Promotion/Checker/Rule/CustomerGroupRuleChecker.php
+    9 logic src/Sylius/Component/Core/Promotion/Checker/Rule/ContainsProductRuleChecker.php
+   16 logic src/Sylius/Component/Core/Promotion/Action/DiscountPromotionActionCommand.php
+   41 logic src/Sylius/Component/Core/Promotion/Action/FixedDiscountPromotionActionCommand.php
+   39 logic src/Sylius/Component/Core/Promotion/Action/PercentageDiscountPromotionActionCommand.php
+   44 logic src/Sylius/Component/Core/Promotion/Action/UnitDiscountPromotionActionCommand.php
+   24 logic src/Sylius/Component/Core/Promotion/Action/UnitFixedDiscountPromotionActionCommand.php
+   22 logic src/Sylius/Component/Core/Promotion/Action/UnitPercentageDiscountPromotionActionCommand.php
+   46 logic src/Sylius/Component/Core/Promotion/Action/ShippingPercentageDiscountPromotionActionCommand.php
+   32 logic src/Sylius/Component/Core/Promotion/Applicator/UnitsPromotionAdjustmentsApplicator.php
+   21 logic src/Sylius/Component/Core/Promotion/Filter/PriceRangeFilter.php
+   14 logic src/Sylius/Component/Core/Promotion/Filter/TaxonFilter.php
+    9 logic src/Sylius/Component/Core/Promotion/Filter/ProductFilter.php
+   14 logic src/Sylius/Component/Core/Distributor/IntegerDistributor.php
+   20 logic src/Sylius/Component/Core/Distributor/ProportionalIntegerDistributor.php
+   42 logic src/Sylius/Component/Core/Distributor/MinimumPriceDistributor.php
+    0 decl   521 logic   521 TOTAL
+---
+  100 decl   140 logic  spp/sylius.spp
+  100 decl   140 logic   240 TOTAL

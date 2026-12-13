@@ -1,0 +1,2 @@
+hand: cases 12  results 12  fields compared 159  differing cases 0  differing fields 0
+cases 6000  results 6000  fields compared 198083  differing cases 0  differing fields 0

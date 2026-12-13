@@ -1,0 +1,9 @@
+posting: 1200 cases, 6000 fields, 0 differences
+transfer: 1200 cases, 6000 fields, 0 differences
+adjustment: 1200 cases, 6000 fields, 0 differences
+availability: 1200 cases, 41430 fields, 0 differences
+posting: 32 cases, 160 fields, 0 differences
+transfer: 32 cases, 160 fields, 0 differences
+adjustment: 32 cases, 160 fields, 0 differences
+availability: 32 cases, 1208 fields, 0 differences
+bounds: 3 rejected transfers, both journal balances preserved

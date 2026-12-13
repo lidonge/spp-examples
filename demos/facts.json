@@ -738,6 +738,62 @@
     "mp4": "",
     "poster": ""
    }
+  },
+  "sylius-promotion": {
+   "title": "Sylius cart promotions",
+   "original": {
+    "system": "Sylius (Sylius/Sylius v2.3.3)",
+    "language": "PHP",
+    "licence": "MIT",
+    "scope": null,
+    "lines": 521,
+    "declarations": null,
+    "logic": 521,
+    "basis": "layout-neutral"
+   },
+   "spp": {
+    "declarations": 100,
+    "logic": 140,
+    "total": 240
+   },
+   "ratio": 0.46,
+   "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once. The original side is logic only, its data declarations are not counted, while the S++ total includes declarations.",
+   "equivalence": "6,012 cases, 198,242 compared fields, 0 differences against the original PHP classes",
+   "quantum": false,
+   "performance": null,
+   "video": {
+    "youtube": "",
+    "mp4": "",
+    "poster": ""
+   }
+  },
+  "openboxes-stock": {
+   "title": "OpenBoxes stock movements and availability",
+   "original": {
+    "system": "OpenBoxes (openboxes/openboxes v0.9.9-hotfix1)",
+    "language": "Groovy",
+    "licence": "EPL-1.0",
+    "scope": null,
+    "lines": 434,
+    "declarations": 78,
+    "logic": 356,
+    "basis": "layout-neutral"
+   },
+   "spp": {
+    "declarations": 75,
+    "logic": 79,
+    "total": 154
+   },
+   "ratio": 0.35,
+   "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once.",
+   "equivalence": "4,800 cases, 59,430 compared fields, 0 differences against the original Groovy",
+   "quantum": true,
+   "performance": null,
+   "video": {
+    "youtube": "",
+    "mp4": "",
+    "poster": ""
+   }
   }
  }
 }

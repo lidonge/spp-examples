@@ -1,0 +1,12 @@
+OpenBoxes
+Original source: https://github.com/openboxes/openboxes
+Pinned version: v0.9.9-hotfix1, commit 50c8b9556fc0975cd7d6757d82701c329a1b3779 (Eclipse Public License 1.0, see LICENSE)
+
+The S++ translation (spp/), the case generator and the oracle harness (oracle/), the scripts (tools/) and the comparison results
+(evidence/) are derived from the OpenBoxes sources and are supplied under the Eclipse Public License 1.0 of the original
+(see LICENSE). Where this directory is distributed, keep this NOTICE and the LICENSE.
+
+The original Groovy is not stored in this repository. tools/fetch-upstream.sh downloads it at the pinned commit and checks its licence
+file; oracle/upstream.py then cuts the listed methods verbatim from that commit's git objects at build time, and the oracle compiles
+them with small stubs for the Grails domain, validation and repository classes (oracle/*.groovy). The oracle also uses Groovy 2.4.21,
+commons-lang 2.6 and H2, which are installed from Maven Central and not stored here.

@@ -1,0 +1,107 @@
+domain inventory;
+
+Enum EntryKind {
+    CREDIT,
+    DEBIT,
+    INVENTORY,
+    PRODUCT_INVENTORY
+}
+
+Enum ExpirationPolicy(int daysAhead, boolean subtracts) {
+    DO_NOT_SUBTRACT_EXPIRED_STOCK(0, false),
+    SUBTRACT_EXPIRED_STOCK(0, true),
+    SUBTRACT_EXPIRING_WITHIN_MONTH(30, true),
+    SUBTRACT_EXPIRING_WITHIN_QUARTER(90, true),
+    SUBTRACT_EXPIRING_WITHIN_HALF_YEAR(180, true),
+    SUBTRACT_EXPIRING_WITHIN_YEAR(365, true)
+}
+
+Contract HistoryEntry {
+    int product;
+    int lot;
+    int bin;
+    int transactionNumber;
+    EntryKind kind;
+    long quantity;
+    boolean admitted;
+    long delta;
+}
+
+Contract Picked {
+    int lot;
+    int bin;
+    long quantity;
+}
+
+Contract BinLot {
+    int lot;
+    int bin;
+    Date expiration;
+    boolean hold;
+    boolean recalled;
+    boolean present;
+    long onHand;
+    long allocated;
+    long held;
+    long available;
+}
+
+Contract AvailabilityRequest short av {
+    int product;
+    HistoryEntry[] entries;
+    Picked[] picks;
+    BinLot[] slots;
+    Date asOf;
+    Date cutoff;
+    ExpirationPolicy policy;
+    long onHand;
+    long available;
+    long afterExpiry;
+    long expired;
+}
+
+atomic calculate replayHistory(AvailabilityRequest) {
+    for (HistoryEntry e : av.entries) {
+        e.admitted = false;
+    }
+    for (HistoryEntry e : av.entries) {
+        if (e.product == av.product
+            && !av.entries[admitted
+            && transactionNumber != e.transactionNumber
+            && (kind == EntryKind.PRODUCT_INVENTORY
+            || (kind == EntryKind.INVENTORY
+            && lot == e.lot))].exists) {
+            e.admitted = true;
+            e.delta = e.kind == EntryKind.DEBIT ? 0 - e.quantity : e.quantity;
+        }
+    }
+}
+
+atomic calculate readAvailability(AvailabilityRequest) {
+    replayHistory;
+    av.cutoff = av.asOf + av.policy.daysAhead days;
+    av.onHand = 0;
+    av.available = 0;
+    av.afterExpiry = 0;
+    for (BinLot slot : av.slots) {
+        slot.present = av.entries[admitted && lot == slot.lot && bin == slot.bin].exists;
+        if (slot.present) {
+            slot.onHand = av.entries[admitted && lot == slot.lot && bin == slot.bin].delta.sum;
+            slot.allocated = av.picks[lot == slot.lot && bin == slot.bin].quantity.sum;
+            slot.held = slot.hold || slot.recalled ? slot.onHand : 0;
+            slot.available = slot.onHand - slot.allocated - slot.held;
+            av.onHand += slot.onHand;
+            av.available += slot.available;
+            boolean kept = !av.policy.subtracts || slot.expiration == null;
+            if (!kept) {
+                kept = (slot.expiration - av.cutoff) / 1 day > 0;
+            }
+            if (kept) {
+                av.afterExpiry += slot.available;
+            }
+        }
+    }
+    av.expired = av.available - av.afterExpiry;
+}
+
+readonly Scenario showAvailability = readAvailability;

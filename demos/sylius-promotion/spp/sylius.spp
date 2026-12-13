@@ -1,0 +1,394 @@
+domain sylius;
+
+// the operator as the signs of (cart value - configured value) it accepts
+
+Enum CompareOp(boolean less, boolean equal, boolean greater) {
+    GTE(false, true, true),
+    EQ(false, true, false),
+    NE(true, false, true),
+    LT(true, false, false),
+    LTE(true, true, false),
+    GT(false, false, true)
+}
+
+Enum RuleKind {
+    CART_QUANTITY,
+    ITEM_TOTAL,
+    NTH_ORDER,
+    HAS_TAXON,
+    CUSTOMER_GROUP,
+    CONTAINS_PRODUCT
+}
+
+Enum ActionKind {
+    ORDER_FIXED,
+    ORDER_PERCENTAGE,
+    UNIT_FIXED,
+    UNIT_PERCENTAGE,
+    SHIPPING_PERCENTAGE
+}
+
+// the order (promotion subject): channel, customer, totals in minor units
+
+Role Cart {
+    String(16) channel;
+    boolean hasCustomer;
+    boolean registered;
+    boolean hasGroup;
+    String(16) groupCode;
+    int previousOrders;
+    decimal(20,0,HALF_UP) itemsTotal;
+    decimal(20,0,HALF_UP) nonDiscountedTotal;
+    int totalQuantity;
+    int itemCount;
+}
+
+// an order item: product, taxons in Taxon rows, unit price, minimum price of the variant in the channel,
+// catalog = the variant has catalog promotions applied in the channel
+
+Role Item {
+    int ordinal;
+    String(16) product;
+    decimal(20,0,HALF_UP) unitPrice;
+    int quantity;
+    decimal(20,0,HALF_UP) minPrice;
+    boolean catalog;
+    decimal(20,0,HALF_UP) total;
+    decimal(20,0,HALF_UP) base;
+    decimal(20,0,HALF_DOWN) share;
+    decimal(20,0,HALF_UP) promotion;
+    decimal(20,0,HALF_UP) minWork;
+    boolean inSet;
+    boolean filtered;
+}
+
+// an order item unit (seq = creation order inside the item); ord / unitAdj = totals of its order promotion
+// and unit promotion adjustments
+
+Role Unit {
+    int itemNo;
+    int seq;
+    decimal(20,0,HALF_UP) unitPrice;
+    decimal(20,0,HALF_UP) minPrice;
+    decimal(20,0,HALF_UP) ord;
+    decimal(20,0,HALF_UP) unitAdj;
+    decimal(20,0,HALF_UP) total;
+    decimal(20,0,HALF_UP) adj;
+    int rank;
+}
+
+// a shipment: its shipping charge and the total of its shipping promotion adjustments
+
+Role Ship {
+    decimal(20,0,HALF_UP) shipping;
+    decimal(20,0,HALF_UP) adj;
+}
+
+// a pre-qualified promotion, in priority order; amount = sum of the adjustments it created
+
+Role Promo {
+    int ordinal;
+    boolean exclusive;
+    boolean discounted;
+    boolean eligible;
+    boolean applied;
+    decimal(20,0,HALF_UP) amount;
+}
+
+// a promotion rule; hasConfig = the channel / nth / taxons key exists; hasOp false = default operator
+
+Role Rule {
+    int promoNo;
+    int ordinal;
+    RuleKind kind;
+    boolean hasConfig;
+    boolean hasOp;
+    CompareOp op;
+    decimal(20,0,HALF_UP) amount;
+    String(16) code;
+    boolean holds;
+}
+
+// a promotion action; filters: price range (hasMin / hasMax), taxons and products in FilterCode rows
+
+Role Action {
+    int promoNo;
+    int ordinal;
+    ActionKind kind;
+    boolean hasConfig;
+    decimal(20,0,HALF_UP) amount;
+    decimal(20,10,HALF_UP) percentage;
+    boolean hasMin;
+    boolean hasMax;
+    decimal(20,0,HALF_UP) priceMin;
+    decimal(20,0,HALF_UP) priceMax;
+}
+
+// lists of codes become rows: taxons of the product of an item, taxons of a has_taxon rule,
+// taxon and product codes of an action filter
+
+Role Taxon {
+    int itemNo;
+    String(16) code;
+    boolean wanted;
+}
+
+Role RuleCode {
+    int ruleNo;
+    String(16) code;
+}
+
+Role TaxonFilter {
+    int actionNo;
+    String(16) code;
+}
+
+Role ProductFilter {
+    int actionNo;
+    String(16) code;
+}
+
+atomic calculate recalcTotals(Cart, Item[], Unit[]) {
+    for (Unit u : units) {
+        u.total = max(u.unitPrice + u.ord + u.unitAdj, 0);
+    }
+    for (Item it : items) {
+        it.total = units[itemNo == it.ordinal].total.sum;
+    }
+    cart.itemsTotal = items.total.sum;
+    cart.nonDiscountedTotal = items[!catalog].total.sum;
+    cart.totalQuantity = items.quantity.sum;
+    cart.itemCount = items.length;
+}
+
+// Every rule of the promotion must hold (no rules = eligible).
+
+atomic calculate checkRules(Cart, Item[], Taxon[], RuleCode[], Rule[], Promo) {
+    for (Rule rule : rules) {
+        if (rule.promoNo == promo.ordinal) {
+            for (Taxon t : taxons) {
+                t.wanted = ruleCodes[ruleNo == rule.ordinal && code == t.code].exists;
+            }
+            decimal(20,0) value = rule.kind == RuleKind.CART_QUANTITY ? cart.totalQuantity : cart.itemsTotal;
+            CompareOp op = rule.hasOp ? rule.op : CompareOp.GTE;
+            int side = (value - rule.amount).sign;
+            boolean cmp = side < 0 ? op.less : side == 0 ? op.equal : op.greater;
+            if (rule.kind == RuleKind.CART_QUANTITY) {
+                rule.holds = cmp;
+            } else if (rule.kind == RuleKind.ITEM_TOTAL) {
+                rule.holds = rule.hasConfig && cmp;
+            } else if (rule.kind == RuleKind.NTH_ORDER) {
+                boolean nth = cart.registered ? cart.previousOrders == rule.amount - 1 : rule.amount == 1;
+                rule.holds = rule.hasConfig && cart.hasCustomer && nth;
+            } else if (rule.kind == RuleKind.HAS_TAXON) {
+                rule.holds = rule.hasConfig && taxons[wanted].exists;
+            } else if (rule.kind == RuleKind.CUSTOMER_GROUP) {
+                rule.holds = cart.hasCustomer && cart.hasGroup && cart.groupCode == rule.code;
+            } else {
+                rule.holds = items[product == rule.code].exists;
+            }
+        }
+    }
+    promo.eligible = !rules[promoNo == promo.ordinal && !holds].exists;
+}
+
+// Order level discount: shared out over the items by their total (MinimumPriceDistributor with
+// ProportionalIntegerDistributor); what an item's minimum price refuses is shared out again over the others.
+
+atomic calculate orderDiscount(Cart, Item[], Unit[], Promo, Action) {
+    decimal(20,0) base = promo.discounted ? cart.itemsTotal : cart.nonDiscountedTotal;
+    decimal(20,0,HALF_UP) amount = 0 - min(base, action.amount);
+    if (action.kind == ActionKind.ORDER_PERCENTAGE) {
+        amount = action.percentage < 0 || action.percentage > 1 ? 0 : 0 - base * action.percentage;
+    }
+    if (cart.itemCount != 0 && action.hasConfig && amount != 0) {
+        for (Item it : items) {
+            it.minWork = it.minPrice * it.quantity;
+            it.promotion = 0;
+            it.inSet = true;
+            it.base = !promo.discounted && it.catalog ? 0 : it.total;
+        }
+        while (true) {
+            decimal(20,0) total = items[inSet].base.sum;
+            decimal(20,0) remainder = amount;
+            for (Item it : items) {
+                if (it.inSet) {
+                    it.share = it.base != 0 ? it.base * amount / total : 0;
+                    remainder -= it.share;
+                }
+            }
+            decimal(20,0) count = remainder == amount ? 0 : remainder.abs;
+            for (Item it : items) {
+                if (it.inSet && count > 0) {
+                    it.share += remainder > 0 ? 1 : -1;
+                    count -= 1;
+                }
+            }
+            decimal(20,0) refused = 0;
+            int distributable = 0;
+            for (Item it : items) {
+                if (it.inSet && it.minWork >= it.total + it.share) {
+                    refused += it.total + it.share - it.minWork;
+                    it.promotion += it.minWork - it.total;
+                    it.inSet = false;
+                } else if (it.inSet) {
+                    it.promotion += it.share;
+                    it.minWork -= it.share;
+                    distributable += 1;
+                }
+            }
+            if (refused == 0 || distributable == 0) {
+                break;
+            }
+            amount = refused;
+        }
+        unitsApply;
+        promo.applied = true;
+    }
+}
+
+// The promotion of an item is shared over its units (IntegerDistributor): the units with the largest
+// adjustments so far, the first ones among equals, take the extra unit.
+
+atomic calculate unitsApply(Item[], Unit[], Promo) {
+    for (Unit u : units) {
+        u.adj = u.ord + u.unitAdj;
+    }
+    for (Unit u : units) {
+        u.rank = units[itemNo == u.itemNo && (adj > u.adj || (adj == u.adj && seq < u.seq))].length;
+    }
+    for (Unit u : units) {
+        Item it = items[ordinal == u.itemNo].one;
+        decimal(20,0) low = (it.promotion.abs / it.quantity).floor;
+        decimal(20,0) high = it.promotion.abs - low * it.quantity;
+        boolean extra = it.promotion < 0 ? u.rank < high : u.rank >= it.quantity - high;
+        decimal(20,0) part = it.promotion.sign * (low + (extra ? 1 : 0));
+        decimal(20,0) value = u.total + part <= u.minPrice ? u.minPrice - u.total : part;
+        if (part != 0) {
+            u.ord += value;
+            promo.amount += value;
+        }
+    }
+}
+
+// A unit discount for the items that pass the action's filters (price range, taxons, products).
+
+atomic calculate unitDiscount(Item[], Unit[], Taxon[], TaxonFilter[], ProductFilter[], Promo, Action) {
+    if (action.hasConfig && (action.kind == ActionKind.UNIT_PERCENTAGE || action.amount != 0)) {
+        for (Taxon t : taxons) {
+            t.wanted = taxonFilters[actionNo == action.ordinal && code == t.code].exists;
+        }
+        boolean byTaxon = taxonFilters[actionNo == action.ordinal].exists;
+        boolean byProduct = productFilters[actionNo == action.ordinal].exists;
+        for (Item it : items) {
+            it.filtered = !action.hasMin || it.unitPrice >= action.priceMin;
+            if (action.hasMax && it.unitPrice > action.priceMax) {
+                it.filtered = false;
+            }
+            if (byTaxon && !taxons[itemNo == it.ordinal && wanted].exists) {
+                it.filtered = false;
+            }
+            if (byProduct && !productFilters[actionNo == action.ordinal && code == it.product].exists) {
+                it.filtered = false;
+            }
+        }
+        if (items[filtered].exists) {
+            promo.applied = true;
+        }
+        for (Unit u : units) {
+            Item it = items[ordinal == u.itemNo].one;
+            if (it.filtered && (promo.discounted || !it.catalog)) {
+                decimal(20,0,HALF_UP) part = it.unitPrice * action.percentage;
+                if (action.kind == ActionKind.UNIT_FIXED) {
+                    part = min(u.total, action.amount);
+                }
+                decimal(20,0) value = u.total - part <= u.minPrice ? u.minPrice - u.total : 0 - part;
+                u.unitAdj += value;
+                promo.amount += value;
+            }
+        }
+    }
+}
+
+// Shipping discount: a percentage of the shipping charge of each shipment, never more than what is left of it.
+
+atomic calculate shippingDiscount(Ship[], Promo, Action) {
+    for (Ship s : ships) {
+        decimal(20,0,HALF_UP) full = s.shipping * action.percentage;
+        if (action.hasConfig && s.shipping + s.adj >= 0 && full != 0) {
+            decimal(20,0) discount = min(s.shipping + s.adj, full);
+            s.adj -= discount;
+            promo.amount -= discount;
+            promo.applied = true;
+        }
+    }
+}
+
+atomic calculate applyPromotion(
+    Cart,
+    Item[],
+    Unit[],
+    Ship[],
+    Action[],
+    Taxon[],
+    TaxonFilter[],
+    ProductFilter[],
+    Promo
+) {
+    for (Action a : actions) {
+        if (a.promoNo == promo.ordinal) {
+            if (a.kind == ActionKind.ORDER_FIXED || a.kind == ActionKind.ORDER_PERCENTAGE) {
+                orderDiscount(cart, items, units, promo, a);
+            } else if (a.kind == ActionKind.SHIPPING_PERCENTAGE) {
+                shippingDiscount(ships, promo, a);
+            } else {
+                unitDiscount(items, units, taxons, taxonFilters, productFilters, promo, a);
+            }
+            recalcTotals;
+        }
+    }
+}
+
+// PromotionProcessor::process: the first eligible exclusive promotion is applied alone, otherwise every
+// eligible one, in priority order.
+
+atomic calculate processPromotions(
+    Cart,
+    Item[],
+    Unit[],
+    Ship[],
+    Promo[],
+    Rule[],
+    Action[],
+    Taxon[],
+    RuleCode[],
+    TaxonFilter[],
+    ProductFilter[]
+) {
+    recalcTotals;
+    boolean done = false;
+    for (int pass = 0; pass < 2; pass += 1) {
+        for (Promo p : promos) {
+            if (!done && p.exclusive == (pass == 0)) {
+                checkRules(cart, items, taxons, ruleCodes, rules, p);
+                if (p.eligible) {
+                    applyPromotion(
+                        cart,
+                        items,
+                        units,
+                        ships,
+                        actions,
+                        taxons,
+                        taxonFilters,
+                        productFilters,
+                        p
+                    );
+                    done = pass == 0;
+                }
+            }
+        }
+    }
+}
+
+// the result is the cart with its units, shipments and promotions (adjustments recorded per unit)
+readonly Scenario applyPromotions = processPromotions;

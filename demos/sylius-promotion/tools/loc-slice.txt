@@ -1,0 +1,28 @@
+# Fair count of the PHP this slice translates (Sylius v2.3.3, pinned; tools/loc.py .upstream/sylius < tools/loc-slice.txt).
+# Whole files of the 24 classes the oracle runs for the cart promotion engine, all listed as KIND logic (their constructors and class
+# headers included), so the S++ declarations are reported against no original declarations: the ratio is conservative for the S++.
+# Not counted: the Order, OrderItem and OrderItemUnit total methods the engine reads (inputs of the S++), Doctrine, Symfony, interfaces.
+logic src/Sylius/Component/Promotion/Processor/PromotionProcessor.php
+logic src/Sylius/Component/Promotion/Checker/Eligibility/PromotionRulesEligibilityChecker.php
+logic src/Sylius/Component/Promotion/Action/PromotionApplicator.php
+logic src/Sylius/Component/Promotion/Checker/Comparison/ComparisonOperatorMatcher.php
+logic src/Sylius/Component/Core/Promotion/Checker/Rule/CartQuantityRuleChecker.php
+logic src/Sylius/Component/Core/Promotion/Checker/Rule/ItemTotalRuleChecker.php
+logic src/Sylius/Component/Core/Promotion/Checker/Rule/NthOrderRuleChecker.php
+logic src/Sylius/Component/Core/Promotion/Checker/Rule/HasTaxonRuleChecker.php
+logic src/Sylius/Component/Core/Promotion/Checker/Rule/CustomerGroupRuleChecker.php
+logic src/Sylius/Component/Core/Promotion/Checker/Rule/ContainsProductRuleChecker.php
+logic src/Sylius/Component/Core/Promotion/Action/DiscountPromotionActionCommand.php
+logic src/Sylius/Component/Core/Promotion/Action/FixedDiscountPromotionActionCommand.php
+logic src/Sylius/Component/Core/Promotion/Action/PercentageDiscountPromotionActionCommand.php
+logic src/Sylius/Component/Core/Promotion/Action/UnitDiscountPromotionActionCommand.php
+logic src/Sylius/Component/Core/Promotion/Action/UnitFixedDiscountPromotionActionCommand.php
+logic src/Sylius/Component/Core/Promotion/Action/UnitPercentageDiscountPromotionActionCommand.php
+logic src/Sylius/Component/Core/Promotion/Action/ShippingPercentageDiscountPromotionActionCommand.php
+logic src/Sylius/Component/Core/Promotion/Applicator/UnitsPromotionAdjustmentsApplicator.php
+logic src/Sylius/Component/Core/Promotion/Filter/PriceRangeFilter.php
+logic src/Sylius/Component/Core/Promotion/Filter/TaxonFilter.php
+logic src/Sylius/Component/Core/Promotion/Filter/ProductFilter.php
+logic src/Sylius/Component/Core/Distributor/IntegerDistributor.php
+logic src/Sylius/Component/Core/Distributor/ProportionalIntegerDistributor.php
+logic src/Sylius/Component/Core/Distributor/MinimumPriceDistributor.php

@@ -1,0 +1,12 @@
+Sylius
+Copyright (c) 2011-present Sylius Sp. z o.o.
+Original source: https://github.com/Sylius/Sylius
+Pinned version: v2.3.3, commit 8d7541712ee4d379ede236b6917aa86391f05d12 (MIT licence, see LICENSE)
+
+The S++ translation (spp/), the hand cases (cases/), the case generator and adapter (tools/), the oracle driver (oracle/) and the
+comparison results (evidence/) are derived from the Sylius sources and are supplied under the MIT licence of the original (see
+LICENSE). Where this directory is distributed, keep this NOTICE and the LICENSE.
+
+The original PHP is not stored in this repository. tools/fetch-upstream.sh downloads it at the pinned commit and checks its licence
+file. The oracle also uses the composer packages doctrine/collections 2.6.0, doctrine/common, webmozart/assert 1.12.1,
+sylius/registry and sylius/resource 1.14.2 (oracle/composer.json), installed from packagist.org and not stored here.

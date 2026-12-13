@@ -1,0 +1,31 @@
+exclusive-no-stop: cases 6000  results 6000  fields compared 198083  differing cases 1158  differing fields 17513
+nonexclusive-skipped: cases 6000  results 6000  fields compared 198083  differing cases 2751  differing fields 49711
+remainder-quirk-dropped: cases 6000  results 6000  fields compared 198083  differing cases 104  differing fields 470
+remainder-one-short: cases 6000  results 6000  fields compared 198083  differing cases 342  differing fields 1372
+share-half-up: cases 6000  results 6000  fields compared 198083  differing cases 19  differing fields 92
+rank-ascending: cases 6000  results 6000  fields compared 198083  differing cases 413  differing fields 2925
+rank-tie-last: cases 6000  results 6000  fields compared 198083  differing cases 1643  differing fields 13844
+extra-unit-boundary: cases 6000  results 6000  fields compared 198083  differing cases 2362  differing fields 15302
+min-price-ignored: cases 6000  results 6000  fields compared 198083  differing cases 681  differing fields 9653
+redistribution-single-pass: cases 6000  results 6000  fields compared 198083  differing cases 681  differing fields 9653
+catalog-not-excluded: cases 6000  results 6000  fields compared 198083  differing cases 322  differing fields 5445
+discounted-base-ignored: cases 6000  results 6000  fields compared 198083  differing cases 227  differing fields 2331
+unit-catalog-not-excluded: cases 6000  results 6000  fields compared 198083  differing cases 152  differing fields 1597
+default-op-gt: cases 6000  results 6000  fields compared 198083  differing cases 144  differing fields 2401
+cart-quantity-as-total: cases 6000  results 6000  fields compared 198083  differing cases 319  differing fields 4782
+item-total-without-config: cases 6000  results 6000  fields compared 198083  differing cases 98  differing fields 1455
+guest-nth-any: cases 6000  results 6000  fields compared 198083  differing cases 86  differing fields 1477
+nth-off-by-one: cases 6000  results 6000  fields compared 198083  differing cases 205  differing fields 3309
+has-taxon-inverted: cases 6000  results 6000  fields compared 198083  differing cases 159  differing fields 2302
+customer-group-inverted: cases 6000  results 6000  fields compared 198083  differing cases 491  differing fields 8163
+contains-product-inverted: cases 6000  results 6000  fields compared 198083  differing cases 566  differing fields 8090
+ship-no-cap: cases 6000  results 6000  fields compared 198083  differing cases 18  differing fields 42
+equiv-unit-fixed-no-cap: cases 6000  results 6000  fields compared 198083  differing cases 0  differing fields 0   (equivalent mutant, see README)
+percentage-upper-open: cases 6000  results 6000  fields compared 198083  differing cases 84  differing fields 1407
+equiv-percentage-zero-valid: cases 6000  results 6000  fields compared 198083  differing cases 0  differing fields 0   (equivalent mutant, see README)
+price-min-exclusive: cases 6000  results 6000  fields compared 198083  differing cases 7  differing fields 60
+price-max-exclusive: cases 6000  results 6000  fields compared 198083  differing cases 4  differing fields 32
+product-filter-any: cases 6000  results 6000  fields compared 198083  differing cases 162  differing fields 2388
+equiv-unit-total-not-clamped: cases 6000  results 6000  fields compared 198083  differing cases 0  differing fields 0   (equivalent mutant, see README)
+equiv-order-action-without-config: cases 6000  results 6000  fields compared 198083  differing cases 0  differing fields 0   (equivalent mutant, see README)
+26 of 26 mutants caught; 4 equivalent mutants (no difference possible) reported separately
