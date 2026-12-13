@@ -2,32 +2,57 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-Object-oriented modeling starts with entities and assigns operations to them. Role-oriented modeling starts with a business activity: its objective, participants, rules and completion conditions. Both can use objects; the difference is which concept organizes the model.
+Object-oriented modeling starts with entities and gives each entity its operations. Role-oriented modeling starts with a business activity: what it must achieve, who takes part, which rules apply and when it counts as finished. Both styles use objects. The difference is which idea organizes the model.
 
 ## The Modeling Subject
 
-For a purchase, an object-oriented design may begin with Customer, Product, Inventory and Order, then distribute purchasing across their methods. Each method can be correct while the purchase remains incomplete.
+Take a purchase in an online shop. An object-oriented design usually begins with the classes Customer, Product, Inventory and Order. The purchase is then spread across their methods:
 
-A role-oriented design instead asks:
+```text
+customer.checkCredit()
+inventory.reserve(product, 2)
+order.addLine(product, 2, price)
+order.setStatus(PLACED)
+```
 
-1. What business result constitutes a completed purchase?
-2. Which participating capacities are required?
+Each method can be correct on its own and still the purchase can end up half done. Suppose `inventory.reserve` succeeds and then `order.addLine` fails because the price has changed. Two units of stock are now reserved for an order that does not exist. No single class owns the question "did the purchase succeed?", so the answer is buried in whichever controller happens to call these methods.
+
+A role-oriented design asks four questions first:
+
+1. What business result counts as a completed purchase?
+2. In which capacities do people and things take part?
 3. Which facts and changes establish that result?
-4. Which operations must succeed together?
+4. Which changes must succeed or fail together?
 
-The model identifies Buyer, Goods and Seller as participating roles; concrete entities provide their facts. Roles are defined in [Chapter 3](03-roles.md), while the reusable behavior is organized through services and scenarios.
+For the purchase, the answers might be:
+
+| Question | Answer for a purchase |
+|---|---|
+| Result | An order exists with an agreed quantity and price, and the stock for it is committed |
+| Capacities | A **Buyer**, the **Goods** being sold and the **Seller** (the shop) |
+| Facts and changes | The buyer may buy; the goods are on sale; two units move from available stock to reserved stock; an order record is written |
+| Must succeed together | The stock reservation and the order record |
+
+The capacities in the second row are called **roles**. A role is not a class of thing. A person is a thing; *buyer* is a capacity in which a person takes part in a purchase. The same person can be a buyer in one activity and a seller in another. Concrete entities, such as a Person record or a Product record, supply the facts a role needs. [Chapter 3](03-roles.md) defines roles in detail. The behavior itself is organized as **services** (one responsibility each) and **scenarios** (one complete activity each), which Chapters 2 and 4 introduce.
 
 ## Actions Are Not Complete Behavior
 
-Setting an order status, reserving inventory or sending a payment request is an action. Purchasing is a behavior with an objective and a completion criterion. If inventory is reserved but the order agreement is not established, the complete behavior has not succeeded, regardless of the success of an individual operation.
+Setting an order status, reserving stock or sending a payment request is an *action*. Purchasing is a *behavior*: it has an objective and a rule that says when it is complete. If stock is reserved but the order is not established, the purchase has not succeeded, even though one action did.
 
-Similarly, serialization and transport are useful operations, but are not business completion criteria. The business result determines which actions matter and which effects require joint settlement or recovery.
+Technical steps are actions too. Serializing a message, opening a database connection or calling a remote endpoint can all succeed while the business result fails. They are useful, but they are not the measure of completion. The business result decides which actions matter and which effects must be settled together or undone together.
 
 ## One Running Example
 
-Alex purchases two units of goods from a store. The activity must establish eligibility, agreed quantity and price, an inventory commitment and an order record. A successful outcome satisfies those terms together. The model then assigns the necessary responsibilities to participants rather than declaring any single object's method to be the whole purchase.
+Most examples in this book come from a pet store. Here is the first one. Alex buys two units of dog food from the store. The purchase must establish four things:
 
-This change of starting point does not eliminate entities or their data. It makes their *capacity in an activity* and the *activity's result* explicit. The next chapter gives that relationship a compact expression.
+- Alex is allowed to buy (for example, Alex is a registered member).
+- The quantity and the price are agreed (two units at the current price).
+- The store commits two units of stock to this order.
+- An order record exists that Alex can look up later.
+
+The purchase succeeds only when all four hold together. The model then gives each of these responsibilities to the participant it belongs to. No single object's method is declared to be "the purchase".
+
+This change of starting point does not remove entities or their data. Person and Product still exist and are still stored. What changes is that their *capacity in an activity* (buyer, goods) and the *activity's result* (an agreed, committed order) become explicit in the model. The next chapter gives that relationship a short formula.
 
 ---
 

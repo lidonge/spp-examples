@@ -2,36 +2,40 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-Fine-grained business services improve the precision of modeling, but treating each service as a remote endpoint can multiply communication, encoding, queueing and coordination costs. SPP separates the business decomposition from the execution plan so that independent waits can overlap and unnecessary calls can be avoided.
+Small business services make the model precise. But if every small service becomes a separate remote endpoint, each call adds communication, encoding, queueing and coordination costs. A scenario with ten steps would make ten network round trips. S++ keeps two things apart: the *business decomposition* (which services exist) and the *execution plan* (where and when they run). Independent waits can then overlap, and unnecessary calls can be avoided.
 
-## Latency and the Critical Path
+## Waiting Time and the Critical Path
 
-Suppose buyer and goods queries take 40 and 70 milliseconds respectively, followed by a 10-millisecond quotation. With independent queries and sufficient execution resources:
+Suppose the buyer query takes 40 milliseconds, the goods query 70 milliseconds, and the quotation that follows them 10 milliseconds. If the two queries are independent and there are enough resources to run them together:
 
 ```text
 Serial:     40 + 70 + 10 = 120 ms
 Concurrent: max(40, 70) + 10 + overhead = 80 ms + overhead
 ```
 
-These are illustrative durations, not benchmark results. The ideal saving is 40 milliseconds before scheduling and join overhead. The total work is not reduced merely by overlapping it.
+These are illustrative durations, not benchmark results. The best possible saving is 40 milliseconds, minus the cost of scheduling the two branches and joining them. Note that the total work is the same: overlapping steps shortens the wait, it does not make any step cheaper.
 
-More generally, for a dependency graph with operation durations tᵢ, serial execution takes their sum; the longest dependency path gives a lower bound on parallel completion time. Actual latency also depends on resource contention, communication and coordination. Parallel execution is beneficial only when the avoided waiting exceeds its added costs.
+In general, for a dependency graph whose steps take times t₁, t₂ and so on, serial execution takes the sum of all of them. The longest chain of dependent steps, called the **critical path**, is the shortest time any parallel plan can reach. In the example the critical path is "goods query, then quotation": 80 milliseconds. Real waiting time also depends on contention for resources, communication and coordination. Running steps in parallel helps only when the waiting it removes is larger than the costs it adds.
 
 ## Three Complementary Mechanisms
 
-| Mechanism | Effect |
-|---|---|
-| Concurrent independent services | Overlap database or network waits |
-| Merged quantum requests | Reduce repeated transport and protocol overhead while retaining settlement semantics |
-| Local calculations and validations | Avoid remote calls for prepared-data rules |
+| Mechanism | Effect | Example |
+|---|---|---|
+| Run independent services concurrently | Overlap database or network waits | `parallel { findBuyer; listProducts; }` |
+| Merge quantum requests | Fewer trips to the quantum store, while each transfer keeps its own meaning | One quantum update with several transfers is sent and settled as one command |
+| Run calculations and validations locally | No remote call for rules that only need prepared data | `priceLine` and `checkFundingAmount` run in the same process as the scenario |
 
-Independent ordinary saves can also overlap after the quantum phase and required preparation. The dependencies and admission conditions of Chapters 6, 7 and 9 remain binding; neither merging nor concurrency permits arbitrary reordering.
+The third mechanism is often the largest. In a typical microservice design, "calculate the discount" might be a call to a pricing service. In S++ a calculation only reads facts that are already loaded, so it can always run where the scenario runs, with no network call at all.
+
+Independent ordinary saves can also overlap, after the quantum phase and the preparation they need. The dependency rules of Chapters 6, 7 and 9 still apply: neither merging nor concurrency allows arbitrary reordering.
 
 ## Performance Is Not Availability
 
-Traditional microservices may justify separate deployment through isolation, independent scaling or ownership. However, more required remote dependencies can increase the opportunities for a scenario to fail. Overlapping calls reduces waiting, not the number of required successful dependencies.
+Traditional microservices are often deployed separately for good reasons: isolation, independent scaling, team ownership. But every remote dependency that a scenario *requires* is one more thing that can fail. Running calls in parallel reduces waiting. It does not reduce the number of dependencies that must all succeed.
 
-A saturated database, limited connection pool or shared executor can eliminate parallel gains or increase tail latency. Evaluate equivalent business rules and commit guarantees using response-time distributions, throughput and resource consumption. Appendix C develops the performance models and experimental conditions. Chapter 11 addresses the deployment choices that determine these costs.
+An illustrative calculation: if a scenario needs five remote services, and each is available 99.9 percent of the time and fails independently, the scenario succeeds only when all five do, about 99.5 percent of the time. With one remote dependency it would be 99.9 percent. Parallel calls do not change this.
+
+Resources can also cancel the gains. A saturated database, a small connection pool or a shared thread pool can remove the benefit of parallel calls, or make the slowest requests slower. To compare designs fairly, use the same business rules and the same commit guarantees, and measure the distribution of response times, the throughput and the resources used. Appendix C develops the performance models and the experimental method. Chapter 11 covers the deployment choices that decide these costs.
 
 ---
 

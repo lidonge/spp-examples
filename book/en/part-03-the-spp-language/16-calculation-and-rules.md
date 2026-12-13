@@ -1,30 +1,37 @@
-# Chapter 16 — Calculation Rules and Collection Participants
+# Chapter 16 — Writing Calculations: Rounding, Collections, Numbers and Dates
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-Calculations derive candidate facts using formulas, conditions and loops. SPP expresses business arithmetic; PHY supplies physical representation.
+A calculation derives candidate facts from facts that are already loaded, using formulas, conditions and loops. This chapter is a guided tour of the calculation language: rounding, the order of rules, collections and arrays, filters and totals, missing values, numbers and dates. SPP states the business arithmetic; PHY chooses how numbers are physically represented. There is no function library: text, dates and mathematics are all written with operators.
 
 ## Make Rounding a Business Rule
 
-Line amount uses unit price times quantity, rounded to two decimals as agreed. `roundHalfUp` states the rule. Without a business rounding requirement, storage capacity or default precision must not silently change values.
+A line amount is the unit price times the quantity, rounded to two decimals as agreed with the customer. In `priceLine` (Chapter 15), `.roundHalfUp(2)` states that rule in the source. Rounding is a business decision: if the business has not asked for rounding, the size of a database column or a default precision must not silently change a value.
 
-BigDecimal is one physical option. Some operations still require explicit rounding or another representation; exact decimal does not finitely represent all mathematical results.
+How the number is stored is a separate, physical choice. Java's BigDecimal is one option; a scaled integer is another. Even exact decimal arithmetic cannot represent every result exactly: one divided by three has no finite decimal form. So whenever a result may have more digits than its field can hold, the business must say how to round it.
 
 A result can also declare its precision, scale and rounding mode, such as `decimal(15,0,DOWN) qualifiedUnits;`, and the calculation then uses ordinary division: the repeating quotient of 0.29 by 0.03 is computed at high precision and the assignment rounds it toward zero to 9. A calculation local can declare the mode the same way, for example `decimal(18,6,HALF_UP) rate`. If a calculation may lose fractional digits at a target that has a scale but no rounding mode, the compiler warns and uses `DOWN`. Choosing the mode in SPP keeps the business rule the same across PHY representations.
 
 ## Rules Execute in Defined Order
 
-Petstore calculates lines and subtotal, then membership discount, shipping and total. These depend on facts at the current execution point.
+A calculation runs from top to bottom, like ordinary code. The pet store's quotation (`quoteOrder` in the [pricing source](../../../demos/petstore/src/main/spp/petshop/order/petshop-20-calculations.spp)) works in this order:
 
-if, switch, while and for provide deterministic flow, not a repeatedly firing rule agenda or arbitrary Java calls. Formulas remain within supported expressions and call contracts.
+1. Build one order line per cart line, price it with `priceLine`, and add its amount to the subtotal.
+2. Give VIP members a discount of 10 percent of the subtotal, rounded half up to two decimals.
+3. Set shipping to 8, or to 0 when the subtotal minus the discount is at least 100.
+4. Total = subtotal − discount + shipping, rounded half up to two decimals.
+
+Each rule uses the facts as they are at that point. The shipping rule sees the discount because the discount was calculated first. Swap steps 2 and 3 and free shipping would be decided on the undiscounted subtotal: a different business rule.
+
+`if`, `switch`, `while` and `for` give deterministic control flow. This is not a rule engine, where rules fire again and again whenever their conditions match, and it is not a way to call arbitrary Java. Formulas use only the supported expressions and the calls allowed between calculations.
 
 ## Collections and Internal Lines
 
-Participants can be one-dimensional collections such as Goods[]. Queries complete them, calculations traverse goods and cart lines and form new internal order lines. Scalar input instances cannot be replaced; collection inputs retain their container while contents change.
+A participant can be a one-dimensional collection, such as `Goods[]`. A query fills it; a calculation loops over it. The quotation, for example, loops over the cart lines and the goods list and builds new order lines inside the order. A calculation may change the facts of a scalar participant, but it cannot replace the participant with another object. For a collection participant, the list itself stays the same while its contents change.
 
-Syntax accepts `Goods[][]`, but current query, update and calculation implementations do not support multidimensional participant collections. Examples use one dimension; implementation will expand if practical demand emerges.
+The syntax accepts `Goods[][]`, but the current query, update and calculation implementations do not support collections of collections as participants. The examples use one dimension; support may be added if real demand appears.
 
-A schematic subtotal service, omitting domain and other definitions:
+A subtotal calculation (an illustration; the domain and type declarations are left out):
 
 ```spp
 atomic calculate sumOrderLines(ShopOrder) {
@@ -35,7 +42,7 @@ atomic calculate sumOrderLines(ShopOrder) {
 }
 ```
 
-The loop is sequential. Parallel line processing requires explicit branch results, aggregation and execution support.
+The loop runs the lines one after another. Processing lines in parallel would need explicit per-branch results, a safe way to combine them and runtime support, so the language does not do it implicitly.
 
 ## Arrays as Built-in Collections
 
@@ -77,7 +84,7 @@ if (order.phase in {Phase.SAVED, Phase.DELETED}) { reset; }
 order.known = order.kind not in {"retail", "wholesale"};
 ```
 
-`a[cond]` filters an array of participants. Inside the brackets a bare name is a field of the element, `==` is the only equality, and the condition must be boolean (`a[i]` positional access is not supported). A local variable that has the same name as an element field is a compile error; rename the local. A chain of `a[cond]` and the members below compiles to one loop with no intermediate array:
+`a[cond]` filters an array of participants. Inside the brackets a bare name is a field of the element, `==` is the only equality, and the condition must be boolean. (When the expression in the brackets is a number instead, `xs[0]` or `xs[page.at + 1]`, it reads the element at that position, counting from 0. A position outside the array rejects with `SPP_ARRAY_RANGE`, so test `xs.length` first. Assigning to `xs[i]` is not supported.) A local variable that has the same name as an element field is a compile error; rename the local. A chain of `a[cond]` and the members below compiles to one loop with no intermediate array:
 
 |Form|Result|
 |---|---|
@@ -223,25 +230,19 @@ atomic calculate c(Plan) {
 }
 ```
 
-## Collection Bounds per Member
-
-A call on a collection participant states one interval for every member. The endpoints may read a field of the member being checked, so each member uses its own value:
-
-```spp
-transfer(source, accounts) bounds { accounts.balance: [accounts.floor, null]; };
-```
-
-The compiler checks that the field exists in the element type and is numeric. At run time each account is held to its own floor, and a single member outside its interval rejects the whole transfer, with nothing booked for any member.
-
 ## Reading a Number Before It Is Assigned
 
 A numeric local that is declared without a value, or a numeric field of an object just made with `new T()`, holds its default until it is assigned. Reading it first usually means a statement is missing. The compiler warns `SPP_NUMERIC_UNASSIGNED` and changes nothing else; any earlier assignment, even inside a branch, silences it.
 
 ## Candidate and Settled Facts
 
-A calculation may mark an in-memory candidate paid, but only protected updates make it an actual result. Technical failure cannot publish a candidate as settled.
+Everything a calculation produces is a *candidate*: a fact in memory that nobody else can see yet. In the pet store's paid-order cancellation, `preparePaidCancellation` sets `shopOrder.status = OrderStatus.CANCELLED` and computes the quantity to release. At that moment the order is not cancelled. It becomes cancelled only when the scenario's transaction runs the quantum update that returns the money and stock, and the ordinary update that saves the order, and commits. If the database fails before the commit, the candidate is discarded, and no other request ever sees a cancelled order whose money was not returned.
 
-Separation allows independent formula verification and shorter transactions. Version or settlement guarantees must still prevent competition after preparation from causing stale overwrite.
+This split has two benefits. Formulas can be tested on their own, without a database. And transactions stay short, because the calculations run before the transaction opens.
+
+The split also has a cost to keep in mind: time passes between preparation and commit. Another request may change the same order in between. Version checks on ordinary records, and bounds on quantum settlement, must prevent a prepared candidate from overwriting a newer state; Part IV explains how.
+
+Collection bounds, the per-member limits on a quantum transfer over a list of participants, are described with quantum updates in [Chapter 15](15-atomic-services.md).
 
 ---
 
