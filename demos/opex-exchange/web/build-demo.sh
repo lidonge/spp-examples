@@ -18,7 +18,7 @@ work="$(mktemp -d)"
 trap 'rm -rf -- "$work"' EXIT
 V=1.0-SNAPSHOT
 platform=()
-for a in core qsvc-hosted-spi calc-engine amount-expr pushdown-check; do
+for a in core qsvc-hosted-spi qsvc-order-book calc-engine amount-expr pushdown-check; do
     f="$m2/com/servpp/$a/$V/$a-$V.jar"; [[ -r "$f" ]] || { echo "missing $f" >&2; exit 2; }; platform+=("$f")
 done
 client="$m2/com/servpp/distributed/qservice-client/$V/qservice-client-$V.jar"   # QServiceHostedPush (hosted push binding)
@@ -27,6 +27,8 @@ tools="$m2/com/servpp/distributed/qservice-tools/$V/qservice-tools-$V.jar"   # h
 [[ -r "$tools" ]] || { echo "missing $tools" >&2; exit 2; }
 for f in $(find "$m2/com/fasterxml/jackson" -name "*.jar" | grep -E "jackson-(core|databind|annotations)/" | grep -v sources); do platform+=("$f"); done
 platform+=("$m2/org/slf4j/slf4j-api/2.0.9/slf4j-api-2.0.9.jar")
+platform+=("$m2/org/jctools/jctools-core/4.0.7/jctools-core-4.0.7.jar")
+platform+=("$m2/org/agrona/agrona/2.7.2/agrona-2.7.2.jar")
 deps=(com/h2database/h2/2.2.224/h2-2.2.224.jar jakarta/annotation/jakarta.annotation-api/2.1.1/jakarta.annotation-api-2.1.1.jar
       jakarta/validation/jakarta.validation-api/3.0.2/jakarta.validation-api-3.0.2.jar
       io/swagger/core/v3/swagger-annotations/2.2.17/swagger-annotations-2.2.17.jar
