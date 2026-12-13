@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="t d">
+  <title id="t">Figure 20.1 — Both early checks pass; the bound decides at settlement</title>
+  <desc id="d">Two payments of 80 both read a wallet balance of 100, so both early checks pass. At settlement the positions are locked and each command is checked against the current value: the first leaves 20 and is admitted; the second would leave −60, violates the lower bound 0 and is rejected with no leg applied.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <text x="150" y="28" font-size="14" text-anchor="middle" font-weight="bold">Before the transaction</text>
+    <text x="520" y="28" font-size="14" text-anchor="middle" font-weight="bold">At settlement (locked, one command at a time)</text>
+    <rect x="30" y="50" width="240" height="60" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="150" y="66.68" font-size="14" text-anchor="middle" font-weight="bold">Payment A: pay 80</text>
+    <text x="150" y="84.68" font-size="13" text-anchor="middle">reads wallet = 100</text>
+    <text x="150" y="102.68" font-size="12" text-anchor="middle">early check 100 ≥ 80 passes</text>
+    <rect x="30" y="170" width="240" height="60" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="150" y="186.68" font-size="14" text-anchor="middle" font-weight="bold">Payment B: pay 80</text>
+    <text x="150" y="204.68" font-size="13" text-anchor="middle">reads wallet = 100</text>
+    <text x="150" y="222.68" font-size="12" text-anchor="middle">early check 100 ≥ 80 passes</text>
+    <rect x="370" y="50" width="320" height="60" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="530" y="66.68" font-size="14" text-anchor="middle" font-weight="bold">Command A</text>
+    <text x="530" y="84.68" font-size="13" text-anchor="middle">100 − 80 = 20, inside [0, null]</text>
+    <text x="530" y="102.68" font-size="12" text-anchor="middle" fill="#059669">admitted: the transfer is applied</text>
+    <rect x="370" y="170" width="320" height="60" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="530" y="186.68" font-size="14" text-anchor="middle" font-weight="bold">Command B</text>
+    <text x="530" y="204.68" font-size="13" text-anchor="middle">20 − 80 = −60, below the lower bound 0</text>
+    <text x="530" y="222.68" font-size="12" text-anchor="middle" fill="#dc2626">rejected: no leg of the command is applied</text>
+    <path d="M270,80 L368,80" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <path d="M270,200 L368,200" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <path d="M530,110 L530,168" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#a-gray)"/>
+    <text x="540" y="144" font-size="12" text-anchor="start" fill="#6b7280">wallet is now 20</text>
+    <text x="360" y="270" font-size="12" text-anchor="middle" fill="#4b5563" font-style="italic">How fresh the earlier reading was does not matter: the bound is checked against the authoritative value.</text>
+  </g>
+</svg>

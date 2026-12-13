@@ -30,6 +30,10 @@ The route of Chapter 34 was applied to each program. Tools generated a rule card
 
 The oracle, the trusted source of correct answers, is the original program compiled with GnuCOBOL 3.1.2 (IBM dialect, Berkeley DB indexed files, frozen clock), with OCESQL and PostgreSQL 14 for the Db2 programs. Our conversion toolkit was tried first for each online program; where it could not yet process one, the GnuCOBOL path was used and the converter defect was recorded. For every case the harness compares output records, file after-images, COMMAREA bytes, exit status and abend class.
 
+![Figure 36.1 — CardDemo verification: the original COBOL as oracle](../figures/part-07-advanced-cases/36-carddemo-oracle.svg)
+
+*Figure 36.1 — CardDemo verification: the original COBOL as oracle.*
+
 |Evidence|Result|
 |---|---|
 |Differential cases, 44 programs|3,558 cases, 0 differences|

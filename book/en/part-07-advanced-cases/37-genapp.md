@@ -12,6 +12,10 @@ The upstream [cics-genapp](https://github.com/cicsdev/cics-genapp) is pinned at 
 
 The route of Chapter 34 was applied per program: rule card, S++ skeleton, AI model draft, correction by the lead engineer, and the difftest gate. This case is a pilot with a narrower split than CardDemo: S++ holds the business decisions, such as which return code an operation gives and whether its changes are applied, and the storage stays outside S++. A Java adapter, generated APP services and an H2 database perform the COMMAREA encoding, Db2 access and VSAM record operations. The adapter and test harness (1,763 lines) are migration scaffolding, counted on neither side below.
 
+![Figure 37.1 — GENAPP pilot: S++ decides, the adapter performs storage](../figures/part-07-advanced-cases/37-genapp-split.svg)
+
+*Figure 37.1 — GENAPP pilot: S++ decides, the adapter performs storage.*
+
 ## Verification
 
 The oracle is the pinned COBOL converted to Java by our toolkit and run against its own H2 database. The oracle must follow COBOL rules, not the converter's, so its defects matter. Converter defects found on the way, such as a ten-digit number overflowing a nine-digit binary receiving field, were patched and recorded, so the oracle follows COBOL semantics rather than the converter's. Each operation compares the complete 32,500-byte COMMAREA, the abend code, seven business tables and two VSAM mirror tables; front-end transactions also compare response fields and the control queue.

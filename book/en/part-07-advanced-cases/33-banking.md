@@ -59,6 +59,10 @@ Total movement                       0
 
 The cash arrived, and every unit of it went somewhere visible: 90 to the customer's balance and 10 to paying off the debt. Nothing was created or lost, and the debt is not counted twice, because paying the debt is the transfer itself.
 
+![Figure 33.1 — A 100 USD cash deposit pays the debt first, then the balance](../figures/part-07-advanced-cases/33-deposit-allocation.svg)
+
+*Figure 33.1 — A 100 USD cash deposit pays the debt first, then the balance.*
+
 Recognising the 10 as the bank's interest income is a separate accounting step. This transfer does not do it. The deposit contract records the amounts paid and the internal accounts involved, and the postings provide the accounting evidence for the income.
 
 Components need enough precision. If interest is computed to three decimal places by the agreed business formula, the database columns must not silently cut it to two. Any rounding must be a written business rule. Demo parameters must also be kept apart from rules traced to original sources.

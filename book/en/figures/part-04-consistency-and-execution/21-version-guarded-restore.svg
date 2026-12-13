@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 280" role="img" aria-labelledby="t d">
+  <title id="t">Figure 21.2 — Restoring an ordinary write only if no later version exists</title>
+  <desc id="d">An address changed from A at version 8 to B at version 9. Recovery may restore A only if the row is still at version 9; the restore creates version 10. If another request has already written C at version 10, recovery must not overwrite it and reports a recovery conflict to APP. The check and the restore are one atomic conditional write.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <rect x="20" y="40" width="150" height="56" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="95" y="63.68" font-size="13" text-anchor="middle">address A</text>
+    <text x="95" y="81.68" font-size="12" text-anchor="middle" fill="#6b7280">version 8</text>
+    <rect x="240" y="40" width="150" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="315" y="63.68" font-size="13" text-anchor="middle">address B</text>
+    <text x="315" y="81.68" font-size="12" text-anchor="middle" fill="#6b7280">version 9</text>
+    <path d="M170,68 L238,68" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <text x="204" y="60" font-size="12" text-anchor="middle" fill="#6b7280">write</text>
+    <text x="560" y="36" font-size="13" text-anchor="middle" font-weight="bold">recover the write of B?</text>
+    <rect x="450" y="56" width="250" height="70" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="575" y="77.68" font-size="13" text-anchor="middle">row still at version 9:</text>
+    <text x="575" y="95.68" font-size="13" text-anchor="middle" font-weight="bold">restore A as version 10</text>
+    <text x="575" y="113.68" font-size="12" text-anchor="middle" fill="#6b7280">(never back to version 8)</text>
+    <rect x="450" y="160" width="250" height="84" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="575" y="188.68" font-size="13" text-anchor="middle">someone wrote C at version 10:</text>
+    <text x="575" y="206.68" font-size="13" text-anchor="middle" font-weight="bold">do not overwrite C</text>
+    <text x="575" y="224.68" font-size="12" text-anchor="middle" fill="#dc2626">recovery conflict, handled by APP</text>
+    <path d="M390,68 L448,90" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <path d="M390,80 L448,200" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#a-red)"/>
+    <text x="360" y="268" font-size="12" text-anchor="middle" fill="#4b5563" font-style="italic">The version check and the restore are one atomic conditional write.</text>
+  </g>
+</svg>

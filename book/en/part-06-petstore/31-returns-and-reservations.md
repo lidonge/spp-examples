@@ -20,6 +20,10 @@ The rows below are alternatives. Each one starts from a different state of the s
 |Delivered, return allowed|Request a return|None|None; the request and reason are recorded|
 |Request meets the approval rules|Approve the return|Refund the agreed amount|The returned sold units become available|
 
+![Figure 31.1 — After an order: cancellations and returns are new activities](../figures/part-06-petstore/31-after-the-order.svg)
+
+*Figure 31.1 — After an order: cancellations and returns are new activities.*
+
 A [return request](../../../demos/petstore/src/main/spp/petshop/returns/petshop-scene-requestShopReturn.spp) needs the buyer, the original order and the request. The [approval](../../../demos/petstore/src/main/spp/petshop/returns/petshop-scene-approveShopReturn.spp) also moves funds and stock. Some shops refund only after the goods arrive back at the warehouse. Such a policy needs that fact (“goods received”) and its own eligibility check. The demo's rules are an example, not a universal policy.
 
 Always use the confirmed amounts and quantities of the original order. Never restore an old snapshot of the wallet or the stock. Other business may have happened since, and a snapshot would erase it.
@@ -31,6 +35,10 @@ Compare two situations with the same 108 USD payment.
 **Situation 1: the payment succeeded, and the buyer cancels the next day.** This is a refund. It is new business. It needs its own eligibility rule (for example, “not yet shipped”), its own contract (`PaidCancellationAgreement`) and its own receipt. The refund amount is computed by a calculation, here the order total, and then moved back by a quantum update with the arrow reversed: `merchant.cash -> buyer.wallet`.
 
 **Situation 2: the payment failed while it was running.** Say the wallet was debited, but saving the order then failed. Nothing was agreed, so nothing needs a business decision. The runtime reverses the transfers that had already run and the wallet returns to its previous value plus any later changes. The developer writes no reverse service for this; the system derives it from the recorded transfer.
+
+![Figure 31.2 — The same 108 USD: a business refund versus an automatic reversal](../figures/part-06-petstore/31-refund-versus-reversal.svg)
+
+*Figure 31.2 — The same 108 USD: a business refund versus an automatic reversal.*
 
 For ordinary (non-quantum) saves, Part IV, Chapter 21, describes undo that protects later versions of a record. Be careful about what is implemented today. Simple save logic is not proof that every deployment can already undo ordinary saves automatically and safely. The compensation capability must exist in the configured backend.
 

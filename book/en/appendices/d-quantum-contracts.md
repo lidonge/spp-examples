@@ -82,6 +82,10 @@ Zero-sum deltas retain conservation after aggregation. Communication merging dif
 
 From (0,0), A→B100 and B→A100 in one atomic command net zero, so the net-value lower bounds pass. Submitted as separate commands, the first debit rejects under a zero lower bound. Communication batching must not silently change command boundaries, and passing bounds does not waive other constraints.
 
+![Figure D.1 — Netting holds inside one command, not across commands](../figures/appendices/d-command-boundaries.svg)
+
+*Figure D.1 — Netting holds inside one command, not across commands.*
+
 With n changes, fixed request overhead h and per-change transmission p:
 
 ```text

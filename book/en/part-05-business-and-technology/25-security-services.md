@@ -15,6 +15,10 @@ Neither replaces the other. Both are chosen in APP and PHY. The business never h
 
 Order matters at the edges. Authentication and decryption happen before the business runs; output encryption happens after it. These steps depend on each other, so they cannot be reordered freely just because some business atomics may run in parallel.
 
+![Figure 25.1 — Security tasks along one request; business eligibility stays in SPP](../figures/part-05-business-and-technology/25-security-layers.svg)
+
+*Figure 25.1 — Security tasks along one request; business eligibility stays in SPP.*
+
 ## Fingerprints Identify Content; Integrity Protection Verifies It
 
 A *content fingerprint* is a digest computed over a normalized form of a request, used to detect that its content changed. Example: a client sends request number R-17 to transfer 100. Later the same number R-17 arrives asking for 200. That is not a retry of the first request; it is a conflict. Comparing the stored fingerprint with the new one detects it (Chapter 26 uses this for idempotency).

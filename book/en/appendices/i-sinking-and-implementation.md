@@ -99,6 +99,10 @@ public interface SppCollection<E> extends List<E> {
 
 The default implementation `com.servpp.calc.RingList` implements the same interface.
 
+![Figure I.1 — How an implementation class replaces a collection without touching the S++](../figures/appendices/i-binding-path.svg)
+
+*Figure I.1 — How an implementation class replaces a collection without touching the S++.*
+
 ### How your class is loaded
 
 The generated code asks `spp.lib.CollectionBinding.of("pkg.Class;k=v;...").create()` for the collection. It loads the class with the thread context class loader, checks that it implements `SppCollection`, calls the public no-argument constructor and then `configure(params)`. A missing class fails with `COLLECTION_IMPLEMENTATION_NOT_FOUND`; a class of the wrong type, or a constructor that throws, fails with `COLLECTION_IMPLEMENTATION_INVALID`.

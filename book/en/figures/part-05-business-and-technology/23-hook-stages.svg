@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 280" role="img" aria-labelledby="t d">
+  <title id="t">Figure 23.1 — The stages of a service hook</title>
+  <desc id="d">before runs ahead of the business call and may answer it from a saved response, which skips the call; after runs on a normal return; failure runs when a technical error propagates. A normal return is not a commit and not business acceptance.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <rect x="20" y="100" width="110" height="56" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="75" y="132.68" font-size="13" text-anchor="middle">call</text>
+    <rect x="170" y="100" width="130" height="56" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="235" y="116.32" font-size="13" text-anchor="middle" font-weight="bold">before</text>
+    <text x="235" y="132.32" font-size="12" text-anchor="middle">access control,</text>
+    <text x="235" y="148.32" font-size="12" text-anchor="middle">start recording</text>
+    <rect x="340" y="100" width="160" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="420" y="116.32" font-size="13" text-anchor="middle" font-weight="bold">business service</text>
+    <text x="420" y="132.32" font-size="12" text-anchor="middle">scenario, CRUD or</text>
+    <text x="420" y="148.32" font-size="12" text-anchor="middle">quantum service</text>
+    <rect x="560" y="40" width="140" height="56" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="630" y="56.32" font-size="13" text-anchor="middle" font-weight="bold">after</text>
+    <text x="630" y="72.32" font-size="12" text-anchor="middle">normal return:</text>
+    <text x="630" y="88.32" font-size="12" text-anchor="middle">duration, result</text>
+    <rect x="560" y="160" width="140" height="56" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="630" y="176.32" font-size="13" text-anchor="middle" font-weight="bold">failure</text>
+    <text x="630" y="192.32" font-size="12" text-anchor="middle">technical error:</text>
+    <text x="630" y="208.32" font-size="12" text-anchor="middle">diagnostics, alerts</text>
+    <path d="M130,128 L168,128" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <path d="M300,128 L338,128" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <path d="M500,118 L558,72" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <path d="M500,140 L558,186" fill="none" stroke="#dc2626" stroke-width="1.5" marker-end="url(#a-red)"/>
+    <path d="M235,156 L235,200 L75,200 L75,158" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#a-gray)"/>
+    <text x="20" y="222" font-size="12" text-anchor="start" fill="#6b7280">cache hit in before: event.call().complete(savedResponse) answers the call and skips the business service</text>
+    <text x="20" y="40" font-size="12" text-anchor="start" fill="#4b5563" font-style="italic">Hooks read copies of the facts;</text>
+    <text x="20" y="56" font-size="12" text-anchor="start" fill="#4b5563" font-style="italic">they never get the mutable participants.</text>
+  </g>
+</svg>

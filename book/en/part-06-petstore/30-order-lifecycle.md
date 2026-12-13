@@ -42,6 +42,10 @@ The [order scenario](../../../demos/petstore/src/main/spp/petshop/order/petshop-
 
 The two lookups in phase 1 do not depend on each other, so they run in parallel. The stock lookup in phase 3 cannot join them. It needs to know which goods are in the order, and that is only known after the quotation in phase 2.
 
+![Figure 30.1 — Placing an order: four phases, each waiting for the one before](../figures/part-06-petstore/30-order-phases.svg)
+
+*Figure 30.1 — Placing an order: four phases, each waiting for the one before.*
+
 The reservation moves two units from available to reserved. The stock figures become 8 / 2 / 0 (available / reserved / sold). The supply source stays at −10, and the four figures still sum to zero.
 
 The check in phase 3 reads availability before the transaction. That check gives a clear rejection message, but it cannot stop a competing order that arrives a moment later. This is why the reservation also carries bounds: `stockLines.available: [0, null]` makes the transfer fail if available stock would fall below zero at the moment it runs.
@@ -94,6 +98,10 @@ Payment and shipping both use conservation, but for different things. Payment co
 |Ordered|500|0|8 / 2 / 0|Lines, total 108, unpaid|
 |Paid|392|+108|8 / 2 / 0|Paid status, receipt|
 |Shipped|392|+108|8 / 0 / 2|Shipping status, tracking, receipt|
+
+![Figure 30.2 — Where money and units sit at each stage of the journey](../figures/part-06-petstore/30-value-flow.svg)
+
+*Figure 30.2 — Where money and units sit at each stage of the journey.*
 
 These are the expected results for the illustrative numbers. Running the demo and comparing is what proves them. One case needs care: if the payment request times out, the result is **unknown**. The page must not show it as failed or as successful. APP first confirms what really happened to the transfer and the saves. The next chapter separates this kind of technical recovery from new business activities such as refunds.
 

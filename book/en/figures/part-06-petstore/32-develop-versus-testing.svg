@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" role="img" aria-labelledby="t d">
+  <title id="t">Figure 32.1 — The same Petstore SPP in two environments</title>
+  <desc id="d">develop runs all four domains in one process with one database: ordinary records and quantum balances share one LOCAL transaction. testing runs customer and product in their own processes and inventory with shop in a third; ordinary records and the unified quantum store are in separate databases, so a failure after the quantum phase needs phase recovery.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <text x="180" y="26" font-size="14" text-anchor="middle" font-weight="bold">develop</text>
+    <text x="540" y="26" font-size="14" text-anchor="middle" font-weight="bold">testing</text>
+    <rect x="20" y="40" width="320" height="150" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="180" y="62" font-size="12" text-anchor="middle" fill="#2563eb">one process</text>
+    <rect x="36" y="76" width="70" height="40" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="71" y="100.32" font-size="12" text-anchor="middle">customer</text>
+    <rect x="112" y="76" width="70" height="40" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="147" y="100.32" font-size="12" text-anchor="middle">product</text>
+    <rect x="188" y="76" width="70" height="40" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="223" y="100.32" font-size="12" text-anchor="middle">inventory</text>
+    <rect x="264" y="76" width="70" height="40" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="299" y="100.32" font-size="12" text-anchor="middle">shop</text>
+    <rect x="60" y="220" width="240" height="70" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="180" y="243.32" font-size="13" text-anchor="middle" font-weight="bold">one database</text>
+    <text x="180" y="259.32" font-size="12" text-anchor="middle">ordinary records + quantum</text>
+    <text x="180" y="275.32" font-size="12" text-anchor="middle">balances: one LOCAL transaction</text>
+    <path d="M180,190 L180,218" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <text x="180" y="150" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">mode: LOCAL; ordinaryUpdates: PARALLEL</text>
+    <rect x="390" y="40" width="140" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="460" y="64.32" font-size="12" text-anchor="middle">customer</text>
+    <text x="460" y="80.32" font-size="12" text-anchor="middle" fill="#6b7280">own process</text>
+    <rect x="560" y="40" width="140" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="630" y="64.32" font-size="12" text-anchor="middle">product</text>
+    <text x="630" y="80.32" font-size="12" text-anchor="middle" fill="#6b7280">own process</text>
+    <rect x="390" y="116" width="310" height="74" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="545" y="134" font-size="12" text-anchor="middle" fill="#2563eb">third process</text>
+    <rect x="410" y="142" width="130" height="36" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="475" y="164.32" font-size="12" text-anchor="middle">inventory</text>
+    <rect x="555" y="142" width="130" height="36" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="620" y="164.32" font-size="12" text-anchor="middle">shop</text>
+    <text x="545" y="108" font-size="12" text-anchor="middle" fill="#6b7280">domain routes (PHY)</text>
+    <rect x="390" y="220" width="140" height="70" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="460" y="243.32" font-size="13" text-anchor="middle" font-weight="bold">shop database</text>
+    <text x="460" y="259.32" font-size="12" text-anchor="middle">ordinary</text>
+    <text x="460" y="275.32" font-size="12" text-anchor="middle">records (saga)</text>
+    <rect x="560" y="220" width="140" height="70" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="630" y="243.32" font-size="13" text-anchor="middle" font-weight="bold">ledger database</text>
+    <text x="630" y="259.32" font-size="12" text-anchor="middle">unified</text>
+    <text x="630" y="275.32" font-size="12" text-anchor="middle">quantum store</text>
+    <path d="M470,190 L460,218" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <path d="M620,190 L630,218" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <text x="360" y="318" font-size="12" text-anchor="middle" fill="#4b5563" font-style="italic">In testing a LOCAL rollback no longer covers both stores: each phase is confirmed and recovered.</text>
+  </g>
+</svg>

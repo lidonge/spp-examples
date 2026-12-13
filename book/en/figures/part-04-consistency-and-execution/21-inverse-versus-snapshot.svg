@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="t d">
+  <title id="t">Figure 21.1 — An inverse transaction keeps later activity; restoring a snapshot erases it</title>
+  <desc id="d">A wallet starts at 100. Request A adds 50 (150), then request B adds 20 (170). Undoing A with the inverse transaction subtracts 50 and leaves 120, so B's 20 is kept. Restoring the snapshot of 100 would also erase B's 20.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <rect x="30" y="50" width="120" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="90" y="73.68" font-size="12" text-anchor="middle" fill="#6b7280">wallet</text>
+    <text x="90" y="91.68" font-size="18" text-anchor="middle" font-weight="bold">100</text>
+    <rect x="210" y="50" width="120" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="270" y="73.68" font-size="12" text-anchor="middle" fill="#6b7280">wallet</text>
+    <text x="270" y="91.68" font-size="18" text-anchor="middle" font-weight="bold">150</text>
+    <rect x="390" y="50" width="120" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="450" y="73.68" font-size="12" text-anchor="middle" fill="#6b7280">wallet</text>
+    <text x="450" y="91.68" font-size="18" text-anchor="middle" font-weight="bold">170</text>
+    <path d="M150,78 L208,78" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <text x="180" y="70" font-size="13" text-anchor="middle" fill="#059669" font-weight="bold">A: +50</text>
+    <path d="M330,78 L388,78" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <text x="360" y="70" font-size="13" text-anchor="middle" fill="#059669" font-weight="bold">B: +20</text>
+    <text x="450" y="34" font-size="12" text-anchor="middle" fill="#6b7280">now undo A</text>
+    <rect x="560" y="140" width="140" height="70" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="630" y="170.68" font-size="18" text-anchor="middle" font-weight="bold">120</text>
+    <text x="630" y="188.68" font-size="12" text-anchor="middle" fill="#059669">B's +20 kept</text>
+    <rect x="560" y="222" width="140" height="70" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="630" y="252.68" font-size="18" text-anchor="middle" font-weight="bold">100</text>
+    <text x="630" y="270.68" font-size="12" text-anchor="middle" fill="#dc2626">B's +20 erased</text>
+    <path d="M450,106 L450,175 L558,175" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <path d="M470,106 L470,257 L558,257" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#a-red)"/>
+    <text x="440" y="150" font-size="13" text-anchor="end" fill="#059669" font-weight="bold">inverse transaction: −50</text>
+    <text x="440" y="168" font-size="12" text-anchor="end" fill="#6b7280">derived from the original transfer</text>
+    <text x="440" y="250" font-size="13" text-anchor="end" fill="#dc2626" font-weight="bold">restore old balance 100</text>
+    <text x="440" y="268" font-size="12" text-anchor="end" fill="#6b7280">not done: it would undo B too</text>
+    <path d="M683,229 L697,243 M683,243 L697,229" stroke="#dc2626" stroke-width="2.5" fill="none"/>
+  </g>
+</svg>

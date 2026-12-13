@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" role="img" aria-labelledby="t d">
+  <title id="t">Figure 34.1 — One Java method, split into visible services</title>
+  <desc id="d">A typical Java pay method mixes lookups, ownership, eligibility, the amount, two balance assignments and the saves. Migrated, the lookups become built-in finds, the checks become checkOrderOwner and checkPaymentEligibility, the amount and status a calculation, the two balance assignments one bounded transfer, and the saves built-in updates, ordered by a scenario.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <text x="165" y="26" font-size="14" text-anchor="middle" font-weight="bold">Java pay(userId, orderId)</text>
+    <text x="530" y="26" font-size="14" text-anchor="middle" font-weight="bold">S++ services in the scenario</text>
+    <rect x="20" y="40" width="300" height="34" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="170" y="61.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">findById(userId), findById(orderId)</text>
+    <rect x="380" y="40" width="320" height="34" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="540" y="61.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">findBuyer, findShopOrder</text>
+    <path d="M320,57 L378,57" fill="none" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a-gray)"/>
+    <rect x="20" y="84" width="300" height="34" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="170" y="105.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">order owner check → NotFound</text>
+    <rect x="380" y="84" width="320" height="34" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="540" y="105.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">checkOrderOwner</text>
+    <path d="M320,101 L378,101" fill="none" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a-gray)"/>
+    <rect x="20" y="128" width="300" height="34" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="170" y="149.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">status and funds checks</text>
+    <rect x="380" y="128" width="320" height="34" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="540" y="149.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">checkPaymentEligibility</text>
+    <path d="M320,145 L378,145" fill="none" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a-gray)"/>
+    <rect x="20" y="172" width="300" height="34" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="170" y="193.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">total, setStatus(PAID)</text>
+    <rect x="380" y="172" width="320" height="34" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="540" y="193.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">preparePayment</text>
+    <path d="M320,189 L378,189" fill="none" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a-gray)"/>
+    <rect x="20" y="216" width="300" height="34" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="170" y="237.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">setWallet(...subtract), setCash(...add)</text>
+    <rect x="380" y="216" width="320" height="34" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="540" y="237.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">payOrderFunds  bound wallet: [0, null]</text>
+    <path d="M320,233 L378,233" fill="none" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a-gray)"/>
+    <rect x="20" y="260" width="300" height="34" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="170" y="281.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">receiptRepo.save(...)</text>
+    <rect x="380" y="260" width="320" height="34" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="540" y="281.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">updateShopOrder, insertReceipt</text>
+    <path d="M320,277 L378,277" fill="none" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a-gray)"/>
+    <text x="360" y="312" font-size="12" text-anchor="middle" fill="#4b5563" font-style="italic">The read-then-write race on the wallet disappears: the bound is checked when the transfer runs.</text>
+  </g>
+</svg>
