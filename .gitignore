@@ -18,3 +18,5 @@ website/dist/
 *.sqlite
 *.rdb
 **/node_modules/
+perf-results/
+.perf-work/
