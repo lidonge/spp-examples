@@ -1,39 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" role="img" aria-labelledby="t d">
   <title id="t">Figure 20.4 — Primary-space mode for order books: space A decides, the others replay</title>
-  <desc id="d">For an order book, space A enters the orders and matches them, so one space decides the round. The decided round is sent to the other spaces, which replay it and return their own results. The space coordinator compares them with the result of space A; a space whose result differs is corrected to the result of space A. There is no vote.</desc>
+  <desc id="d">For an order-book group the space coordinator runs inside the process of space A. Step 1: the application sends orders to the space coordinator. Step 2: space A enters and matches them, decides the round and returns its result, which is the answer, to the coordinator. Step 3: spaces B and C replay the decided round and return their own results. Step 4: the coordinator compares them with the result of space A and corrects any space that differs; there is no vote, but it still waits for B and C. Only then does it reply to the application with the result of space A. A space that stays silent past the timeout is treated as dead and not waited for.</desc>
   <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
   <rect width="100%" height="100%" fill="#ffffff"/>
   <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
-    <rect x="20" y="40" width="160" height="56" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
-    <text x="100" y="64.32" font-size="13" text-anchor="middle" font-weight="bold">Application</text>
-    <text x="100" y="80.32" font-size="12" text-anchor="middle">sends orders</text>
-    <rect x="260" y="30" width="200" height="76" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
-    <text x="360" y="48.32" font-size="13" text-anchor="middle" font-weight="bold">Space coordinator</text>
-    <text x="360" y="64.32" font-size="12" text-anchor="middle">compares results with A</text>
-    <text x="360" y="80.32" font-size="12" text-anchor="middle">corrects a differing space</text>
-    <text x="360" y="96.32" font-size="12" text-anchor="middle">no vote</text>
-    <path d="M180,60 L258,60" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
-    <path d="M258,84 L180,84" fill="none" stroke="#2563eb" stroke-width="1.5" marker-end="url(#a-blue)"/>
-    <text x="219" y="118" font-size="12" text-anchor="middle" fill="#2563eb">space A's result</text>
-    <rect x="40" y="170" width="220" height="96" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
-    <text x="150" y="198.32" font-size="13" text-anchor="middle" font-weight="bold">Space A (primary)</text>
-    <text x="150" y="214.32" font-size="12" text-anchor="middle">enters the orders</text>
-    <text x="150" y="230.32" font-size="12" text-anchor="middle">matches them</text>
-    <text x="150" y="246.32" font-size="12" text-anchor="middle" font-weight="bold">decides the round</text>
-    <rect x="420" y="150" width="260" height="56" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
-    <text x="550" y="166.32" font-size="13" text-anchor="middle" font-weight="bold">Space B</text>
-    <text x="550" y="182.32" font-size="12" text-anchor="middle">replays the decided round</text>
-    <text x="550" y="198.32" font-size="12" text-anchor="middle">returns its own result</text>
-    <rect x="420" y="232" width="260" height="56" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
-    <text x="550" y="248.32" font-size="13" text-anchor="middle" font-weight="bold">Space C</text>
-    <text x="550" y="264.32" font-size="12" text-anchor="middle">replays the decided round</text>
-    <text x="550" y="280.32" font-size="12" text-anchor="middle">returns its own result</text>
-    <path d="M320,106 L150,168" fill="none" stroke="#2563eb" stroke-width="1.5" marker-end="url(#a-blue)"/>
-    <path d="M260,200 L418,178" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
-    <path d="M260,236 L418,260" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
-    <text x="340" y="176" font-size="12" text-anchor="middle" fill="#059669">decided round</text>
-    <path d="M550,148 L440,108" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#a-gray)"/>
-    <text x="560" y="128" font-size="12" text-anchor="start" fill="#6b7280">results</text>
-    <text x="360" y="310" font-size="12" text-anchor="middle" fill="#4b5563" font-style="italic">Two spaces matching on their own could take simultaneous orders in a different order; one space decides instead.</text>
+    <rect x="20" y="40" width="140" height="56" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="90" y="64" font-size="13" text-anchor="middle" font-weight="bold">Application</text>
+    <text x="90" y="80" font-size="12" text-anchor="middle">sends orders</text>
+    <rect x="228" y="14" width="272" height="262" rx="8" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="240" y="30" font-size="12" text-anchor="start" fill="#6b7280">space A's process (order-book group)</text>
+    <rect x="245" y="40" width="240" height="82" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="365" y="58" font-size="13" text-anchor="middle" font-weight="bold">Space coordinator</text>
+    <text x="365" y="75" font-size="12" text-anchor="middle" font-weight="bold">no vote — but waits for B and C</text>
+    <text x="365" y="92" font-size="12" text-anchor="middle">④ compares; corrects a mismatch</text>
+    <text x="365" y="109" font-size="12" text-anchor="middle">④ then replies with A's result</text>
+    <rect x="245" y="176" width="240" height="84" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="365" y="198" font-size="13" text-anchor="middle" font-weight="bold">Space A (primary)</text>
+    <text x="365" y="216" font-size="12" text-anchor="middle">② enters and matches the orders</text>
+    <text x="365" y="234" font-size="12" text-anchor="middle" font-weight="bold">decides the round</text>
+    <text x="365" y="251" font-size="12" text-anchor="middle">sends it to B and C</text>
+    <rect x="530" y="150" width="170" height="58" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="615" y="168" font-size="13" text-anchor="middle" font-weight="bold">Space B</text>
+    <text x="615" y="184" font-size="12" text-anchor="middle">③ replays the round</text>
+    <text x="615" y="200" font-size="12" text-anchor="middle">returns its result</text>
+    <rect x="530" y="232" width="170" height="58" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="615" y="250" font-size="13" text-anchor="middle" font-weight="bold">Space C</text>
+    <text x="615" y="266" font-size="12" text-anchor="middle">③ replays the round</text>
+    <text x="615" y="282" font-size="12" text-anchor="middle">returns its result</text>
+    <path d="M160,58 L243,58" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <text x="202" y="50" font-size="12" text-anchor="middle">① orders</text>
+    <path d="M243,88 L162,88" fill="none" stroke="#2563eb" stroke-width="1.5" marker-end="url(#a-blue)"/>
+    <text x="20" y="118" font-size="12" text-anchor="start" fill="#2563eb">④ reply: A's result, sent</text>
+    <text x="20" y="134" font-size="12" text-anchor="start" fill="#2563eb">after B and C return</text>
+    <path d="M300,122 L300,174" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <text x="294" y="152" font-size="12" text-anchor="end">orders</text>
+    <path d="M400,174 L400,124" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <text x="406" y="146" font-size="12" text-anchor="start" fill="#059669">A's result</text>
+    <text x="406" y="162" font-size="12" text-anchor="start" fill="#059669">(the answer)</text>
+    <path d="M485,210 L528,186" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <path d="M485,240 L528,258" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <path d="M615,148 L615,100 L487,100" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#a-gray)"/>
+    <path d="M700,262 L712,262 L712,100 L615,100" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="612" y="92" font-size="12" text-anchor="middle" fill="#6b7280">③ B's and C's results</text>
+    <text x="360" y="306" font-size="12" text-anchor="middle" fill="#4b5563" font-style="italic">The reply goes out only after the live followers have returned; a space silent past the</text>
+    <text x="360" y="322" font-size="12" text-anchor="middle" fill="#4b5563" font-style="italic">timeout counts as dead. One space decides: two could order simultaneous orders differently.</text>
   </g>
 </svg>

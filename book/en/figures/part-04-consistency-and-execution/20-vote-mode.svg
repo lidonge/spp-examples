@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 390" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" role="img" aria-labelledby="t d">
   <title id="t">Figure 20.3 — Vote mode: spaces check and apply, the space coordinator votes</title>
-  <desc id="d">The space coordinator sends a command to every space of the set. Each space, ideally in its own failure domain, only checks the bounds, applies the transfers and returns its result. The coordinator votes on the results: two spaces applied the command, one refused it, so the majority result counts and is returned to the caller. The differing space is corrected for this one transaction.</desc>
+  <desc id="d">The space coordinator sends a command to every space of the set. Each space, ideally in its own failure domain, only checks the bounds, applies the transfers and returns its result. The coordinator votes on the per-leg outcomes, not on balances: two spaces report both legs applied, one reports the second leg refused, so the majority outcome counts and is returned to the caller. With an even number of spaces, the slowest one does not vote. The differing space is corrected for this one transaction.</desc>
   <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
   <rect width="100%" height="100%" fill="#ffffff"/>
   <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
@@ -9,7 +9,7 @@
     <text x="100" y="80.32" font-size="12" text-anchor="middle">sends a command</text>
     <rect x="260" y="30" width="200" height="76" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
     <text x="360" y="48.32" font-size="13" text-anchor="middle" font-weight="bold">Space coordinator</text>
-    <text x="360" y="64.32" font-size="12" text-anchor="middle">dispatch · vote on results</text>
+    <text x="360" y="64.32" font-size="12" text-anchor="middle">dispatch · vote on outcomes</text>
     <text x="360" y="80.32" font-size="12" text-anchor="middle">correct a differing space</text>
     <text x="360" y="96.32" font-size="12" text-anchor="middle">reply</text>
     <path d="M180,60 L258,60" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
@@ -21,8 +21,8 @@
     <text x="130" y="213.32" font-size="13" text-anchor="middle" font-weight="bold">Space S1</text>
     <text x="130" y="229.32" font-size="12" text-anchor="middle">check bounds · apply</text>
     <text x="130" y="245.32" font-size="12" text-anchor="middle">return result</text>
-    <rect x="70" y="272" width="120" height="28" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
-    <text x="130" y="290.32" font-size="12" text-anchor="middle">applied</text>
+    <rect x="60" y="272" width="140" height="28" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="130" y="290.32" font-size="12" text-anchor="middle">legs: ok · ok</text>
     <path d="M360,106 L130,188" fill="none" stroke="#2563eb" stroke-width="1.5" marker-end="url(#a-blue)"/>
     <rect x="256" y="176" width="208" height="158" rx="8" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="6 4"/>
     <text x="360" y="326" font-size="12" text-anchor="middle" fill="#6b7280">failure domain 2</text>
@@ -30,8 +30,8 @@
     <text x="360" y="213.32" font-size="13" text-anchor="middle" font-weight="bold">Space S2</text>
     <text x="360" y="229.32" font-size="12" text-anchor="middle">check bounds · apply</text>
     <text x="360" y="245.32" font-size="12" text-anchor="middle">return result</text>
-    <rect x="300" y="272" width="120" height="28" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
-    <text x="360" y="290.32" font-size="12" text-anchor="middle">applied</text>
+    <rect x="290" y="272" width="140" height="28" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="360" y="290.32" font-size="12" text-anchor="middle">legs: ok · ok</text>
     <path d="M360,106 L360,188" fill="none" stroke="#2563eb" stroke-width="1.5" marker-end="url(#a-blue)"/>
     <rect x="486" y="176" width="208" height="158" rx="8" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="6 4"/>
     <text x="590" y="326" font-size="12" text-anchor="middle" fill="#6b7280">failure domain 3</text>
@@ -39,12 +39,13 @@
     <text x="590" y="213.32" font-size="13" text-anchor="middle" font-weight="bold">Space S3</text>
     <text x="590" y="229.32" font-size="12" text-anchor="middle">check bounds · apply</text>
     <text x="590" y="245.32" font-size="12" text-anchor="middle">return result</text>
-    <rect x="530" y="272" width="120" height="28" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
-    <text x="590" y="290.32" font-size="12" text-anchor="middle">refused</text>
+    <rect x="520" y="272" width="140" height="28" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="590" y="290.32" font-size="12" text-anchor="middle">legs: ok · refused</text>
     <path d="M360,106 L590,188" fill="none" stroke="#2563eb" stroke-width="1.5" marker-end="url(#a-blue)"/>
     <text x="590" y="356" font-size="12" text-anchor="middle" fill="#dc2626">S3 differs: corrected for this transaction</text>
     <text x="590" y="372" font-size="12" text-anchor="middle" fill="#dc2626">(reverse or redo the transfer on S3)</text>
     <text x="150" y="356" font-size="12" text-anchor="middle" fill="#6b7280">Spaces never vote; voting happens</text>
     <text x="150" y="372" font-size="12" text-anchor="middle" fill="#6b7280">in the coordinator after they return.</text>
+    <text x="360" y="402" font-size="12" text-anchor="middle" fill="#4b5563" font-style="italic">The vote compares per-leg outcomes, not balances. With an even number of spaces, the slowest one does not vote.</text>
   </g>
 </svg>
