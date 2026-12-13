@@ -1,8 +1,8 @@
-# Chapter 35 — Architecture Review and Capability Boundaries
+# Chapter 35 — Architecture Review: Modeling Method, Scope and Limits
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-Review the modeling method, architectural scope and demonstrated implementation guarantees separately.
+This chapter separates three questions that are often mixed up. What can role-oriented modeling express? What kind of systems is this service architecture designed for? What does the current S++ implementation actually guarantee? It ends with a checklist for reviewing a design.
 
 ## Modeling Method and Architectural Approach Are Two Levels
 
@@ -61,35 +61,58 @@ This integration needs the appropriate calculation or data-adapter interface. Th
 
 Complex requirements can thus be divided between explicit business models and reusable technical implementations. Their complexity does not require algorithms, data structures and deployment details all to enter the business language. Review whether responsibilities are clear, composition complete and each layer fulfills its contract.
 
-## Review Model Meaning
+## A Review Checklist
 
-Each role explains player, behavior and own facts. Each contract identifies activity, parties and terms. Fields have owners and purposes; business credentials and technical identity have their places.
+The rest of this chapter turns the book into questions a reviewer can ask of any S++ design.
 
-List-wrapper roles and generic-return contracts need reconsideration. Independently maintained duplicate properties need explicit ownership.
+### Review Model Meaning
 
-## Review Composition
+- Does each role say who plays it, which behavior it takes part in and which facts it owns?
+- Does each contract name the activity, the parties and the agreed terms?
+- Does each field have one owner and a stated purpose? Business identifiers (an order number a customer sees) belong in SPP; technical identity (row keys, versions) belongs in APP.
 
-Services need clear duties; scenarios understandable dependencies and completion. Before parallel, check inputs, read/write conflicts and failure joins; before transaction, scope/resources; after phased execution, recovery owners.
+Two patterns usually signal a modeling mistake. A **list-wrapper role** is a role that exists only to hold a list, such as `Role OrderList { ShopOrder[] orders; }` with no meaning of its own; usually the scenario should take `ShopOrder[]` directly. A **generic-return contract** is one contract such as `Contract Result { String code; String message; String payload; }` shared by every service; it hides what each activity actually produces. Also look for the same fact stored twice and maintained independently, for example a customer address copied into the order and the invoice with no rule for which one wins. Give such a fact one owner, or state explicitly that the copy is a snapshot.
 
-A check failure ends its enclosing block and rolls back only when that block is the transaction; REQUIRED is not separate commit; co-location does not change domains; remote failure does not prove no transaction occurred. Explain these concrete effects.
+### Review Composition
 
-## Review Benefits and Costs
+- Does each service have one clear duty?
+- Can you see, in each scenario, what each step waits for and when the activity is complete?
+- Before a `parallel` block: are all inputs ready, do the branches write the same facts, and what happens when one branch fails?
+- Before a `transaction`: which resources does it cover?
+- After phased execution in separate stores: who recovers a phase that failed?
 
-Roles and declarations reduce mixed logic but concentrate mapping, metadata and plans in tools/runtime. Teams must maintain them and understand output.
+Reviewers should also be able to explain four rules with concrete effects:
 
-Simple business may not justify extra layers. Multiple-party cooperation, complex rules, conservation and environments benefit from explicit contracts. Decide according to real team/system needs.
+1. A failing check ends the block it is in. It rolls back the transaction only when that block is the transaction block itself. For example, in `transaction { checkLimit; payOrderFunds; }` a failing `checkLimit` rolls the transaction back. Inside `transaction { serial { checkLimit; } payOrderFunds; }` the failure only leaves the `serial` block, and the payment still runs.
+2. `transaction REQUIRED` joins the outer transaction; it is not a separate commit.
+3. Running two domains in one process does not merge them into one domain.
+4. A remote call that failed does not prove that nothing happened on the other side; the outcome may be unknown.
 
-## Review Evidence Levels
+### Review Benefits and Costs
 
-Parsing proves accepted expression, compilation checked artifacts, running tests exercised paths, and faults/restarts specific recovery conditions. Performance also needs workload/resources.
+Roles and declarations take mixed-in technical logic out of the business code. The cost moves elsewhere: mapping, metadata and execution plans are now in tools and the runtime. The team must maintain them and understand the generated output.
 
-Separating levels avoids claiming all reliability from one build. Maintain limits with versions so promises match capability.
+A simple business function, such as a form that saves one record, may not justify the extra layers. Explicit contracts pay off when several parties cooperate, when rules are complex, when value must be conserved, and when the same business runs in several environments. Decide by the real needs of the team and the system.
 
-## Keep Architecture Explainable
+### Review Evidence Levels
 
-Trace each activity through identity, behavior, contract, ownership and result. Locate unfinished phases on failure, responsibility on change and critical paths on optimization.
+Each kind of evidence proves something different:
 
-This book connects participants and behavior through roles/services into scenarios, then APP/PHY into running systems. That connection also guides continuous review and evolution.
+|Evidence|What It Shows|
+|---|---|
+|The source parses|The text is valid S++|
+|It compiles|The generated artifacts passed the compiler's checks|
+|Tests run|The tested paths behave as expected|
+|Fault and restart tests pass|The specific recovery conditions tested work|
+|A benchmark ran|Throughput for a stated workload on stated hardware|
+
+Keep these levels apart. One successful build does not prove reliability. Record the known limits with each version, so that promises match what is actually delivered.
+
+## Keep the Architecture Explainable
+
+Trace each activity through its identities, behavior, contract, ownership and result. When something fails, you should be able to say which phase did not finish. When something changes, you should know who is responsible. When something is slow, you should be able to find the critical path.
+
+This book connects participants and behavior through roles and services into scenarios, and then through APP and PHY into running systems. The same connection guides review and evolution over the life of the system.
 
 ---
 

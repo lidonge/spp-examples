@@ -10,13 +10,15 @@ The S++ project makes several claims about readability, conservation, performanc
 
 The CardDemo posting job moves balance, cycle credit, cycle debit and category balance in one `quantum update` (Chapter 36). In S++ Exchange (rebuilt from the open-source OPEX exchange), a fill moves goods, buyer proceeds, buyer fee, seller proceeds, seller fee and possibly a price improvement in one reconcile round (Chapter 38). Neither contains rollback code. Bounds are checked once per command against the starting value plus the net delta of all legs; if any bound fails, no leg is applied (Chapter 20). Atomicity is a property of the command, not of code the developer writes.
 
+Bounds are the allowed ranges written at the call (`bounds { balance: [0, null]; }`), checked when the command runs.
+
 **Covers:** the 76 posting cases of CBTRN02C and the S++ Exchange trading replays. **Does not cover:** distributed transfers across separate QService deployments, which are reported as not yet supported.
 
 ## Scenario 2 — A Bound Instead of a Procedural Check
 
 **Claim:** balance-dependent limits are enforced at transfer time, so a read-then-transfer race cannot overdraw; a retry with the same request key returns the first result instead of moving value twice.
 
-The exchange demo limits what a user may move out to what that user has moved in, net (rule CR007). The limit is a quantum position, not a computed check:
+The public exchange demo adds a small credit-custody layer (Chapter 38). Its rules have identifiers such as CR002, CR007 and CR009. Rule CR007 says a user may move out at most what that user has moved in, net. The limit is a quantum position, not a computed check:
 
 ```spp
 Entity CreditLedger short ledger {
@@ -36,7 +38,7 @@ A move in transfers from the gateway's `mirror` into `allowance`; a move out tra
 
 The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated order matching on one thread measured 1.56 million orders/s (JVM default G1: 880,000) on AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU, JDK 25, a cloud host with about ±20% variation, with no hand-written server code (Chapter 38 gives the table and its hardware line).
 
-The tables, p50/p99 figures, raw files and test counts behind this chapter are published at <https://servpp.com/performance/>.
+The tables, raw files and test counts behind this chapter are published at <https://servpp.com/performance/>.
 
 ## Scenario 4 — COBOL Paragraphs Collapse into One Calculate
 
@@ -56,11 +58,11 @@ An S++ Exchange cancellation moves the two entry legs back: the remaining goods 
 
 ## Scenario 6 — Crash and Restart
 
-**Claim:** QService keeps an asynchronous flow written by the coordinator (shipped to a standby coordinator) and recovers from it; quantum durability comes from replication, not per-transaction fsync.
+**Claim:** QService's space coordinator writes a log of committed commands (the **flow**) in the background, ships it to a standby coordinator, and recovers from it after a crash. Quantum balances are made durable by replication, not by forcing each transaction to disk (fsync).
 
-S++ Exchange slices 4 and 13 stop the writer JVM abruptly after committed trades. On reopening, the live book, order holds, wallet balances and retry markers are compared with the committed flow; a two-market test restores a common checkpoint and continues with cancellations. Slice 5 deletes the derived trade rows and rebuilds them from the reopened flow, comparing every field. In the hosted exchange demo, `kill -9` and restart leave balances, open orders and order ids identical.
+S++ Exchange slices 4 and 13 (Chapter 38) stop the writer JVM abruptly after committed trades. On reopening, the live book, order holds, wallet balances and retry markers are compared with the committed flow; a two-market test restores a common checkpoint and continues with cancellations. Slice 5 deletes the derived trade rows and rebuilds them from the reopened flow, comparing every field. In the hosted exchange demo, `kill -9` and restart leave balances, open orders and order ids identical.
 
-**Does not cover:** multi-space replica failure in these cases; the demo runs one space with an interim memory-mapped request log (Chapter 19).
+**Does not cover:** multi-space replica failure in these cases; the demo runs one space with an interim memory-mapped request log (Chapter 20).
 
 ## Scenario 7 — The Old System as the Answer Key
 

@@ -6,7 +6,7 @@ This appendix formalizes the participant–behavior model, composition and the c
 
 ## A1 Participants and Behavior Jointly Determine an Activity
 
-A transfers 100 US dollars to B. Participant configuration p includes both and the agreement; behavior b defines debit, credit, bounds and results:
+Account A transfers 100 US dollars to account B. The **participant configuration** p lists who and what takes part: both accounts and the agreement. The **behavior** b defines what happens: the debit, the credit, the bounds and the results. In the first and last lines below, the capital B on the left stands for the business activity; do not confuse it with account B:
 
 ```text
 B = p × b
@@ -15,9 +15,9 @@ b = complete the agreed transfer
 B = the business activity of A transferring 100 US dollars to B
 ```
 
-p is not an amount vector, and b not a number for arithmetic multiplication. The product expresses constitution. Replacing B with C changes the activity; replacing transfer with balance query changes objectives and results.
+p is not a vector of amounts, and b is not a number; × is not arithmetic multiplication. The product says that the activity is made of both parts. Replace account B with account C and you get a different activity. Replace “transfer” with “balance query” and the objective and the results change.
 
-“If either is missing the result is zero” means no defined activity forms without necessary participants or behavior. Missing payee is not a successful zero-amount transfer. Rejection differs from numerical zero.
+The book sometimes says “if either is missing, the result is zero”. This means that no defined activity exists without its necessary participants and its behavior. A transfer with no payee is not a successful transfer of zero; it is no transfer at all, and it must be rejected. A rejection is different from the number zero.
 
 ## A2 Define What Is Compared
 
@@ -47,9 +47,9 @@ S is whole business and Σ composition. In SPP, services carry individual respon
 
 ### Minimum Services and Composition Boundaries
 
-Quantum minimum is conservation between two quantum properties; other minimums are role operations. Field reads, expressions and local assignments stay internal rather than becoming smaller business services.
+How small can a service be? For quantum services, the smallest unit is one conserved transfer between two quantum properties, such as `origin.cash -> dest.cash : amount;`. Anything smaller, such as a debit on its own, would break conservation. For other services, the smallest unit is one operation of a role, such as pricing one order line. Reading a field, evaluating an expression or assigning a local variable happens inside a service; these steps do not become separate business services.
 
-Auxiliary inputs differ from operation targets. A line calculation can use prepared pricing rules but produces a line-role amount. A transfer contract supplies amount while conservation still concerns the balance pair. Collections, calculation reuse and request merging can cover many units without changing the minimum.
+Distinguish the inputs a service reads from the target it changes. A line calculation reads prepared pricing rules, but its target is the amount of the order line. A transfer reads the amount from a contract, but conservation concerns only the two balances. A service may also handle many units at once, for example a loop over a collection, a reused calculation or several transfers merged into one request. That does not change what the smallest unit is.
 
 ## A4 Distribution over Behavior
 
@@ -184,4 +184,4 @@ Sources: S++ concepts (maintainer reference: `../../../../spp/docs/cn/concept.md
 
 ---
 
-[Appendix Contents](README.md) · [Full Book Contents](../README.md) · [Previous](../part-07-advanced-cases/35-design-review.md) · [Next](b-parallel-conditions.md)
+[Appendix Contents](README.md) · [Full Book Contents](../README.md) · [Previous](../part-07-advanced-cases/39-claims-and-evidence.md) · [Next](b-parallel-conditions.md)

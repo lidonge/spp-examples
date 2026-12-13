@@ -4,6 +4,18 @@
 
 AWS CardDemo is a public COBOL sample of credit-card processing (Apache-2.0). It applies the legacy-language route of Chapter 34 to batch jobs, CICS online flows and Db2 programs. The public material is in the repository's [CardDemo directory](../../../demos/carddemo/README.md) and its [report](../../../demos/carddemo/REPORT.md).
 
+## Mainframe Terms Used in This Chapter
+
+Chapters 36 and 37 use a few IBM mainframe terms. You do not need mainframe experience to follow them:
+
+- **CICS** is the transaction monitor that runs online programs, the ones a clerk uses at a terminal.
+- **Batch jobs** run without a user, usually at night, and are started by **JCL** (job control language) scripts.
+- **VSAM** is a file system with keyed records, similar to a simple key-value table. **Db2** is IBM's relational database. **IMS** is an older hierarchical database; **DL/I** is its call interface.
+- A **copybook** is a shared COBOL source fragment, usually a record layout, included by several programs.
+- A **BMS map** describes one screen of a 3270 terminal.
+- The **COMMAREA** (communication area) is the block of bytes a CICS program receives from its caller and hands back.
+- An **abend** is an abnormal end of a program, similar to an uncaught exception; its **abend class** says what kind of failure it was.
+
 ## Source System and Scale
 
 The upstream is pinned at commit `59cc6c2f`. Its tracked files contain 44 COBOL sources (30,175 physical lines; 25 use `EXEC CICS`, 12 are core batch), 62 copybooks, 55 JCL members and 21 BMS maps. Data lives in VSAM key-sequenced files and, for an extension, in Db2 tables.
@@ -12,11 +24,11 @@ The published conversion covers 44 programs: the 12 core batch jobs and 22 onlin
 
 ## Approach
 
-Each program received a rule card and an S++ skeleton generated from its AST. The specialised model drafted S++ from them; the lead corrected the draft, and the per-program record states which parts were kept (in COACTUPC, for example, the draft mixed in Java and was rewritten). Money is integer cents with legacy field widths made explicit; outcomes are enums; balance effects are quantum transfers. A small adapter per program supplies what the original receives from files and the 3270 terminal: keyed access, fixed-width records and screen text. Adapters are migration scaffolding and are not counted as S++.
+The route of Chapter 34 was applied to each program. Tools generated a rule card and an S++ skeleton from the program's syntax tree (AST). A specialised AI model drafted the S++ from them, and the lead engineer corrected the draft; and the per-program record states which parts were kept (in COACTUPC, for example, the draft mixed in Java and was rewritten). Three modeling choices run through the whole case. Money is held as whole cents, and the field widths of the old records are stated explicitly, so overflow behaves as in COBOL. Outcomes, such as “posted” or “rejected”, are enum values instead of status codes. Every change to a balance is a quantum transfer. A small adapter per program supplies what the original receives from files and the 3270 terminal: keyed access, fixed-width records and screen text. Adapters are migration scaffolding and are not counted as S++.
 
 ## Verification
 
-The oracle is the original program compiled with GnuCOBOL 3.1.2 (IBM dialect, Berkeley DB indexed files, frozen clock), with OCESQL and PostgreSQL 14 for the Db2 programs. Our conversion toolkit was tried first for each online program; where it could not yet process one, the GnuCOBOL path was used and the converter defect was recorded. For every case the harness compares output records, file after-images, COMMAREA bytes, exit status and abend class.
+The oracle, the trusted source of correct answers, is the original program compiled with GnuCOBOL 3.1.2 (IBM dialect, Berkeley DB indexed files, frozen clock), with OCESQL and PostgreSQL 14 for the Db2 programs. Our conversion toolkit was tried first for each online program; where it could not yet process one, the GnuCOBOL path was used and the converter defect was recorded. For every case the harness compares output records, file after-images, COMMAREA bytes, exit status and abend class.
 
 |Evidence|Result|
 |---|---|
@@ -28,7 +40,7 @@ Source defects are reproduced, not fixed. In the daily transaction report (CBTRN
 
 ## What the S++ Looks Like
 
-The daily posting job (CBTRN02C, 731 COBOL lines, 102 S++ lines) decides the outcome in a calculate and moves four balances in one quantum update:
+The daily posting job (CBTRN02C, 731 COBOL lines, 102 S++ lines) reads each card transaction and posts it to the account. A calculation decides the outcome first. Then one quantum update moves four balances together, so either all four change or none does:
 
 ```spp
 quantum update postMovements(PostingFacts, PostingPlan, PostingLegs) {
@@ -49,6 +61,8 @@ Scenario postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
     }
 }
 ```
+
+The code picks the direction of each arrow from the sign of the change, so the amount moved is never negative. The scenario calls the transfer only when the outcome is “posted”; a rejected transaction moves nothing.
 
 The bill payment flow (COBIL00C, 572 COBOL lines, 74 S++ lines) keeps the whole decision chain in one calculate. The order of the branches is the order of the original checks:
 

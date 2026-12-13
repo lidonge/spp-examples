@@ -1,50 +1,75 @@
-# Chapter 25 — Encryption, Fingerprints and Security Services
+# Chapter 25 — Security Services: Encryption, Fingerprints, Access Control and Audit
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-Security protects requests, facts and results. Technical authentication and integrity do not replace business eligibility.
+Security protects requests, stored facts and results. It is technical work, and it does not replace business rules: proving who a caller is does not prove that the caller may have a refund. This chapter places each security task in its layer.
 
-## Protect Transfer and Storage
+## Protect Data in Transit and at Rest
 
-Customer addresses may travel across domains and be stored. Integration can protect transport and select field encryption without business handling ciphertext, key choice or decryption calls.
+A customer's address may travel between domains and be stored in several databases. Two different protections apply:
 
-Transport and at-rest encryption have distinct scopes and do not replace each other. Specialized facilities manage keys; PHY supplies endpoints and configuration. Rotation and upgrades affect adaptation while meaning stays stable.
+- **Transport encryption** (for example TLS) protects the address while it travels.
+- **Field encryption at rest** protects it in the database and in backups.
 
-Authentication and decryption may precede business; output encryption follows. Technical ordering has its own dependencies and is not arbitrarily exchangeable because business atomics can be concurrent.
+Neither replaces the other. Both are chosen in APP and PHY. The business never handles ciphertext, never chooses keys and never calls a decrypt function; the scenario sees the plain address. Keys live in a dedicated key-management facility, and PHY supplies its endpoint and configuration. When keys are rotated or an algorithm is upgraded, the adapters change and the business meaning stays the same.
+
+Order matters at the edges. Authentication and decryption happen before the business runs; output encryption happens after it. These steps depend on each other, so they cannot be reordered freely just because some business atomics may run in parallel.
 
 ## Fingerprints Identify Content; Integrity Protection Verifies It
 
-A content fingerprint is a normalized digest for detecting change. A request number first transferring 100 and later 200 is not a retry; comparing facts or fingerprints detects the conflict.
+A *content fingerprint* is a digest computed over a normalized form of a request, used to detect that its content changed. Example: a client sends request number R-17 to transfer 100. Later the same number R-17 arrives asking for 200. That is not a retry of the first request; it is a conflict. Comparing the stored fingerprint with the new one detects it (Chapter 26 uses this for idempotency).
 
-Cover relevant content, including parties, not just amount. Consistent normalization avoids treating reordered fields as changed business. Identity identifies the call; fingerprint checks its content against the original.
+Two rules make fingerprints useful:
 
-A plain digest does not authenticate a sender or stop an attacker replacing both content and digest. Use authenticated message checks or signatures when protection requires origin and integrity. SPP receives verified facts; integration establishes trust.
+- **Cover all relevant content**, including the parties, not just the amount. Otherwise "100 to Alice" and "100 to Bob" look the same.
+- **Normalize consistently**, so that the same fields in a different order, or with different spacing, give the same fingerprint.
 
-Biometric fingerprints also belong to authentication. If business explicitly requires verified identity, that qualification and result enter business rules. Means and eligibility have separate places.
+The request identity says *which* call this is; the fingerprint checks that its content matches the original.
+
+A plain digest does not prove who sent the request. An attacker who can replace the content can also replace the digest. When the origin matters, use an authenticated check such as an HMAC or a digital signature. The integration layer verifies it, and SPP receives facts that are already verified.
+
+Biometric fingerprints are a different thing: a means of authentication. If the business requires a verified identity, for example for a large withdrawal, that requirement and its result are business facts in SPP. The biometric check itself stays in the technical layer.
 
 ## Authentication, Permissions and Business Eligibility
 
-Authentication establishes who calls, access control what entries and data they may access, and business validation whether this activity is eligible.
+Three questions, three answers:
 
-A logged-in buyer may query only authorized orders. Refunds additionally check ownership, delivery and deadlines. APP supplies trusted identity and protection; SPP expresses relationships and qualifications.
+|Question|Answered by|Example|
+|---|---|---|
+|Who is calling?|Authentication (technical)|The caller is the logged-in buyer M-1001|
+|May this caller use this entry and see this data?|Access control (technical)|Buyers may call the refund entry, and only for their own orders|
+|Is this activity allowed?|Business validation (SPP)|The order belongs to this buyer, was delivered, and the return deadline has not passed|
 
-A submitted Buyer object is not proof of its identity, and a browser duplicate marker is not authentication. Integration verifies origin and binds trusted identity to participants before business processing.
+APP supplies the trusted identity and the technical protections. SPP expresses the relationships and qualifications. Petstore checks order ownership in SPP:
 
-## Technical Access Control with before
+```spp
+atomic check checkOrderOwner(Buyer, ShopOrder) {
+    require(shopOrder.buyer == buyer, RejectionCode.ORDER_NOT_FOUND);
+}
+```
 
-An internal entry may accept only specified verified callers. A Java technical service reads trusted headers in before and rejects unauthorized calls before business starts. APP selects entries, PHY selects implementation, and SPP needs no technical identity code.
+This check is only meaningful if `buyer` really is the caller. A Buyer object sent in the request body is not proof of identity, and a duplicate-click marker set by the browser is not authentication. The integration layer verifies the caller first and binds the trusted identity to the participant before the business runs. Note also the rejection code: a stranger's order is reported as not found, so the answer does not reveal that the order exists.
 
-before failure prevents invocation and enters failure with the original technical error. Trusted headers must already be established by authentication; arbitrary user values cannot become credentials. Ownership and payment eligibility remain SPP checks.
+## Technical Access Control in `before`
 
-Current metadata excludes addresses, amounts and message contents. Field encryption, content fingerprinting and masking need data or communication adapters. Interception can audit calls, but committed-transaction evidence must also use transaction/storage records.
+Some entries are internal and may be called only by certain verified systems. A Java technical service can enforce this in the `before` stage (Chapter 23): it reads the trusted headers and rejects an unauthorized call before the business starts. APP selects the entries, PHY selects the implementation, and SPP contains no technical identity code.
+
+A failure in `before` prevents the call. The call then goes to the `failure` stage with the original technical error. The trusted headers must already have been set by authentication; a value typed by a user can never become a credential. Ownership and payment eligibility stay SPP checks.
+
+The event metadata contains no addresses, amounts or message contents. Field encryption, content fingerprints and masking therefore need data or communication adapters, not an interceptor. Interception can audit *calls*, but evidence that a transaction committed must come from the transaction and storage records.
 
 ## Output Control and Audit
 
-Order details may show a telephone number while lists show a masked one. APP can combine permissions, selected fields and masking, including logs and replay rather than only normal responses.
+An order detail page may show a full telephone number while an order list shows a masked one, such as `***-***-1234`. APP combines permissions, selected fields and masking. The same rules must apply to logs and replays, not only to normal responses.
 
-Technical audit records callers, entries, verification and traces. Business contracts record parties, amounts and processing results. Correlated identities support distinct safety and business inquiries without exposing keys or unnecessary sensitive facts.
+There are two kinds of records:
 
-Facilities can serve many scenarios, but algorithms, key management, authentication and permissions require implementations and scope verification. This chapter does not assume all security infrastructure is built in.
+- **Technical audit** records callers, entries, verification results and traces.
+- **Business contracts** record parties, amounts and processing results.
+
+A shared correlation identity links them, so a security inquiry and a business inquiry can each find what they need without exposing keys or unnecessary sensitive facts.
+
+One facility can serve many scenarios. But algorithms, key management, authentication and permissions each need a real implementation and verified scope. This chapter does not claim that all security infrastructure is built into S++.
 
 ---
 

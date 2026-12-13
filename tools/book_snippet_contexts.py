@@ -174,13 +174,13 @@ CONTEXTS = {
         'app': ledger_app('table ACCOUNT(Account) { primarykey(Account.code); }', repos='repository account where (code == account.code) using records findAccount;',
                           plays='play Source by bk.Account { code = code; balance = balance; }'),
         'phy': LEDGER_PHY},
-    '19-transactions.md#0': {'demo': 'demos/petstore/src/main/spp', 'domain': 'petshop', 'files': {'spp': 'petshop/reservation/petshop-scene-reserveShopPet.spp'},
+    '19-transactions.md#2': {'demo': 'demos/petstore/src/main/spp', 'domain': 'petshop', 'files': {'spp': 'petshop/reservation/petshop-scene-reserveShopPet.spp'},
         'wrap': 'Scenario reserveShopPet(Buyer, Goods, StockLine[], PetReservationAgreement) {\n{code}\n}'},
-    '20-quantum-execution.md#1': {'spp': SLIP + SLIP_SCENARIO, 'app': SLIP_APP, 'phy': LEDGER_PHY},
-    '20-quantum-execution.md#2': {'spp': SLIP + SLIP_SCENARIO, 'app': SLIP_APP, 'phy': LEDGER_PHY},
-    '20-quantum-execution.md#3': {'spp': MOVE + 'Scenario host(Origin, Dest, Transfer) { transaction { move bounds { origin.cash: [0, null]; dest.cash: [0, null]; }; } }\n',
+    '20-quantum-execution.md#4': {'spp': SLIP + SLIP_SCENARIO, 'app': SLIP_APP, 'phy': LEDGER_PHY},
+    '20-quantum-execution.md#5': {'spp': SLIP + SLIP_SCENARIO, 'app': SLIP_APP, 'phy': LEDGER_PHY},
+    '20-quantum-execution.md#1': {'spp': MOVE + 'Scenario host(Origin, Dest, Transfer) { transaction { move bounds { origin.cash: [0, null]; dest.cash: [0, null]; }; } }\n',
                                   'app': MOVE_APP, 'phy': LEDGER_PHY},
-    '21-recovery.md#0': {'spp': 'Contract Wallet short wallet { long credit; }\nContract Stock short stock { long available; }\nContract SalesOrder short salesOrder { long total; }\n'
+    '21-recovery.md#1': {'skip': 'S++ Enterprise example: APP compensation rules are refused by the Community CLI', 'spp': 'Contract Wallet short wallet { long credit; }\nContract Stock short stock { long available; }\nContract SalesOrder short salesOrder { long total; }\n'
                                 + ''.join(f'atomic update {n}({p});\n' for n, p in (('reserveCredit', 'Wallet'), ('releaseCredit', 'Wallet'), ('deductInventory', 'Stock'), ('restoreInventory', 'Stock'), ('openSalesOrder', 'SalesOrder'), ('cancelSalesOrder', 'SalesOrder'))),
                          'app': 'application bkApp { environment develop { deploy bk; transactions { mode: AT; resource: shopRecords; } } }\ntransactions { default at resource shopRecords; }\n',
                          'phy': plain_phy('shopRecords'),

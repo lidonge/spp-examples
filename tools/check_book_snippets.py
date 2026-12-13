@@ -7,7 +7,7 @@ The compiler is the `spp-basic` CLI jar of a built S++ SDK (JDK 25):
 
     python3 tools/check_book_snippets.py --jar path/to/spp-basic-cli.jar [--only N] [--list]
 
-Exit status is the number of blocks that do not compile. This check needs the SDK, so it is run by
+Exit status is the number of blocks that do not compile. A context with 'skip': '<reason>' (an S++ Enterprise example) is reported and not compiled. This check needs the SDK, so it is run by
 the book maintainer before a release and is not part of the Python-only CI job.
 """
 import argparse
@@ -145,6 +145,11 @@ def main():
             continue
         if args.list:
             print(key, lang, len(code.splitlines()))
+            continue
+        skip = CONTEXTS.get(key, {}).get('skip')
+        if skip:
+            results.append({'key': key, 'lang': lang, 'ok': True, 'how': 'skipped', 'reason': skip})
+            print(f'skip {key} [{lang}] ({skip})')
             continue
         if not CONTEXTS.get(key, {}).get('compile') and found_in(code, text, CONTEXTS.get(key, {}).get('by_line', False)):
             results.append({'key': key, 'lang': lang, 'ok': True, 'how': 'excerpt'})

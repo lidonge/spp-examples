@@ -14,7 +14,7 @@ The verified part is the money path: order placement and cancellation, matching,
 
 ## Verification
 
-The work was cut into slices. Each slice was replayed checkpoint by checkpoint against the pinned OPEX, with differences classified.
+The work was cut into **slices**, each one a functional area such as trading or deposits. Each slice was **replayed** against the pinned OPEX: the same sequence of requests was sent to both systems, and the results were compared at **checkpoints** (a reply, a balance, a stored row). Every difference was either fixed or **classified**, that is, named and explained, for example as a reproduced defect of the original.
 
 |Area (slices)|Comparison|Result|
 |---|---|---|
@@ -31,7 +31,12 @@ The table reports each slice at its acceptance. Release 26.12 re-ran every suite
 
 ## Two Books and Reconciliation
 
-Matching was remodelled rather than transcribed. Every order first completes a two-leg conserved transaction with a virtual market account: a buyer hands money to the market and the market lends the goods; a seller hands goods to the market and the market owes the money. The market therefore keeps two books, bids and asks, as arrays (Chapter 16):
+Matching was remodelled rather than transcribed line by line. The idea is to treat the market itself as an account. Every new order first completes a conserved transaction of two transfers (two **legs**) with this virtual market account:
+
+- A buyer hands the money to the market, and the market lends the buyer a claim on the goods.
+- A seller hands the goods to the market, and the market owes the seller the money.
+
+The market therefore keeps two **books**, as arrays (Chapter 16): **bids** (waiting buy orders) and **asks** (waiting sell orders), each sorted by price. The service that records a buy order looks like this (excerpt):
 
 ```spp
 quantum update recordBuy(OrderRequest, TraderContract, Position, Settlement, MarketAccount) {
@@ -41,7 +46,9 @@ quantum update recordBuy(OrderRequest, TraderContract, Position, Settlement, Mar
 }
 ```
 
-Matching is reconciliation of the two books. While the best bid is at or above the best ask, one round offsets them; each round is one uninterruptible transaction, and a new order is always a later transaction. The earlier order sets the price. Each fill inside the round is a set of transfers:
+In `recordBuy`, `pay` is the buyer's money position, `market` the market account, and `item` the new entry in the bid book; `item.qty` records the goods the market lent to the order (it falls below zero when the order is recorded), and `item.claim` is what the market owes the order.
+
+Matching is then **reconciliation** of the two books. While the best bid price is at or above the best ask price, a buyer and a seller can trade, and one **round** offsets them. Each round is one uninterruptible transaction, and a new order is always a later transaction. The order that was in the book first sets the trade price. Each **fill** (one trade between one bid and one ask) inside the round is a set of transfers:
 
 ```spp
 ask.qty -> bid.qty : q;
@@ -52,13 +59,15 @@ ask.claim -> market.quoteFee.balance : feeFromClaim;
 if (p < bl.price) { market.cash -> bid.improvement : q * (bl.price - p); }
 ```
 
-For every offset pair the net change of `market.cash` is zero, and a cancellation moves the two entry legs back. Time-in-force rules are part of the same service: a fill-or-kill order that cannot be filled completely is reversed before any fill, and immediate-or-cancel remainders are reversed at the end of the round. The trading core with these services, its checks and its scenarios is one 429-line S++ file.
+Read the lines in order. The seller's `q` units repay the goods the market lent to the buyer's order. The buyer's claim pays out the goods, minus the buyer's fee, to the buyer's receiving account, and the fee to the market's fee account. The same happens on the seller's side with the money. If the buyer offered more than the trade price `p`, the difference (the **price improvement**) is returned from the market's cash. For every offset pair the net change of `market.cash` is zero.
 
-The model is implemented in S++ Community (formerly Basic) and hosted in QService (S++ Enterprise). Its parity is checked between the hosted group and Community's local execution of the same S++: 32 cases and 129 checkpoints in four configurations (ring or default collections, binary or Protobuf encoding), and per-command conservation over a 23,266-command workload. The latest revision's replay against the pinned OPEX, with its classified differences, is still being closed.
+A cancellation moves the two entry legs back. **Time-in-force** rules, which say how long an order may wait, are part of the same service. A **fill-or-kill** order must be filled completely at once or not at all; if it cannot be, it is reversed before any fill. An **immediate-or-cancel** order takes whatever can be filled now; its unfilled remainder is reversed at the end of the round. The trading core with these services, its checks and its scenarios is one 429-line S++ file.
+
+The model is implemented in S++ Community (formerly Basic) and hosted in QService, the closed S++ Enterprise service that keeps quantum balances and runs quantum services next to them. Its **parity**, meaning that both runtimes give the same results, is checked between the hosted group and Community's local execution of the same S++: 32 cases and 129 checkpoints in four configurations (ring or default collections, binary or Protobuf encoding), and per-command conservation over a 23,266-command workload. The latest revision's replay against the pinned OPEX, with its classified differences, is still being closed.
 
 ## Generated Matching Service and Measurements
 
-The order-book services form an APP push group (Chapter 22). The APP also selects representations, with no change to the S++:
+The order-book services form an APP **push group** (Chapter 22): APP declares that these services run inside QService, next to the balances, instead of in the application process. The APP also chooses how values and collections are stored, with no change to the S++. Decimals become 64-bit or 128-bit integers, and the books become ring buffers:
 
 ```app
 decimal default (32,14) as long128;

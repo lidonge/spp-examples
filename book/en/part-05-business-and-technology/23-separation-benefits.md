@@ -1,14 +1,16 @@
-# Chapter 23 — Benefits of Separating Business and Technology
+# Chapter 23 — Separating Business and Technology: Interceptors and Implementers
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-Technical capabilities should be reusable without changing business contracts. Chapter 12 defines the layer boundaries; this chapter shows how APP interception and PHY bindings implement that separation. It ends with the two mechanisms behind it: the interceptor, a wrapper above a service, and the implementer, a wrapper below a declaration.
+A technical capability, such as tracing, encryption or a faster data structure, should be added or replaced without touching the business source. Chapter 12 defines the layer boundaries. This chapter shows the two mechanisms that make the separation work in practice: the *interceptor*, a wrapper above a service, and the *implementer*, a replaceable implementation below a declaration. APP chooses where they apply, and PHY binds the Java classes.
 
-## Review, Adaptation and Reuse
+## What Separation Gives You: Review, Replacement and Reuse
 
-A discount change belongs to SPP; a new customer endpoint belongs to APP/PHY. A replacement provider must preserve facts, effects and failure semantics, not merely types: timeout cannot become “not found.”
+Separation decides who reviews a change. A new discount rule changes SPP, so business reviewers read it. A new endpoint for a partner changes APP and PHY, so technical reviewers read it, and the discount rule is not touched.
 
-Shared request identification, encryption, tracing and throttling reduce duplicated technical implementations across orders, reservations and funding. Configuration selects the scope; implementation and verification establish the guarantees.
+It also makes replacement safe to judge. Suppose the product catalogue moves to a new provider. The new provider must deliver the same facts with the same effects and the same failure meaning, not just the same Java types. For example, a timeout of the new provider must stay a technical failure; it must not turn into "product not found", which is a business answer.
+
+And it allows reuse. Request identification, encryption, tracing and throttling are written once and applied to orders, reservations and wallet funding alike, instead of being coded again in each. Configuration selects where a capability applies; its implementation and its tests establish what it guarantees.
 
 ## Bind Java Technical Services Through APP Interception
 
@@ -48,7 +50,7 @@ The basic CLI accepts this declaration and reports when the optional trace imple
 
 `after` means normal method return, not validation acceptance or outer transaction commit. A reservation rejected and handled by fail can return normally and trigger after. Recording after alone cannot certify successful payment.
 
-The interface exposes read-only service identity, kind, trusted headers, duration, validation result and technical error, not mutable participants. It directly supports observation and identity-based control. Data rewriting, query replacement or response changes need suitable adapters. Java capability can evolve while business ownership stays explicit. See the [interception protocol](../../references/app-technical-services.md).
+The event a technical service receives exposes the service name and kind, trusted headers, duration, validation result and technical error. Through `event.call()` it can also read copies of the participant facts, and in `before` it can answer the call with a saved response (below). It never receives the mutable participants themselves. So it directly supports observation, identity-based control and answering from a cache. Rewriting data or changing a response needs suitable adapters. Java capability can evolve while business ownership stays explicit. See the [interception protocol](../../references/app-technical-services.md).
 
 ## Two Ways to Separate Business from Technology
 
@@ -63,11 +65,11 @@ An interceptor leaves the service's internals unchanged and adds technical behav
 - **Short-circuit**: answer from a cache, or refuse a call that exceeds a rate limit.
 - **Observe**: record metrics, audit trails and traces.
 
-Why any business service can be intercepted follows from the S++ theory: all business decomposes into b*p, a behaviour applied to a participant. The behaviour of a technical concern is itself a b*p. Composing a technical b*p onto a business b*p yields a new, independent technical b*p, and the business b*p is not edited. Sharding, read/write splitting, caching and metrics are therefore compositions, not special language features.
+Why can any business service be intercepted? S++ describes all business as *b\*p*: a behaviour (b) applied to a participant (p). "Debit" applied to "wallet" is one; "reserve" applied to "stock line" is another. A technical concern has the same shape. "Answer from memory" applied to the product query is a behaviour applied to a participant, and so is "record the duration" applied to the payment service. Putting a technical b\*p around a business b\*p gives a new, separate technical b\*p; the business b\*p itself is not edited. So sharding, read/write splitting, caching and metrics are compositions of this kind, not special language features.
 
 The wrapper must preserve the business result. With the service hooks shown above, a read-cache handler can check for a hit in `before`. On a hit it can call `event.call().complete(cachedResponse)` to return the saved response. On a miss it lets the read run.
 
-**Planned (A-400).** A general wrapper that can rewrite service inputs or outputs is planned, with explicit opt-in for the quantum path.
+**Planned.** A general wrapper that can rewrite service inputs or outputs is planned, with explicit opt-in for the quantum path.
 
 ### Implementer: A Wrapper Below
 

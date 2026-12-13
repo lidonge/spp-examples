@@ -2,80 +2,110 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-The bank deposit case tests complex admission, authorization, repayment allocation, interest, accounting and reversal rules.
+The Petstore showed the method on a simple shop. The bank deposit case tests it on harder rules: who may deposit (admission), who must approve (authorization), how a deposit pays off debts (repayment allocation), interest, accounting entries and reversal.
 
-This chapter uses the repository's [bank deposit case study](../../../demos/bank-deposit/README.md). Business logic is expressed in SPP, APP and PHY; tools generate the production Java code. Tests only prepare inputs, invoke generated services, assert outcomes and inject technical faults. Business rules and demonstration configuration have distinct sources; they do not represent every policy of the original bank system.
+This chapter uses the repository's [bank deposit case study](../../../demos/bank-deposit/README.md). All business logic is written in SPP, APP and PHY; the tools generate the production Java code. The tests only prepare inputs, call the generated services, check the outcomes and inject technical faults. The business rules and the demo configuration come from different sources, and the case does not claim to cover every policy of the original bank system.
 
-## Distinct Participating Facts
+## Facts That Look Alike but Mean Different Things
 
-Accounts, debts, product policies, business dates, authorization evidence, funding sources, processing plans and original transactions all participate. Account balance, interest-bearing amount, interest owed, principal owed and overdraft exposure have different meanings. Their common representation as amounts does not justify combining them into one field.
+Many facts take part in a deposit: accounts, debts, product policies, the business date, authorization evidence, funding sources, processing plans and original transactions. Several of them are amounts:
 
-Front-office cash acceptance and core calculations may also have different amount conditions. Requiring a positive amount at the front office does not justify deleting a zero-amount repayment path in the core. Service contracts must preserve these differences between calling layers.
+- the **account balance**: money the customer has;
+- the **interest-bearing amount**: the part of the balance that earns interest;
+- **interest owed** and **principal owed**: what the customer owes the bank on an overdraft;
+- **overdraft exposure**: how much credit the bank has extended.
 
-The current case separates accounts, eligibility, calculations, fees, accruals, postings, deposits and reversals into capability directories. Each scenario has its own file and directly organizes queries, checks, calculations and updates. A single umbrella scenario does not hide every step. The [source navigation](../../../demos/bank-deposit/docs/language-tour.md) identifies these capabilities.
+They are all numbers in the same currency, but they answer different questions. Putting them into one field would make the rules impossible to check.
 
-## Repayment Allocation and Actual Fund Destinations
+Different layers of the bank can also have different rules for the same amount. The front office may refuse a cash deposit of zero. The core calculation may still need to handle a zero amount on its repayment path. A rule in one layer is not a reason to delete a path in another. Service contracts must keep these differences between callers.
 
-Normal debt and impaired debt can have different principal and interest repayment priorities. Business calculations first produce explicit components; the scenario then organizes account changes and postings. Eligibility and authorization checks remain visible in the scenario, while APP and PHY connect queries and storage.
+The case is organized into capability folders: accounts, eligibility, calculations, fees, accruals, postings, deposits and reversals. Each scenario has its own file and calls its queries, checks, calculations and updates directly. No single umbrella scenario hides all the steps. The [source guide](../../../demos/bank-deposit/docs/language-tour.md) lists the capabilities.
 
-Suppose a cash deposit of 100 US dollars repays 10 US dollars of interest and increases the customer's balance by 90 US dollars. The actual fund movements are:
+## Repayment Allocation and Where the Money Actually Goes
 
-```text
-Cash settlement account       −100
-Customer account               +90
-Bank interest-income account   +10
-Total fund movement              0
+When a customer with an overdraft deposits cash, the deposit first pays off what the customer owes. Calculations split the deposit into explicit components: how much pays overdraft interest, how much pays collection interest (interest charged on overdue amounts), how much pays overdraft principal, and how much is left to add to the customer's interest-bearing balance. The scenario then applies the account changes and the accounting entries (postings). Eligibility and authorization checks are visible in the scenario; APP and PHY connect the queries and the storage.
 
-Interest owed separately falls by 10: this is a debt-settlement fact.
+The transfers are in one quantum update, `settleCashDeposit`:
+
+```spp
+quantum update settleCashDeposit(
+    DepositAccount,
+    CashSettlementAccount,
+    InterestIncomeAccount,
+    CollectionInterestIncomeAccount,
+    CashDepositAgreement
+) {
+    if (cashDepositAgreement.interestBaseDelta >= 0) {
+        cashSettlementAccount.balance -> depositAccount.interestBase : cashDepositAgreement.interestBaseDelta;
+    } else {
+        depositAccount.interestBase -> cashSettlementAccount.balance : -cashDepositAgreement.interestBaseDelta;
+    }
+    cashSettlementAccount.balance -> depositAccount.overdraftInterest : cashDepositAgreement.interestPaid;
+    cashSettlementAccount.balance -> depositAccount.collectionInterest : cashDepositAgreement.collectionPaid;
+    cashSettlementAccount.balance -> depositAccount.overdraftPrincipal : cashDepositAgreement.principalPaid;
+}
 ```
 
-Treating a ten-dollar reduction in interest owed as the destination of funds is incomplete. Reducing debt explains how much less the customer owes; it does not explain where the money actually received by the bank is held. The case therefore explicitly introduces three internal accounts: interest income, collection-interest income and principal recovery. Calculations determine the components; quantum settlement updates actual recipients; the contract records the actual accounts and amounts; postings provide corresponding accounting evidence.
+The amounts owed are stored as negative quantum balances on the customer's account: an overdraft interest debt of 10 is `overdraftInterest = −10`. Paying it is a transfer from the cash settlement account into that position, which brings it back towards zero. The scenario's bounds make sure a payment never overshoots: `depositAccount.overdraftInterest: [null, 0]` means the debt position may never rise above zero, so the bank can never end up owing the customer through a debt field.
 
-Debt and exposure continue to follow the case's quantum-property conventions, but must not be counted again in the fund-conservation group above. Fund conservation and changes in debt express different facts. APP specifies the current fund-conservation group; the runtime still records actual changes, bounds and inverse-transaction information for the other quantum properties.
+Take a cash deposit of 100 US dollars by a customer who owes 10 US dollars of overdraft interest. The calculation assigns 10 to interest and 90 to the interest-bearing balance. The transfers give:
 
-Components need sufficient precision. Three-decimal interest can follow the agreed business mathematics; physical columns must not silently truncate it. Any required rounding must be explicit business policy. Demonstration parameters must also be distinguished from rules traced to original sources.
+```text
+Cash settlement account          −100
+Customer interest-bearing balance  +90
+Customer overdraft interest owed   +10   (from −10 to 0: the debt is paid)
+Total movement                       0
+```
 
-## Prepare Through Queries and Calculations, Then Settle Within the Transaction
+The cash arrived, and every unit of it went somewhere visible: 90 to the customer's balance and 10 to paying off the debt. Nothing was created or lost, and the debt is not counted twice, because paying the debt is the transfer itself.
 
-The [cash-deposit scenario](../../../demos/bank-deposit/src/main/spp/bankdeposit/deposit/bankdeposit-scene-depositCash.spp) first queries the customer account, eligibility, funding counterparties and accrual facts in parallel. It then checks ownership, eligibility and authorization, and calculates fees, repayment components, postings and accruals. Updates that must hold together belong within an explicit transaction boundary.
+Recognising the 10 as the bank's interest income is a separate accounting step. This transfer does not do it. The deposit contract records the amounts paid and the internal accounts involved, and the postings provide the accounting evidence for the income.
 
-Opening an account establishes only a zero balance; depositing cash creates actual fund movements. The bank's internal recipient accounts must also be opened first. A first interest repayment cannot create nonzero funds from nothing.
+Components need enough precision. If interest is computed to three decimal places by the agreed business formula, the database columns must not silently cut it to two. Any rounding must be a written business rule. Demo parameters must also be kept apart from rules traced to original sources.
 
-Within the transaction, quantum settlement comes first. Subsequent calculations of accrual and processing information prepare facts for ordinary saves, which persist account metadata, the deposit contract and postings. These calculations have dependencies preserved by the serial flow; parallel ordinary updates remain subject to their prerequisites. The scenario declares the complete business boundary, while APP and PHY implement it using actual resources.
+## Prepare with Queries and Calculations, Then Settle in the Transaction
 
-## Authorization Checks and Resuming After Authorization
+The [cash-deposit scenario](../../../demos/bank-deposit/src/main/spp/bankdeposit/deposit/bankdeposit-scene-depositCash.spp) first loads, in parallel, the customer account, its eligibility, the internal counterparty accounts and the accrual facts. It then checks ownership, eligibility and authorization, and calculates fees, repayment components, postings and accruals. Updates that must succeed or fail together are placed inside one explicit `transaction`.
 
-Pending authorization is a business outcome, not a generic technical exception. The current case supports eligibility and authorization assessment. Persisting pending applications, choosing the authorization domain and resuming across processes still have boundaries to resolve.
+Opening an account creates only zero balances; a cash deposit creates real movements. The cash settlement account and the bank's internal accounts that the contract refers to must also be opened before the first deposit.
 
-A complete resumption flow should requery and recheck potentially changed eligibility after authorization arrives, then execute against current facts. Existing authorization checks do not constitute that complete workflow. The case's [known issues](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/known-issues-latest.md) records the distinction.
+Inside the transaction, quantum settlement comes first. Further calculations then prepare accrual and processing facts for the ordinary saves, which store the account details, the deposit contract and the postings. These calculations depend on each other, and the serial order of the scenario keeps those dependencies. Ordinary saves that may run in parallel still wait for the facts they need. The scenario states the complete business boundary; APP and PHY implement it on the real resources.
+
+## Authorization Checks and Resuming After Approval
+
+A large deposit may need a supervisor's approval. “Pending authorization” is a business outcome, not a technical error. The current case checks eligibility and decides whether authorization is required. It does not yet store pending requests, choose which domain handles authorization, or resume a request in another process.
+
+A complete resumption flow would work like this: when the approval arrives, read the account again, check eligibility again (it may have changed while waiting), then run the deposit against the current facts. The existing checks are not yet that complete workflow. The case's [known issues](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/known-issues-latest.md) record this gap.
 
 ## Reversal Driven by the Original Transaction
 
-The [cash-reversal scenario](../../../demos/bank-deposit/src/main/spp/bankdeposit/reversal/bankdeposit-scene-reverseCash.spp) queries the original contract, actual postings and current account facts. It checks original ownership, recipient accounts, reversal eligibility and posting evidence, then derives reverse movements from the original settled components. Changed policies or loan status must not cause reallocation of the original amount.
+A reversal cancels an earlier deposit, for example one entered by mistake. The [cash-reversal scenario](../../../demos/bank-deposit/src/main/spp/bankdeposit/reversal/bankdeposit-scene-reverseCash.spp) loads the original contract, the postings it produced and the current account facts. It checks who owned the original, which internal accounts the original contract recorded, whether reversal is allowed, and the posting evidence. It then derives the reverse movements from the components that were actually settled. If policies or the loan status changed since, the original amount must not be allocated again under the new rules.
 
-If 100 US dollars is deposited and another five US dollars arrives later, reversing the first deposit must preserve the later five US dollars. Reversal must not restore the entire account to its old snapshot. Similarly, the original agreement records the fee and internal recipient accounts; current rates or account routing must not select them again.
+Example: 100 US dollars is deposited, and later another 5 US dollars arrives. Reversing the first deposit must keep the later 5. It must not reset the account to its old snapshot. In the same way, the original contract records the fee and the internal accounts. The reversal uses those, not today's rates or today's account routing.
 
-The contract preserves a snapshot of settled postings. Before reversal, actual postings are compared against that evidence. Corrupted accounts, amounts or records must cause explicit rejection; balanced totals alone do not justify proceeding. Cross-day handling, Mode2, accruals and current eligibility also have their own checks and calculations.
+The contract keeps a snapshot of the postings that were settled. Before reversing, the system compares the actual postings with that snapshot. If an account, an amount or a record has been damaged, the reversal is rejected with a clear reason. Totals that happen to balance are not enough to proceed. Reversals on a later business day, accruals and current eligibility have their own checks and calculations.
 
-A separate [read-only reversal preview](../../../demos/bank-deposit/src/main/spp/bankdeposit/reversal/bankdeposit-scene-previewCashReversal.spp) runs the same preparatory queries, checks and candidate calculations without settlement or persistence. Displaying eight candidate posting lines does not mean accounting facts have changed. Formal reversal must check current facts again.
+A separate [read-only reversal preview](../../../demos/bank-deposit/src/main/spp/bankdeposit/reversal/bankdeposit-scene-previewCashReversal.spp) runs the same queries, checks and candidate calculations, but settles and stores nothing. It may show eight candidate posting lines; no accounting fact has changed. The real reversal checks the current facts again.
 
-## Recovery from the Same Failure Under Different Deployments
+## The Same Failure Under Two Deployments
 
-In develop, related updates share a local transaction resource. If saving reversal postings fails, quantum and ordinary changes roll back together. The original transaction remains unreversed and can be retried after the outcome is confirmed.
+The case runs in two environments, as the Petstore does (Chapter 32).
 
-In testing, quantum storage and ordinary records are separate. After quantum settlement, some ordinary Saga stages may already have committed. A later posting-save failure can trigger an inverse transaction for quantum funds, while already-committed ordinary facts may remain. The current case explicitly preserves `RECOVERY_REQUIRED` and `handled=false`. Restoring funds is not proof that the whole business activity has been undone.
+In **develop**, all updates share one local database transaction. If saving the reversal postings fails, the quantum and ordinary changes roll back together. The original deposit stays unreversed, and the reversal can be retried once the outcome is confirmed.
 
-This demonstrates the implementation boundary discussed in Part IV, Chapter 21. The architectural possibility of version-guarded automatic reversal for ordinary updates does not mean every repository and deployment already supports it. The case's `fail` block saves a failure-disposition record. It records that this transaction's fund movement was not completed only after the system confirms `ROLLED_BACK` or `REVERSED`; a reconciliation record cannot replace actual recovery.
+In **testing**, quantum balances and ordinary records are in separate stores. The ordinary saves are run as a **Saga**: a sequence of separately committed steps, where a failure is handled by undoing the steps already done. After quantum settlement, some ordinary steps may already have committed. If a later posting save fails, the runtime can reverse the quantum funds, but ordinary facts that were already committed may remain. The case reports this honestly as `RECOVERY_REQUIRED` with `handled=false`. Getting the money back is not proof that the whole business activity was undone.
 
-The disposition record preserves the contract and system failure information as they stood at the time. Later queries must still show the original cause, phase and recovery status, without current balances or associations overwriting them. If saving that record also fails, the original transaction failure and actual recovery state must remain available.
+This is the implementation boundary discussed in Part IV, Chapter 21. The architecture allows automatic, version-guarded undo of ordinary updates, but not every repository and deployment supports it yet. The case's `fail` block saves a failure-disposition record. It records “this transaction moved no money” only after the system confirms `ROLLED_BACK` or `REVERSED`. A reconciliation record cannot replace real recovery.
+
+The disposition record keeps the contract and the system failure information as they were at that moment. Later queries must still show the original cause, phase and recovery status, not current balances or links that changed since. If saving this record also fails, the original failure and the real recovery state must still be available.
 
 ## From Web Operations to Verification Evidence
 
-The [Chinese-language deposit workbench](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/web-workbench.md) supports account opening, cash deposits, reversal previews, formal reversals and accounting queries. The page submits participants and displays results; it does not calculate fees or repayment allocation. Communication loss is shown as an unconfirmed outcome, without automatically resubmitting an update or presenting input balances and candidate postings as settled facts.
+The [Chinese-language deposit workbench](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/web-workbench.md) supports opening accounts, cash deposits, reversal previews, real reversals and accounting queries. The page only submits participants and shows results; it does not compute fees or repayment allocation itself. When the connection is lost, the page shows the outcome as unconfirmed. It does not resend the update automatically, and it does not present the entered balances or candidate postings as settled facts.
 
-Verification includes real JDBC storage, rule vectors, failures in two environments, concurrent contention, request idempotency, independent-process restarts and browser flows. See the [latest verification record](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/latest-refactoring-verification.md) and Appendix F for configurations, batches and limits. Outstanding ordinary Saga recovery, complete authorization resumption and automatic resolution of unknown settlement outcomes remain separately documented in the [completion audit](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/completion-audit.md).
+Verification covers real JDBC storage, rule test vectors, failures in both environments, concurrent contention, duplicate requests, restarts of independent processes and browser flows. See the [latest verification record](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/latest-refactoring-verification.md) and Appendix F for configurations, batches and limits. Three items remain open and are documented in the [completion audit](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/completion-audit.md): Saga recovery of ordinary saves, complete authorization resumption, and automatic resolution of unknown settlement outcomes.
 
-Complex business becomes manageable by expressing rules, participating facts, processing plans, settlement and recovery separately, then connecting them through scenarios. Existing evidence supports defined paths. Original COBOL execution and bank-confirmed results remain distinct evidence levels; test counts alone cannot establish business equivalence.
+Complex business becomes manageable when rules, facts, processing plans, settlement and recovery are each written down separately and then connected through scenarios. The existing evidence supports the paths it tested. Running the original COBOL program and results confirmed by a bank are stronger, separate levels of evidence. Test counts alone cannot prove business equivalence.
 
 ---
 

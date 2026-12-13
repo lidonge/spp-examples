@@ -2,38 +2,52 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-Cancellation and return are new business activities; automatic recovery restores a failed activity (Chapter 21).
+This chapter covers what happens after, or instead of, a normal purchase. Two very different things can look alike here:
 
-## Follow Established Facts
+- **Cancellation and return are new business activities.** The buyer asks for something, the shop decides, and the result is recorded with its own contract and receipt.
+- **Automatic recovery is technical.** It undoes an activity that failed while it was running, so that the failed attempt leaves no partial effect (Chapter 21).
 
-These are alternative branches, not consecutive steps on one order:
+Keeping these apart is the main lesson of the chapter.
+
+## Start from the Facts Already Established
+
+The rows below are alternatives. Each one starts from a different state of the same kind of order; they are not steps of one order.
 
 |Starting Point|Activity|Money|Inventory|
 |---|---|---|---|
-|Ordered, unpaid|Cancel unpaid order|None|Two reserved become available|
-|Paid, unshipped|Cancel paid order|Refund 108|Two reserved become available|
-|Delivered, return eligible|Request return|None|None; record request/reason|
-|Request qualifies for approval|Approve return|Refund agreed amount|Corresponding sold units become available|
+|Ordered, unpaid|Cancel the unpaid order|None|Two reserved units become available|
+|Paid, not shipped|Cancel the paid order|Refund 108|Two reserved units become available|
+|Delivered, return allowed|Request a return|None|None; the request and reason are recorded|
+|Request meets the approval rules|Approve the return|Refund the agreed amount|The returned sold units become available|
 
-[Return request](../../../demos/petstore/src/main/spp/petshop/returns/petshop-scene-requestShopReturn.spp) needs buyer, original order and request. [Approval](../../../demos/petstore/src/main/spp/petshop/returns/petshop-scene-approveShopReturn.spp) adds funds and stock. Policies requiring physical receipt first need that fact and eligibility; demo rules are not universal.
+A [return request](../../../demos/petstore/src/main/spp/petshop/returns/petshop-scene-requestShopReturn.spp) needs the buyer, the original order and the request. The [approval](../../../demos/petstore/src/main/spp/petshop/returns/petshop-scene-approveShopReturn.spp) also moves funds and stock. Some shops refund only after the goods arrive back at the warehouse. Such a policy needs that fact (“goods received”) and its own eligibility check. The demo's rules are an example, not a universal policy.
 
-Use confirmed amounts and quantities, not old wallet/stock snapshots that erase later business.
+Always use the confirmed amounts and quantities of the original order. Never restore an old snapshot of the wallet or the stock. Other business may have happened since, and a snapshot would erase it.
 
-## Business Refund Versus Automatic Inverse
+## Business Refund Versus Automatic Undo
 
-Canceling a successful payment is new refund business with eligibility, contract and receipt. Undoing a payment that failed during execution restores its original effects; quantum inverses need no separate business service.
+Compare two situations with the same 108 USD payment.
 
-Ordinary restoration protects later versions under Part IV, Chapter 21. The current implementation still requires corresponding compensation capability; simple save logic is not proof all deployments already provide automatic conditional inverse updates.
+**Situation 1: the payment succeeded, and the buyer cancels the next day.** This is a refund. It is new business. It needs its own eligibility rule (for example, “not yet shipped”), its own contract (`PaidCancellationAgreement`) and its own receipt. The refund amount is computed by a calculation, here the order total, and then moved back by a quantum update with the arrow reversed: `merchant.cash -> buyer.wallet`.
 
-If quantum funds settle but cross-resource order save fails, APP recovers committed phases. Full confirmed recovery permits declaring reversal; partial failure remains pending. SPP does not take over remote result queries and database retries.
+**Situation 2: the payment failed while it was running.** Say the wallet was debited, but saving the order then failed. Nothing was agreed, so nothing needs a business decision. The runtime reverses the transfers that had already run and the wallet returns to its previous value plus any later changes. The developer writes no reverse service for this; the system derives it from the recorded transfer.
 
-## Reservation Intentionally Retains Acceptance
+For ordinary (non-quantum) saves, Part IV, Chapter 21, describes undo that protects later versions of a record. Be careful about what is implemented today. Simple save logic is not proof that every deployment can already undo ordinary saves automatically and safely. The compensation capability must exist in the configured backend.
 
-The [reservation scenario](../../../demos/petstore/src/main/spp/petshop/reservation/petshop-scene-reserveShopPet.spp) first saves acceptance and number, then reserves and confirms in a second transaction. Competition may cause the second to fail while acceptance survives.
+Suppose the funds settle in the quantum store, but the order save in another database fails. APP then recovers the phases that had already committed. Only when recovery is fully confirmed may the result be reported as reversed. If recovery is only partial, the state remains “pending recovery”. SPP code never asks a remote system for results or retries database calls itself; that is the job of APP and the runtime.
 
-With ten available and eleven requested, quantum bounds reject reservation. After confirmed rollback or inverse execution, the scenario records rejection while keeping the number for queries.
+## Reservation Deliberately Keeps the Request
 
-The second boundary is:
+The [reservation scenario](../../../demos/petstore/src/main/spp/petshop/reservation/petshop-scene-reserveShopPet.spp) has two transactions on purpose:
+
+1. The first saves the reservation request and its number. From now on the buyer can look it up.
+2. The second reserves the stock and confirms the reservation.
+
+The second transaction can fail when other buyers take the stock first. The saved request survives that failure, so the buyer can still see “your reservation number R-17 was rejected: insufficient stock” instead of an error page.
+
+Example: ten units are available and the buyer asks for eleven. The quantum bound on `available` rejects the transfer. The runtime rolls back the second transaction. Once the rollback is confirmed, the scenario records the rejection and keeps the reservation number for later queries.
+
+The second transaction and its failure handler:
 
 ```spp
 transaction {
@@ -52,25 +66,46 @@ transaction {
 }
 ```
 
-The fresh stock query supports reason selection: insufficient current stock versus another incomplete reservation. [Model and calculation](../../../demos/petstore/src/main/spp/petshop/reservation/petshop-35-reservation.spp) define it. Business does not catch database exceptions; it handles accepted applications after recovery confirmation.
+`fail { ... }` runs when the transaction fails. `ResultInfo` is a participant the runtime fills in for every scenario run. It describes this execution, including `failure.recoveryStatus`, which says what the runtime did about the failure. The handler acts only when the status is `ROLLED_BACK` (nothing was committed) or `REVERSED` (committed transfers were reversed). In both cases it is certain that no stock is held.
+
+The handler then reads the stock again and picks a reason. The [model and calculation](../../../demos/petstore/src/main/spp/petshop/reservation/petshop-35-reservation.spp) define the choice:
+
+```spp
+atomic calculate rejectPetReservation(StockLine[], PetReservationAgreement) {
+    petReservationAgreement.status = ReservationStatus.REJECTED;
+    petReservationAgreement.rejectionReason = ReservationRejectionReason.RESERVATION_NOT_COMPLETED;
+    for (StockLine item : stockLines) {
+        if (item.goods.sku == petReservationAgreement.goods.sku
+            && item.available < petReservationAgreement.quantity) {
+            petReservationAgreement.rejectionReason = ReservationRejectionReason.INSUFFICIENT_STOCK;
+        }
+    }
+}
+```
+
+If current stock is too low, the reason is “insufficient stock”. Otherwise the reservation failed for another reason, for example a competing reservation that is not finished yet, and the reason is the more general “reservation not completed”. The business code never catches a database exception. It handles an accepted request after the runtime has confirmed the recovery.
 
 ## Three Different Failure Paths
 
 |Situation|Facts|Handling|
 |---|---|---|
-|Invalid quantity|No settlement|Validation rejects before stock transaction|
-|Reservation fails; recovery confirmed|Acceptance retained, reservation undone|fail saves business rejection and reason|
-|Reservation/recovery unknown|Resource changes unconfirmed|APP confirms and recovers; no definite rejection|
+|Invalid quantity (for example, zero)|Nothing settled|A check rejects it before the stock transaction|
+|Reservation fails; recovery confirmed|Request kept, reservation undone|`fail` saves the business rejection and the reason|
+|Reservation or recovery outcome unknown|Resource changes not confirmed|APP confirms and recovers; no rejection is recorded yet|
 
-Definite meaningful technical failures can reach business handling. Timeout is not automatically insufficient stock and must not make fail reserve again. The guard prevents that error.
+Only failures with a definite, meaningful outcome reach business handling. A timeout is not the same as “insufficient stock”. It must not cause `fail` to reject the request, and it must never cause `fail` to reserve again. The `recoveryStatus` guard in the handler prevents both mistakes.
 
-If the rejection save fails, do not pretend it persisted. Preserve evidence and continue confirmation. ResultInfo describes this execution; stored status and reason describe the application.
+If saving the rejection also fails, do not pretend it was saved. Keep the evidence and let confirmation continue. Two different things are being recorded: `ResultInfo` describes this one execution, while the stored status and reason describe the reservation request itself.
 
-## Verify Completion with Faults
+## Test Completion by Injecting Faults
 
-Check insufficient stock, ordinary-save failure after quantum changes, and unknown results. The first two require stock, application state and reason checks; unknown requires recovery records and no repeated reservation.
+Test three faults on purpose:
 
-See [failure evidence](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/petstore/docs/reservation-failure-handling.md). LOCAL tests alone do not prove every real cross-domain recovery. Check resources and evidence together next.
+- **Insufficient stock.** Check the stock figures, the request status and the reason.
+- **An ordinary save fails after the quantum transfer.** Check the same three things, and that the transfer was reversed.
+- **Unknown outcome.** Check that recovery records exist and that the reservation was not attempted a second time.
+
+See the [failure evidence](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/petstore/docs/reservation-failure-handling.md). Tests in a single local database (LOCAL mode) do not prove every recovery path across real domains and processes. The next chapter checks the resources and the evidence together.
 
 ---
 

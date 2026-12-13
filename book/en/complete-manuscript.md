@@ -28,26 +28,26 @@ S++ (SPP): Modeling, Language Mechanisms and Engineering Practice
   - [Chapter 17 — Scenarios: Orchestration, Transactions and Contracts](#section-19)
 - [Part IV — Consistency and Execution Guarantees](#section-20)
   - [Chapter 18 — Business Facts, Participant Identity and Storage Ownership](#section-21)
-  - [Chapter 19 — Transaction Boundaries, Execution Plans and Deployment Capabilities](#section-22)
-  - [Chapter 20 — Quantum Properties, Call Bounds and Conserved Settlement](#section-23)
+  - [Chapter 19 — Transaction Boundaries, Locking and Failure Handling](#section-22)
+  - [Chapter 20 — Quantum Transfers, Bounds and Settlement Execution](#section-23)
   - [Chapter 21 — Rollback, Inverse Transactions, Reversals and Compensation](#section-24)
-  - [Chapter 22 — Generation, Physical Resources and Runtime Configuration](#section-25)
+  - [Chapter 22 — Code Generation, Interfaces and Target Runtimes](#section-25)
 - [Part V — Separating Business and Technology](#section-26)
-  - [Chapter 23 — Benefits of Separating Business and Technology](#section-27)
-  - [Chapter 24 — Performance Through Caching and On-Demand Data](#section-28)
-  - [Chapter 25 — Encryption, Fingerprints and Security Services](#section-29)
+  - [Chapter 23 — Separating Business and Technology: Interceptors and Implementers](#section-27)
+  - [Chapter 24 — Performance: Caching, On-Demand Data and Optimisation Layers](#section-28)
+  - [Chapter 25 — Security Services: Encryption, Fingerprints, Access Control and Audit](#section-29)
   - [Chapter 26 — Idempotency, Duplicate Guards and Reliable Execution](#section-30)
-  - [Chapter 27 — Runtime Governance and Technical Evolution](#section-31)
+  - [Chapter 27 — Observability, Resource Protection and Safe Technical Change](#section-31)
 - [Part VI — Complete Petstore Practice](#section-32)
   - [Chapter 28 — Identifying Roles, Behavior and Services from Requirements](#section-33)
-  - [Chapter 29 — Zero Opening, Funding and Inventory Receipt](#section-34)
+  - [Chapter 29 — Opening at Zero, Funding and Stock Receipt](#section-34)
   - [Chapter 30 — Quotation, Ordering, Payment and Shipping](#section-35)
   - [Chapter 31 — Cancellation, Returns, Reservations and Failure Handling](#section-36)
   - [Chapter 32 — Technical Configuration, Deployment and Integrated Verification](#section-37)
 - [Part VII — Advanced Cases and Architectural Methods](#section-38)
   - [Chapter 33 — Bank Deposits, Repayment Allocation and Reversal](#section-39)
-  - [Chapter 34 — Migrating an Existing Object-Oriented System](#section-40)
-  - [Chapter 35 — Architecture Review and Capability Boundaries](#section-41)
+  - [Chapter 34 — Migrating an Existing System: Object-Oriented and Legacy Code](#section-40)
+  - [Chapter 35 — Architecture Review: Modeling Method, Scope and Limits](#section-41)
   - [Chapter 36 — Case Study: AWS CardDemo (COBOL, CICS, VSAM, Db2)](#section-42)
   - [Chapter 37 — Case Study: IBM GENAPP (COBOL, CICS, Db2 Insurance)](#section-43)
   - [Chapter 38 — Case Study: S++ Exchange, Rebuilt from the Open-Source OPEX Exchange (Kotlin, Partial Conversion)](#section-44)
@@ -1838,7 +1838,7 @@ Scenarios turn combinations of services into readable business narratives. The n
 
 # Part IV — Consistency and Execution Guarantees
 
-Correct payment formulas are insufficient: participants must be located correctly, competing updates protected, and failures explained. Fact ownership, transactions, quantum settlement, recovery and generation show how those requirements receive real guarantees.
+A correct payment formula is not enough. The system must also find the right participants, protect competing updates and explain every failure. This part shows how S++ turns those needs into guarantees: who owns each fact (Chapter 18), transaction boundaries and locking (Chapter 19), quantum transfers and where they settle (Chapter 20), the different kinds of undo (Chapter 21), and how the source becomes a running program (Chapter 22).
 
 
 ---
@@ -1847,64 +1847,141 @@ Correct payment formulas are insufficient: participants must be located correctl
 
 # Chapter 18 — Business Facts, Participant Identity and Storage Ownership
 
-Participant identity, fact ownership and storage location are distinct. A Buyer can contain facts maintained by several owners.
+Three questions about a fact are easy to mix up. Who is this participant (identity)? Who is allowed to change this fact (ownership)? Where is it stored (storage)? This chapter keeps the three apart. One Buyer can carry facts that three different owners maintain.
 
 ## Borrowed and Owned Facts
 
-Customer name is borrowed through role playing and maintained by the customer domain. Tier belongs to Buyer; wallet settlement belongs to quantum storage. Ordinary role insert, update and delete write only their own table, without cascading to players.
+In Petstore, the shop domain declares a Buyer role:
 
-This prevents goods updates altering products and cart saves implicitly modifying buyers. Entity maintenance is explicit through the original domain's services.
+```spp
+Role Buyer {
+    business("Membership account number used to identify the buyer and verify order ownership") String membershipNumber;
+    business("Registration number of the linked customer-domain subject") String customerNumber;
+    String name;
+    String email;
+    String address;
+    MemberTier tier;
+    quantum decimal(19, 2) wallet;
+}
+```
 
-## Contracts Retain Settlement Facts
+The shop's APP says that a person from the customer domain plays this role:
 
-An order for “Kitten Food 1kg” must retain that name after the merchant renames it “Kitten Formula Food 1kg.” Current product pages show the new name; the old order describes what was purchased.
+```app
+play Buyer by customer.Person {
+    customerNumber = customerNumber;
+    name = name;
+    email = email;
+    address = address;
+}
+```
 
-Current names and agreed contract names have different duties. Order queries must not overwrite historical names from today's products. APP storage and mapping configuration implements this requirement; ordinary role relationships alone do not imply it.
+The Buyer's facts now have three owners:
 
-For example, a bank's failure-disposition record must preserve the deposit or reversal contract at the time of failure, including the system-provided cause, service, phase and recovery status. Saving only an association and later querying current facts can change the record's meaning as balances or contracts change.
+|Fact|Owner|How it changes|
+|---|---|---|
+|`name`, `email`, `address`|The customer domain (`Person`)|Only through the customer domain's services, including its implicit CRUD such as `insertPerson`. The shop *borrows* them by role playing|
+|`tier`|The shop domain (Buyer)|Shop services that update the Buyer|
+|`wallet`|The quantum store|Only through quantum transfers (Chapter 20)|
 
-APP `snapshot` now preserves explicitly declared associated participants and collections as historical snapshots. Queries do not continue filling those snapshot subtrees through role or association chains, and current quantum balances do not overwrite historical balances inside them. Ordinary live associations still follow their normal completion rules. APP configuration distinguishes these uses; see the [bank snapshot verification](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/latest-refactoring-verification.md).
+Borrowed facts are read-only for the borrower. When the shop saves a Buyer, the insert, update or delete writes only the Buyer's own table. It does not cascade to the Person. In the same way, saving goods in the shop does not edit the product catalogue, and saving a cart does not quietly change the buyer. When shop registration must create the person as well, the scenario says so by calling the customer domain's `insertPerson` next to `insertBuyer`. Every change has one visible entry point.
+
+## Contracts Keep the Facts of the Agreement
+
+An order for "Kitten Food 1kg" must keep that name after the merchant renames the product "Kitten Formula Food 1kg". The product page shows the new name. The old order must still say what the buyer actually bought, at the price agreed on that day.
+
+So a current name and an agreed name have different jobs. An order query must not refill the historical name from today's product. Role relationships alone do not give this behaviour; the APP declares it. Petstore's order lines keep their name and unit price as a snapshot:
+
+```app
+table SHOP_ORDER_LINES(OrderLine) {
+    primarykey(OrderLine.lineNumber);
+    auto OrderLine.lineNumber prefix "ORDER-LINE";
+    foreignkey(OrderLine.goods) references Goods;
+    snapshot(OrderLine.name, OrderLine.unitPrice);
+}
+```
+
+`snapshot` stores the listed facts with the order line when it is written. Later queries return the stored values, not the product's current ones.
+
+The same need appears in banking. A record of a failed deposit or reversal must keep the contract as it was at the moment of failure: the cause, the service, the phase and the recovery status that the system reported. If the record kept only a link and read current facts later, its meaning would change as balances and contracts changed.
+
+APP `snapshot` can also cover associated participants and collections that are declared explicitly. Queries then do not refill those snapshot parts through role or association chains, and current quantum balances do not overwrite the historical balances inside them. Ordinary live associations still load their current facts as usual. See the [bank snapshot verification](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/latest-refactoring-verification.md).
 
 ## Identity and Query Baselines
 
-APP locates participants through keys, business credentials or combinations. The compiler supplies business-invisible entity keys; actual order and membership numbers remain business facts (Chapter 13).
+APP finds a participant by a key, a business credential or a combination of facts. The compiler adds technical entity keys that the business never sees. Real order numbers and membership numbers stay business facts (Chapter 13).
 
-Built-in queries retain internal baselines for subsequent saves. Version comparison uses the originally queried revision, not a fresh revision read just before writing. A missing baseline, changed identity or competing modification requires explicit conflict handling. Chapter 19 describes the execution policy.
+When a built-in query loads a participant, the runtime also keeps a hidden *baseline*: the revision of the row as it was read. A later save of that participant compares against this baseline, not against a fresh revision read just before the write. Example: you read a profile at revision 7 and change the phone number. Meanwhile someone else saves the address, so the row is now at revision 8. Your save sees that 7 is no longer current and reports a conflict instead of overwriting the new address. A missing baseline or a changed identity is also a conflict that must be handled explicitly. Chapter 19 explains the locking rules that use these baselines.
 
-## Master-Detail
+## Master and Detail
 
-An order is Master; each line is Detail, recording quantity and agreed unit price. Cart and cart lines use the same structure.
+An order is a *master* record. Each order line is a *detail* that records quantity and agreed unit price. A cart and its lines have the same structure.
 
-The example preserves detail identities and completes members and related participants via query metadata. Saving Master does not replace explicit insertion, modification or deletion of Details.
+The runtime keeps the identity of each detail, and query metadata fills in the details and their related participants. Saving the master does not insert, change or delete details by itself. Each detail change is an explicit operation. When a buyer places an order, the scenario deletes the old cart lines, inserts the agreed order lines and saves the order and the cart, each as a visible step. Nobody treats the whole order with its lines as one blob that may be overwritten freely.
 
-Ordering explicitly deletes old cart lines, inserts agreed order lines and saves order and cart. Visible operations identify ownership rather than treating the whole aggregate snapshot as freely overwritable.
+## Opening an Account Creates Zero Facts
 
-## The Lifecycle of Zero Facts
+Opening a wallet and putting money into it are different events. Opening creates the wallet's quantum position with the value zero, so that later transfers have somewhere to go. Funding is a conserved transfer from another position (Chapter 20).
 
-Establishing zero quantum facts differs from crediting nonzero funds. Account opening prepares storage for future transfers; funding requires conserved quantum settlement.
+Petstore registers a customer with ordinary inserts inside one transaction: `insertPerson(buyer)`, `insertBuyer`, `insertCart` and a receipt. The scenario writes nothing about the wallet. What happens next depends on where the facts are stored:
 
-With role and quantum facts in one database, a common local transaction establishes them. With split storage, the built-in runtime commits role records and a durable technical recovery task locally, then creates remote zero records after confirmation. Local rollback removes both. Remote unavailability or lost responses retain the task for retry. Retry creates only missing zero records, never overwrites settled values, and produces no quantum transaction journal entry.
+- **One database.** The Buyer row and the zero wallet position are written in one local transaction. They commit or roll back together.
+- **Split storage** (the quantum store is a separate resource). The runtime commits the Buyer row together with a durable technical *recovery task* in the local database. After that commit it creates the zero position in the remote quantum store. If the local transaction rolls back, both the row and the task disappear. If the remote store is unavailable, or its answer is lost, the task stays and is retried. A retry creates only the missing zero positions. It never overwrites a value that transfers have already changed, and it writes no quantum journal entry, because no value moved.
 
-Scenarios still call role insertion without manually splitting opening or writing business compensation. Opening is not fully successful before remote zero records exist. The current mechanism covers built-in JDBC ordinary and quantum repositories; see [split zero-record recovery](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/petstore/docs/quantum-opening-recovery.md).
+In both cases the scenario only calls the role insert. It does not split the opening into steps and does not write compensation. Opening counts as complete only when the zero positions exist. The current mechanism covers the built-in JDBC ordinary and quantum repositories; see [split zero-record recovery](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/petstore/docs/quantum-opening-recovery.md).
 
-Every fact should have an owner, locator and maintenance entry. See the [transaction and storage specification](../references/transaction-storage-v1.md).
+The rule of this chapter in one line: every fact needs an owner, a way to locate it and one maintenance entry. See the [transaction and storage specification](../references/transaction-storage-v1.md).
 
 
 ---
 
 <a id="section-22"></a>
 
-# Chapter 19 — Transaction Boundaries, Execution Plans and Deployment Capabilities
+# Chapter 19 — Transaction Boundaries, Locking and Failure Handling
 
-“These changes must hold together” is a business requirement; resources and protocols are implementation. SPP expresses boundaries with transaction, APP selects strategy, PHY supplies real resources, and generated plans connect them.
+"These changes must hold together" is a business requirement. Which database, which lock and which protocol make them hold together is implementation. S++ splits the two. SPP marks the boundary with `transaction { }`. APP chooses the strategy. PHY supplies the real resources. The compiler generates a plan that connects them.
 
-## Ordinary Updates Default to Optimistic Locking
+Petstore's order payment shows a boundary:
 
-The system retains query baselines. After scenario calculation and validation, built-in updates conditionally write against those baselines. If another request changed ordinary facts, the update reports conflict rather than overwriting them. APP defines retry or recovery.
+```spp
+Scenario payShopOrder(Buyer, Merchant, ShopOrder, PaymentAgreement) {
+    checkBuyerCredential;
+    initializePaymentAgreement;
+    configureMerchantLookup;
+    parallel {
+        findBuyer;
+        findMerchant;
+    }
+    identify(buyer);
+    identify(merchant);
+    findShopOrder;
+    identify(shopOrder);
+    checkOrderOwner;
+    checkPaymentEligibility;
+    preparePayment;
+    preparePaymentAgreementReceipt;
+    transaction {
+        transaction REQUIRED {
+            payOrderFunds bounds {
+                buyer.wallet: [0, null];
+                merchant.cash: [0, null];
+            };
+        }
+        updateShopOrder;
+        insertReceipt(paymentAgreement.receipt);
+    }
+}
+```
 
-Two requests read one profile. The first changes address; the second changes phone using stale facts. Its save must detect the changed baseline instead of restoring the old address with the whole old profile. Optimistic locking avoids holding a record lock throughout query and calculation while checking competition at write time.
+Everything before `transaction` reads, checks and calculates. Nothing is written yet. Inside the boundary there are three changes: the quantum update `payOrderFunds` moves money from the buyer's wallet to the merchant, `updateShopOrder` marks the order paid, and `insertReceipt` stores a receipt. The business rule is simple: all three happen, or none of them does. The rest of this chapter explains how the runtime keeps that promise and what happens when it cannot.
 
-Finds that load the participants of an updating service are plain snapshot reads, inside or outside a transaction. They take no row locks. Locking happens afterwards, once per transaction, so two scenarios that find the same positions in opposite order cannot deadlock in the database before they reach the quantum step.
+## Ordinary Updates Use Optimistic Locking
+
+When a query loads a participant, the runtime keeps its baseline revision (Chapter 18). After the scenario has calculated and checked, a built-in update writes only if the row still has that revision. If another request changed the row in the meantime, the update reports a conflict instead of overwriting it. APP decides whether to retry or how to recover.
+
+Example: two requests read the same customer profile. The first changes the address and saves. The second changes the phone number, but it still holds the old address. Its save must detect the changed revision. Otherwise it would write the whole old profile back and silently undo the new address. This is *optimistic* locking: no lock is held while the scenario reads and calculates, and competition is checked only at the moment of writing.
+
+The finds that load participants are plain snapshot reads, inside or outside a transaction. They take no row locks. Locks are taken later, once per transaction. So two scenarios that find the same positions in opposite order cannot deadlock in the database before they reach the quantum step.
 
 |Queried Facts|What Protects Them|
 |---|---|
@@ -1913,82 +1990,68 @@ Finds that load the participants of an updating service are plain snapshot reads
 |Participant with ordinary and quantum facts|Ordinary facts are protected by the revision compare at the write; quantum facts by the sorted settlement lock|
 |Query the APP declares `locked`|Keeps its row lock, because the application asked for it; declare it only on one scalar key|
 
-SPP does not write select for update. The runtime locks at the write and at settlement, not at the find. Locking an ordinary record does not mean locking wallet quantum facts. The [transaction reads reference](../references/spp-transaction-reads.md) describes the earlier read-locking design; this chapter reflects the current rule.
+SPP has no `select for update`. The runtime locks at the write and at settlement, not at the find. Locking an ordinary record does not lock the wallet's quantum facts. The [transaction reads reference](../references/spp-transaction-reads.md) describes the earlier read-locking design; this chapter reflects the current rule.
 
-## Local Joint Commit
+## LOCAL: One Resource, One Commit
 
-Petstore develop uses LOCAL. Domains share a JVM and the required database, schema and connection resources, so quantum and ordinary changes enter one local transaction. Recovery applies within that resource scope. A LOCAL transaction whose calls make no quantum transfer commits as a plain JDBC transaction on its one shared resource; a quantum transfer in LOCAL still requires that shared resource.
+Petstore's develop environment selects the LOCAL mode in its APP:
 
-The same database name does not prove a common transaction connection. Separate processes do not gain LOCAL merely by accessing one database. Compilation and startup validate actual identities.
+```app
+transactions {
+    mode: LOCAL;
+    resource: shopRecordsResource;
+    ordinaryUpdates: PARALLEL;
+}
+```
 
-## Phased Execution
+LOCAL means that all domains of the application run in one JVM and share one database resource: the same database, schema and connection. The quantum positions and the ordinary tables live in that one resource. So in `payShopOrder` the wallet transfer, the order update and the receipt insert enter one local database transaction. If the receipt insert fails, the database rolls back the transfer and the order update too. Nobody has to write recovery code, because nothing was committed.
 
-Outside LOCAL, a concentrated quantum group may settle first, followed by ordinary groups according to mode. Saga restores committed phases. A later ordinary rollback cannot undo an already committed quantum change.
+A LOCAL transaction that moves no quantum commits as a plain JDBC transaction on the shared resource. A quantum transfer in LOCAL also needs that shared resource.
 
-Plans require explicit recovery capabilities. Unsupported combinations should be rejected rather than inventing compensation. Joint success across phases differs from single-resource atomic commit.
+Two cautions. The same database *name* does not prove a shared connection. And separate processes do not get LOCAL just because they reach one database. Compilation and startup check the actual resource identities and refuse a LOCAL plan they cannot honour.
 
-## Conservation Execution Modes
+## Quantum First Inside a Boundary
 
-The same quantum services can be executed in three mutually exclusive ways, selected by the PHY profile:
+Inside a boundary the compiler schedules the quantum updates before the ordinary updates. In `payShopOrder`, `payOrderFunds` runs first. `updateShopOrder` and `insertReceipt` run after it, and with `ordinaryUpdates: PARALLEL` they may run at the same time.
 
-|Mode|Who applies the transfers|Idempotency and reversal|
-|---|---|---|
-|Central quantum store|One store shared by all domains of the application; cross-domain transfers are local by design|Framework idempotency store|
-|QService|A separate conservation executor receives each transaction's transfers as one command|Inside the service: request identity, audit evidence and reversal by negated deltas|
-|TCC (S++ Enterprise)|Try/confirm/cancel branches on each domain's own tables: APP names the reserved columns, the compiler generates the three phases and the open-source DTM server coordinates|DTM sub-transaction barrier in each domain database; reversal as the saga's compensating branch|
+This order is safe because of an S++ rule: built-in ordinary updates contain no query, calculation or check. They only write facts that the scenario has already prepared. Writing the order row cannot change how much money moves, and the transfer does not read the order row. The order is also useful: the step most likely to fail, a wallet bound, runs first. If the wallet is short, nothing else is attempted.
 
-Switching mode replaces the PHY profile only (TCC also names its reserved columns in the APP tables); SPP models and APP conservation declarations stay unchanged, and the same tests must agree on every mode. A distributed transaction coordinator, open source where possible, is likewise a PHY choice. S++ Community, the open-source edition, runs an application in one process with the standard central quantum store in the application database; QService, the high-performance central quantum store, multi-process deployment and the distributed transaction engines are S++ Enterprise modules.
+Quantum deltas may also be merged or reordered with each other, but only within the rules of one command and its settlement (Chapter 20). "Quantum first" describes the order of phases. In LOCAL, all phases still commit together at the end.
 
-QService executes each command in several spaces (replicas) and accepts the result by majority. Quantum durability comes from this in-memory replication, not from forcing every transaction to disk; a read answers only when a majority of spaces hold the same value. A single-node deployment without replicas needs a local durable store. Spaces keep no journal of their own, and a space in the minority corrects itself per transaction: it rolls back its own execution and re-applies the authoritative result, rather than copying a whole space. The public exchange demo currently uses an interim memory-mapped request log replayed at start (Chapter 38).
+## Split Storage: Phases and Reverse Transfers
 
-### Arbitration modes
+Outside LOCAL, the quantum positions and the ordinary tables may sit in different resources: for example a central quantum store and a separate order database. There is no single database transaction that covers both. The plan then runs in *phases*:
 
-The coordinator sends every command to all spaces of a set and collects their results. Only the arbitration step differs between the two modes, which are selected per service or group in the PHY profile (vote mode is the default).
+1. The quantum group settles and commits in the quantum store. The money has moved.
+2. The ordinary updates commit in their own database.
 
-|Mode|Which result wins|Divergence between spaces|Needs|
-|---|---|---|---|
-|Vote mode|The majority|A fault; the minority space is corrected per transaction (roll back its own execution, apply the authoritative result)|Nothing beyond the spaces|
-|Primary-space mode (design; implementation pending)|The result of the primary space; there is no vote|Expected, not a fault; the other spaces are synced to the primary's result per transaction|A liveness backend (below)|
+Suppose step 2 fails: the order database rejects `insertReceipt`. The transfer of step 1 is already committed, and a later ordinary rollback cannot undo it. The runtime therefore *reverses* it: it applies the opposite transfer, `merchant.cash -> buyer.wallet` with the same amount, under the original request's identity, so the reversal happens once. The scenario contains no code for this. There is no undo log of old balances; the reversal is just another conserved transfer (Chapter 21 explains why this keeps later activity intact).
 
-In primary-space mode the primary is chosen from a successor order configured in advance (for example S1, then S2, then S3) that is identical in every coordinator, so coordinators never disagree about who is primary. Primacy only moves forward: when the primary dies, the next space in the order takes over with a higher generation, and a recovered former primary rejoins at the end of the order. The coordinator logs the primary's result before it answers the caller, so a new primary is synced from that log and nothing is matched twice. The mode suits conflict-heavy work, such as matching a market or settling a hot account, because one space decides the outcome and the uncertainty of concurrent execution is removed.
+If several ordinary phases commit one after another, each in its own local transaction, the plan is a *saga*: a sequence of local transactions in which every committed step has a compensating step that undoes it. On failure the compensations run in reverse order. Chapter 21 shows how APP declares them.
 
-The cost of primary-space mode is resources, not throughput. Whether a space is dead is decided by a pluggable liveness service outside the transaction path (keepalives are asynchronous and the generation check is a single comparison):
+A plan must state which recovery each phase has. A combination that has no recovery should be rejected at build or startup, not patched with invented compensation. Joint success across phases is weaker than an atomic commit in one resource, and the result reports which phases committed.
 
-|Liveness backend|Use|
-|---|---|
-|etcd lease (default)|Production; a three-node etcd cluster. A space that loses its lease fences itself.|
-|ZooKeeper (Curator) or Kubernetes Lease|Optional, for sites that already run one|
-|In-process timeout|Single-host tests and S++ Community|
-
-### Joining a space and the coordinator log
-
-A new or recovered space joins by a block-by-block rolling snapshot. The coordinator assigns a source space, which freezes one block at a time, forwards the operations it holds for that block, sends the block and unfreezes it; all other blocks keep working. The joining space overwrites the block, applies the forwarded operations and answers for that block from then on, so it comes online partly before it is complete. Until all its blocks are synced it returns results only for synced blocks, and the coordinator corrects any early result per transaction. If the source dies, the join resumes from another normal space.
-
-The coordinator keeps the only flow: a log of every command, written before the command is sent and completed when the results return, and shipped to a hot-standby coordinator. With no standby, the coordinator writes the log itself. There is no coordinator election and no lease between coordinators; a deployment gives the application one address by ordinary hot-standby means. Spaces hold no log and no file of their own.
+Where the quantum group itself runs, a central store in the application database or the QService conservation executor, is chosen in PHY. Chapter 20 describes those execution modes.
 
 ## Nested Boundaries
 
-REQUIRED joins the current boundary; ending it does not commit separately. Payment uses it for a logical scope, not independently committing payment before order.
+`REQUIRED` joins the boundary that is already open. Ending the inner block does not commit anything by itself. In `payShopOrder`, the inner `transaction REQUIRED { payOrderFunds ... }` marks a logical scope for the payment. The payment does not commit before the order update; it commits with the outer boundary.
 
-REQUIRES_NEW is independent and does not automatically enter the outer recovery chain. Independent account opening may remain completed after outer failure and needs its own handling. Appendix E describes example-backend propagation support.
+`REQUIRES_NEW` opens an independent transaction that commits on its own. It does not join the outer recovery chain. Example: an account opening that must stay valid even if the rest of the request fails. If the outer transaction later fails, the opened account remains, and the business must decide what to do with it. Appendix E lists which propagation modes each example backend supports.
 
-## Automatic Quantum-First Planning
-
-Ordinary updates are built-in and contain no business query, calculation or validation. Scenarios supply complete facts through preparation and quantum results.
-
-Ordinary saves do not affect quantum inputs or outcomes; fixed quantum deltas can be aggregated or reordered only under the applicable command and settlement constraints. The compiler therefore schedules quantum transactions before ordinary updates within a boundary, allowing unordered or merged execution. Serial groups arrange post-settlement calculations and validations before ready saves run concurrently. Runtime supplies context, resources, joining and failure handling. “After quantum services” describes phases; LOCAL can still commit them together at the end.
+Two sibling boundaries in one scenario are independent too. The reservation example later in this chapter saves the acceptance in a first transaction, then reserves stock in a second one.
 
 ## Business Rejection and Technical Failure
 
-SPP omits `try/catch/throw`: business conditions are explicit checks, while APP defines technical-failure policy and runtime/PHY execute it. A failing check exits its enclosing bare block; at transaction scope it rolls back the transaction. `breakTransaction` rolls back from any depth (Chapter 15).
+SPP has no `try`, `catch` or `throw`. A business condition is an explicit check. A failing check leaves its enclosing block; at transaction level it rolls back the transaction. `breakTransaction` rolls back from any depth (Chapter 15). Technical failures, such as a lost connection or a timeout, follow a policy that APP defines and the runtime and PHY carry out.
 
-A database failure is not evidence that an order is absent; a payment timeout is not evidence that settlement failed. APP must confirm uncertain outcomes before retry or business disposition. Generated Java and runtime may use exceptions internally. See [participant execution](../references/spp-participant-execution.md).
+Keep the two apart. A database error does not prove that an order is absent. A payment timeout does not prove that settlement failed: the money may have moved and only the answer was lost. APP must confirm an uncertain outcome before any retry or business decision. Generated Java and the runtime may use exceptions internally; SPP never sees them. See [participant execution](../references/spp-participant-execution.md).
 
-## Business Failure Compensation
+## Business Failure: What Should Happen Next?
 
-SPP handles business failures: once conditions are known not to hold, what should happen to established results? Different businesses may choose different responses.
+When a business condition turns out to be false after some results already exist, the business must decide what happens to those results. Different businesses choose differently.
 
-Insufficient inventory may lead to waiting for restocking or cancellation and refund. The framework confirms reservations and payment, but cannot choose for parties. `transaction { ... } fail { ... }` expresses post-failure business operations. Technical execution and recovery occur first; the adjacent fail receives failure facts. Its saves use a new explicit transaction.
+Insufficient stock may lead to waiting for a restock, or to cancellation and refund. The framework can confirm what was reserved and what was paid, but it cannot choose for the parties. `transaction { ... } fail { ... }` states the business response. Technical rollback and recovery run first; then the `fail` block receives the facts of the failure. Any saves in `fail` use a new, explicit transaction.
 
 |Failure|Decision Required from Business Developers|
 |---|---|
@@ -1998,13 +2061,13 @@ Insufficient inventory may lead to waiting for restocking or cancellation and re
 |Application independently accepted but approval rejected|Keep for retry or mark rejected/canceled, and decide fee treatment|
 |Goods delivered but later business cannot finish|Return, refund or another remedy; state changes do not return physical goods|
 
-These are decisions, not a universal instruction to reverse all steps. Uncommitted changes can roll back; quantum services automatically reverse original transactions without a separately written business inverse. Business still decides cancellation, release or continued fulfillment. Later partial refunds or fees are new activities, not erasing original payment history.
+These are decisions, not a general order to undo every step. Uncommitted changes roll back. Committed quantum changes are reversed automatically, without a business inverse written by hand. The business still decides on cancellation, release or continued fulfilment. A later partial refund or fee is a new activity; it does not erase the original payment history.
 
-Compensation respects layering. Refund eligibility is SPP; timeout executing the refund is APP. SPP defines qualifications, amounts and result; APP confirms, retries and recovers. Timeout is not business rejection.
+The layers stay separate here too. Whether a refund is allowed, and for how much, is SPP. What to do when executing the refund times out is APP: confirm, retry, recover. A timeout is not a business rejection.
 
-## Example: Retain an Accepted Reservation and Record Rejection
+## Example: Keep an Accepted Reservation and Record the Rejection
 
-Petstore saves acceptance before reserving inventory. With ten available and eleven requested, acceptance exists but reservation cannot settle. The scenario retains the original number and records rejection for insufficient stock. From the [actual scenario](../../demos/petstore/src/main/spp/petshop/reservation/petshop-scene-reserveShopPet.spp), omitting initial checks:
+Petstore saves the acceptance of a reservation before it reserves stock. With ten pets available and eleven requested, the acceptance exists but the reservation cannot settle. The scenario keeps the reservation number and records a rejection for insufficient stock. From the [actual scenario](../../demos/petstore/src/main/spp/petshop/reservation/petshop-scene-reserveShopPet.spp), without the first checks:
 
 ```spp
 transaction { insertPetReservationAgreement; }
@@ -2022,38 +2085,40 @@ transaction {
 }
 ```
 
-The first transaction independently saves acceptance; failure of the later one does not delete it. Success marks RESERVED. Failure first rolls back uncommitted effects or automatically reverses the settled quantum phase, then enters fail.
+What happens, step by step:
 
-`ResultInfo` is a built-in scenario participant, not an input declaration. The example acts only for ROLLED_BACK or REVERSED: confirmed rollback or recovery of committed phases. It re-queries stock, calculates rejection and saves state in a fresh transaction, outside the failed boundary.
+1. The first transaction saves the acceptance and commits. A later failure does not delete it.
+2. The second transaction tries to move 11 from `available` to `reserved`. The bound `available: [0, null]` fails, because 10 − 11 is below zero.
+3. The runtime rolls back the uncommitted effects of that transaction. Had the quantum phase already committed in split storage, it would reverse it instead.
+4. The `fail` block runs. `ResultInfo` is a built-in scenario participant that describes the failure; it is not declared as an input. The block acts only when the recovery status is `ROLLED_BACK` or `REVERSED`, that is, when the system has confirmed that no stock movement remains.
+5. It reads the stock again, calls `rejectPetReservation` and saves the agreement in a fresh transaction, outside the failed one.
 
-[Rejection calculation](../../demos/petstore/src/main/spp/petshop/reservation/petshop-35-reservation.spp) marks REJECTED and distinguishes INSUFFICIENT_STOCK from RESERVATION_NOT_COMPLETED using recovered stock and requested quantity. Ten available against eleven yields the same reservation number, insufficient-stock reason and unchanged 10 available/0 reserved. A later ordinary-save fault despite sufficient stock instead records reservation not completed.
+The [rejection calculation](../../demos/petstore/src/main/spp/petshop/reservation/petshop-35-reservation.spp) marks the reservation REJECTED. It uses the recovered stock and the requested quantity to tell INSUFFICIENT_STOCK apart from RESERVATION_NOT_COMPLETED. Ten available against eleven gives the same reservation number, the insufficient-stock reason and unchanged stock: 10 available, 0 reserved. If stock was sufficient but a later ordinary save failed, the reason is reservation not completed.
 
-fail does not manually add inventory back. System rollback or automatic reversal handles that; fail expresses the business choice to preserve acceptance and record final rejection.
+The `fail` block does not add the stock back by hand. Rollback or automatic reversal does that. `fail` only expresses the business choice: keep the acceptance and record a final rejection.
 
-Unknown outcomes give RECOVERY_REQUIRED, so this example does not declare safe rejection. fail may record pending verification facts, but technical failure continues to APP and is not considered recovered merely because fail ran. After successful handling, status remains FAILED with handled true, rather than converting the original transaction to success. Current support is outer transaction fail in serial scenarios; multiple input contracts use `fail(targetContract)`. See [failure and system results](../references/spp-transaction-failure-handling.md).
+If the outcome is unknown, the status is `RECOVERY_REQUIRED`, and this example does not record a rejection. A `fail` block may record facts that are pending verification, but the technical failure still goes to APP. Running `fail` does not mean the failure is recovered. After successful handling the status stays FAILED with handled set to true; the original transaction does not turn into a success. Today `fail` is supported on an outer transaction in a serial scenario; with several input contracts, write `fail(targetContract)`. See [failure and system results](../references/spp-transaction-failure-handling.md).
 
-## Technical Recovery Policy
+## Technical Recovery and Actual Results
 
-APP defines original-request confirmation, permitted retries, durable recovery tasks and escalation. A timeout alone does not trigger cancellation or refund. The same policy applies to compensation execution: confirm actual effects and prevent duplicates before reporting completion.
+APP defines how the original request is confirmed, which retries are allowed, which recovery tasks are stored durably and when a case is escalated to people. A timeout alone never triggers a cancellation or a refund. Compensation follows the same rule: confirm the real effect and prevent duplicates before reporting it complete.
 
-## Report Actual Results
+A failed request can mean three different things: nothing committed, some phases committed, or the outcome is unknown. Example: the front end sends `payShopOrder` and the HTTP call times out. The settlement and recovery records, looked up by the request's identity, tell which of the three happened. The HTTP error alone does not prove that everything rolled back.
 
-Request failure may mean no commit, partially committed phases or an unknown outcome. Settlement and recovery evidence determine actual state; an HTTP error alone does not prove rollback everywhere.
-
-Explicit transaction semantics and deployment capabilities turn boundaries into reliable promises. Appendices D and F state detailed support.
+Explicit boundaries and checked deployment capabilities turn "these changes hold together" into a promise the system can keep. Appendices D and F state the detailed support.
 
 
 ---
 
 <a id="section-23"></a>
 
-# Chapter 20 — Quantum Properties, Call Bounds and Conserved Settlement
+# Chapter 20 — Quantum Transfers, Bounds and Settlement Execution
 
-Balances and inventory frequently face concurrent changes. “Enough when queried” is insufficient; actual settlement requires bounds and consistency. Quantum properties and services make that need explicit.
+Balances and stock change under heavy competition. "There was enough when I looked" is not enough: the check must hold at the moment the value actually moves. Quantum properties and quantum services make this explicit. This chapter covers how a transfer is written, how its limits (bounds) are checked, what one command means, and where the transfers are executed: in a central store or in QService.
 
-## Properties and Deltas
+## Quantum Properties and Transfers
 
-Petstore declares wallet quantum and defines bilateral funding:
+A *quantum property* is a stored amount that can change only by moving value from one position to another, such as a wallet balance or a stock count. Petstore declares the buyer's `wallet` as quantum (Chapter 18) and defines wallet funding:
 
 ```spp
 quantum update transferWalletFunds(
@@ -2062,11 +2127,81 @@ quantum update transferWalletFunds(
 }
 ```
 
-The arrow moves one amount from the first position to the second. The amount is evaluated once, a negative or null amount is rejected, and zero has no effect. The compiler rejects a direct assignment or increment of a quantum field, so a transfer is the only way to change one. Two roles of one entity can move the same attribute between different keys, and writing the same endpoint on both sides is an error. Several transfers in one service are several movements, each with its own amount. The service states the relationship; bounds specify this call's range. Limits generally belong to wallet-role properties, so scenarios query them before passing them. One transfer service can serve wallets with different limits.
+The arrow moves one amount from the first position to the second. Whatever leaves one position arrives at the other, so the total is *conserved*.
+
+- The amount is evaluated once. A negative or null amount is rejected, and zero has no effect.
+- The compiler rejects `=`, `+=` or any other direct change of a quantum field. A transfer is the only way to change one.
+- Two roles of one entity can move the same attribute between different rows. Writing the same endpoint on both sides is an error.
+- Several transfers in one service are several movements, each with its own amount. There is no multi-leg syntax: a payment with a fee is two lines.
+
+The service states the relationship: *from where, to where, how much*. It says nothing about limits. Limits are given per call, as bounds (below), so one transfer service can serve wallets with different limits.
+
+## One Update Is One Command
+
+A `quantum update` is executed as one command. Every amount that reads a quantum field reads the value the position held when the command started, whatever the order of the statements. An earlier transfer of the same update does not change what a later statement reads:
+
+```spp
+quantum update move(Origin, Dest, Transfer) {
+    origin.cash -> dest.cash : transfer.amount;
+    dest.cash -> origin.hold : dest.cash;
+}
+```
+
+With `dest.cash` equal to 30 and `transfer.amount` equal to 10, the second transfer moves 30, the old value, not 40. The legs of the command net as one group, and the bounds are checked once on the net result. To use the result of a transfer, read it after the update, in the scenario or in a later update.
+
+## Transfers Stay in Quantum Services
+
+The arrow appears only in a `quantum update`. A calculate computes amounts and a check decides admission; neither moves value. The compiler rejects a transfer inside a calculate with `QUANTUM_TRANSFER_IN_CALCULATE`, and a scenario cannot contain one at all. Scenarios only orchestrate: they call the quantum update inside `transaction { }`.
+
+A quantum update may use locals, `if`, bounded `for`-each loops, `break` and `continue`. `while` is not allowed, so every service ends. Control flow may depend on quantum values read at execution time. So an amount that depends on the current balance is evaluated where the balance is held, instead of being read first and transferred later. A service may create array elements with `new`, add them to a participant array and transfer into them in the same command. Non-quantum outputs, such as a match report, are ordinary participants. The S++ Exchange (rebuilt from the open-source OPEX exchange) order book in Chapter 38 uses these forms: one reconcile round is one quantum update with many transfers.
+
+## Bounds: Limits Stated at the Call
+
+A *bound* is the allowed range of a position after the command, written `[lower, upper]`. `null` means "no limit on this side". The scenario writes the bounds where it calls the quantum update. Petstore's wallet funding:
+
+```spp
+transaction {
+    transferWalletFunds bounds {
+        settlementAccount.balance: [null, null];
+        buyer.wallet: [0, null];
+    };
+}
+```
+
+The settlement account is the outside world here and may go negative without limit. The wallet must not end below zero.
+
+Every position that a call can *debit* needs an entry in its `bounds` block, including the elements of a loop. An unlimited debit is written `[null, null]` on purpose; a missing entry is the compile error `SPP_QUANTUM_BOUND_REQUIRED`. Credit-only positions need no entry, but may have one, for example an upper limit.
+
+Bounds are not declared on the quantum field, because the right limit depends on the business case. A normal wallet may range from 0 to 10,000 US dollars; an account with an overdraft may go down to −500. The scenario reads the limit from wherever the business keeps it, a wallet's own limit fact or the contract of this transaction, and passes it. The claims demo takes its limits from the claim itself:
+
+```spp
+transaction {
+    reserveFunds bounds {
+        claimFunds.available: [0, claimCase.limitMinor];
+        claimFunds.reserved: [0, claimCase.reserveMinor];
+    };
+}
+```
+
+A payment needs the source's lower limit; funding needs the destination's upper limit; a transfer between two customers may need both. Adding 300 to a wallet at 9,800 with a maximum of 10,000 violates the range and is rejected.
+
+A limit is a settlement rule. A balance shown on a page is only for display or a first judgement. A bound that is `null` disables the check in that direction; it does not mean "unknown amount" and does not replace an eligibility check, which stays an explicit check.
+
+## Bounds Are Checked at Settlement
+
+Two requests both see a balance of 100, and each pays 80. Both early checks can pass, but at most one payment can settle without going below zero. So the bound is checked when the value actually moves, against the authoritative current value, inside the locked step. The second payment is rejected at that point, however fresh its earlier reading was.
+
+The check uses the *net* change of the whole command. For each bounded position q, let x(q) be its authoritative value and Δ(q) the sum of incoming amounts minus outgoing amounts in the command. The command is admitted only if L(q) ≤ x(q) + Δ(q) ≤ U(q), leaving out a side that has no limit.
+
+Example: a position at 100 with lower bound 0 sends 150 and receives 80 in one command. Its net change is −70 and its final value is 30, so the command is admitted. The intermediate value −50, which you would see if the legs ran one by one, is not a reason to reject. If any bound fails, the whole command is rejected and no leg is applied.
+
+Separate commands do not share this netting. Two requests are two commands, each admitted on its own against the value it finds. Conservation and all other constraints always apply.
+
+The transaction locks the positions it moves in one consistent order, by attribute and then by position key, so two commands can never wait for each other in a cycle.
 
 ## Transfers over a Collection
 
-A slip with several lines moves each line's units between two holders. The quantum update loops over participant collections and each iteration is one conserved transfer; the whole slip is all or none:
+A delivery slip with several lines moves each line's units between two holders. The quantum update loops over participant collections. Each iteration is one conserved transfer, and the whole slip is all or nothing:
 
 ```spp
 quantum update moveSlip(Slip, Giving[], Receiving[]) {
@@ -2082,9 +2217,9 @@ quantum update moveSlip(Slip, Giving[], Receiving[]) {
 }
 ```
 
-The two collections can be roles of one player, or one collection of the player. Each element is a distinct position of the player's conserved attribute. A transfer endpoint must be a participant parameter or an element of a loop over a participant collection parameter, otherwise compilation fails with `SPP_QUANTUM_LOOP_ENDPOINT`. A position is one object: key it once in its collection however many lines move it, because a key that occurs twice is rejected with `QUANTUM_COLLECTION_IDENTITY_REQUIRED_OR_DUPLICATED`.
+The two collections can be two roles of one player, or one collection of the player. Each element is a separate position of the player's conserved attribute. A transfer endpoint must be a participant parameter or an element of a loop over a participant collection parameter; anything else fails with `SPP_QUANTUM_LOOP_ENDPOINT`. A position is one object: list it once in its collection, however many lines move it. A key that occurs twice is rejected with `QUANTUM_COLLECTION_IDENTITY_REQUIRED_OR_DUPLICATED`.
 
-Instead of the nested loops and `if`, the transfer can name its two positions with a filter and `.one`:
+The nested loops have a weakness: a line with no matching holder silently moves nothing, and a line that matches two holders moves twice. Naming the two positions with a filter and `.one` is safer:
 
 ```spp
 quantum update moveSlip(Slip, Giving[], Receiving[]) {
@@ -2096,66 +2231,69 @@ quantum update moveSlip(Slip, Giving[], Receiving[]) {
 }
 ```
 
-Each `.one` yields exactly one element of the collection parameter, and the local is that element, usable as a transfer endpoint. A line with no matching position is `QUANTUM_MATCH_MISSING`, and one matching two is `QUANTUM_MATCH_AMBIGUOUS`; either rolls back the whole slip, where the nested loops would silently do nothing or transfer twice. The key must cover the whole position identity, otherwise the compiler reports `PICK_KEY_INCOMPLETE`; fields that the find hydrating the collection already fixes may be left out. `.first` and `.last` state which of several matches to take. The same expression reads one element in a calculate or check.
+`.one` yields exactly one element of the collection parameter, and the local is that element, so it can be a transfer endpoint. A line with no match is `QUANTUM_MATCH_MISSING`; a line with two matches is `QUANTUM_MATCH_AMBIGUOUS`. Either rolls back the whole slip. The filter must cover the whole identity of a position, otherwise the compiler reports `PICK_KEY_INCOMPLETE`; fields that the find which loaded the collection already fixed may be left out. `.first` and `.last` say which of several matches to take. The same expression reads one element in a calculate or check. An empty slip applies no transfer and is rejected.
 
-The transaction locks positions in a consistent order, by attribute and then position key, to avoid cyclic lock acquisition. Bounds are checked once per command for each constrained position, against its authoritative starting value plus the net delta of all legs in that command. Intermediate leg balances are not separate admission conditions. If any bound fails, the entire command is rejected without applying any leg. Every position a call can debit, including the elements of a loop, needs an explicit entry in the call's `bounds` block, named by the scenario argument; an unlimited debit is written `[null, null]`, and a missing entry is the compile error `SPP_QUANTUM_BOUND_REQUIRED`. The limit is a fact of the business transaction, usually read from the contract, so it is not declared on the account. Credit-only positions need no entry. An empty slip applies no transfer and is rejected. A boolean fact that nothing set is `false` in generated models.
+## Conserve the Real Relationships
 
-With S++ Enterprise, several domains can be composed in one application on one QService: the application binds every domain's quantum store to the same endpoint and namespace, and a consumer domain whose quantum roles are all played by other domains declares no store of its own. One transaction then reaches the service as one command covering every store it touches; stores bound to a different service are still reported as a distributed transfer that is not yet supported. Each domain contributes its own quantum definitions to the shared store; an attribute declared by several domains must be declared identically, or deployment fails with `QUANTUM_DEFINITION_CONFLICT` naming both domains. A play that moves no quantum needs no coordinator in any transaction mode, because the consumer only reads the provider's record. The service also enforces call bounds itself, inside the command, so no leg is applied when a bound is violated; the committed value of one quantum can also be read from the service without taking part in a transaction. The client reads the quantum facts of repository objects through that committed read, so a scenario sees its own settled commands, and a position is opened, idempotently, once the owner object has committed.
+A payment decreases the source and increases the destination by the same amount. A reservation moves stock from `available` to `reserved`; shipping moves it from `reserved` to `sold`. Each product is conserved separately: an increase of another product cannot hide a loss of this one.
 
-## One Update Is One Command
+Money and goods are different dimensions, not one equation. A purchase can still move both in one scenario, as separate conservation groups under one transaction or one recovery plan.
 
-A `quantum update` is one command. An amount that reads a quantum field reads the value the position held when the command started, whatever the order of the statements. An earlier transfer of the same update does not change what a later statement reads:
+## Settlement Results
 
-```spp
-quantum update move(Origin, Dest, Transfer) {
-    origin.cash -> dest.cash : transfer.amount;
-    dest.cash -> origin.hold : dest.cash;
-}
-```
+After settlement the framework fills the participants with the values of this transaction. They describe this transaction's facts, not a snapshot of the whole system at one instant; later transactions keep changing the values.
 
-With `dest.cash` equal to 30 and `transfer.amount` equal to 10, the second transfer moves 30, the old value, not 40. The legs of the command net as one group and the bounds are checked once on the net result. To use the result of a transfer, read it after the update, in the scenario or in a later update.
+Ordinary prepared inputs stay as agreed. Quantum facts belong to quantum execution. Business code must never bypass it to save a changed balance as an ordinary value.
 
-## Transfers Stay in Quantum Services
+## Automatic Reversal
 
-The arrow appears only in a `quantum update`. A calculate computes amounts and a check decides admission; neither moves value, and the compiler rejects a transfer inside a calculate with `QUANTUM_TRANSFER_IN_CALCULATE`. Scenarios only orchestrate.
+If a committed transfer has to be undone, for example because a later phase failed (Chapter 19), the runtime applies the opposite deltas to the same positions. It does not restore old balances, so changes made by later transactions are kept. The system owns the identity, the duplicate protection and the technical recovery of the reversal. Chapter 21 explains this with numbers and separates it from a business reversal.
 
-A quantum update may use locals, `if`, bounded `for`-each loops, `break` and `continue`; `while` is not allowed, so every service terminates. Control flow may depend on quantum values read at execution time, which lets an amount that depends on a current balance be evaluated where the balance is held instead of read first and transferred later. A service may create array elements with `new`, add them to a participant array and transfer into them in the same command. Non-quantum outputs such as a match report are ordinary participants. The S++ Exchange (rebuilt from the open-source OPEX exchange) order book in Chapter 38 uses these forms; one reconcile round is one quantum update containing many transfers.
+## Where Transfers Are Executed
 
-## Query Wallet Limits First
+The same quantum services can run in three ways. They exclude each other, and the PHY profile selects one:
 
-A normal wallet may range from zero to 10,000 US dollars, while overdraft permits −500. Such facts belong to particular wallets rather than a hard-coded universal nonnegative transfer rule.
+|Mode|Who applies the transfers|Idempotency and reversal|
+|---|---|---|
+|Central quantum store|One store shared by all domains of the application; cross-domain transfers are local by design|Framework idempotency store|
+|QService|A separate conservation executor receives each transaction's transfers as one command|Inside the service: request identity, audit evidence and reversal by negated deltas|
+|TCC (S++ Enterprise)|Try/confirm/cancel branches on each domain's own tables: APP names the reserved columns, the compiler generates the three phases and the open-source DTM server coordinates|DTM sub-transaction barrier in each domain database; reversal as the saga's compensating branch|
 
-Payment queries the source lower bound; funding queries the destination upper bound; transfers obtain both sides' relevant limits. Adding 300 to 9,800 with a 10,000 maximum violates the range.
+*Idempotency* means that a request sent twice has its effect once; the second attempt gets the first result. *TCC* (try, confirm, cancel) is a distributed-transaction pattern: each participant first reserves the change (try), then makes it final (confirm) or releases it (cancel).
 
-Limit queries retrieve settlement rules; balance queries support display or preliminary judgment. The scenario passes the limits, and execution checks them against actual settlement values. An earlier balance cannot guarantee success.
+Switching mode replaces only the PHY profile (TCC also names its reserved columns in the APP tables). The SPP models and the APP conservation declarations stay the same, and the same tests must agree on every mode. A distributed transaction coordinator, open source where possible, is likewise a PHY choice. S++ Community, the open-source edition, runs an application in one process with the standard central quantum store in the application database. QService, the high-performance central quantum store, multi-process deployment and the distributed transaction engines are S++ Enterprise modules.
 
-## Bounds Apply at Settlement
+With S++ Enterprise, several domains can share one QService. The application binds every domain's quantum store to the same endpoint and namespace. A consumer domain whose quantum roles are all played by other domains declares no store of its own. One transaction then reaches the service as one command, covering every store it touches. Stores bound to a different service are still reported as a distributed transfer, which is not yet supported. Each domain contributes its own quantum definitions to the shared store; an attribute declared by several domains must be declared identically, or deployment fails with `QUANTUM_DEFINITION_CONFLICT`, naming both domains. A play that moves no quantum needs no coordinator in any transaction mode, because the consumer only reads the provider's record. The service enforces call bounds itself, inside the command, so no leg is applied when a bound is violated. The committed value of a position can also be read from the service without a transaction. The client reads the quantum facts of repository objects through that committed read, so a scenario sees its own settled commands. A position is opened, idempotently, once its owner object has committed.
 
-Two requests see 100 and each pays 80. Both preliminary checks can pass, but at most one settles without overdraft. The quantum implementation processes current values and checks constraints before commit.
+## QService Spaces and Replication
 
-Limits are evaluated before the call; null disables that direction's check. It does not mean unknown amount or replace a legitimate funding source. Eligibility remains explicit validation.
+QService keeps the positions in memory, in several copies called *spaces*. Each space runs on its own process, ideally on a separate machine. A *space coordinator* sends every command to all spaces of a set and collects their results.
 
-For each constrained position q, let x(q) be its authoritative value and Δ(q) the sum of incoming amounts minus outgoing amounts in the command. Admission requires L(q) ≤ x(q) + Δ(q) ≤ U(q), omitting an unbounded side. For example, a position at 100 with lower bound 0 can send 150 and receive 80 within one command: its net delta is −70 and its final value is 30. The intermediate −50 is not a rejection condition. Separate commands do not share this netting permission; concurrent commands still require correct admission and atomic settlement. Conservation and all other constraints remain mandatory.
+Why copies? Quantum durability comes from this in-memory replication, not from writing every transaction to disk. A value survives as long as the spaces do not all fail together, so spaces belong in independent failure domains. A read answers only when a majority of spaces hold the same value. A single-node deployment without replicas needs a local durable store instead. Spaces keep no journal and no file of their own. The public exchange demo currently uses an interim memory-mapped request log, replayed at start (Chapter 38).
 
-## Conserve Actual Relationships
+### Majority vote
 
-Payment source decrease and destination increase match. Reservation moves available to reserved; shipping reserved to sold. Each goods identity conserves separately; another product's increase cannot hide this one's loss.
+The coordinator accepts the result that the majority of spaces return. A space that disagrees is treated as faulty and is corrected per transaction: it rolls back its own execution of the command and applies the accepted result.
 
-Money and inventory use different dimensions, not one numerical conservation equation. They can cooperate under a scenario with separate conservation groups and an overall transaction or recovery plan.
+Example: three spaces S1, S2 and S3 each execute "pay 30 from a wallet at 100". S1 and S2 answer 70. S3, after a fault, answers 75. The coordinator accepts 70, the majority result. S3 rolls back its own execution of this command and applies the accepted result, so it is correct again for the next command. Nothing else is copied.
 
-## Settlement Results and Participant Completion
+Other arbitration modes are planned.
 
-The framework fills participants with settlement results. These describe the transaction's facts, not a global simultaneous snapshot across sources. Later transactions can continue changing values.
+### Joining a space and the coordinator log
 
-Ordinary prepared inputs remain stable as agreed; dynamic quantum facts belong to quantum execution. Business must not bypass it to save nonzero balance changes.
+A new or recovered space joins by a block-by-block rolling snapshot. The positions are divided into blocks. The coordinator assigns a source space, which handles one block at a time:
 
-## Automatic Inverse Transactions
+1. It freezes the block.
+2. It forwards the operations it holds for that block and sends the block's contents.
+3. It unfreezes the block. All other blocks keep working the whole time.
 
-Recovery applies opposite deltas to the original settlement participants, preserving later changes rather than restoring old balances. The system owns identity, deduplication and technical recovery. Chapter 21 distinguishes this automatic inverse from business reversal and compensation.
+The joining space overwrites the block, applies the forwarded operations and answers for that block from then on. So it comes online partly before it is complete. Until all its blocks are synced it returns results only for synced blocks, and the coordinator corrects any early result per transaction. If the source space dies, the join continues from another normal space.
+
+The coordinator keeps the only record of the flow: a log of every command, written before the command is sent and completed when the results return, and shipped to a hot-standby coordinator. With no standby, the coordinator writes the log itself. There is no coordinator election and no lease between coordinators; a deployment gives the application one address by ordinary hot-standby means. Spaces hold no log and no file of their own.
 
 ## Coordinator Log and Restart Recovery (S++ Enterprise)
 
-The QService coordinator answers a retried request with the result of the first attempt. It keeps recent results in memory and appends every result to a log that a background thread writes to disk, never once per request. Seven runtime keys shape this, each documented with its default in the QService runtime-keys reference that ships with S++ Enterprise:
+A client that gets no answer sends the request again. The QService coordinator answers such a retry with the result of the first attempt, so the transfer is not applied twice. It keeps recent results in memory and appends every result to a log that a background thread writes to disk, never once per request. Seven runtime keys shape this, each documented with its default in the QService runtime-keys reference that ships with S++ Enterprise:
 
 |Key|Default|Effect|
 |---|---|---|
@@ -2167,9 +2305,9 @@ The QService coordinator answers a retried request with the result of the first 
 |`qservice.space.seqRing`|16384|Records a space keeps per coordinator of the sequence numbers it applied, used to rebuild the tail a restarting coordinator did not flush.|
 |`qservice.lane.groups`|true|Lets the typed transfer lane run groups of three or more plain legs; `false` sends every group through the generic path.|
 
-After a restart the coordinator reads its log files, so retries are answered from them and numbering continues above the earlier incarnation. It also asks a majority of the spaces for the highest sequence number they applied and for the records its log did not flush, and numbers above them. Exactly-once across the crash of one coordinator rests on its hot standby holding the entry markers.
+After a restart the coordinator reads its log files, so retries are answered from them and numbering continues above the earlier run. It also asks a majority of the spaces for the highest sequence number they applied and for the records its log did not flush, and numbers above them. Exactly-once across the crash of one coordinator rests on its hot standby holding the entry markers.
 
-There is one documented window. If both coordinators die together within the last `qservice.log.flushMillis`, the guarantee is best effort. A retry from a sender the log knows, whose number lies just above its last flushed number, is answered `IDEMPOTENCY_IN_DOUBT` and is not executed; the guard answers at most as often as the unflushed tail is long, so a genuinely new request in that range can be refused the same way, but never executed. A sender the log has never seen, whose first requests fell inside the unflushed tail, is not guarded, and its retry can be executed again. The window is at most `qservice.log.flushMillis` of traffic.
+There is one documented window. If both coordinators die together within the last `qservice.log.flushMillis`, the guarantee is best effort. A retry from a sender the log knows, whose number lies just above its last flushed number, is answered `IDEMPOTENCY_IN_DOUBT` and is not executed. The guard answers at most as often as the unflushed tail is long, so a genuinely new request in that range can be refused the same way, but never executed. A sender the log has never seen, whose first requests fell inside the unflushed tail, is not guarded, and its retry can be executed again. The window is at most `qservice.log.flushMillis` of traffic.
 
 
 ---
@@ -2178,85 +2316,66 @@ There is one documented window. If both coordinators die together within the las
 
 # Chapter 21 — Rollback, Inverse Transactions, Reversals and Compensation
 
-“Undo” hides distinct duties: uncommitted rollback, settled-fund reversal, new business reversal and external compensation. Distinguishing them explains failure outcomes and recovery scope.
+"Undo" is one word for several different jobs. Keeping them apart explains what a failure actually leaves behind and who must act.
+
+|Kind|What it does|Who writes it|Example|
+|---|---|---|---|
+|Rollback|Removes the effects of a transaction that has not committed|Nobody: the resource does it|The receipt insert fails, so the uncommitted wallet debit disappears|
+|Automatic inverse transaction|Undoes a *committed* quantum transfer by moving the same amount back|Nobody: the runtime does it|The order save failed after the payment settled, so the runtime moves the money back|
+|Version-guarded restore|Undoes a committed ordinary write, if nobody changed the row since|Nobody: the runtime does it, when the backend supports it|Put the old address back, unless a newer address was saved|
+|Technical compensation|Runs a declared compensating service for a committed saga step|APP declares the pair; the runtime calls it|`releaseCredit` after `reserveCredit`|
+|Business reversal|A new business activity that cancels or refunds an earlier one|The business developer, in SPP|A refund for a returned item|
+
+The first four are technical recovery: they make a failed activity look as if it did not happen, as far as that is possible. The last one is business: it is a new activity with its own history.
 
 ## Rollback Undoes an Unfinished Transaction
 
-Technical rollback removes the current transaction's effects, retaining evidence and other independent committed results. Resources and protocols determine scope.
+Rollback removes the current transaction's uncommitted effects. Evidence of the failure stays, and so do other results that were committed independently. What a rollback can cover depends on the resource. In LOCAL mode (Chapter 19) one database transaction holds the wallet transfer, the order update and the receipt, so one rollback removes all three.
 
-Committed Saga nodes are outside their original local transactions. The failed node can roll back its uncommitted effects; prior successful nodes need separate recovery.
+Rollback cannot reach anything that already committed. In a saga, each step is its own local transaction. If the third step fails, its own uncommitted effects roll back, but the first two steps are already committed and need separate recovery: inverse transfers or compensation, described next.
 
-## Ordinary Updates Can Also Be Automatically Reversed
+## Automatic Inverse Transactions for Quantum Transfers
 
-Built-in ordinary updates contain no calculation or query for completion. They save already prepared facts. Systems can retain before facts and resulting versions to undo writes without a reverse service recalculating old values.
+Petstore pays an order with this quantum update:
 
-An address changes from A at v8 to B at v9. Recovery can restore A only if current version still equals this write's v9, and must produce a new version. Reverting the marker to v8 could wrongly accept formerly stale requests.
-
-If another request produced C at v10, recovery cannot overwrite it. Even if values happen to return to B, the new version still matters. Version check and restore must be one atomic conditional operation, not a check followed by unconditional write.
-
-Quantum reversal negates a delta while retaining later deltas; ordinary recovery restores facts only while the version qualifies, without later writes. Conflict requires APP confirmation and handling, not overwriting subsequent results.
-
-## Recovering Mixed Cross-Domain Transactions
-
-One SPP boundary may update different domains, processes and databases. It expresses joint business requirements, not a shared local database transaction. APP plans and PHY capabilities determine restoration.
-
-Consider four updates:
-
-|Update|Effect|Domain|
-|---|---|---|
-|Q1|Buyer wallet −100, merchant funds +100|Payment roles' domains|
-|Q2|Available stock −1, order hold +1|Inventory|
-|U1|Save order and agreed lines|Order|
-|U2|Save processing receipt|Receipt owner|
-
-Q1 and Q2 conserve different dimensions. Roles can belong to separate domains while configured unified quantum execution handles deltas. Ordinary repositories may be called remotely. Current non-LOCAL plans complete the quantum group, execute ordinary phases and retain commit records. Multiple quantum requests can settle together; ordinary updates follow configured coordination.
-
-**If the quantum group does not settle, ordinary execution stops.** A balance or stock bound can reject the whole group. Its resource removes uncommitted effects and U1/U2 do not proceed. A purchase cannot debit without stock or save a success receipt for no settlement. Unknown quantum commit requires confirmation, not definite rejection.
-
-**If quantum settlement succeeds but ordinary commit fails, restore both appropriately.** Suppose Q1/Q2 settle, U1 executes and U2 reports a definite conflict. If U1/U2 belong to a supported XA or Seata AT ordinary scope, that coordinator first restores its writes, then the mixed plan automatically reverses the quantum group. Executing U1 is not proof it committed independently; status follows its phase.
-
-```text
-Q1 + Q2 settled
-  → Execute U1 and U2
-  → U2 definitely fails
-  → Undo unfinished ordinary transaction
-  → Automatically reverse settled quantum group
-  → Confirm every recovery result
+```spp
+quantum update payOrderFunds(Buyer, Merchant, PaymentAgreement) {
+    buyer.wallet -> merchant.cash : paymentAgreement.paymentAmount;
+}
 ```
 
-**Independently committed ordinary phases need their own recovery.** Under Saga, U1 may commit before U2 fails. Roll back U2's unfinished transaction, restore U1 in reverse committed-phase order, then reverse quantum changes. U2's rollback cannot remove U1. Version-protected restoration uses U1 before facts and written version; if no later version exists it can restore without business recalculation. Otherwise retain a recovery conflict under APP policy.
+Suppose the quantum store is separate from the order database. The payment of 30 settles and commits. Then saving the order fails. The runtime now applies the *inverse transaction*: it moves 30 from `merchant.cash` back to `buyer.wallet`, using the same positions as the original. Nobody writes this inverse; it is derived from the original transfer. There is no undo log of old balances and no two-phase "pending" state.
 
-**Unknown phase outcomes require confirmation first.** A remote U2 timeout may mean the receipt committed or never ran. Current mixed plans retain pending recovery instead of immediately reversing earlier commits. APP queries the original request, then completes or restores according to actual records. Otherwise funds and stock could be undone despite successfully saved order and receipt.
+Why not simply restore the old balance? Because other activity may have happened in between. A wallet starts at 100. Request A adds 50, giving 150. Request B adds 20, giving 170. Now A must be undone.
 
-**Recovery failure means recovery remains incomplete.** Failed U1 restoration or lost quantum-reversal response retains original and recovery evidence. Current implementation records a failed recovery phase and still attempts others, potentially producing partial recovery. Every result must be checked; “recovery started” is not “fully undone.” APP defines later confirmation, retry and handling. Quantum inverse deduplication prevents duplicate refunds, and permitted business during recovery follows explicit policy.
+- The inverse transaction subtracts 50: the wallet is 120, and B's 20 is still there.
+- Restoring a snapshot of 100 would also erase B's 20, which nobody asked to undo.
 
-Rollback concerns the uncommitted phase; quantum inverse restores committed deltas; ordinary reversal restores qualifying versions. A later bank reversal is new business, not this automatic failure recovery.
+The system keeps the identity of the original request, so the inverse is applied once even if recovery is retried, and it confirms the result. APP handles technical confirmation. If the inverse request itself fails or times out, that does not prove the inverse did not settle; it must be confirmed like any other uncertain outcome.
 
-These capabilities need before facts, versions, records and backend protocols. Shared databases do not imply shared connections, and naming XA, Seata AT or Saga does not prove deployment guarantees. Multi-process deployment and the distributed transaction engines (DTM, TCC, Seata) are S++ Enterprise modules; S++ Community runs in one process. See [environments](../references/deployment-environments-and-physical-defaults.md) and [storage contracts](../references/transaction-storage-v1.md).
+## Ordinary Updates Can Be Restored by Version
 
-## Local Rollback and Split-Storage Recovery in the Bank Case
+Built-in ordinary updates contain no calculation or query. They save facts the scenario already prepared. So the system can keep the facts before the write and the version after it, and undo the write without a reverse service that recalculates anything.
 
-The bank case in Part VII, Chapter 33 provides a concrete comparison: cash reversal has already applied reverse fund movements when saving reversal postings fails.
+Example: an address changes from A at version 8 to B at version 9.
 
-|Deployment and Failure Point|Actual Funds and Ordinary Facts|System Outcome|
-|---|---|---|
-|Shared local transaction resource; reversal postings fail to save|Funds, the original-transaction flag and reversal contract roll back together; the original remains unreversed|`ROLLED_BACK`|
-|Separate quantum and ordinary storage; posting save fails after some ordinary stages commit|Quantum inverse transactions restore funds; ordinary flags or reversal contracts may remain|`RECOVERY_REQUIRED`, `handled=false`|
-|Saving the failure-disposition record also fails|Preserve the original failure, actual recovery state and secondary disposition failure|Entering `fail` does not establish successful disposition|
+- Recovery may restore A only if the row is still at version 9, the version this write produced. The restore creates a new version, 10. Setting the version back to 8 would be wrong: a stale request that read version 8 would then be accepted.
+- If another request has meanwhile written C at version 10, recovery must not overwrite it. Even if someone later wrote B again, the row's version has moved on, and that is what counts.
+- The version check and the restore must be one atomic conditional write, not a check followed by an unconditional write.
 
-The case's split-storage repository has not yet implemented automatic recovery for committed ordinary stages. This does not change the principle of version-guarded automatic reversal, but shows that the backend protocol must actually be implemented and verified. Recording reconciliation facts is failure disposition; restoring funds and ordinary records is transaction recovery.
+So quantum recovery and ordinary recovery behave differently. A quantum inverse negates one delta and keeps all later deltas. An ordinary restore puts the old facts back only if no later write exists. If one does, the result is a recovery conflict that APP must handle; later results are never overwritten.
 
-Tests also change an original contract's version after it has been queried, verifying that reversal cannot overwrite a later change. Even when split-storage funds have been restored, earlier ordinary stages may remain. The system preserves the pending-recovery result rather than allowing a direct retry to hide it. The [case verification record](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/latest-refactoring-verification.md) documents the persisted outcomes.
+## Technical Compensation Is Declared in APP (S++ Enterprise)
 
-## Automatic Inverse Transactions Retain Later Results
+When ordinary steps commit one after another in separate local transactions, the plan is a *saga*. Each committed step needs a compensating step that undoes it. Take a sale with three steps:
 
-Starting at 100, +50 then +20 gives 170. Reversing the first subtracts 50, leaving 120. Restoring a snapshot of 100 would erase the second activity.
+1. `reserveCredit` reserves credit on the buyer's wallet.
+2. `deductInventory` takes the goods out of stock.
+3. `openSalesOrder` opens the sales order.
 
-The system inverses original settlement components and maintains participant identity, duplicate protection and confirmation. APP handles technical confirmation and recovery. Failure of the inverse request does not prove the inverse did not settle.
+If step 3 fails, the saga runs `restoreInventory` and then `releaseCredit`: the compensations of the committed steps, in reverse order.
 
-## Technical Compensation Is Declared in APP
-
-Restoring committed ordinary phases is technical work, so the scenario does not orchestrate it and the front end does not drive it. APP names the compensating service for each phase. A compensated service and its compensation both declare the resource they run in and the argument snapshots that serve as recovery evidence (the call-time image before, the image after):
+Restoring committed steps is technical work. The scenario does not orchestrate it and the front end does not drive it. APP names the compensating service for each step. The following APP block is an S++ Enterprise example: the S++ Community build refuses compensation rules as an Enterprise feature. A compensated service and its compensation both declare the resource they run in and the argument snapshots that serve as recovery evidence (the image at call time before the change, and the image after):
 
 ```app
 at resource(shopRecords) snapshot(before, wallet.credit) snapshot(after, wallet.credit) compensate(releaseCredit) reserveCredit;
@@ -2267,54 +2386,120 @@ at resource(shopRecords) snapshot(before, salesOrder.total) snapshot(after, sale
 at resource(shopRecords) snapshot(after, salesOrder.total) cancelSalesOrder;
 ```
 
-The compiler checks that each target is a registered local update with recovery evidence (an after-image snapshot of its arguments), and that compensation targets do not chain further compensation. With `sagaImplementation = SEATA_SAGA` in PHY, the scenario's transaction group is compiled to an Apache Seata state machine, which runs the steps and, on failure, calls the declared compensations in reverse order; a missing coordinator or state store fails at startup instead of falling back silently. Pure quantum services take no object compensation: their reversal is the negated-delta request handled inside the quantum service.
+The compiler checks that each target is a registered local update with recovery evidence (an after-image snapshot of its arguments), and that a compensation does not itself have a compensation. With `sagaImplementation = SEATA_SAGA` in PHY, the scenario's transaction group is compiled to an Apache Seata state machine. Seata runs the steps and, on failure, calls the declared compensations in reverse order. A missing coordinator or state store fails at startup instead of falling back silently. Compensation rules are generated by S++ Enterprise; the Community native target reports them as an Enterprise feature. Pure quantum services take no compensation of this kind: their reversal is the inverse transaction handled inside the quantum service.
+
+## Recovering Mixed Cross-Domain Transactions
+
+One SPP boundary may update several domains, processes and databases. It states a joint business requirement; it does not promise one shared database transaction. The APP plan and the PHY capabilities decide how restoration works.
+
+Consider a purchase with four updates:
+
+|Update|Effect|Domain|
+|---|---|---|
+|Q1|Buyer wallet −100, merchant funds +100|Payment roles' domains|
+|Q2|Available stock −1, order hold +1|Inventory|
+|U1|Save order and agreed lines|Order|
+|U2|Save processing receipt|Receipt owner|
+
+Q1 and Q2 conserve different dimensions, money and goods. Their roles can belong to separate domains while one quantum execution handles all deltas. The ordinary repositories may be remote. Current non-LOCAL plans settle the quantum group first, then run the ordinary phases and keep commit records. What happens when something fails depends on where it fails.
+
+**The quantum group does not settle.** Ordinary execution stops. A balance or stock bound can reject the whole group. Its resource removes the uncommitted effects, and U1 and U2 never run. So a purchase cannot debit money without stock, and cannot save a success receipt without settlement. If it is unknown whether the quantum group committed, that must be confirmed; it is not a definite rejection.
+
+**The quantum group settles, but an ordinary commit fails.** Suppose Q1 and Q2 settle, U1 runs and U2 reports a definite conflict. If U1 and U2 belong to a supported XA or Seata AT scope (coordinators that hold several ordinary writes open and commit or roll them back together), that coordinator first rolls back their writes. Then the mixed plan reverses the quantum group automatically. That U1 ran does not mean it committed on its own; its status follows its phase.
+
+```text
+Q1 + Q2 settled
+  → Execute U1 and U2
+  → U2 definitely fails
+  → Undo unfinished ordinary transaction
+  → Automatically reverse settled quantum group
+  → Confirm every recovery result
+```
+
+**Ordinary phases committed independently.** Under a saga, U1 may commit before U2 fails. U2's unfinished transaction rolls back, but that cannot remove U1. So U1 is restored next (committed phases in reverse order), and then the quantum changes are reversed. The restore of U1 uses its before facts and the version it wrote. If no later version exists, it can restore without any business recalculation; otherwise a recovery conflict is kept under the APP policy.
+
+**A phase outcome is unknown.** A remote U2 timeout may mean the receipt committed, or that it never ran. Current mixed plans keep the recovery pending instead of reversing earlier commits at once. APP looks up the original request and then completes or restores according to the actual records. Reversing blindly could take back funds and stock for an order and receipt that were in fact saved.
+
+**Recovery itself fails.** If restoring U1 fails or the answer to the quantum reversal is lost, the original evidence and the recovery evidence are both kept. The current implementation records the failed recovery phase and still attempts the others, so the result can be a partial recovery. Every result must be checked: "recovery started" is not "fully undone". APP defines later confirmation, retry and handling. Duplicate protection on quantum inverses prevents a refund being paid twice, and what business is allowed during recovery follows explicit policy.
+
+These capabilities need before facts, versions, records and backend protocols. A shared database does not imply a shared connection, and naming XA, Seata AT or a saga does not prove that a deployment provides it. Multi-process deployment and the distributed transaction engines (DTM, TCC, Seata) are S++ Enterprise modules; S++ Community runs in one process. See [environments](../references/deployment-environments-and-physical-defaults.md) and [storage contracts](../references/transaction-storage-v1.md).
+
+## Local Rollback and Split-Storage Recovery in the Bank Case
+
+The bank case in Part VII, Chapter 33 gives a concrete comparison. A cash reversal has already applied the reverse fund movements when saving the reversal postings fails.
+
+|Deployment and Failure Point|Actual Funds and Ordinary Facts|System Outcome|
+|---|---|---|
+|Shared local transaction resource; reversal postings fail to save|Funds, the original-transaction flag and reversal contract roll back together; the original remains unreversed|`ROLLED_BACK`|
+|Separate quantum and ordinary storage; posting save fails after some ordinary stages commit|Quantum inverse transactions restore funds; ordinary flags or reversal contracts may remain|`RECOVERY_REQUIRED`, `handled=false`|
+|Saving the failure-disposition record also fails|Preserve the original failure, actual recovery state and secondary disposition failure|Entering `fail` does not establish successful disposition|
+
+The case's split-storage repository does not yet restore committed ordinary stages automatically. The principle of version-guarded restore is unchanged, but this shows that a backend protocol must actually be implemented and verified before anyone relies on it. Recording reconciliation facts is failure disposition; restoring funds and ordinary records is transaction recovery. They are different things.
+
+The tests also change an original contract's version after it was queried, and verify that the reversal cannot overwrite that later change. Even when split-storage funds are restored, earlier ordinary stages may remain. The system keeps the pending-recovery result instead of letting a direct retry hide it. The [case verification record](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/latest-refactoring-verification.md) documents the persisted outcomes.
 
 ## Business Reversal Is a New Activity
 
-A bank reverses a completed transaction for business reasons by querying the original, checking eligibility and forming a new result. Original principal and interest components must be restored, not recalculated under today's policy.
+A business reversal undoes a *completed* activity for a business reason. It is not recovery from a technical failure. Petstore's return refund is written in SPP as its own quantum update, with the arrow pointing the other way:
 
-It has its own transaction and failure handling. Cross-day rules, later dependencies, disbursed funds and external effects may constrain eligibility. This differs from technical rollback before original commit.
+```spp
+quantum update refundReturnFunds(Buyer, Merchant, ReturnRefundAgreement) {
+    merchant.cash -> buyer.wallet : returnRefundAgreement.refundAmount;
+}
+```
+
+The refund has its own contract (`ReturnRefundAgreement`), its own eligibility checks, its own amount, which may be partial, and its own transaction and failure handling. The original payment stays in the history; the refund is added next to it.
+
+A bank reversal works the same way. It finds the original transaction, checks eligibility and forms a new result. The original principal and interest components are restored as they were, not recalculated under today's rates. Cross-day rules, later dependent transactions, funds already paid out and external effects may limit eligibility. None of this applies to a technical rollback before the original commit.
 
 ## Compensation Requires Business Decisions
 
-Consumed goods or irreversible external effects may require another remedy. Content, triggers and completion criteria must be agreed; systems execute, record and retry the defined rules.
+Some effects cannot be undone by a database. Goods that were consumed or shipped, or a message sent to another company, need a remedy that the parties agree on: what it contains, what triggers it and when it counts as done. Systems then execute, record and retry the agreed rules.
 
-Automatic quantum inverses and version-qualified ordinary restoration do not decide physical returns or substitute fulfillment. Database restoration cannot erase external effects, and later ordinary versions prohibit forced old-value restoration.
+Automatic inverses and version-guarded restores do not decide on physical returns or substitute delivery. Database restoration cannot erase external effects, and a later version forbids forcing old values back.
 
 ## APP Converts Definite Technical Failures into Business Failures
 
-Conversion requires a known outcome and agreed business meaning. A definitely rejected unique-key write may become “number already taken”; optimistic conflict may become “information changed; reconfirm.” SPP handles the result without database error types. APP defines these mappings explicitly, rather than classifying every error as one rejection.
+A technical failure may become a business failure only when its outcome is definite and its business meaning is agreed. A unique-key write that was definitely rejected may become "number already taken". An optimistic-locking conflict may become "the information has changed; please confirm again". SPP then handles the result without seeing database error types. APP defines these mappings one by one, instead of turning every error into one rejection.
 
-Timeout, disconnection or lost commit confirmation can occur after commit. They indicate absence of a definite response, not business failure. APP confirms before returning success or rejection; until then, retain uncertainty and technical recovery, without triggering business compensation.
+A timeout, a disconnection or a lost commit confirmation can happen after the commit. They mean that no definite answer arrived, not that the business failed. APP confirms the outcome before it returns success or rejection. Until then the uncertainty stays a technical recovery case, and no business compensation starts.
 
-Separation therefore permits cross-layer failure information: definite, meaningful failures become business failures; uncertain ones require confirmation first.
+So the separation still lets failure information cross layers: definite, meaningful failures become business failures; uncertain ones are confirmed first.
 
 ## Evidence and Coverage
 
-Stable request identity and result lookup are essential when confirmation is lost. Appendix F distinguishes implemented recovery paths from unresolved coordination and compensation coverage.
+When a confirmation is lost, a stable request identity and a way to look up its result are essential. Appendix F separates the recovery paths that are implemented from the coordination and compensation cases that are still open.
 
 
 ---
 
 <a id="section-25"></a>
 
-# Chapter 22 — Generation, Physical Resources and Runtime Configuration
+# Chapter 22 — Code Generation, Interfaces and Target Runtimes
 
-Declarative models must become executable code, interfaces, repositories and resource access. Generation performs this conversion and checks model-implementation contracts. Reading output reveals declarations' effects.
+SPP, APP and PHY files describe what the system must do and how it is deployed. The compiler turns them into a program that runs: Java or TypeScript code, REST interfaces, database schemas and runtime configuration. This chapter covers what is generated, what is checked on the way, how interfaces are declared, and the three runtimes the same source can target. Reading the generated output is also a good way to see what a declaration actually does.
 
 ## From Models to Runtime Artifacts
 
-The compiler combines models, calls, role relationships and transaction boundaries with APP/PHY to generate Java models, services, mappings, OpenAPI, DDL and runtime catalogs. Chapter 12 explains the review benefits of deterministic generation.
+The compiler reads the models, the service calls, the role relationships and the transaction boundaries from SPP, and the mappings and resources from APP and PHY. For Petstore it generates, among other things:
 
-Maintain rules in source directories and configuration, not generated Java in target: direct edits may be overwritten by the next build.
+- Java classes for the roles, entities and contracts, such as Buyer and PaymentAgreement;
+- a service for each scenario and atomic service, such as `payShopOrder` and `payOrderFunds`, with the transaction plan of Chapter 19 built in;
+- repository mappings and the DDL that creates tables such as `SHOP_ORDER_LINES`;
+- an OpenAPI description of the scenarios that the front end may call;
+- runtime catalogs that list the resources, plays and quantum attributes the process needs at startup.
+
+The same input always gives the same output. Chapter 12 explains why that helps review.
+
+Change rules in the source files and configuration, never in the generated Java under `target`: the next build overwrites direct edits.
 
 ## Generation and Startup Checks
 
-Generation detects undefined facts, ambiguous binding, illegal calls, unsupported propagation and contradictory resources. Startup checks actual override parameters, environments, identities, provider contracts and readiness.
+Generation stops with an error on undefined facts, ambiguous parameter binding, illegal calls (for example a scenario calling a scenario), unsupported transaction propagation and contradictory resources. Startup then checks what only the running environment knows: override parameters, the selected environment, resource identities (for example whether a LOCAL plan really has one shared connection), provider contracts and readiness.
 
 Resolution does not depend on file names. All domains are validated before any is generated, and APP files are compiled in two passes (tables first), so a provider may sort before or after its consumers, two domains may play each other's roles, and one domain's tables and scope may be split over several APP files. A table or service declared twice is reported with both declaring files.
 
-Static checks do not prove current remote settlement capability, and startup does not replace concurrency or fault tests. Each supplies different evidence.
+Each check gives different evidence. A clean build does not prove that a remote settlement service is reachable and capable today, and a clean startup does not replace concurrency or fault tests.
 
 ## Build and Local Demonstration
 
@@ -2345,7 +2530,7 @@ Interface technology never appears in SPP. A scenario is business behavior; its 
 
 ## Hosted Pushdown into QService
 
-Some quantum services read and change a structure that lives with the balances, such as an order book. APP can declare them a push group so that they execute inside QService (an S++ Enterprise module) next to the data. From the S++ Exchange (rebuilt from the open-source OPEX exchange) case:
+Normally the application process runs a service and sends only the resulting transfers to QService. Some quantum services, however, read and change a structure that lives next to the balances, such as an exchange order book. Each new order must look at the resting orders, match, and move money and goods. Doing that from the application would cost a network round trip for every look at the book. APP can therefore declare such services a *push group*: they execute inside QService (an S++ Enterprise module), next to the data, and the application sends one command per request. From the S++ Exchange (rebuilt from the open-source OPEX exchange) case:
 
 ```app
 push group OrderBook services recordBuy, recordSell, reconcile, cancelOrder;
@@ -2417,16 +2602,15 @@ The NestJS target is newer: the acceptance gate defined for it is the same Invoi
 
 > **Case: an open credit card platform.** [`spp-credit-card`](https://github.com/lidonge/spp-credit-card) is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its sixteen domain packages hold 111 scenarios, and the S++ sources are the requirements: no separate rule catalogue exists. It has 269 native S++ tests, built and run in CI against the public S++ Community SDK. It runs on the native S++ Community runtime, and the same 269 tests pass on the TypeScript target (Node 22 with PostgreSQL 16) and on the Spring Boot with MyBatis target (H2 and PostgreSQL 16, none skipped). A cross-domain call that has neither a fake nor a locally deployed provider fails loudly instead of passing. The S++ Enterprise deployment is planned, not yet available.
 
+## Numbers and Environments
 
-## Numbers and Resources
+SPP states the precision and rounding of a number, for example `decimal(15,2)`, or `decimal(15,0,DOWN)` with an explicit rounding mode. APP and PHY choose how it is stored and held in memory. An application may declare the in-memory decimal representation in APP, for example `decimal default (32,14) as long128;` (Chapter 24). If a representation cannot hold a value exactly, the conversion must fail with an error; it must never silently change the amount.
 
-PHY selects representation and capacity; APP organizes technical mappings. SPP specifies rounding; inexact unsupported conversion must fail rather than silently alter meaning. An application may also declare the in-memory decimal representation in APP, for example `decimal default (32,14) as long128;` (Chapter 24).
-
-develop and testing can use different deployments and plans for one scenario. Compare selected environment, generated catalog and startup arguments rather than using artifacts from one to prove another.
+One scenario can run with different plans in different environments. Petstore's develop environment uses LOCAL with all four domains in one process; its testing environment deploys two domains and a unified quantum store. A test that passed in one environment proves nothing about the other. To know what ran, compare the selected environment, the generated catalog and the startup arguments.
 
 ## Verify That Declarations Are Honored
 
-A successful build establishes source-generation checks, not actual business completion. Execute scenarios and verify results. The later Petstore practice follows requirements through fund and stock movement to show the architecture as a complete system.
+A successful build proves that the source passed the generation checks. It does not prove that the business works. Run the scenarios and check the results: the native `.spptest` tests and the parity runs above do exactly that. Part VI follows Petstore from requirements through fund and stock movements to show the whole architecture working as one system.
 
 
 ---
@@ -2437,22 +2621,24 @@ A successful build establishes source-generation checks, not actual business com
 
 Business scenarios describe participants, calculations, settlement and failure handling. We now examine the technical capabilities surrounding them: performance, security, reliability, observability, governance and evolution.
 
-Using different needs of one order, this part introduces caches, on-demand data, protection, idempotency, duplicate guards and governance. APP selects strategies and interception scope; PHY binds Java technical services, resources and protocols. New technical implementations can extend capabilities without technical calls in SPP. Chapter 23 shows how APP binds a collection to a library implementation and describes the planned interceptor for changing service inputs or outputs. Chapter 27 builds a custom service hook.
+One shop order serves as the running example. Chapter 23 shows the two mechanisms of separation: interceptors, which wrap a service from above, and implementers, which replace the data structure below a declaration. Chapters 24 to 27 apply them to performance (caches and on-demand data), security (encryption, fingerprints, access control), reliability (idempotency and duplicate guards) and operations (observation, throttling, safe change). In every case APP selects the strategy and where it applies, and PHY binds the Java technical services, resources and protocols. SPP contains no technical calls. Chapter 27 builds a custom service hook step by step.
 
 
 ---
 
 <a id="section-27"></a>
 
-# Chapter 23 — Benefits of Separating Business and Technology
+# Chapter 23 — Separating Business and Technology: Interceptors and Implementers
 
-Technical capabilities should be reusable without changing business contracts. Chapter 12 defines the layer boundaries; this chapter shows how APP interception and PHY bindings implement that separation. It ends with the two mechanisms behind it: the interceptor, a wrapper above a service, and the implementer, a wrapper below a declaration.
+A technical capability, such as tracing, encryption or a faster data structure, should be added or replaced without touching the business source. Chapter 12 defines the layer boundaries. This chapter shows the two mechanisms that make the separation work in practice: the *interceptor*, a wrapper above a service, and the *implementer*, a replaceable implementation below a declaration. APP chooses where they apply, and PHY binds the Java classes.
 
-## Review, Adaptation and Reuse
+## What Separation Gives You: Review, Replacement and Reuse
 
-A discount change belongs to SPP; a new customer endpoint belongs to APP/PHY. A replacement provider must preserve facts, effects and failure semantics, not merely types: timeout cannot become “not found.”
+Separation decides who reviews a change. A new discount rule changes SPP, so business reviewers read it. A new endpoint for a partner changes APP and PHY, so technical reviewers read it, and the discount rule is not touched.
 
-Shared request identification, encryption, tracing and throttling reduce duplicated technical implementations across orders, reservations and funding. Configuration selects the scope; implementation and verification establish the guarantees.
+It also makes replacement safe to judge. Suppose the product catalogue moves to a new provider. The new provider must deliver the same facts with the same effects and the same failure meaning, not just the same Java types. For example, a timeout of the new provider must stay a technical failure; it must not turn into "product not found", which is a business answer.
+
+And it allows reuse. Request identification, encryption, tracing and throttling are written once and applied to orders, reservations and wallet funding alike, instead of being coded again in each. Configuration selects where a capability applies; its implementation and its tests establish what it guarantees.
 
 ## Bind Java Technical Services Through APP Interception
 
@@ -2492,7 +2678,7 @@ The basic CLI accepts this declaration and reports when the optional trace imple
 
 `after` means normal method return, not validation acceptance or outer transaction commit. A reservation rejected and handled by fail can return normally and trigger after. Recording after alone cannot certify successful payment.
 
-The interface exposes read-only service identity, kind, trusted headers, duration, validation result and technical error, not mutable participants. It directly supports observation and identity-based control. Data rewriting, query replacement or response changes need suitable adapters. Java capability can evolve while business ownership stays explicit. See the [interception protocol](../references/app-technical-services.md).
+The event a technical service receives exposes the service name and kind, trusted headers, duration, validation result and technical error. Through `event.call()` it can also read copies of the participant facts, and in `before` it can answer the call with a saved response (below). It never receives the mutable participants themselves. So it directly supports observation, identity-based control and answering from a cache. Rewriting data or changing a response needs suitable adapters. Java capability can evolve while business ownership stays explicit. See the [interception protocol](../references/app-technical-services.md).
 
 ## Two Ways to Separate Business from Technology
 
@@ -2507,11 +2693,11 @@ An interceptor leaves the service's internals unchanged and adds technical behav
 - **Short-circuit**: answer from a cache, or refuse a call that exceeds a rate limit.
 - **Observe**: record metrics, audit trails and traces.
 
-Why any business service can be intercepted follows from the S++ theory: all business decomposes into b*p, a behaviour applied to a participant. The behaviour of a technical concern is itself a b*p. Composing a technical b*p onto a business b*p yields a new, independent technical b*p, and the business b*p is not edited. Sharding, read/write splitting, caching and metrics are therefore compositions, not special language features.
+Why can any business service be intercepted? S++ describes all business as *b\*p*: a behaviour (b) applied to a participant (p). "Debit" applied to "wallet" is one; "reserve" applied to "stock line" is another. A technical concern has the same shape. "Answer from memory" applied to the product query is a behaviour applied to a participant, and so is "record the duration" applied to the payment service. Putting a technical b\*p around a business b\*p gives a new, separate technical b\*p; the business b\*p itself is not edited. So sharding, read/write splitting, caching and metrics are compositions of this kind, not special language features.
 
 The wrapper must preserve the business result. With the service hooks shown above, a read-cache handler can check for a hit in `before`. On a hit it can call `event.call().complete(cachedResponse)` to return the saved response. On a miss it lets the read run.
 
-**Planned (A-400).** A general wrapper that can rewrite service inputs or outputs is planned, with explicit opt-in for the quantum path.
+**Planned.** A general wrapper that can rewrite service inputs or outputs is planned, with explicit opt-in for the quantum path.
 
 ### Implementer: A Wrapper Below
 
@@ -2588,49 +2774,61 @@ The next chapters discuss performance, security, reliable execution and governan
 
 <a id="section-28"></a>
 
-# Chapter 24 — Performance Through Caching and On-Demand Data
+# Chapter 24 — Performance: Caching, On-Demand Data and Optimisation Layers
 
-Optimize repeated access, read sets and output sets independently of business service granularity (Chapter 11).
+Performance work in S++ never edits the business source. This chapter covers four techniques: observing where time goes, caching repeated reads, loading and returning only the facts that are needed, and the three layers where optimisations may live. Chapter 11 explains why the size of business services does not have to change for any of them.
+
+Not everything here is finished. Observation and answering from a cache work today. General response projection, compiler pruning of unused role facts and multilevel caches are designs; each section says which is which.
 
 ## Observe Performance Before Choosing an Optimization
 
-APP after/failure can collect query and scenario names, durations and faults, identifying whether product access or saving dominates. No timing code enters SPP. A Java collector can integrate metrics through PHY.
+Measure first. A slow order may be slow because of product reads, stock settlement or saving. A technical service bound in APP to the `after` and `failure` stages (Chapter 23) records each query's and scenario's name, duration and faults, and shows which one dominates. No timing code enters SPP. A Java collector can feed an existing metrics system through PHY. Chapter 27 builds such an observer.
 
-Current interceptors only expose invocation metadata. They cannot modify participants or return a cached answer while skipping a query. Observation fits directly; caches, field selection and response projection belong in query, repository or output adapters.
+Interceptors can read copies of participant facts, and in `before` they can answer a call with a saved response, which skips the call (Chapter 23). They cannot modify participants. Field selection and response projection therefore belong in query, repository or output adapters.
 
 ## Caches Reduce Repeated Access
 
-Ten cart lines may reuse product information. Request caches reuse facts within a call; process caches share across requests; shared caches reduce source-domain reads across application instances.
+A cart with ten lines may need the same product facts several times, and the product domain may be in another process. Caches avoid repeating those reads. There are three scopes:
 
-Remote product names and categories can be cached locally. Business still calls role queries; technical cache hits complete facts without explicit “cache first, database next” in scenarios.
+|Cache|Lives for|Saves|
+|---|---|---|
+|Request cache|One call|Repeated reads of the same product inside one scenario|
+|Process cache|Many requests in one application instance|Reads of slowly changing facts, such as product names and categories|
+|Shared cache|Many application instances|Reads of the source domain across the whole deployment|
 
-Keys must distinguish participant identity, loaded fields and version. Having a name does not imply having price and status. Freshness follows purpose: name display may tolerate age, while settlement needs authoritative mechanisms. Cached balances can support display or preparation, not settlement.
+The scenario does not change. It still calls the role query, for example the product find. When the cache has the facts, it completes them; when it does not, the query runs. Nobody writes "cache first, database next" in a scenario.
+
+Three rules keep a cache honest:
+
+- **The key covers identity, loaded fields and version.** A cached entry that has a product's name does not necessarily have its price and status.
+- **Freshness follows purpose.** A product name shown on a page may be a few minutes old. A price used to settle an order must come from an authoritative source.
+- **Balances are never settled from a cache.** A cached balance may be shown, or used to prepare a request, but the settlement checks the real value (Chapter 20).
 
 ## On-Demand Queries Reduce Read Sets
 
-A role chain may expose many properties while quotation needs only tier, price and quantity. Compile-time use analysis can form a required set, with queries retrieving its sources.
+A role can expose many facts while one service needs only a few. Because the compiler sees every service that uses a role, it can work out which facts are actually needed, and the query can fetch only those. This is a design (Appendix C13), not a finished feature.
 
-Buyer may include name, avatar, address and tier. Discount only needs tier; ordering adds address. Role granularity remains Buyer while loaded volume decreases.
+Example: Buyer has a name, an avatar, an address and a tier. The discount calculation needs only the tier; placing an order also needs the address. The role stays Buyer, but each scenario loads less.
 
 Retain identity, internal baselines and loaded-property markers. An unloaded address must not become an empty saved address. Partial loading and saving need a protocol, not merely shorter SQL.
 
 ## On-Demand Responses Reduce Output Sets
 
-Calculation input and display needs differ. Quotation may use addresses and complete pricing facts while showing only names, quantity, unit price and total.
+What a calculation needs and what a page should show are different. A quotation may use the address and all pricing facts, but the page shows only names, quantity, unit price and total.
 
 APP can define output sets per entry: order summaries, detailed lines, or payment receipt and system result. Roles and contracts retain meaning; output adapters select allowed needed fields.
 
 Queries determine retrieval; response selection determines disclosure. Internal sensitive facts need not reach the page. Selection must cooperate with permissions, masking and replay.
 
-Current generated web interfaces mainly return completed input objects and result information. General projection, role-use query pruning and multilevel caches need further implementation and scope verification. These are optimization methods, not universally completed capabilities. Appendix C13 specifies conditions.
+Today the generated web interfaces mainly return the completed input objects and the result information; APP `@payload` mappings (Chapter 22) already choose the response fields of an endpoint. General projection, role-use query pruning and multilevel caches still need implementation and verification. Appendix C13 states the conditions they must meet.
 
 ## Batching and Execution Paths
 
-Independent goods can use batch or parallel queries. Quantum services can merge requests. Ready ordinary updates can save concurrently.
+Reads of independent goods can be batched or run in parallel (`parallel { }` in a scenario). Quantum services can merge requests into one command. Ordinary updates that are ready can save at the same time (`ordinaryUpdates: PARALLEL`, Chapter 19).
 
-Calculations and validations normally run in the scenario process, avoiding network calls for small work. Compressing large payloads saves bandwidth but adds encoding cost and should follow measurement.
+Calculations and checks normally run in the scenario's own process, so small work costs no network call. Compressing large payloads saves bandwidth but costs encoding time; decide by measurement.
 
-Measure full latency, read/output volume, cache hits and source calls. Faster lists that cause many later detail reads may need adjusted data sets. Appendix C gives experiments.
+Measure the whole request: total time, how much is read and returned, cache hits and calls to the source domain. A list that becomes faster by returning less may cause many detail reads later, and then the data sets need adjusting. Appendix C describes experiments.
 
 ## Optimisation Layers
 
@@ -2651,51 +2849,76 @@ Hand-written versions are useful as lower bounds for estimating what remains, no
 
 <a id="section-29"></a>
 
-# Chapter 25 — Encryption, Fingerprints and Security Services
+# Chapter 25 — Security Services: Encryption, Fingerprints, Access Control and Audit
 
-Security protects requests, facts and results. Technical authentication and integrity do not replace business eligibility.
+Security protects requests, stored facts and results. It is technical work, and it does not replace business rules: proving who a caller is does not prove that the caller may have a refund. This chapter places each security task in its layer.
 
-## Protect Transfer and Storage
+## Protect Data in Transit and at Rest
 
-Customer addresses may travel across domains and be stored. Integration can protect transport and select field encryption without business handling ciphertext, key choice or decryption calls.
+A customer's address may travel between domains and be stored in several databases. Two different protections apply:
 
-Transport and at-rest encryption have distinct scopes and do not replace each other. Specialized facilities manage keys; PHY supplies endpoints and configuration. Rotation and upgrades affect adaptation while meaning stays stable.
+- **Transport encryption** (for example TLS) protects the address while it travels.
+- **Field encryption at rest** protects it in the database and in backups.
 
-Authentication and decryption may precede business; output encryption follows. Technical ordering has its own dependencies and is not arbitrarily exchangeable because business atomics can be concurrent.
+Neither replaces the other. Both are chosen in APP and PHY. The business never handles ciphertext, never chooses keys and never calls a decrypt function; the scenario sees the plain address. Keys live in a dedicated key-management facility, and PHY supplies its endpoint and configuration. When keys are rotated or an algorithm is upgraded, the adapters change and the business meaning stays the same.
+
+Order matters at the edges. Authentication and decryption happen before the business runs; output encryption happens after it. These steps depend on each other, so they cannot be reordered freely just because some business atomics may run in parallel.
 
 ## Fingerprints Identify Content; Integrity Protection Verifies It
 
-A content fingerprint is a normalized digest for detecting change. A request number first transferring 100 and later 200 is not a retry; comparing facts or fingerprints detects the conflict.
+A *content fingerprint* is a digest computed over a normalized form of a request, used to detect that its content changed. Example: a client sends request number R-17 to transfer 100. Later the same number R-17 arrives asking for 200. That is not a retry of the first request; it is a conflict. Comparing the stored fingerprint with the new one detects it (Chapter 26 uses this for idempotency).
 
-Cover relevant content, including parties, not just amount. Consistent normalization avoids treating reordered fields as changed business. Identity identifies the call; fingerprint checks its content against the original.
+Two rules make fingerprints useful:
 
-A plain digest does not authenticate a sender or stop an attacker replacing both content and digest. Use authenticated message checks or signatures when protection requires origin and integrity. SPP receives verified facts; integration establishes trust.
+- **Cover all relevant content**, including the parties, not just the amount. Otherwise "100 to Alice" and "100 to Bob" look the same.
+- **Normalize consistently**, so that the same fields in a different order, or with different spacing, give the same fingerprint.
 
-Biometric fingerprints also belong to authentication. If business explicitly requires verified identity, that qualification and result enter business rules. Means and eligibility have separate places.
+The request identity says *which* call this is; the fingerprint checks that its content matches the original.
+
+A plain digest does not prove who sent the request. An attacker who can replace the content can also replace the digest. When the origin matters, use an authenticated check such as an HMAC or a digital signature. The integration layer verifies it, and SPP receives facts that are already verified.
+
+Biometric fingerprints are a different thing: a means of authentication. If the business requires a verified identity, for example for a large withdrawal, that requirement and its result are business facts in SPP. The biometric check itself stays in the technical layer.
 
 ## Authentication, Permissions and Business Eligibility
 
-Authentication establishes who calls, access control what entries and data they may access, and business validation whether this activity is eligible.
+Three questions, three answers:
 
-A logged-in buyer may query only authorized orders. Refunds additionally check ownership, delivery and deadlines. APP supplies trusted identity and protection; SPP expresses relationships and qualifications.
+|Question|Answered by|Example|
+|---|---|---|
+|Who is calling?|Authentication (technical)|The caller is the logged-in buyer M-1001|
+|May this caller use this entry and see this data?|Access control (technical)|Buyers may call the refund entry, and only for their own orders|
+|Is this activity allowed?|Business validation (SPP)|The order belongs to this buyer, was delivered, and the return deadline has not passed|
 
-A submitted Buyer object is not proof of its identity, and a browser duplicate marker is not authentication. Integration verifies origin and binds trusted identity to participants before business processing.
+APP supplies the trusted identity and the technical protections. SPP expresses the relationships and qualifications. Petstore checks order ownership in SPP:
 
-## Technical Access Control with before
+```spp
+atomic check checkOrderOwner(Buyer, ShopOrder) {
+    require(shopOrder.buyer == buyer, RejectionCode.ORDER_NOT_FOUND);
+}
+```
 
-An internal entry may accept only specified verified callers. A Java technical service reads trusted headers in before and rejects unauthorized calls before business starts. APP selects entries, PHY selects implementation, and SPP needs no technical identity code.
+This check is only meaningful if `buyer` really is the caller. A Buyer object sent in the request body is not proof of identity, and a duplicate-click marker set by the browser is not authentication. The integration layer verifies the caller first and binds the trusted identity to the participant before the business runs. Note also the rejection code: a stranger's order is reported as not found, so the answer does not reveal that the order exists.
 
-before failure prevents invocation and enters failure with the original technical error. Trusted headers must already be established by authentication; arbitrary user values cannot become credentials. Ownership and payment eligibility remain SPP checks.
+## Technical Access Control in `before`
 
-Current metadata excludes addresses, amounts and message contents. Field encryption, content fingerprinting and masking need data or communication adapters. Interception can audit calls, but committed-transaction evidence must also use transaction/storage records.
+Some entries are internal and may be called only by certain verified systems. A Java technical service can enforce this in the `before` stage (Chapter 23): it reads the trusted headers and rejects an unauthorized call before the business starts. APP selects the entries, PHY selects the implementation, and SPP contains no technical identity code.
+
+A failure in `before` prevents the call. The call then goes to the `failure` stage with the original technical error. The trusted headers must already have been set by authentication; a value typed by a user can never become a credential. Ownership and payment eligibility stay SPP checks.
+
+The event metadata contains no addresses, amounts or message contents. Field encryption, content fingerprints and masking therefore need data or communication adapters, not an interceptor. Interception can audit *calls*, but evidence that a transaction committed must come from the transaction and storage records.
 
 ## Output Control and Audit
 
-Order details may show a telephone number while lists show a masked one. APP can combine permissions, selected fields and masking, including logs and replay rather than only normal responses.
+An order detail page may show a full telephone number while an order list shows a masked one, such as `***-***-1234`. APP combines permissions, selected fields and masking. The same rules must apply to logs and replays, not only to normal responses.
 
-Technical audit records callers, entries, verification and traces. Business contracts record parties, amounts and processing results. Correlated identities support distinct safety and business inquiries without exposing keys or unnecessary sensitive facts.
+There are two kinds of records:
 
-Facilities can serve many scenarios, but algorithms, key management, authentication and permissions require implementations and scope verification. This chapter does not assume all security infrastructure is built in.
+- **Technical audit** records callers, entries, verification results and traces.
+- **Business contracts** record parties, amounts and processing results.
+
+A shared correlation identity links them, so a security inquiry and a business inquiry can each find what they need without exposing keys or unnecessary sensitive facts.
+
+One facility can serve many scenarios. But algorithms, key management, authentication and permissions each need a real implementation and verified scope. This chapter does not claim that all security infrastructure is built into S++.
 
 
 ---
@@ -2704,21 +2927,33 @@ Facilities can serve many scenarios, but algorithms, key management, authenticat
 
 # Chapter 26 — Idempotency, Duplicate Guards and Reliable Execution
 
-A repeated request must not duplicate business effects. Distinguish request identity, business duplicate rules, concurrent writes and uncertain outcomes.
+A repeated request must not repeat its business effect. Four different problems hide behind "repeated", and each has its own protection:
+
+|Problem|Example|Protection|
+|---|---|---|
+|The same request arrives twice|The page retries a payment whose answer was lost|Idempotency: request identity|
+|Two requests do the same thing by accident|A double click sends "add to cart" twice|Duplicate guard: a time window|
+|Two different requests compete|Two clerks edit one profile|Optimistic locking (Chapter 19)|
+|Nobody knows whether a request committed|A timeout|Confirmation before retry|
 
 ## Idempotency Identifies the Same Request
 
-A 100-dollar payment may settle without its response reaching the page. Retrying the same identity and content should restore the result, not debit again.
+A payment of 100 dollars settles, but the answer never reaches the page. The page sends the request again. The second attempt must return the first result, not debit the buyer again.
 
-Current remote-update protocols identify caller, caller serial and target service. Identical content replays original participant facts and result; changed amount or payee under the same serial conflicts. Registration tracks running, completed and recovery-needed requests, not just a seen flag.
+The current remote-update protocol identifies a request by three things: the caller, the caller's serial number for this request, and the target service. Then:
 
-An order number and technical request serial differ. One order has many processing activities; a retry must retain the original call identity. New serials on every retry prevent recognizing the same payment.
+1. The first request with serial S-501 is registered as *running*, executes and is registered as *completed* with its result.
+2. A retry with S-501 and the same content gets the original participant facts and result back. Nothing executes again.
+3. A request with S-501 but a different amount or payee is a conflict and is rejected (Chapter 25 explains content fingerprints, one way to make this comparison).
+4. A request whose outcome is not yet clear is registered as *recovery needed*, not simply as "seen".
+
+The serial number is not the order number. One order goes through many activities, such as payment, shipping and refund, and each call has its own serial. A retry must reuse the serial of the original call. A client that creates a new serial on every retry makes the same payment impossible to recognize.
 
 ## Duplicate Guards Identify Repeated Operations
 
-Transport idempotency concerns one request; UI guards also catch similar clicks with different serials. Repeated “add to cart” may be one accidental action.
+Idempotency recognizes one request sent twice. A duplicate guard recognizes two *different* requests that look like one accidental action. A double click on "add to cart" produces two requests with two serials; idempotency treats them as different, but the buyer meant one.
 
-APP declares identity keys, facts and a window, such as buyer, goods and quantity. After expiration, another addition can be legitimate; rejection must not be permanent.
+APP declares which facts identify such a duplicate and for how long, for example "same buyer, same goods, same quantity within 2 seconds". After the window ends, the same addition can be legitimate again: the buyer may really want two. So the rejection must never be permanent.
 
 Whether an order can be paid again is SPP business eligibility. Expired technical windows do not make it payable or imply no previous settlement. Both protections cooperate.
 
@@ -2726,15 +2961,15 @@ Current remote idempotency and UI guards are separate. Local calls do not repeat
 
 ## Optimistic Locking Protects Competition Between Different Requests
 
-Two legitimate profile edits may share stale facts without being duplicates. Conditional updates compare query baselines and reject overwrites after new versions. Quantum services apply deltas and actual bounds.
+Two legitimate edits of one profile are not duplicates, but they can still collide when both start from the same old facts. Conditional updates compare the query baseline and reject a write after a newer version (Chapter 19). Quantum services apply deltas and check the real bounds at settlement (Chapter 20).
 
-Deduplication, versions and quantum settlement protect repeated calls, competing replacement and quantitative change respectively. One duplicate key cannot replace all three.
+So three mechanisms protect three different things: deduplication protects against repeated calls, versions against competing overwrites, and quantum settlement against wrong amounts under competition. One duplicate key cannot do the work of all three.
 
 ## Confirm Outcomes Before Retrying
 
-Timeout may mean uncommitted work or lost confirmation of committed work. APP queries original execution or retains recovery status. Repeating an entire uncertain scenario can duplicate debit or acceptance.
+A timeout may mean the work never committed, or that it committed and only the confirmation was lost. APP looks up the original execution by its identity, or keeps it in recovery status. Repeating a whole uncertain scenario with a new identity can debit twice or accept twice.
 
-Confirmed full restoration with no independent stage committed may permit retry. Partial or unknown completion needs continued original recovery. Quantum inverses are automatic; ordinary restoration follows version contracts; business handling follows rules. Part IV, Chapter 21, distinguishes them.
+A retry is safe when the system has confirmed that everything was restored and no independent stage committed. If completion is partial or unknown, the original request's recovery continues instead. Quantum inverses are automatic; ordinary restoration follows version contracts; business handling follows rules. Part IV, Chapter 21, distinguishes them.
 
 Retries need deadlines, limits and backoff. Exhaustion does not create a compensation policy; preserve evidence and enter defined technical handling.
 
@@ -2750,24 +2985,24 @@ Current after/failure are observation stages, and failures do not replace origin
 
 Memory-only registration can forget requests after restart. Required update recovery uses durable identities and results coordinated with actual settlement.
 
-The framework supports memory and JDBC stores with different capabilities. Unknown or partially committed records cannot expire into brand-new requests. Split zero creation also uses durable technical tasks rather than new business compensation. Central strategies keep scenarios focused on results rather than rewritten retry protocols.
+The framework supports two stores for request registrations: a memory store, which is fast but forgets on restart, and a JDBC store, which survives restarts. Unknown or partially committed records cannot expire into brand-new requests. Split zero creation also uses durable technical tasks rather than new business compensation. Central strategies keep scenarios focused on results rather than rewritten retry protocols.
 
 
 ---
 
 <a id="section-31"></a>
 
-# Chapter 27 — Runtime Governance and Technical Evolution
+# Chapter 27 — Observability, Resource Protection and Safe Technical Change
 
-Runtime governance protects capacity and makes failures observable without changing business meaning.
+A running system must show where it is slow or failing, protect its resources when a dependency misbehaves, and accept technical changes without changing business meaning. This chapter covers all three: traces and a custom observer, throttling and degradation, and how to verify a technical change.
 
 ## Traces and Metrics Locate Problems
 
 Slow ordering may reflect product queries, stock settlement waiting or ordinary-save conflicts. “Order failed” alone identifies none.
 
-Trace scenarios, domain calls, phases and recovery. Measure duration, errors, cache hits, version conflicts and pending requests. Distinguish settled quantum work, failed ordinary work and unconfirmed inverses.
+So trace scenarios, calls between domains, transaction phases and recovery. Measure duration, errors, cache hits, version conflicts and pending requests. Keep apart the states that matter after a failure: quantum work that settled, ordinary work that failed, and inverse transactions that are not yet confirmed (Chapter 21).
 
-Contracts answer what was bought, paid and processed; traces answer paths, failures and recovery progress. Correlation avoids exposing connections or threads as page business state.
+Contracts and traces answer different questions. Contracts say what was bought, paid and processed. Traces say which path a request took, where it failed and how far recovery has come. A correlation identity links the two, so technical details such as connections or threads never have to appear as business state on a page.
 
 ## Add a Slow-Call Observer in Java
 
@@ -2834,11 +3069,19 @@ The same structure integrates metrics, traces and alerts; identity-based control
 
 ## Interception Scope and Failure Meaning
 
-All-service matching applies only to its declaring domain. A shop proxy and product provider are separate calls; observing provider internals requires product configuration. Declaration and phase-list order determines execution. Duplicate service-stage-technical-service matches fail compilation.
+**Scope.** `intercept services` matches only the services of the domain that declares it. When the shop calls the product domain, the shop's proxy call and the product provider's own service are two separate calls; to observe the provider's internals, configure interception in the product domain. Observers run in the order of the declarations and of the stage lists. The same service, stage and technical service matched twice is a compile error.
 
-before may block invocation. after faults become diagnostics while later observers continue. failure faults attach to the original error while others continue, without replacing it. Logging failure cannot rewrite an already normally returned business result.
+**What a fault in an observer means.**
 
-Method return also differs from commit. Quantum return may precede outer settlement; one scenario after cannot represent several sequential commits. Current interfaces have no independent commit callback. Execution records determine settlement and recovery.
+|Stage|If the technical service fails|
+|---|---|
+|`before`|The call does not run; this is the one stage that can block|
+|`after`|The fault is recorded as a diagnostic; later observers still run; the business result stands|
+|`failure`|The fault is attached to the original error without replacing it; later observers still run|
+
+So a broken logger can never change a business result that already returned normally.
+
+**Return is not commit.** `after` fires when a method returns. A quantum update can return before the outer transaction settles, and a scenario with several sequential transactions returns once, after all of them. There is no separate commit callback today. Whether something settled, and what recovery did, is read from the execution records.
 
 Technical services are not registered as SPP atomics, avoiding recursion under all-service matching. Business completes activities; technical services surround calls with facilities.
 
@@ -2860,17 +3103,24 @@ Async notification is similar. Queues may carry notices, but an order-success pr
 
 ## Conversion and Environment Adaptation
 
-Adapters normalize external field names, formats and number representations into agreed facts. Dates, serialization and compression can be shared.
+External systems name and format things their own way. Adapters translate their field names, date formats and number representations into the agreed facts. Example: a supplier's catalogue switches from XML with `prodNm` to JSON with `product_name`. Only the adapter changes; the Goods role still receives `name`. Date handling, serialization and compression can be shared by many adapters. Localized texts can come from constants and resources.
 
-A protocol change still supplies goods-role facts. Localization can use constants and resources. Currency conversion and rounding alter business amounts and are not mere formatting.
+Be careful with money. Currency conversion and rounding change business amounts; they are business rules in SPP, not formatting in an adapter.
 
-PHY supplies environment endpoints, storage, caches and keys. Operators configure existing capabilities; naming an unimplemented option does not make it work.
+PHY supplies each environment's endpoints, storage, caches and keys. Operators configure capabilities that exist; writing the name of an unimplemented option in PHY does not make it work.
 
 ## Verify Evolution
 
-Each change needs objectives and coverage. Caches require freshness/invalidation; durable guards concurrency/restart; transaction deployments commits/inverses/unknown results; security trusted identity and output protection.
+Every technical change needs a stated goal and tests that cover what it could break:
 
-Technical tests honor capability contracts while business tests retain calculations, qualifications and agreements. Separate reviews meet at shared requirements. Petstore next connects roles, services, scenarios and integration into complete practice.
+|Change|What its tests must cover|
+|---|---|
+|A new cache|Freshness and invalidation: does a changed price reach settlement?|
+|A durable duplicate guard|Concurrent requests and a restart in the middle|
+|A new transaction deployment|Commits, inverse transactions and unknown outcomes|
+|A security change|Trusted identity and protection of every output, including logs|
+
+Technical tests check the capability's own contract. The unchanged business tests check that calculations, qualifications and agreements still hold (Chapter 23). When both pass, the technical and the business reviews meet at the same requirements. Part VI now connects roles, services, scenarios and integration in the complete Petstore practice.
 
 
 ---
@@ -2879,9 +3129,9 @@ Technical tests honor capability contracts while business tests retain calculati
 
 # Part VI — Complete Petstore Practice
 
-The first five parts established models, cooperation, language, consistency and technical separation. We now apply them to one buyer's complete journey through Petstore models, scenarios, APP and PHY: zero facts, funding, inventory receipt, quotation, ordering, payment, shipping and subsequent handling or failure.
+The first five parts introduced the models, how services cooperate, the language, consistency and the separation of business from technology. This part applies all of them to one buyer's complete journey in the Petstore demo, through its models, scenarios, APP and PHY. The journey covers opening accounts at zero, funding a wallet, receiving stock, quotation, ordering, payment and shipping, and then cancellations, returns and failures.
 
-Illustrative amounts and quantities can be checked step by step; snippets link to real files. Existing implementations and evidence are distinguished from proposed caching, on-demand data and full security/governance extensions. Experiments and detailed arguments remain in the appendices.
+The amounts and quantities are illustrative, so you can check every step by hand. Each snippet links to the real file. The text says clearly what the demo implements and has evidence for, and what is only proposed, such as caching, on-demand data loading and a full security and governance setup. Experiments and detailed arguments are in the appendices.
 
 ## A Code-Size Comparison with Java
 
@@ -2919,7 +3169,7 @@ The rough comparison is thus about 1,350 maintained S++ lines versus ten to twen
 |Settle money/inventory and handle failure|Part I quantum services; Part IV transactions, conservation and recovery|
 |Configure storage, requests, security, performance and deployment|Part III layers; Part IV guarantees; Part V technical capabilities|
 
-Check objective completeness, ready inputs, consistent settlement and storage, and whether technical strategies honor them.
+For each chapter, ask four questions. Is the activity complete? Are the inputs of each step ready when it runs? Do settlement and storage agree? Do the technical choices honor the business rules?
 
 
 ---
@@ -2928,81 +3178,134 @@ Check objective completeness, ready inputs, consistent settlement and storage, a
 
 # Chapter 28 — Identifying Roles, Behavior and Services from Requirements
 
-Follow one illustrative Petstore lifecycle: a VIP buyer funds 500 USD, buys two goods at 60 each, pays and receives shipment. These inputs are not fixed demo seeds.
+Part VI follows one illustrative Petstore journey from start to finish. A VIP buyer adds 500 USD to a shop wallet, buys two units of one product at 60 USD each, pays, and receives the shipment. These amounts are chosen for the book so that every step can be checked by hand. They are not fixed seed data in the demo.
+
+This chapter does the modeling work before any code runs. It turns the requirement into activities, then into entities, roles and contracts, and finally into the services that a scenario calls.
 
 ## Describe Complete Activities First
 
-“Buyer purchases goods” is too broad. Expand it:
+“The buyer purchases goods” is too broad to model. It hides several activities, and each one has its own participants and its own definition of “done”. Split it first:
 
 |Activity|Participants|Completion Result|
 |---|---|---|
-|Funding|Buyer, settlement source, funding contract|Wallet increases; source decreases equally|
-|Ordering|Buyer, cart, goods, stock, order|Terms saved, stock reserved, cart maintained|
-|Payment|Buyer, merchant, order, payment contract|Funds transferred, order paid, receipt formed|
-|Shipping|Buyer, order, inventory, shipment contract|Reserved becomes sold; shipping recorded|
-|Return request|Buyer, order, request contract|Reason and processing state recorded|
-|Return approval|Buyer, merchant, order, inventory, refund contract|Funds returned, stock replenished, result saved|
+|Funding|Buyer, settlement source, funding contract|The wallet increases; the source decreases by the same amount|
+|Ordering|Buyer, cart, goods, stock, order|Terms are saved, stock is reserved, the cart is updated|
+|Payment|Buyer, merchant, order, payment contract|Funds are transferred, the order is marked paid, a receipt is created|
+|Shipping|Buyer, order, inventory, shipment contract|Reserved stock becomes sold; the shipment is recorded|
+|Return request|Buyer, order, request contract|The reason and the processing state are recorded|
+|Return approval|Buyer, merchant, order, inventory, refund contract|Funds are returned, stock is put back, the result is saved|
 
-Payment deserves its own scenario because wallet debit is only one part. Payee, eligibility, amount, status and receipt determine completeness. Starting from Buyer methods can scatter cooperation; starting from payment exposes participant duties. This is the emphasis of Part I, Chapters 1–2.
+Take payment as an example. A Java design often starts with a `Buyer` class and adds a `pay()` method to it. But taking money out of the wallet is only one part of payment. Payment is complete only when the payee is known, the buyer is allowed to pay this order, the amount is the agreed amount, the order status changes and a receipt exists. If you start from the methods of one class, these duties end up spread over several classes. If you start from the activity “pay an order”, you list all of them in one place. This is the main idea of Part I, Chapters 1–2.
 
 ## Separate Entities, Roles and Contracts
 
-Person belongs to customer and Product to product. Buyer, Merchant and Goods express shop identities; inventory owns StockLine and supply. The shop does not acquire ownership of all customer/product facts.
+Three kinds of model appear in the Petstore (Part III, Chapter 13):
 
-Person plays Buyer; Product plays Goods; buyer and goods jointly play CartLine, owning relationship quantity. Goods forms OrderLine with agreed name, quantity, price and amount. ShopOrder is an ordering contract; Receipt an evidence entity.
+- An **entity** is a thing with its own identity and storage, owned by one domain. `Person` belongs to the customer domain. `Product` belongs to the product domain. `StockLine` and `StockSupply` belong to the inventory domain.
+- A **role** is the identity that a thing takes on in an activity. In the shop, a person acts as a `Buyer` or a `Merchant`, and a product acts as `Goods`.
+- A **contract** records the facts of one agreement or request, such as an order (`ShopOrder`) or a payment request.
 
-Current name differs from agreed name. “Pet Food A” later becoming “Pet Food A — New Packaging” must not change the old order. APP uses `current(Goods.name)` and `snapshot(OrderLine.name, OrderLine.unitPrice)`, developed in Part VI, Chapter 32.
+The shop does not take ownership of customer or product data. It declares a role and states which entity plays it. For example, the shop's `Buyer` role lists the facts the shop needs, including its own wallet:
 
-Membership and order numbers serve customers, not merely tables. `business` states that use; keys, versions and duplicate identifiers belong to technology. Part III, Chapters 13–14, now have concrete applications.
+```spp
+Role Buyer {
+    business("Membership account number used to identify the buyer and verify order ownership") String membershipNumber;
+    business("Registration number of the linked customer-domain subject") String customerNumber;
+    String name;
+    String email;
+    String address;
+    MemberTier tier;
+    quantum decimal(19, 2) wallet;
+}
+```
+
+The `Person` of the customer domain plays this role. Name, email and address come from `Person`; tier and wallet are the shop's own facts. The APP file binds the role to its player with `play Buyer by customer.Person { ... }`. In the same way, `Product` plays `Goods`.
+
+Some roles are played by two participants together. A buyer and a goods item jointly form a `CartLine`, and only the cart line owns the quantity:
+
+```spp
+Role CartLine {
+    Buyer;
+    Goods;
+    int quantity;
+}
+```
+
+When an order is placed, each goods item becomes an `OrderLine`. The order line copies the name and price at that moment:
+
+```spp
+take Goods as OrderLine {
+    String name = name;
+    decimal unitPrice = price;
+}
+```
+
+This copy matters. Suppose the shop later renames “Pet Food A” to “Pet Food A — New Packaging” and raises the price. An old order must still show the name and price the buyer agreed to. So the current name and the agreed name are two different facts. The APP file states this with `current(Goods.name)` for the live product and `snapshot(OrderLine.name, OrderLine.unitPrice)` for the order line. Chapter 32 shows the APP lines and how to test them.
+
+Membership numbers and order numbers are business facts: customers see them and use them. The `business("...")` text in the model says why such a field exists. Technical keys, row versions and generated identifiers that no customer ever sees belong in APP, not in SPP (Part III, Chapters 13–14).
 
 ## Classify Scenario Responsibilities
 
+A scenario is the entry point for one activity. It calls small services, each with one job. The payment scenario uses five kinds:
+
 |Responsibility|Petstore Example|Work|
 |---|---|---|
-|Query|findBuyer, findMerchant, findShopOrder|Complete existing facts|
-|Validation|checkOrderOwner, checkPaymentEligibility|Check ownership and qualification|
-|Calculation|preparePayment, preparePaymentAgreementReceipt|Prepare amount, state and receipt|
-|Quantum update|payOrderFunds|Transfer wallet funds to merchant|
-|Ordinary update|updateShopOrder, insertReceipt|Save prepared facts|
+|Query|findBuyer, findMerchant, findShopOrder|Load existing facts|
+|Validation (check)|checkOrderOwner, checkPaymentEligibility|Confirm ownership and that payment is allowed|
+|Calculation|preparePayment, preparePaymentAgreementReceipt|Work out the amount, the new status and the receipt|
+|Quantum update|payOrderFunds|Move funds from the wallet to the merchant|
+|Ordinary update|updateShopOrder, insertReceipt|Save the prepared facts|
 
-Systems supply queries and ordinary saves; developers write calculations, validations and scenarios. Updates do not retrieve amounts or calculate discounts internally. Visible preparation concentrates rules in readable flows while persistence can be implemented separately.
+Developers write the calculations, checks and scenarios. Queries such as `findBuyer` and ordinary saves such as `updateShopOrder` come with every entity; you do not write them. The quantum update is one line:
+
+```spp
+quantum update payOrderFunds(Buyer, Merchant, PaymentAgreement) {
+    buyer.wallet -> merchant.cash : paymentAgreement.paymentAmount;
+}
+```
+
+Notice what this update does not do. It does not look up the order total and it does not compute a discount. A calculation has already put the amount into `paymentAgreement.paymentAmount`. All rules sit in visible calculations and checks, in the order the scenario lists them. The updates only store or move what was prepared, so they can be implemented and tuned separately.
 
 ## Role-Based Reuse
 
-Quotation consumes Buyer tier, Goods price and CartLine quantity. A new player can reuse it only when its role contract and mappings satisfy the same meaning (Chapter 8).
+Because services take roles, not concrete classes, one service can serve several players. The quotation calculation reads three things: the buyer's tier, the goods price and the cart-line quantity. It does not care whether the buyer is a person, a company account or a test fixture.
+
+Suppose the shop later sells to business customers, stored in a different domain as `Company`. If `Company` can play `Buyer`, with a tier and an address that mean the same thing, the existing quotation works unchanged. If the tier of a company means something else, for example a contract price list instead of a VIP discount, it must not simply be mapped onto `tier`. In that case it needs its own role or its own calculation. Reuse is safe only when the meaning matches, not just the field names (Chapter 8).
 
 ## Follow Both Business and Technical Source
 
-Read [requirements](../../demos/petstore/docs/implementation-path.md), then the [payment scenario](../../demos/petstore/src/main/spp/petshop/payment/petshop-scene-payShopOrder.spp) and its named calculations/checks. Ask what each uses, produces and waits for.
+To read the real code, start with the [requirements](../../demos/petstore/docs/implementation-path.md). Then open the [payment scenario](../../demos/petstore/src/main/spp/petshop/payment/petshop-scene-payShopOrder.spp) and look up each service it calls. For every step, ask three questions: what facts does it use, what does it produce, and what must finish before it can start?
 
-Then read [APP](../../demos/petstore/src/main/spp/petshop/petshop.app) and [PHY](../../demos/petstore/src/main/spp/petshop/petshop.phy) for storage, guards, transactions and resources. Functional directories organize source without changing domain identity or requiring a particular deployment machine.
+Then read the [APP file](../../demos/petstore/src/main/spp/petshop/petshop.app) and the [PHY file](../../demos/petstore/src/main/spp/petshop/petshop.phy). They hold storage, duplicate guards, transactions and resources. The source is split into folders by function (order, payment, returns and so on). The folders only organize files. They do not change which domain a model belongs to, and they do not decide which machine runs it.
 
-Next establish participants and resource sources, then follow one set of amounts and quantities.
+The next chapter creates the participants and their resource sources, then follows one set of amounts and quantities.
 
 
 ---
 
 <a id="section-34"></a>
 
-# Chapter 29 — Zero Opening, Funding and Inventory Receipt
+# Chapter 29 — Opening at Zero, Funding and Stock Receipt
 
-Opening establishes identities and zero quantum facts; funding and receipt move resources from explicit sources.
+Before anyone can buy, three things must happen. Accounts and stock records are **opened**: they get an identity and start at zero. The buyer's wallet is **funded**. The shop **receives stock**. Opening creates identities only. Funding and stock receipt move value from a named source to a named destination.
 
-## Opening Prepares Identity and Zero Facts
+## Opening Creates Identities, Not Value
 
-New wallets, available/reserved/sold stock and sources begin at zero. Creation generates no nonzero transaction journal, and retries must not reset funded balances.
+A quantum property is a balance that can change only by a transfer from one property to another (Part I, Chapter 5). In the Petstore these are the buyer's wallet, the merchant's cash, the settlement source, and four stock figures per goods item: available, reserved, sold and the supply source.
 
-Business establishes identities; technology prepares records and quantum addresses. Durable split-storage tasks confirm and recover zero creation without per-scenario database retries. Part IV, Chapter 18, and Part V, Chapter 26, explain lifecycle and persistence.
+When a buyer registers or a goods item is listed, each of these properties starts at zero. Opening is not a transfer. It writes no non-zero entry to the transaction journal, because no value moved. There is one more rule: if the opening request is sent again, for example after a timeout, it must not reset a wallet that has been funded in the meantime. A retry of “open” must never act as “set to zero”.
 
-After opening but before funding, the buyer exists with zero balance: an interpretable state.
+The business source only says which identities exist. Technology prepares the records and the storage addresses of the quantum properties. When ordinary records and quantum balances live in different stores, the runtime confirms the zero creation with a durable task and recovers it if a step fails, so each scenario does not need its own database retry. Part IV, Chapter 18, and Part V, Chapter 26, explain this lifecycle.
 
-## Funding Shows a Conserved Pair
+After opening but before funding, the buyer exists with a zero balance. That is a valid state you can query and explain: “registered, nothing paid in yet”.
 
-Funding 500 increases `buyer.wallet` by 500 and decreases `settlementAccount.balance` by 500. From zero, results are 500 and −500, still summing to zero.
+## Funding Moves a Conserved Pair
 
-The negative source is a counterpart within the demo boundary. Real integration must confirm funding source, payment and settlement eligibility; this does not permit unconditional gifts.
+Funding 500 USD increases `buyer.wallet` by 500 and decreases `settlementAccount.balance` by 500. Both start at zero, so the results are 500 and −500. The sum is still zero. This is conservation: money moved, nothing was created.
 
-[Funding source](../../demos/petstore/src/main/spp/petshop/payment/petshop-scene-fundShopWallet.spp) states:
+Why may the settlement source go negative? Inside the demo, it stands for “money that came from outside the shop”, such as a card payment. A negative balance there means “the shop owes this amount to the outside world”, which is exactly what happened. In a real integration, the funding source, the incoming payment and the settlement must be confirmed before this transfer. The negative source does not allow anyone to create wallet money for free.
+
+The [funding source](../../demos/petstore/src/main/spp/petshop/payment/petshop-scene-fundShopWallet.spp) contains the transfer:
 
 ```spp
 quantum update transferWalletFunds(Buyer, SettlementAccount, WalletFundingAgreement) {
@@ -3010,11 +3313,11 @@ quantum update transferWalletFunds(Buyer, SettlementAccount, WalletFundingAgreem
 }
 ```
 
-The minimum responsibility is this pair's complete change. Splitting into unrelated remote updates loses the meaning of one funding activity.
+The arrow reads “from the source balance, to the wallet, this amount”. Both sides change in one step. Never split this pair into two unrelated remote calls, one that debits and one that credits. If the second call failed, the system would show a debit with no credit, and the single act of funding would be lost.
 
-## Query Facts, Check Actual Bounds at Settlement
+## Query Facts First, Check Real Bounds at Settlement
 
-From the same source:
+The scenario from the same file:
 
 ```spp
 checkBuyerCredential; checkFundingAmount; prepareWalletFunding;
@@ -3028,19 +3331,35 @@ transaction {
 }
 ```
 
-Check inputs, prepare relationships, query buyer and source. Inputs are ready and independent, permitting concurrency. The transaction handles prepared transfer without looking up the amount inside the update.
+Read it top to bottom:
 
-Queried balances do not replace actual bounds: other funding or payment can intervene. This example uses a zero wallet lower bound and writes `[null, null]` for the settlement source, which is debited and so needs an explicit bound. Role-owned limits, if required, must be queried and passed to the quantum call.
+1. `checkBuyerCredential` and `checkFundingAmount` check the input. The second one rejects an amount of zero or less.
+2. `prepareWalletFunding` fills in the agreement: which buyer, which source.
+3. `findBuyer` and `findSettlementAccount` load both parties. Each lookup has its inputs ready and neither needs the other's result, so they may run at the same time (`parallel`).
+4. `identify(...)` stops the scenario with a rejection if either party was not found.
+5. Inside the `transaction`, the transfer runs with **bounds**.
 
-## Inventory Receipt Uses the Same Structure
+A bound is the allowed range of a balance after the transfer, written `[lowest, highest]`, with `null` meaning “no limit”. `buyer.wallet: [0, null]` means the wallet may never end below zero. `settlementAccount.balance: [null, null]` means the source has no limit. The compiler requires a bound on every balance that is debited, even an unlimited one, so that “no limit” is a written decision and not an omission.
 
-Receiving ten decreases StockSupply.balance by ten and increases StockLine.available by ten. The properties differ from money but still need source, destination, quantity and settlement bounds.
+Why check at settlement and not just after the query? Because time passes between the two. Another payment or refund can change the wallet after `findBuyer` read it. The bound is checked against the balance at the moment of the transfer, so a stale read cannot cause an overdraft. If a role has its own limit, such as a maximum wallet size, query the limit first and pass it to the quantum call as a bound.
 
-The [receipt scenario](../../demos/petstore/src/main/spp/petshop/catalogue/petshop-scene-receiveShopStock.spp) confirms goods, prepares stock/source, queries both concurrently and calls `receiveInventory`, whose facade binds to [inventory quantum definitions](../../demos/petstore/src/main/spp/inventory/inventory.spp). No database address or protocol enters business calls.
+## Stock Receipt Uses the Same Structure
 
-Similar structure does not require a generic action. Funding and stock receipt have different units and qualifications; distinct names preserve meaning.
+Receiving ten units decreases `StockSupply.balance` by ten and increases `StockLine.available` by ten. Units are not money, but the shape is the same: a source, a destination, a quantity and bounds.
 
-## Record a Checkable Baseline
+The [receipt scenario](../../demos/petstore/src/main/spp/petshop/catalogue/petshop-scene-receiveShopStock.spp) checks the goods and the quantity, prepares the stock line and supply, loads both in parallel and calls `receiveInventory`. The shop declares only the signature of `receiveInventory`; the transfer itself lives in the [inventory domain](../../demos/petstore/src/main/spp/inventory/inventory.spp), which owns stock:
+
+```spp
+quantum update receiveInventory(StockLine, StockSupply, StockReceiptAgreement) {
+    stockSupply.balance -> stockLine.available : stockReceiptAgreement.quantity;
+}
+```
+
+No database address or network protocol appears in the business call. APP and PHY decide where the inventory domain runs.
+
+Funding and stock receipt look alike, but they are kept as two services with two names. They move different units and have different eligibility rules. A generic “move anything” service would hide that difference from reviewers.
+
+## Record a Baseline You Can Check
 
 |Fact|After Opening|After Funding and Receipt|
 |---|---:|---:|
@@ -3049,7 +3368,7 @@ Similar structure does not require a generic action. Funding and stock receipt h
 |Available / reserved / sold|0 / 0 / 0|10 / 0 / 0|
 |Supply source|0|−10|
 
-Check negative-amount rejection, absent-identity nonsettlement and original-request replay without another credit. UI guards and transport idempotency do not replace positive-amount rules. Part VI, Chapter 32, gives configuration.
+Each pair sums to zero: wallet plus source, and the four stock figures together. Also test the edges. A negative or zero amount must be rejected. A request for an unknown buyer must not settle anything. Sending the same funding request twice must not credit the wallet twice. A button that blocks double clicks and duplicate filtering in the transport layer help, but they do not replace the business rule that the amount must be positive. Chapter 32 shows the duplicate-guard configuration.
 
 
 ---
@@ -3058,36 +3377,66 @@ Check negative-amount rejection, absent-identity nonsettlement and original-requ
 
 # Chapter 30 — Quotation, Ordering, Payment and Shipping
 
-With wallet 500 and available stock ten, a VIP buys two units at 60. Follow the distinct completion conditions of each stage.
+The buyer now has 500 USD in the wallet, and ten units are available. As a VIP, the buyer orders two units at 60 USD each. This chapter follows four stages: quotation, ordering, payment and shipping. Each stage has its own condition for being complete.
 
-## Quotation Forms Candidate Terms
+## Quotation Produces Candidate Terms
 
-Subtotal 120, discount 12, discounted amount 108 qualifies for free shipping, so total is 108. See [calculations](../../demos/petstore/src/main/spp/petshop/order/petshop-20-calculations.spp).
+The quotation for this order is:
 
-Queried prices, quantities and tier produce a candidate, not persistent settlement. Lines retain names, quantities, unit prices and amounts; the order retains discount, shipping and total. Numerical price is descriptive quotation input, not automatically a quantum property.
+- subtotal: 2 × 60 = 120;
+- VIP discount of 10%: 12;
+- after discount: 108, which reaches the free-shipping threshold of 100, so shipping is 0;
+- total: 108.
 
-Later price changes leave old agreed lines unchanged. Business requires historical terms; APP snapshots implement saving and querying them.
+The rule is in the [calculations file](../../demos/petstore/src/main/spp/petshop/order/petshop-20-calculations.spp). The discount and shipping part reads:
 
-## Ordering Connects Terms and Reservation
+```spp
+    shopOrder.discount = 0;
+    if (buyer.tier == MemberTier.VIP) {
+        shopOrder.discount = (shopOrder.subtotal * 0.1).roundHalfUp(2);
+    }
+    shopOrder.shipping = 8;
+    if (shopOrder.subtotal - shopOrder.discount >= 100) {
+        shopOrder.shipping = 0;
+    }
+    shopOrder.total = (shopOrder.subtotal - shopOrder.discount + shopOrder.shipping).roundHalfUp(2);
+```
 
-The [order scenario](../../demos/petstore/src/main/spp/petshop/order/petshop-scene-placeShopOrder.spp) has four dependency phases:
+A quotation is a **candidate**. It is computed from the prices, quantities and tier that were just queried, and nothing is stored or settled yet. Each order line keeps the name, quantity, unit price and amount. The order keeps the discount, shipping and total. The price of a product is an ordinary descriptive fact, not a quantum property: it is never transferred, so it does not need conservation.
 
-1. Prepare selection and query buyer/catalog concurrently.
-2. Locate and query cart, validate it and calculate quotation.
-3. Prepare inventory identities, query and validate reservation, prepare order/cart changes.
-4. Save lines, order, cart and receipt with inventory reservation in the transaction.
+If the shop changes the price tomorrow, existing orders keep the old price. The business requires the agreed terms to be kept. The APP snapshot setting (Chapter 32) is how the system saves and reads them.
 
-Initial queries are independent. Stock query needs goods relationships prepared from the order, so cannot arbitrarily join the first parallel group.
+## Ordering Links the Terms to a Stock Reservation
 
-Two units move from available to reserved: 8/2/0. Supply stays −10 and this goods total zero. Preliminary availability does not prevent competing orders, so actual bounds remain mandatory.
+The [order scenario](../../demos/petstore/src/main/spp/petshop/order/petshop-scene-placeShopOrder.spp) runs in four phases. Each phase needs the results of the one before:
 
-The compiler schedules quantum and ordinary work by preparation dependencies. `preparePurchaseReceipt` is inside the current transaction; not every statement can execute as a simultaneous save. Calculation precedes dependent receipt insertion. Built-in saves do no hidden completion.
+1. Prepare the product selection. Load the buyer and the catalog at the same time.
+2. Find the buyer's cart, check it and calculate the quotation.
+3. Work out which stock lines the order needs, load them, and check that enough is available. Prepare the changes to the order and the cart.
+4. Inside one transaction, save the order lines, the order, the cart and the receipt, and reserve the stock.
 
-## Payment Makes Amount and Parties Explicit
+The two lookups in phase 1 do not depend on each other, so they run in parallel. The stock lookup in phase 3 cannot join them. It needs to know which goods are in the order, and that is only known after the quotation in phase 2.
 
-Payment reads the formed order instead of cart or recalculating discounts. It verifies ownership and eligibility, prepares 108 and receipt, then transfers and saves.
+The reservation moves two units from available to reserved. The stock figures become 8 / 2 / 0 (available / reserved / sold). The supply source stays at −10, and the four figures still sum to zero.
 
-From [payment](../../demos/petstore/src/main/spp/petshop/payment/petshop-scene-payShopOrder.spp):
+The check in phase 3 reads availability before the transaction. That check gives a clear rejection message, but it cannot stop a competing order that arrives a moment later. This is why the reservation also carries bounds: `stockLines.available: [0, null]` makes the transfer fail if available stock would fall below zero at the moment it runs.
+
+Inside the transaction, the compiler orders the work by what each step needs. Quantum transfers can run first, because nothing they use is produced by the saves. `preparePurchaseReceipt` is a calculation inside the transaction. It runs before `insertReceipt`, which saves its result. So not every statement in a transaction runs at once: a save waits for the calculation that prepares its data. The built-in saves never compute anything themselves.
+
+## Payment States the Amount and the Parties
+
+Payment works from the saved order. It does not reread the cart and it does not recompute the discount. It checks that this buyer owns the order and that the order can be paid, prepares the amount of 108 and the receipt, then transfers and saves. The checks are:
+
+```spp
+atomic check checkPaymentEligibility(Buyer, ShopOrder) {
+    require(shopOrder.status == OrderStatus.UNPAID, RejectionCode.ORDER_NOT_PAYABLE);
+    require(buyer.wallet >= shopOrder.total, RejectionCode.INSUFFICIENT_FUNDS);
+}
+```
+
+The second `require` gives the buyer a clear “insufficient funds” message. The bound on the wallet at settlement still protects against a payment that changed the wallet in between.
+
+The settlement part of the [payment scenario](../../demos/petstore/src/main/spp/petshop/payment/petshop-scene-payShopOrder.spp):
 
 ```spp
 transaction {
@@ -3101,25 +3450,27 @@ transaction {
 }
 ```
 
-Wallet becomes 392 and merchant gains 108. Quantum services conserve funds; ordinary services save order and receipt. Their ready inputs permit parallel saving under supporting configuration.
+The wallet goes from 500 to 392, and the merchant receives 108. The quantum update moves the money with conservation. The ordinary updates save the paid status and the receipt. All their inputs are ready before the transaction starts, so with a suitable configuration the two saves can run in parallel.
 
-Inner REQUIRED joins the outer logical boundary, not an independent settlement. APP/PHY determine joint physical commit or phases and recovery. SPP alone does not prove two databases share a transaction.
+The inner `transaction REQUIRED` does not start a separate commit. `REQUIRED` means “join the transaction that is already open”. The funds and the saves therefore belong to one logical transaction. Whether that becomes one physical database commit, or a sequence of phases with recovery, is decided by APP and PHY. If wallets and orders are in two different databases, the SPP text alone does not make them share one database transaction. Chapter 32 shows both deployments.
 
-## Shipping Uses Another Inventory Pair
+## Shipping Moves Another Inventory Pair
 
-[Shipping](../../demos/petstore/src/main/spp/petshop/fulfillment/petshop-scene-shipShopOrder.spp) queries buyer/order, prepares and queries inventory, checks status and reserved quantity, then prepares agreement and receipt.
+The [shipping scenario](../../demos/petstore/src/main/spp/petshop/fulfillment/petshop-scene-shipShopOrder.spp) loads the buyer and the order, works out the stock lines, checks that the order is paid and that two units are reserved, then prepares the shipment agreement and receipt.
 
-Two move reserved to sold: available 8, reserved 0, sold 2. Ordinary saves retain state, tracking and receipt. Payment conserves money; shipping conserves quantities, with different completion conditions.
+The transfer moves two units from reserved to sold. The stock figures become 8 / 0 / 2. Ordinary saves store the shipping status, the tracking number and the receipt.
+
+Payment and shipping both use conservation, but for different things. Payment conserves money between wallet and merchant. Shipping conserves units between reserved and sold. Each has its own completion condition.
 
 ## Check Each Stage
 
-|Stage|Wallet|Merchant Delta|Available / Reserved / Sold|Ordinary Facts|
+|Stage|Wallet|Merchant Change|Available / Reserved / Sold|Ordinary Facts|
 |---|---:|---:|---|---|
 |Ordered|500|0|8 / 2 / 0|Lines, total 108, unpaid|
-|Paid|392|+108|8 / 2 / 0|Paid state, receipt|
-|Shipped|392|+108|8 / 0 / 2|Shipping state, tracking, receipt|
+|Paid|392|+108|8 / 2 / 0|Paid status, receipt|
+|Shipped|392|+108|8 / 0 / 2|Shipping status, tracking, receipt|
 
-These expected illustrative results do not replace runtime evidence. Unknown payment cannot be shown as definitely failed or successful; APP confirms settlement and saves. Next distinguish recovery from subsequent business.
+These are the expected results for the illustrative numbers. Running the demo and comparing is what proves them. One case needs care: if the payment request times out, the result is **unknown**. The page must not show it as failed or as successful. APP first confirms what really happened to the transfer and the saves. The next chapter separates this kind of technical recovery from new business activities such as refunds.
 
 
 ---
@@ -3128,38 +3479,52 @@ These expected illustrative results do not replace runtime evidence. Unknown pay
 
 # Chapter 31 — Cancellation, Returns, Reservations and Failure Handling
 
-Cancellation and return are new business activities; automatic recovery restores a failed activity (Chapter 21).
+This chapter covers what happens after, or instead of, a normal purchase. Two very different things can look alike here:
 
-## Follow Established Facts
+- **Cancellation and return are new business activities.** The buyer asks for something, the shop decides, and the result is recorded with its own contract and receipt.
+- **Automatic recovery is technical.** It undoes an activity that failed while it was running, so that the failed attempt leaves no partial effect (Chapter 21).
 
-These are alternative branches, not consecutive steps on one order:
+Keeping these apart is the main lesson of the chapter.
+
+## Start from the Facts Already Established
+
+The rows below are alternatives. Each one starts from a different state of the same kind of order; they are not steps of one order.
 
 |Starting Point|Activity|Money|Inventory|
 |---|---|---|---|
-|Ordered, unpaid|Cancel unpaid order|None|Two reserved become available|
-|Paid, unshipped|Cancel paid order|Refund 108|Two reserved become available|
-|Delivered, return eligible|Request return|None|None; record request/reason|
-|Request qualifies for approval|Approve return|Refund agreed amount|Corresponding sold units become available|
+|Ordered, unpaid|Cancel the unpaid order|None|Two reserved units become available|
+|Paid, not shipped|Cancel the paid order|Refund 108|Two reserved units become available|
+|Delivered, return allowed|Request a return|None|None; the request and reason are recorded|
+|Request meets the approval rules|Approve the return|Refund the agreed amount|The returned sold units become available|
 
-[Return request](../../demos/petstore/src/main/spp/petshop/returns/petshop-scene-requestShopReturn.spp) needs buyer, original order and request. [Approval](../../demos/petstore/src/main/spp/petshop/returns/petshop-scene-approveShopReturn.spp) adds funds and stock. Policies requiring physical receipt first need that fact and eligibility; demo rules are not universal.
+A [return request](../../demos/petstore/src/main/spp/petshop/returns/petshop-scene-requestShopReturn.spp) needs the buyer, the original order and the request. The [approval](../../demos/petstore/src/main/spp/petshop/returns/petshop-scene-approveShopReturn.spp) also moves funds and stock. Some shops refund only after the goods arrive back at the warehouse. Such a policy needs that fact (“goods received”) and its own eligibility check. The demo's rules are an example, not a universal policy.
 
-Use confirmed amounts and quantities, not old wallet/stock snapshots that erase later business.
+Always use the confirmed amounts and quantities of the original order. Never restore an old snapshot of the wallet or the stock. Other business may have happened since, and a snapshot would erase it.
 
-## Business Refund Versus Automatic Inverse
+## Business Refund Versus Automatic Undo
 
-Canceling a successful payment is new refund business with eligibility, contract and receipt. Undoing a payment that failed during execution restores its original effects; quantum inverses need no separate business service.
+Compare two situations with the same 108 USD payment.
 
-Ordinary restoration protects later versions under Part IV, Chapter 21. The current implementation still requires corresponding compensation capability; simple save logic is not proof all deployments already provide automatic conditional inverse updates.
+**Situation 1: the payment succeeded, and the buyer cancels the next day.** This is a refund. It is new business. It needs its own eligibility rule (for example, “not yet shipped”), its own contract (`PaidCancellationAgreement`) and its own receipt. The refund amount is computed by a calculation, here the order total, and then moved back by a quantum update with the arrow reversed: `merchant.cash -> buyer.wallet`.
 
-If quantum funds settle but cross-resource order save fails, APP recovers committed phases. Full confirmed recovery permits declaring reversal; partial failure remains pending. SPP does not take over remote result queries and database retries.
+**Situation 2: the payment failed while it was running.** Say the wallet was debited, but saving the order then failed. Nothing was agreed, so nothing needs a business decision. The runtime reverses the transfers that had already run and the wallet returns to its previous value plus any later changes. The developer writes no reverse service for this; the system derives it from the recorded transfer.
 
-## Reservation Intentionally Retains Acceptance
+For ordinary (non-quantum) saves, Part IV, Chapter 21, describes undo that protects later versions of a record. Be careful about what is implemented today. Simple save logic is not proof that every deployment can already undo ordinary saves automatically and safely. The compensation capability must exist in the configured backend.
 
-The [reservation scenario](../../demos/petstore/src/main/spp/petshop/reservation/petshop-scene-reserveShopPet.spp) first saves acceptance and number, then reserves and confirms in a second transaction. Competition may cause the second to fail while acceptance survives.
+Suppose the funds settle in the quantum store, but the order save in another database fails. APP then recovers the phases that had already committed. Only when recovery is fully confirmed may the result be reported as reversed. If recovery is only partial, the state remains “pending recovery”. SPP code never asks a remote system for results or retries database calls itself; that is the job of APP and the runtime.
 
-With ten available and eleven requested, quantum bounds reject reservation. After confirmed rollback or inverse execution, the scenario records rejection while keeping the number for queries.
+## Reservation Deliberately Keeps the Request
 
-The second boundary is:
+The [reservation scenario](../../demos/petstore/src/main/spp/petshop/reservation/petshop-scene-reserveShopPet.spp) has two transactions on purpose:
+
+1. The first saves the reservation request and its number. From now on the buyer can look it up.
+2. The second reserves the stock and confirms the reservation.
+
+The second transaction can fail when other buyers take the stock first. The saved request survives that failure, so the buyer can still see “your reservation number R-17 was rejected: insufficient stock” instead of an error page.
+
+Example: ten units are available and the buyer asks for eleven. The quantum bound on `available` rejects the transfer. The runtime rolls back the second transaction. Once the rollback is confirmed, the scenario records the rejection and keeps the reservation number for later queries.
+
+The second transaction and its failure handler:
 
 ```spp
 transaction {
@@ -3178,25 +3543,46 @@ transaction {
 }
 ```
 
-The fresh stock query supports reason selection: insufficient current stock versus another incomplete reservation. [Model and calculation](../../demos/petstore/src/main/spp/petshop/reservation/petshop-35-reservation.spp) define it. Business does not catch database exceptions; it handles accepted applications after recovery confirmation.
+`fail { ... }` runs when the transaction fails. `ResultInfo` is a participant the runtime fills in for every scenario run. It describes this execution, including `failure.recoveryStatus`, which says what the runtime did about the failure. The handler acts only when the status is `ROLLED_BACK` (nothing was committed) or `REVERSED` (committed transfers were reversed). In both cases it is certain that no stock is held.
+
+The handler then reads the stock again and picks a reason. The [model and calculation](../../demos/petstore/src/main/spp/petshop/reservation/petshop-35-reservation.spp) define the choice:
+
+```spp
+atomic calculate rejectPetReservation(StockLine[], PetReservationAgreement) {
+    petReservationAgreement.status = ReservationStatus.REJECTED;
+    petReservationAgreement.rejectionReason = ReservationRejectionReason.RESERVATION_NOT_COMPLETED;
+    for (StockLine item : stockLines) {
+        if (item.goods.sku == petReservationAgreement.goods.sku
+            && item.available < petReservationAgreement.quantity) {
+            petReservationAgreement.rejectionReason = ReservationRejectionReason.INSUFFICIENT_STOCK;
+        }
+    }
+}
+```
+
+If current stock is too low, the reason is “insufficient stock”. Otherwise the reservation failed for another reason, for example a competing reservation that is not finished yet, and the reason is the more general “reservation not completed”. The business code never catches a database exception. It handles an accepted request after the runtime has confirmed the recovery.
 
 ## Three Different Failure Paths
 
 |Situation|Facts|Handling|
 |---|---|---|
-|Invalid quantity|No settlement|Validation rejects before stock transaction|
-|Reservation fails; recovery confirmed|Acceptance retained, reservation undone|fail saves business rejection and reason|
-|Reservation/recovery unknown|Resource changes unconfirmed|APP confirms and recovers; no definite rejection|
+|Invalid quantity (for example, zero)|Nothing settled|A check rejects it before the stock transaction|
+|Reservation fails; recovery confirmed|Request kept, reservation undone|`fail` saves the business rejection and the reason|
+|Reservation or recovery outcome unknown|Resource changes not confirmed|APP confirms and recovers; no rejection is recorded yet|
 
-Definite meaningful technical failures can reach business handling. Timeout is not automatically insufficient stock and must not make fail reserve again. The guard prevents that error.
+Only failures with a definite, meaningful outcome reach business handling. A timeout is not the same as “insufficient stock”. It must not cause `fail` to reject the request, and it must never cause `fail` to reserve again. The `recoveryStatus` guard in the handler prevents both mistakes.
 
-If the rejection save fails, do not pretend it persisted. Preserve evidence and continue confirmation. ResultInfo describes this execution; stored status and reason describe the application.
+If saving the rejection also fails, do not pretend it was saved. Keep the evidence and let confirmation continue. Two different things are being recorded: `ResultInfo` describes this one execution, while the stored status and reason describe the reservation request itself.
 
-## Verify Completion with Faults
+## Test Completion by Injecting Faults
 
-Check insufficient stock, ordinary-save failure after quantum changes, and unknown results. The first two require stock, application state and reason checks; unknown requires recovery records and no repeated reservation.
+Test three faults on purpose:
 
-See [failure evidence](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/petstore/docs/reservation-failure-handling.md). LOCAL tests alone do not prove every real cross-domain recovery. Check resources and evidence together next.
+- **Insufficient stock.** Check the stock figures, the request status and the reason.
+- **An ordinary save fails after the quantum transfer.** Check the same three things, and that the transfer was reversed.
+- **Unknown outcome.** Check that recovery records exist and that the reservation was not attempted a second time.
+
+See the [failure evidence](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/petstore/docs/reservation-failure-handling.md). Tests in a single local database (LOCAL mode) do not prove every recovery path across real domains and processes. The next chapter checks the resources and the evidence together.
 
 
 ---
@@ -3205,21 +3591,23 @@ See [failure evidence](https://github.com/lidonge/spp-examples/blob/93d4b68831f1
 
 # Chapter 32 — Technical Configuration, Deployment and Integrated Verification
 
-Verify the preceding Petstore scenarios against their actual APP/PHY configuration, deployment and persisted results.
+Chapters 29–31 described the business. This chapter checks it against the technical side: the APP and PHY configuration, the two deployments of the demo, and the stored results. It also marks clearly which technical capabilities exist in the demo today and which are only proposed.
 
 ## Put the Layers Together
 
 |Layer|Payment Content|Files|
 |---|---|---|
-|SPP|Eligibility, amount, transfer, order and receipt|Scenario, models, calculations and validations|
-|APP|Storage, request policy, bindings, transactions and environments|petshop.app|
-|PHY|Database, quantum storage, routing, timeout and adapters|petshop.phy|
+|SPP|Eligibility, amount, transfer, order and receipt|Scenario, models, calculations and checks|
+|APP|Storage mapping, duplicate guards, bindings, transactions and environments|petshop.app|
+|PHY|Database, quantum storage, routing, timeouts and adapters|petshop.phy|
 
-Business reviews parties, amount, eligibility and handling; developers review storage/calls; operators resources. AI helps each, but understanding payment does not require reviewing all generated Java and drivers. Runtime evidence still verifies guarantees.
+Each group of people reviews its own layer. Business experts review the parties, the amount, the eligibility rules and the failure handling. Developers review storage and calls. Operators review resources. AI tools can help each group. Nobody needs to read all the generated Java and drivers to understand payment. Runtime tests are still needed to prove that the configured guarantees hold.
 
-Snippets come from [APP](../../demos/petstore/src/main/spp/petshop/petshop.app) and [PHY](../../demos/petstore/src/main/spp/petshop/petshop.phy).
+The snippets below come from the [APP](../../demos/petstore/src/main/spp/petshop/petshop.app) and [PHY](../../demos/petstore/src/main/spp/petshop/petshop.phy) files.
 
-## Retain Agreed Facts Through Mapping
+## Keep Agreed Facts Through Mapping
+
+Chapter 28 required an order line to keep the name and price the buyer agreed to. This is the APP table mapping for order lines:
 
 ```app
 table SHOP_ORDER_LINES(OrderLine) {
@@ -3230,30 +3618,46 @@ table SHOP_ORDER_LINES(OrderLine) {
 }
 ```
 
-Goods name uses `current(Goods.name)`. Save an order, change product name and selling price, then query goods and old order. Current facts change, historical name/price remain. This tests Part III mapping and Part IV ownership together.
+Line by line: `primarykey` names the key column; `auto ... prefix` generates line numbers that start with `ORDER-LINE`; `foreignkey` links the line to its goods; `snapshot` stores the name and unit price in the line's own row. The goods table, by contrast, maps the name with `current(Goods.name)`, which always reads the live value.
 
-## Protect Repeated Processing
+To test it: save an order, then change the product's name and selling price, then read both the goods and the old order. The goods show the new values; the old order still shows the old name and price. This one test checks the mapping rules of Part III and the ownership rules of Part IV together.
 
-Global and payment-entry declarations occur in requests and scope local:
+## Protect Against Repeated Requests
+
+A payment request can arrive twice. The buyer may click twice, or a network client may resend a request after a timeout even though the first one succeeded. Charging twice would be a serious error. The APP file guards against this at two levels.
+
+The global rule keeps a record of every processed request:
 
 ```app
 requests { idempotency retention 3 days; duplicateWindow 5 seconds; }
 ```
+
+**Idempotency** means that sending the same request again has no further effect: the caller receives the original result. Here the record of each request is kept for three days. The `duplicateWindow` of five seconds catches the same request repeated quickly, such as a double click.
+
+The payment entry adds a business identity for duplicates:
 
 ```app
 duplicate key(Buyer.membershipNumber, ShopOrder.orderNumber)
     facts(ShopOrder.orderNumber) payShopOrder;
 ```
 
-PHY uses `config requestIdempotencyAdapter = "jdbc";`. UI guards handle quick repeated actions; remote idempotency handles repeated transmission. SPP still checks eligibility.
+This says: two `payShopOrder` requests with the same membership number and order number are the same payment. PHY stores the records with `config requestIdempotencyAdapter = "jdbc";`, that is, in a database, so they survive a restart.
 
-Verify no second payment for repeated clicks, original results for same-identity/content remote replay, and conflict for changed content. LOCAL calls do not register remote transport requests and cannot substitute for its tests. See [protocol](../references/app-call-idempotency-and-duplicate-guard.md).
+The guard does not replace the business rules. `checkPaymentEligibility` still rejects an order that is already paid.
 
-Check actual durable data sources and restart records. Three-day retention does not allow unknown requests to become new payments when time expires; unresolved recovery needs explicit treatment.
+What to verify:
 
-## Compare Concentrated and Split Deployment
+- Repeated clicks produce one payment, not two.
+- A remote client that resends the same request with the same content receives the original result.
+- A request with the same identity but different content (for example another amount) is rejected as a conflict.
 
-develop deploys four domains in one process:
+Calls inside one process (LOCAL calls) do not pass through remote request registration, so they cannot replace tests of the remote path. The [protocol reference](../references/app-call-idempotency-and-duplicate-guard.md) gives the details. Also check that the records are in a durable data source and survive a restart. When the three-day retention ends, an old request whose outcome is still unknown must not suddenly be treated as a new payment. Unresolved recovery needs its own explicit handling.
+
+## Compare Single-Process and Split Deployment
+
+The demo has two environments, both built from the same SPP.
+
+The **develop** environment runs all four domains in one process:
 
 ```app
 transactions {
@@ -3263,55 +3667,76 @@ transactions {
 }
 ```
 
-PHY binds ordinary and quantum resources locally. Ready independent ordinary saves run concurrently; unprepared steps retain scenario dependencies.
+`mode: LOCAL` means one local database transaction covers ordinary records and quantum balances. `ordinaryUpdates: PARALLEL` lets independent saves whose inputs are ready run at the same time. Steps whose inputs are not ready still wait, as the scenario's order requires.
 
-testing separates customer and product processes while inventory and shop share a process. Ordinary and quantum databases are separate; PHY supplies routes/timeouts, APP chooses unified quantum storage and recovery for ordinary resources.
+The **testing** environment splits the system. Customer and product each run in their own process; inventory and shop share a third. Ordinary records and quantum balances are in separate databases. PHY supplies the network routes and timeouts. APP chooses one unified quantum store and the recovery method for ordinary records.
 
-Domains stay the same while paths/resources change. LOCAL rollback is not cross-resource rollback. Quantum-first settlement followed by save failure requires phase confirmation and recovery, not relaxation of consistency.
+The domains are the same in both environments; only the paths and resources change. This has a consequence for failures. In develop, a failed save rolls back everything in the one database. In testing, a LOCAL rollback no longer covers both stores. If the quantum transfer commits first and an ordinary save then fails, the system must confirm each phase and recover. The answer is not to relax the consistency rules.
 
-Web, restart/conservation and failure evidence is in Appendix F. Recorded paths are neither all-fault proof nor a performance benchmark.
+Appendix F holds the evidence for web flows, restarts with conservation checks and failures. These recorded runs cover specific paths. They are not a proof against every fault and they are not a performance benchmark.
 
-## Apply Performance Methods to Queries
+## Query Performance: Proposed Methods, Not Yet in This Example
 
-Goods browsing can cache names, descriptions and display facts. Property-use analysis can limit quotation to pricing/eligibility and listings to display, avoiding complete recursive loads.
+Part V, Chapter 24, describes two ways to make reads cheaper. Neither is implemented as a general feature in this example; this section shows how they would apply.
 
-Order lists need number, state and total; detail needs lines. Measure on-demand reads and responses separately, and never save partial objects as complete snapshots.
+- **Caching.** Browsing goods could cache names, descriptions and other display facts, because they change rarely.
+- **Reading only what is used.** The compiler knows which fields each step reads. A quotation needs only price and eligibility facts; a product list needs only display facts. Loading the complete object graph for each is waste.
 
-These proposals from Part V, Chapter 24, are not proven complete multilevel caches, compiler pruning or generic output projection in this example. Add keys, invalidation, permissions and unloaded-field save contracts, not just fewer scenario queries.
+Order pages are a concrete case. The order list needs the number, status and total of each order. The order detail page also needs the lines. Measure on-demand reads and the response sizes for each page separately. Never save a partly loaded object as if it were complete: the fields that were not loaded would be overwritten with defaults.
 
-Display caches for wallets and availability do not replace actual payment/reservation bounds. “Two cached items” cannot guarantee buying two.
+To build either method properly you need cache keys, invalidation, permission checks and a rule for saving objects with unloaded fields. Fewer queries in the scenario text is not enough.
 
-## Extend the Existing Logging Example
+Caches can also show wallet balances and stock levels on screen, but they never replace the bounds at payment or reservation time. A page that says “2 in stock” cannot promise that a purchase of two will succeed.
 
-[Technical APP](../../demos/petstore/src/main/spp/petshop/technical-services.app) binds invocationTrace to shop services with intercept services, while [PHY](../../demos/petstore/src/main/spp/petshop/technical-services.phy) supplies generic Java logging. SPP has no added logging calls.
+## Logging Through Technical Services
 
-Business reviews payment, status and rejection reasons; technology reviews events. A fail-handled reservation normally returns AFTER even though reservation failed. Logs omit customer/order contents.
+Logging is already implemented in the example, without a single logging call in SPP. The [technical APP file](../../demos/petstore/src/main/spp/petshop/technical-services.app) declares a technical service and attaches it to the shop's services:
 
-Part V, Chapter 27, shows custom Java metrics, alerts and controls through APP/PHY. Query caches and output masking need data adapters. See [technical example](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/petstore/docs/technical-services.md).
+```app
+technical services {
+    invocationTrace;
+}
 
-## Apply Security and Governance to Entries
+intercept services {
+    before: invocationTrace;
+    after: invocationTrace;
+    failure: invocationTrace;
+}
+```
 
-testing has an interdomain token, not a complete authentication, authorization and data-protection system. Production work includes:
+The [technical PHY file](../../demos/petstore/src/main/spp/petshop/technical-services.phy) supplies a generic Java logger for `invocationTrace`. It is called before each service, after it returns and when it fails.
 
-|Capability|Location|Verification|
+Business reviewers look at payment, status and rejection reasons. Technical reviewers look at these events. Note one detail: a reservation whose `fail` handler recorded a rejection returns normally, so the log shows an `after` event even though the reservation failed as business. The logs record which service ran and how it ended, not the customer's or the order's contents.
+
+Part V, Chapter 27, shows how to add custom Java metrics, alerts and controls through APP and PHY in the same way. Query caches and output masking need data adapters, not just interceptors. See the [technical example](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/petstore/docs/technical-services.md).
+
+## Security and Governance: Work Still Needed for Production
+
+The testing environment protects calls between domains with a shared token. That is not a complete system for authentication, authorization and data protection. A production deployment would add:
+
+|Capability|Where|What to Verify|
 |---|---|---|
-|Authentication/access control|Page and domain entries|Trusted caller; no impersonating another buyer|
-|Encryption/masking|Transfer, addresses, logs and output|No unauthorized sensitive disclosure|
-|Content fingerprints|Request registration|Changed content under same identity detected|
-|Tracing/metrics|Query, settlement, save and recovery|Locate delays and establish phase results|
-|Throttling/isolation/breakers|Browse/update entries and remote resources|Contain faults while confirming accepted updates|
+|Authentication and access control|Web pages and domain entry points|The caller is trusted; one buyer cannot act as another|
+|Encryption and masking|Network transfer, addresses, logs and output|No sensitive data reaches unauthorized readers|
+|Content fingerprints|Request registration|A changed request under the same identity is detected|
+|Tracing and metrics|Queries, settlement, saves and recovery|Delays can be located; the result of each phase is known|
+|Throttling, isolation and circuit breakers|Browse and update entry points; remote resources|Faults stay contained, while accepted updates are still confirmed|
 
-These are design tasks, not a claim all exist. Content fingerprints and ownership checks do not authenticate callers, as Part V, Chapter 25, explains.
+These are design tasks, not a claim that they all exist. A content fingerprint and an ownership check do not authenticate the caller (Part V, Chapter 25).
 
-Recommendations/images may degrade; payment cannot falsely report success or rejection after timeout. Correlate original requests, journals, ordinary saves and recovery, without SPP network catches.
+Some features may degrade under load, such as recommendations or images. Payment may not: after a timeout it must never falsely report success or rejection. To find out what happened, correlate the original request, the transfer journal, the ordinary saves and the recovery records. SPP code does not catch network errors itself.
 
 ## Produce an Integrated Record
 
-Check Chapters 29–30 numeric tables, then cancellation, return or reservation branches. Verify states, receipts, conservation, duplicates, versions, insufficient stock and unknown outcomes.
+Bring everything together in one test record:
 
-Keep performance comparison focused: serial versus parallel independent queries under identical business and resources, recording latency, overlap, throughput, errors and use. Add separate cache/projection comparisons if implemented. Appendix C holds detailed methodology.
+1. Check the number tables of Chapters 29 and 30.
+2. Run the cancellation, return and reservation branches of Chapter 31.
+3. Verify states, receipts, conservation sums, duplicate requests, stale versions, insufficient stock and unknown outcomes.
 
-Record source version, APP strategy, PHY resources and coverage. Business correctness, honored configuration and confirmable deployed results together complete the practice.
+If you compare performance, keep the comparison narrow. For example, compare serial with parallel independent queries, with the same business and the same resources. Record time per request, how much the branches overlapped, throughput, errors and resource use. Compare caching or field selection separately, and only once they are implemented. Appendix C describes the method.
+
+Record the source version, the APP strategy, the PHY resources and what the tests covered. The practice is complete when three things hold together: the business is correct, the configuration is honored, and the deployed results can be confirmed.
 
 
 ---
@@ -3320,7 +3745,15 @@ Record source version, APP strategy, PHY resources and coverage. Business correc
 
 # Part VII — Advanced Cases and Architectural Methods
 
-Bank deposits and reversals illustrate complex rules, followed by system migration, design review and the expression of complex requirements. We distinguish role-oriented modeling, commercial service architecture and current language implementation, using a hash table to show how simple concepts form complex algorithms. The cases yield reusable methods for participating identities, behavior, ownership and execution evidence. Chapters 36–38 report conversions of three public systems: AWS CardDemo, IBM GENAPP and, partially, S++ Exchange (rebuilt from the open-source OPEX exchange). Chapter 39 checks the project's claims against scenarios from those cases.
+This part moves from the Petstore to harder material.
+
+- Chapter 33 applies the method to bank deposits, where repayment allocation, interest and reversal make the rules complex.
+- Chapter 34 explains how to migrate an existing system, first object-oriented code and then legacy languages such as COBOL.
+- Chapter 35 separates three questions: what role-oriented modeling can express, what this service architecture is designed for, and what the current language implements. A hash table shows how simple concepts compose into a complex algorithm. The chapter ends with a review checklist.
+- Chapters 36–38 report conversions of three public systems: AWS CardDemo, IBM GENAPP and, partially, S++ Exchange (rebuilt from the open-source OPEX exchange).
+- Chapter 39 checks the project's claims against scenarios from those cases.
+
+Together, the cases give reusable methods for identifying participants and behavior, assigning ownership and collecting execution evidence.
 
 
 ---
@@ -3329,141 +3762,212 @@ Bank deposits and reversals illustrate complex rules, followed by system migrati
 
 # Chapter 33 — Bank Deposits, Repayment Allocation and Reversal
 
-The bank deposit case tests complex admission, authorization, repayment allocation, interest, accounting and reversal rules.
+The Petstore showed the method on a simple shop. The bank deposit case tests it on harder rules: who may deposit (admission), who must approve (authorization), how a deposit pays off debts (repayment allocation), interest, accounting entries and reversal.
 
-This chapter uses the repository's [bank deposit case study](../../demos/bank-deposit/README.md). Business logic is expressed in SPP, APP and PHY; tools generate the production Java code. Tests only prepare inputs, invoke generated services, assert outcomes and inject technical faults. Business rules and demonstration configuration have distinct sources; they do not represent every policy of the original bank system.
+This chapter uses the repository's [bank deposit case study](../../demos/bank-deposit/README.md). All business logic is written in SPP, APP and PHY; the tools generate the production Java code. The tests only prepare inputs, call the generated services, check the outcomes and inject technical faults. The business rules and the demo configuration come from different sources, and the case does not claim to cover every policy of the original bank system.
 
-## Distinct Participating Facts
+## Facts That Look Alike but Mean Different Things
 
-Accounts, debts, product policies, business dates, authorization evidence, funding sources, processing plans and original transactions all participate. Account balance, interest-bearing amount, interest owed, principal owed and overdraft exposure have different meanings. Their common representation as amounts does not justify combining them into one field.
+Many facts take part in a deposit: accounts, debts, product policies, the business date, authorization evidence, funding sources, processing plans and original transactions. Several of them are amounts:
 
-Front-office cash acceptance and core calculations may also have different amount conditions. Requiring a positive amount at the front office does not justify deleting a zero-amount repayment path in the core. Service contracts must preserve these differences between calling layers.
+- the **account balance**: money the customer has;
+- the **interest-bearing amount**: the part of the balance that earns interest;
+- **interest owed** and **principal owed**: what the customer owes the bank on an overdraft;
+- **overdraft exposure**: how much credit the bank has extended.
 
-The current case separates accounts, eligibility, calculations, fees, accruals, postings, deposits and reversals into capability directories. Each scenario has its own file and directly organizes queries, checks, calculations and updates. A single umbrella scenario does not hide every step. The [source navigation](../../demos/bank-deposit/docs/language-tour.md) identifies these capabilities.
+They are all numbers in the same currency, but they answer different questions. Putting them into one field would make the rules impossible to check.
 
-## Repayment Allocation and Actual Fund Destinations
+Different layers of the bank can also have different rules for the same amount. The front office may refuse a cash deposit of zero. The core calculation may still need to handle a zero amount on its repayment path. A rule in one layer is not a reason to delete a path in another. Service contracts must keep these differences between callers.
 
-Normal debt and impaired debt can have different principal and interest repayment priorities. Business calculations first produce explicit components; the scenario then organizes account changes and postings. Eligibility and authorization checks remain visible in the scenario, while APP and PHY connect queries and storage.
+The case is organized into capability folders: accounts, eligibility, calculations, fees, accruals, postings, deposits and reversals. Each scenario has its own file and calls its queries, checks, calculations and updates directly. No single umbrella scenario hides all the steps. The [source guide](../../demos/bank-deposit/docs/language-tour.md) lists the capabilities.
 
-Suppose a cash deposit of 100 US dollars repays 10 US dollars of interest and increases the customer's balance by 90 US dollars. The actual fund movements are:
+## Repayment Allocation and Where the Money Actually Goes
 
-```text
-Cash settlement account       −100
-Customer account               +90
-Bank interest-income account   +10
-Total fund movement              0
+When a customer with an overdraft deposits cash, the deposit first pays off what the customer owes. Calculations split the deposit into explicit components: how much pays overdraft interest, how much pays collection interest (interest charged on overdue amounts), how much pays overdraft principal, and how much is left to add to the customer's interest-bearing balance. The scenario then applies the account changes and the accounting entries (postings). Eligibility and authorization checks are visible in the scenario; APP and PHY connect the queries and the storage.
 
-Interest owed separately falls by 10: this is a debt-settlement fact.
+The transfers are in one quantum update, `settleCashDeposit`:
+
+```spp
+quantum update settleCashDeposit(
+    DepositAccount,
+    CashSettlementAccount,
+    InterestIncomeAccount,
+    CollectionInterestIncomeAccount,
+    CashDepositAgreement
+) {
+    if (cashDepositAgreement.interestBaseDelta >= 0) {
+        cashSettlementAccount.balance -> depositAccount.interestBase : cashDepositAgreement.interestBaseDelta;
+    } else {
+        depositAccount.interestBase -> cashSettlementAccount.balance : -cashDepositAgreement.interestBaseDelta;
+    }
+    cashSettlementAccount.balance -> depositAccount.overdraftInterest : cashDepositAgreement.interestPaid;
+    cashSettlementAccount.balance -> depositAccount.collectionInterest : cashDepositAgreement.collectionPaid;
+    cashSettlementAccount.balance -> depositAccount.overdraftPrincipal : cashDepositAgreement.principalPaid;
+}
 ```
 
-Treating a ten-dollar reduction in interest owed as the destination of funds is incomplete. Reducing debt explains how much less the customer owes; it does not explain where the money actually received by the bank is held. The case therefore explicitly introduces three internal accounts: interest income, collection-interest income and principal recovery. Calculations determine the components; quantum settlement updates actual recipients; the contract records the actual accounts and amounts; postings provide corresponding accounting evidence.
+The amounts owed are stored as negative quantum balances on the customer's account: an overdraft interest debt of 10 is `overdraftInterest = −10`. Paying it is a transfer from the cash settlement account into that position, which brings it back towards zero. The scenario's bounds make sure a payment never overshoots: `depositAccount.overdraftInterest: [null, 0]` means the debt position may never rise above zero, so the bank can never end up owing the customer through a debt field.
 
-Debt and exposure continue to follow the case's quantum-property conventions, but must not be counted again in the fund-conservation group above. Fund conservation and changes in debt express different facts. APP specifies the current fund-conservation group; the runtime still records actual changes, bounds and inverse-transaction information for the other quantum properties.
+Take a cash deposit of 100 US dollars by a customer who owes 10 US dollars of overdraft interest. The calculation assigns 10 to interest and 90 to the interest-bearing balance. The transfers give:
 
-Components need sufficient precision. Three-decimal interest can follow the agreed business mathematics; physical columns must not silently truncate it. Any required rounding must be explicit business policy. Demonstration parameters must also be distinguished from rules traced to original sources.
+```text
+Cash settlement account          −100
+Customer interest-bearing balance  +90
+Customer overdraft interest owed   +10   (from −10 to 0: the debt is paid)
+Total movement                       0
+```
 
-## Prepare Through Queries and Calculations, Then Settle Within the Transaction
+The cash arrived, and every unit of it went somewhere visible: 90 to the customer's balance and 10 to paying off the debt. Nothing was created or lost, and the debt is not counted twice, because paying the debt is the transfer itself.
 
-The [cash-deposit scenario](../../demos/bank-deposit/src/main/spp/bankdeposit/deposit/bankdeposit-scene-depositCash.spp) first queries the customer account, eligibility, funding counterparties and accrual facts in parallel. It then checks ownership, eligibility and authorization, and calculates fees, repayment components, postings and accruals. Updates that must hold together belong within an explicit transaction boundary.
+Recognising the 10 as the bank's interest income is a separate accounting step. This transfer does not do it. The deposit contract records the amounts paid and the internal accounts involved, and the postings provide the accounting evidence for the income.
 
-Opening an account establishes only a zero balance; depositing cash creates actual fund movements. The bank's internal recipient accounts must also be opened first. A first interest repayment cannot create nonzero funds from nothing.
+Components need enough precision. If interest is computed to three decimal places by the agreed business formula, the database columns must not silently cut it to two. Any rounding must be a written business rule. Demo parameters must also be kept apart from rules traced to original sources.
 
-Within the transaction, quantum settlement comes first. Subsequent calculations of accrual and processing information prepare facts for ordinary saves, which persist account metadata, the deposit contract and postings. These calculations have dependencies preserved by the serial flow; parallel ordinary updates remain subject to their prerequisites. The scenario declares the complete business boundary, while APP and PHY implement it using actual resources.
+## Prepare with Queries and Calculations, Then Settle in the Transaction
 
-## Authorization Checks and Resuming After Authorization
+The [cash-deposit scenario](../../demos/bank-deposit/src/main/spp/bankdeposit/deposit/bankdeposit-scene-depositCash.spp) first loads, in parallel, the customer account, its eligibility, the internal counterparty accounts and the accrual facts. It then checks ownership, eligibility and authorization, and calculates fees, repayment components, postings and accruals. Updates that must succeed or fail together are placed inside one explicit `transaction`.
 
-Pending authorization is a business outcome, not a generic technical exception. The current case supports eligibility and authorization assessment. Persisting pending applications, choosing the authorization domain and resuming across processes still have boundaries to resolve.
+Opening an account creates only zero balances; a cash deposit creates real movements. The cash settlement account and the bank's internal accounts that the contract refers to must also be opened before the first deposit.
 
-A complete resumption flow should requery and recheck potentially changed eligibility after authorization arrives, then execute against current facts. Existing authorization checks do not constitute that complete workflow. The case's [known issues](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/known-issues-latest.md) records the distinction.
+Inside the transaction, quantum settlement comes first. Further calculations then prepare accrual and processing facts for the ordinary saves, which store the account details, the deposit contract and the postings. These calculations depend on each other, and the serial order of the scenario keeps those dependencies. Ordinary saves that may run in parallel still wait for the facts they need. The scenario states the complete business boundary; APP and PHY implement it on the real resources.
+
+## Authorization Checks and Resuming After Approval
+
+A large deposit may need a supervisor's approval. “Pending authorization” is a business outcome, not a technical error. The current case checks eligibility and decides whether authorization is required. It does not yet store pending requests, choose which domain handles authorization, or resume a request in another process.
+
+A complete resumption flow would work like this: when the approval arrives, read the account again, check eligibility again (it may have changed while waiting), then run the deposit against the current facts. The existing checks are not yet that complete workflow. The case's [known issues](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/known-issues-latest.md) record this gap.
 
 ## Reversal Driven by the Original Transaction
 
-The [cash-reversal scenario](../../demos/bank-deposit/src/main/spp/bankdeposit/reversal/bankdeposit-scene-reverseCash.spp) queries the original contract, actual postings and current account facts. It checks original ownership, recipient accounts, reversal eligibility and posting evidence, then derives reverse movements from the original settled components. Changed policies or loan status must not cause reallocation of the original amount.
+A reversal cancels an earlier deposit, for example one entered by mistake. The [cash-reversal scenario](../../demos/bank-deposit/src/main/spp/bankdeposit/reversal/bankdeposit-scene-reverseCash.spp) loads the original contract, the postings it produced and the current account facts. It checks who owned the original, which internal accounts the original contract recorded, whether reversal is allowed, and the posting evidence. It then derives the reverse movements from the components that were actually settled. If policies or the loan status changed since, the original amount must not be allocated again under the new rules.
 
-If 100 US dollars is deposited and another five US dollars arrives later, reversing the first deposit must preserve the later five US dollars. Reversal must not restore the entire account to its old snapshot. Similarly, the original agreement records the fee and internal recipient accounts; current rates or account routing must not select them again.
+Example: 100 US dollars is deposited, and later another 5 US dollars arrives. Reversing the first deposit must keep the later 5. It must not reset the account to its old snapshot. In the same way, the original contract records the fee and the internal accounts. The reversal uses those, not today's rates or today's account routing.
 
-The contract preserves a snapshot of settled postings. Before reversal, actual postings are compared against that evidence. Corrupted accounts, amounts or records must cause explicit rejection; balanced totals alone do not justify proceeding. Cross-day handling, Mode2, accruals and current eligibility also have their own checks and calculations.
+The contract keeps a snapshot of the postings that were settled. Before reversing, the system compares the actual postings with that snapshot. If an account, an amount or a record has been damaged, the reversal is rejected with a clear reason. Totals that happen to balance are not enough to proceed. Reversals on a later business day, accruals and current eligibility have their own checks and calculations.
 
-A separate [read-only reversal preview](../../demos/bank-deposit/src/main/spp/bankdeposit/reversal/bankdeposit-scene-previewCashReversal.spp) runs the same preparatory queries, checks and candidate calculations without settlement or persistence. Displaying eight candidate posting lines does not mean accounting facts have changed. Formal reversal must check current facts again.
+A separate [read-only reversal preview](../../demos/bank-deposit/src/main/spp/bankdeposit/reversal/bankdeposit-scene-previewCashReversal.spp) runs the same queries, checks and candidate calculations, but settles and stores nothing. It may show eight candidate posting lines; no accounting fact has changed. The real reversal checks the current facts again.
 
-## Recovery from the Same Failure Under Different Deployments
+## The Same Failure Under Two Deployments
 
-In develop, related updates share a local transaction resource. If saving reversal postings fails, quantum and ordinary changes roll back together. The original transaction remains unreversed and can be retried after the outcome is confirmed.
+The case runs in two environments, as the Petstore does (Chapter 32).
 
-In testing, quantum storage and ordinary records are separate. After quantum settlement, some ordinary Saga stages may already have committed. A later posting-save failure can trigger an inverse transaction for quantum funds, while already-committed ordinary facts may remain. The current case explicitly preserves `RECOVERY_REQUIRED` and `handled=false`. Restoring funds is not proof that the whole business activity has been undone.
+In **develop**, all updates share one local database transaction. If saving the reversal postings fails, the quantum and ordinary changes roll back together. The original deposit stays unreversed, and the reversal can be retried once the outcome is confirmed.
 
-This demonstrates the implementation boundary discussed in Part IV, Chapter 21. The architectural possibility of version-guarded automatic reversal for ordinary updates does not mean every repository and deployment already supports it. The case's `fail` block saves a failure-disposition record. It records that this transaction's fund movement was not completed only after the system confirms `ROLLED_BACK` or `REVERSED`; a reconciliation record cannot replace actual recovery.
+In **testing**, quantum balances and ordinary records are in separate stores. The ordinary saves are run as a **Saga**: a sequence of separately committed steps, where a failure is handled by undoing the steps already done. After quantum settlement, some ordinary steps may already have committed. If a later posting save fails, the runtime can reverse the quantum funds, but ordinary facts that were already committed may remain. The case reports this honestly as `RECOVERY_REQUIRED` with `handled=false`. Getting the money back is not proof that the whole business activity was undone.
 
-The disposition record preserves the contract and system failure information as they stood at the time. Later queries must still show the original cause, phase and recovery status, without current balances or associations overwriting them. If saving that record also fails, the original transaction failure and actual recovery state must remain available.
+This is the implementation boundary discussed in Part IV, Chapter 21. The architecture allows automatic, version-guarded undo of ordinary updates, but not every repository and deployment supports it yet. The case's `fail` block saves a failure-disposition record. It records “this transaction moved no money” only after the system confirms `ROLLED_BACK` or `REVERSED`. A reconciliation record cannot replace real recovery.
+
+The disposition record keeps the contract and the system failure information as they were at that moment. Later queries must still show the original cause, phase and recovery status, not current balances or links that changed since. If saving this record also fails, the original failure and the real recovery state must still be available.
 
 ## From Web Operations to Verification Evidence
 
-The [Chinese-language deposit workbench](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/web-workbench.md) supports account opening, cash deposits, reversal previews, formal reversals and accounting queries. The page submits participants and displays results; it does not calculate fees or repayment allocation. Communication loss is shown as an unconfirmed outcome, without automatically resubmitting an update or presenting input balances and candidate postings as settled facts.
+The [Chinese-language deposit workbench](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/web-workbench.md) supports opening accounts, cash deposits, reversal previews, real reversals and accounting queries. The page only submits participants and shows results; it does not compute fees or repayment allocation itself. When the connection is lost, the page shows the outcome as unconfirmed. It does not resend the update automatically, and it does not present the entered balances or candidate postings as settled facts.
 
-Verification includes real JDBC storage, rule vectors, failures in two environments, concurrent contention, request idempotency, independent-process restarts and browser flows. See the [latest verification record](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/latest-refactoring-verification.md) and Appendix F for configurations, batches and limits. Outstanding ordinary Saga recovery, complete authorization resumption and automatic resolution of unknown settlement outcomes remain separately documented in the [completion audit](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/completion-audit.md).
+Verification covers real JDBC storage, rule test vectors, failures in both environments, concurrent contention, duplicate requests, restarts of independent processes and browser flows. See the [latest verification record](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/latest-refactoring-verification.md) and Appendix F for configurations, batches and limits. Three items remain open and are documented in the [completion audit](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/completion-audit.md): Saga recovery of ordinary saves, complete authorization resumption, and automatic resolution of unknown settlement outcomes.
 
-Complex business becomes manageable by expressing rules, participating facts, processing plans, settlement and recovery separately, then connecting them through scenarios. Existing evidence supports defined paths. Original COBOL execution and bank-confirmed results remain distinct evidence levels; test counts alone cannot establish business equivalence.
+Complex business becomes manageable when rules, facts, processing plans, settlement and recovery are each written down separately and then connected through scenarios. The existing evidence supports the paths it tested. Running the original COBOL program and results confirmed by a bank are stronger, separate levels of evidence. Test counts alone cannot prove business equivalence.
 
 
 ---
 
 <a id="section-40"></a>
 
-# Chapter 34 — Migrating an Existing Object-Oriented System
+# Chapter 34 — Migrating an Existing System: Object-Oriented and Legacy Code
 
-Migrate one complete, verifiable activity at a time, starting from its promised result.
+Do not migrate a whole system at once. Migrate one complete activity at a time, one you can verify, and start from the result it promises. The first half of this chapter applies this to an object-oriented system, such as a Java application. The second half applies it to legacy-language systems such as COBOL, which have no classes to start from.
 
-## Choose a Verifiable Business Line
+## Choose a Business Line You Can Verify
 
-Select clear inputs, durable results and failure rules, such as funding or payment. Preserve normal, rejection, duplicate and competition cases. Existing databases/interfaces can remain technical infrastructure.
+Pick an activity with clear inputs, durable results and known failure rules, such as wallet funding or order payment. Collect the cases the old system already handles: the normal case, rejections, duplicate requests and two requests competing for the same balance. These cases become your acceptance tests. The existing databases and interfaces can stay in place as technical infrastructure.
 
-The migration unit needs completion criteria. Moving a formula without actual settlement is calculation migration, not replacement of a transaction.
+Each migration unit needs a definition of “done”. If you move only the discount formula but the old system still settles the payment, you have migrated a calculation, not the payment. Say so in your progress reports.
 
-## Identify Participating Identities from Classes
+## Find the Roles Hidden in the Classes
 
-Read requirements and calls to separate User/Product duties by scenario. Identify buyer, payer, owner and fulfillment roles, players, borrowed and owned facts.
+Read the requirements and follow the calls. A `User` class is usually several roles at once: the buyer of an order, the payer of a payment, the owner of an address, the recipient of a shipment. A `Product` class may be both catalog goods and an inventory item. For each scenario, list which role it needs, which entity plays it, which facts are borrowed from the player and which facts the role owns.
 
-DTO fields are clues, not ready-made Roles. Reassess use, ownership and lifecycle; move technical keys and versions to application configuration.
+DTO fields are clues, not ready-made roles. A `PaymentDTO` may carry an order ID, a version number and a user ID. Ask of each field: what is it used for, who owns it, and how long does it live? Business facts go into roles and contracts. Technical keys and row versions go into APP.
 
 ## Make Hidden Cooperation Visible
 
-Identify access, qualification, calculation and persistence and establish atomic contracts. Place whole-activity order and boundaries in scenarios for review.
+In an object-oriented service, one method often does many things in an order that only the code shows. Here is a typical Java payment method:
 
-Pure calculation can migrate first with equal-input comparison, then facts, identity and settlement. Use independent expected results or historical evidence; copying a formula twice is not a correctness proof.
+```java
+@Transactional
+public Receipt pay(String userId, String orderId) {
+    User user = userRepo.findById(userId).orElseThrow();
+    Order order = orderRepo.findById(orderId).orElseThrow();
+    if (!order.getUserId().equals(userId)) throw new NotFound();
+    if (order.getStatus() != UNPAID) throw new NotPayable();
+    if (user.getWallet().compareTo(order.getTotal()) < 0) throw new InsufficientFunds();
+    user.setWallet(user.getWallet().subtract(order.getTotal()));
+    merchant.setCash(merchant.getCash().add(order.getTotal()));
+    order.setStatus(PAID);
+    return receiptRepo.save(new Receipt(order));
+}
+```
 
-## Control Deployment
+It works, but every responsibility is mixed into one body: lookups, ownership, eligibility, the amount, the money movement and the saves. The wallet update is a read-then-write, so two concurrent payments could both pass the funds check.
 
-Initially co-locate new services and existing adapters, limiting simultaneous changes to models, protocols and resources. Later split according to capacity and team ownership.
+To migrate it, separate these responsibilities into atomic services, then let a scenario state the order. The Petstore payment from Chapter 30 is the result:
 
-Data migration needs its own design for changed role, detail and snapshot structures. Decoding old records does not prove correct identity/ownership. Define authoritative writers during transition to avoid conflicting double writes.
+```spp
+atomic check checkPaymentEligibility(Buyer, ShopOrder) {
+    require(shopOrder.status == OrderStatus.UNPAID, RejectionCode.ORDER_NOT_PAYABLE);
+    require(buyer.wallet >= shopOrder.total, RejectionCode.INSUFFICIENT_FUNDS);
+}
+```
+
+```spp
+atomic calculate preparePayment(ShopOrder, PaymentAgreement) {
+    paymentAgreement.paymentAmount = shopOrder.total;
+    shopOrder.status = OrderStatus.PAID;
+}
+```
+
+```spp
+quantum update payOrderFunds(Buyer, Merchant, PaymentAgreement) {
+    buyer.wallet -> merchant.cash : paymentAgreement.paymentAmount;
+}
+```
+
+The lookups become `findBuyer` and `findShopOrder`, which every entity has. The ownership check becomes `checkOrderOwner`. The two `set` calls on balances become one transfer with a bound (`buyer.wallet: [0, null]`), which is checked when the transfer runs, so the race is gone. The scenario then lists these steps in order, and a reviewer can read the whole activity in one short file.
+
+Migrate pure calculations first, such as pricing or interest. Compare old and new on the same inputs. Then migrate facts and identities, and finally settlement. Use expected results from an independent source or from history. If you copy the same formula into both systems, they will agree even when the formula is wrong, so agreement proves nothing.
+
+## Control the Deployment
+
+At first, run the new services next to adapters for the old system, in the same deployment. This limits how many things change at once: models, protocols and resources. Split the deployment later, when capacity or team ownership requires it.
+
+Data migration needs its own design. Roles, detail records and snapshots may be shaped differently from the old tables. Decoding old records correctly does not prove that identity and ownership are correct. During the transition, decide for each fact which system is the one that writes it. Two systems writing the same fact at the same time will conflict.
 
 ## Legacy-Language Systems
 
-COBOL, RPG and C systems have no class model to start from, so the method above is applied per program, with the original system as the answer key:
+COBOL, RPG and C systems have no class model to start from. The method above is applied per program instead, with the original system as the answer key. A few terms first: an **oracle** is a trusted way to compute the correct answer, here the original program itself; a **differential test (difftest)** runs the original and the new code on the same inputs and compares the outputs.
 
-1. **Oracle.** Run the pinned original. Our conversion toolkit converts COBOL/CICS programs to executable Java for this purpose; where it cannot yet handle a program, the original is compiled with GnuCOBOL, with OCESQL and PostgreSQL for embedded SQL. A C program can be run natively. Shims that stand in for missing runtime services, such as a date service or a subset of IMS calls, are labelled as such in the evidence.
-2. **Fragments.** AST tooling splits each program into paragraphs and sections and produces a rule card (SPEC) and an S++ skeleton. The interface (participants, roles, contracts) is designed first by the lead.
-3. **Drafting.** A specialised model drafts S++ per fragment. Whole programs are not drafted in one piece.
-4. **Gates.** The compiler, then a differential test (difftest) that runs the original and the generated S++ service on the same inputs and compares output records, file or table after-images, communication areas, exit status and abend class byte by byte.
-5. **Review.** The lead corrects drafts and classifies every remaining difference: intentional, converter defect, approved, or environment limit. Source defects are preserved unless a decision says otherwise.
-6. **Hand-over.** Accepted difftest cases are exported as `.spptest` suites, so the delivered S++ can be tested without the old system.
+1. **Oracle.** Run the pinned original version. Our conversion toolkit converts COBOL/CICS programs into executable Java for this purpose. Where it cannot yet handle a program, the original is compiled with GnuCOBOL, with OCESQL and PostgreSQL for embedded SQL. A C program can be run natively. Stand-ins for missing runtime services, such as a date service or a subset of IMS calls, are called **shims** and are labelled as such in the evidence.
+2. **Fragments.** Tools that read the program's syntax tree (AST) split each program into paragraphs and sections. For each, they produce a rule card (SPEC) and an S++ skeleton. The lead engineer designs the interface first: participants, roles and contracts.
+3. **Drafting.** A specialised AI model drafts the S++ for each fragment. Whole programs are never drafted in one piece.
+4. **Gates.** First the compiler must accept the draft. Then the difftest runs the original and the generated S++ service on the same inputs and compares, byte by byte: output records, file or table contents after the run, communication areas, exit status and abend class (the category of an abnormal end).
+5. **Review.** The lead corrects drafts and classifies every remaining difference as intentional, converter defect, approved, or environment limit. Defects in the original source are kept unless a decision says otherwise, because the goal is the same behavior.
+6. **Hand-over.** Accepted difftest cases are exported as `.spptest` suites. The delivered S++ can then be tested without the old system.
 
-Migration adapters (record codecs, file and screen boundaries) are counted as scaffolding, separately from both the legacy source and the S++ business code. Chapters 36 and 37 apply this route to two public COBOL samples; at the time of writing no RPG or C case is published.
+Migration adapters, such as record codecs and file and screen boundaries, are counted as scaffolding. They are counted separately from both the legacy source and the S++ business code. Chapters 36 and 37 apply this route to two public COBOL samples. At the time of writing, no RPG or C case is published.
 
 ## Advance with Evidence
 
-Retain versions, examples, durable outcomes and faults. Generation, local calculation, actual settlement and cross-process recovery represent different progress.
+Keep versions, examples, durable outcomes and fault tests for every step. Report progress at the right level. “It generates” is less than “it calculates correctly locally”, which is less than “it settles real balances”, which is less than “it recovers across processes”.
 
-Completion returns to acceptance conditions: clear model, correct behavior, resources and operational recovery. Then new boundaries become maintainable system structure.
+The migration of an activity is complete when its acceptance conditions hold: the model is clear, the behavior is correct, the resources are configured and recovery works in operation. Only then do the new boundaries become maintainable system structure.
 
 
 ---
 
 <a id="section-41"></a>
 
-# Chapter 35 — Architecture Review and Capability Boundaries
+# Chapter 35 — Architecture Review: Modeling Method, Scope and Limits
 
-Review the modeling method, architectural scope and demonstrated implementation guarantees separately.
+This chapter separates three questions that are often mixed up. What can role-oriented modeling express? What kind of systems is this service architecture designed for? What does the current S++ implementation actually guarantee? It ends with a checklist for reviewing a design.
 
 ## Modeling Method and Architectural Approach Are Two Levels
 
@@ -3522,35 +4026,58 @@ This integration needs the appropriate calculation or data-adapter interface. Th
 
 Complex requirements can thus be divided between explicit business models and reusable technical implementations. Their complexity does not require algorithms, data structures and deployment details all to enter the business language. Review whether responsibilities are clear, composition complete and each layer fulfills its contract.
 
-## Review Model Meaning
+## A Review Checklist
 
-Each role explains player, behavior and own facts. Each contract identifies activity, parties and terms. Fields have owners and purposes; business credentials and technical identity have their places.
+The rest of this chapter turns the book into questions a reviewer can ask of any S++ design.
 
-List-wrapper roles and generic-return contracts need reconsideration. Independently maintained duplicate properties need explicit ownership.
+### Review Model Meaning
 
-## Review Composition
+- Does each role say who plays it, which behavior it takes part in and which facts it owns?
+- Does each contract name the activity, the parties and the agreed terms?
+- Does each field have one owner and a stated purpose? Business identifiers (an order number a customer sees) belong in SPP; technical identity (row keys, versions) belongs in APP.
 
-Services need clear duties; scenarios understandable dependencies and completion. Before parallel, check inputs, read/write conflicts and failure joins; before transaction, scope/resources; after phased execution, recovery owners.
+Two patterns usually signal a modeling mistake. A **list-wrapper role** is a role that exists only to hold a list, such as `Role OrderList { ShopOrder[] orders; }` with no meaning of its own; usually the scenario should take `ShopOrder[]` directly. A **generic-return contract** is one contract such as `Contract Result { String code; String message; String payload; }` shared by every service; it hides what each activity actually produces. Also look for the same fact stored twice and maintained independently, for example a customer address copied into the order and the invoice with no rule for which one wins. Give such a fact one owner, or state explicitly that the copy is a snapshot.
 
-A check failure ends its enclosing block and rolls back only when that block is the transaction; REQUIRED is not separate commit; co-location does not change domains; remote failure does not prove no transaction occurred. Explain these concrete effects.
+### Review Composition
 
-## Review Benefits and Costs
+- Does each service have one clear duty?
+- Can you see, in each scenario, what each step waits for and when the activity is complete?
+- Before a `parallel` block: are all inputs ready, do the branches write the same facts, and what happens when one branch fails?
+- Before a `transaction`: which resources does it cover?
+- After phased execution in separate stores: who recovers a phase that failed?
 
-Roles and declarations reduce mixed logic but concentrate mapping, metadata and plans in tools/runtime. Teams must maintain them and understand output.
+Reviewers should also be able to explain four rules with concrete effects:
 
-Simple business may not justify extra layers. Multiple-party cooperation, complex rules, conservation and environments benefit from explicit contracts. Decide according to real team/system needs.
+1. A failing check ends the block it is in. It rolls back the transaction only when that block is the transaction block itself. For example, in `transaction { checkLimit; payOrderFunds; }` a failing `checkLimit` rolls the transaction back. Inside `transaction { serial { checkLimit; } payOrderFunds; }` the failure only leaves the `serial` block, and the payment still runs.
+2. `transaction REQUIRED` joins the outer transaction; it is not a separate commit.
+3. Running two domains in one process does not merge them into one domain.
+4. A remote call that failed does not prove that nothing happened on the other side; the outcome may be unknown.
 
-## Review Evidence Levels
+### Review Benefits and Costs
 
-Parsing proves accepted expression, compilation checked artifacts, running tests exercised paths, and faults/restarts specific recovery conditions. Performance also needs workload/resources.
+Roles and declarations take mixed-in technical logic out of the business code. The cost moves elsewhere: mapping, metadata and execution plans are now in tools and the runtime. The team must maintain them and understand the generated output.
 
-Separating levels avoids claiming all reliability from one build. Maintain limits with versions so promises match capability.
+A simple business function, such as a form that saves one record, may not justify the extra layers. Explicit contracts pay off when several parties cooperate, when rules are complex, when value must be conserved, and when the same business runs in several environments. Decide by the real needs of the team and the system.
 
-## Keep Architecture Explainable
+### Review Evidence Levels
 
-Trace each activity through identity, behavior, contract, ownership and result. Locate unfinished phases on failure, responsibility on change and critical paths on optimization.
+Each kind of evidence proves something different:
 
-This book connects participants and behavior through roles/services into scenarios, then APP/PHY into running systems. That connection also guides continuous review and evolution.
+|Evidence|What It Shows|
+|---|---|
+|The source parses|The text is valid S++|
+|It compiles|The generated artifacts passed the compiler's checks|
+|Tests run|The tested paths behave as expected|
+|Fault and restart tests pass|The specific recovery conditions tested work|
+|A benchmark ran|Throughput for a stated workload on stated hardware|
+
+Keep these levels apart. One successful build does not prove reliability. Record the known limits with each version, so that promises match what is actually delivered.
+
+## Keep the Architecture Explainable
+
+Trace each activity through its identities, behavior, contract, ownership and result. When something fails, you should be able to say which phase did not finish. When something changes, you should know who is responsible. When something is slow, you should be able to find the critical path.
+
+This book connects participants and behavior through roles and services into scenarios, and then through APP and PHY into running systems. The same connection guides review and evolution over the life of the system.
 
 
 ---
@@ -3561,6 +4088,18 @@ This book connects participants and behavior through roles/services into scenari
 
 AWS CardDemo is a public COBOL sample of credit-card processing (Apache-2.0). It applies the legacy-language route of Chapter 34 to batch jobs, CICS online flows and Db2 programs. The public material is in the repository's [CardDemo directory](../../demos/carddemo/README.md) and its [report](../../demos/carddemo/REPORT.md).
 
+## Mainframe Terms Used in This Chapter
+
+Chapters 36 and 37 use a few IBM mainframe terms. You do not need mainframe experience to follow them:
+
+- **CICS** is the transaction monitor that runs online programs, the ones a clerk uses at a terminal.
+- **Batch jobs** run without a user, usually at night, and are started by **JCL** (job control language) scripts.
+- **VSAM** is a file system with keyed records, similar to a simple key-value table. **Db2** is IBM's relational database. **IMS** is an older hierarchical database; **DL/I** is its call interface.
+- A **copybook** is a shared COBOL source fragment, usually a record layout, included by several programs.
+- A **BMS map** describes one screen of a 3270 terminal.
+- The **COMMAREA** (communication area) is the block of bytes a CICS program receives from its caller and hands back.
+- An **abend** is an abnormal end of a program, similar to an uncaught exception; its **abend class** says what kind of failure it was.
+
 ## Source System and Scale
 
 The upstream is pinned at commit `59cc6c2f`. Its tracked files contain 44 COBOL sources (30,175 physical lines; 25 use `EXEC CICS`, 12 are core batch), 62 copybooks, 55 JCL members and 21 BMS maps. Data lives in VSAM key-sequenced files and, for an extension, in Db2 tables.
@@ -3569,11 +4108,11 @@ The published conversion covers 44 programs: the 12 core batch jobs and 22 onlin
 
 ## Approach
 
-Each program received a rule card and an S++ skeleton generated from its AST. The specialised model drafted S++ from them; the lead corrected the draft, and the per-program record states which parts were kept (in COACTUPC, for example, the draft mixed in Java and was rewritten). Money is integer cents with legacy field widths made explicit; outcomes are enums; balance effects are quantum transfers. A small adapter per program supplies what the original receives from files and the 3270 terminal: keyed access, fixed-width records and screen text. Adapters are migration scaffolding and are not counted as S++.
+The route of Chapter 34 was applied to each program. Tools generated a rule card and an S++ skeleton from the program's syntax tree (AST). A specialised AI model drafted the S++ from them, and the lead engineer corrected the draft; and the per-program record states which parts were kept (in COACTUPC, for example, the draft mixed in Java and was rewritten). Three modeling choices run through the whole case. Money is held as whole cents, and the field widths of the old records are stated explicitly, so overflow behaves as in COBOL. Outcomes, such as “posted” or “rejected”, are enum values instead of status codes. Every change to a balance is a quantum transfer. A small adapter per program supplies what the original receives from files and the 3270 terminal: keyed access, fixed-width records and screen text. Adapters are migration scaffolding and are not counted as S++.
 
 ## Verification
 
-The oracle is the original program compiled with GnuCOBOL 3.1.2 (IBM dialect, Berkeley DB indexed files, frozen clock), with OCESQL and PostgreSQL 14 for the Db2 programs. Our conversion toolkit was tried first for each online program; where it could not yet process one, the GnuCOBOL path was used and the converter defect was recorded. For every case the harness compares output records, file after-images, COMMAREA bytes, exit status and abend class.
+The oracle, the trusted source of correct answers, is the original program compiled with GnuCOBOL 3.1.2 (IBM dialect, Berkeley DB indexed files, frozen clock), with OCESQL and PostgreSQL 14 for the Db2 programs. Our conversion toolkit was tried first for each online program; where it could not yet process one, the GnuCOBOL path was used and the converter defect was recorded. For every case the harness compares output records, file after-images, COMMAREA bytes, exit status and abend class.
 
 |Evidence|Result|
 |---|---|
@@ -3585,7 +4124,7 @@ Source defects are reproduced, not fixed. In the daily transaction report (CBTRN
 
 ## What the S++ Looks Like
 
-The daily posting job (CBTRN02C, 731 COBOL lines, 102 S++ lines) decides the outcome in a calculate and moves four balances in one quantum update:
+The daily posting job (CBTRN02C, 731 COBOL lines, 102 S++ lines) reads each card transaction and posts it to the account. A calculation decides the outcome first. Then one quantum update moves four balances together, so either all four change or none does:
 
 ```spp
 quantum update postMovements(PostingFacts, PostingPlan, PostingLegs) {
@@ -3606,6 +4145,8 @@ Scenario postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
     }
 }
 ```
+
+The code picks the direction of each arrow from the sign of the change, so the amount moved is never negative. The scenario calls the transfer only when the outcome is “posted”; a rejected transaction moves nothing.
 
 The bill payment flow (COBIL00C, 572 COBOL lines, 74 S++ lines) keeps the whole decision chain in one calculate. The order of the branches is the order of the original checks:
 
@@ -3646,27 +4187,27 @@ Structure changed more than size. COBOL paragraphs that move records field by fi
 
 # Chapter 37 — Case Study: IBM GENAPP (COBOL, CICS, Db2 Insurance)
 
-GENAPP is IBM's public CICS sample of a general insurance application: customers and Motor, House, Endowment and Commercial policies, stored in Db2 with VSAM copies. It is licensed under EPL-2.0, so the converted S++ files carry IBM's notice and the same licence. This case uses our conversion toolkit as the oracle, where CardDemo (Chapter 36) mostly used GnuCOBOL.
+GENAPP is IBM's public CICS sample of a general insurance application: customers and Motor, House, Endowment and Commercial policies, stored in Db2 with VSAM copies. It is licensed under EPL-2.0, so the converted S++ files carry IBM's notice and the same licence. This case uses our conversion toolkit as the oracle, where CardDemo (Chapter 36) mostly used GnuCOBOL. The mainframe terms are explained at the start of Chapter 36.
 
 ## Source System and Scale
 
-The upstream [cics-genapp](https://github.com/cicsdev/cics-genapp) is pinned at commit `f6f3f4b2`. It has 31 COBOL programs with 8,982 physical lines, 500 `EXEC CICS` and 56 `EXEC SQL` statements, 13 copybooks (417 lines), 29 JCL members and one BMS map. The Db2 JCL defines 8 tables and 9 indexes. All 31 programs are covered: customer add, inquiry and update; policy add, inquiry, update and delete for Motor, House and Endowment; add, inquiry and delete for Commercial; five headless front-end transactions; statistics, setup and diagnostic-queue programs.
+The upstream [cics-genapp](https://github.com/cicsdev/cics-genapp) is pinned at commit `f6f3f4b2`. It has 31 COBOL programs with 8,982 physical lines, 500 `EXEC CICS` and 56 `EXEC SQL` statements, 13 copybooks (417 lines), 29 JCL members and one BMS map. The Db2 JCL defines 8 tables and 9 indexes. All 31 programs are covered: customer add, inquiry and update; policy add, inquiry, update and delete for Motor, House and Endowment; add, inquiry and delete for Commercial; five front-end transactions that run without a screen (headless); statistics, setup and diagnostic-queue programs.
 
 ## Approach
 
-The route of Chapter 34 was applied per program: rule card, S++ skeleton, model draft, lead correction, difftest gate. In this pilot S++ holds the business decisions. A Java adapter, generated APP services and an H2 database perform the COMMAREA encoding, Db2 access and VSAM record operations. The adapter and test harness (1,763 lines) are migration scaffolding, counted on neither side below.
+The route of Chapter 34 was applied per program: rule card, S++ skeleton, AI model draft, correction by the lead engineer, and the difftest gate. This case is a pilot with a narrower split than CardDemo: S++ holds the business decisions, such as which return code an operation gives and whether its changes are applied, and the storage stays outside S++. A Java adapter, generated APP services and an H2 database perform the COMMAREA encoding, Db2 access and VSAM record operations. The adapter and test harness (1,763 lines) are migration scaffolding, counted on neither side below.
 
 ## Verification
 
-The oracle is the pinned COBOL converted to Java by our toolkit and run against its own H2 database. Converter defects found on the way, such as a ten-digit number overflowing a nine-digit binary receiving field, were patched and recorded, so the oracle follows COBOL semantics rather than the converter's. Each operation compares the complete 32,500-byte COMMAREA, the abend code, seven business tables and two VSAM mirror tables; front-end transactions also compare response fields and the control queue.
+The oracle is the pinned COBOL converted to Java by our toolkit and run against its own H2 database. The oracle must follow COBOL rules, not the converter's, so its defects matter. Converter defects found on the way, such as a ten-digit number overflowing a nine-digit binary receiving field, were patched and recorded, so the oracle follows COBOL semantics rather than the converter's. Each operation compares the complete 32,500-byte COMMAREA, the abend code, seven business tables and two VSAM mirror tables; front-end transactions also compare response fields and the control queue.
 
 |Evidence|Result|
 |---|---|
 |Independent cases across 20 entry programs|714, 0 differences|
-|Lifecycles (Motor, House, Endowment, Commercial), 8 steps each, using the keys generated in earlier steps|32 operations, 0 differences|
+|Lifecycles (Motor, House, Endowment, Commercial), 8 steps each (for example add, inquire, update, delete), each step using the keys generated by earlier steps|32 operations, 0 differences|
 |Total|746 operations, 0 differences|
 
-Compatibility behaviour is preserved and recorded. For example, when the House or Endowment add fails, the original writes its error text into the Motor field, so the House reply carries an empty message; and a Motor update with a stale revision keeps the Db2 row while the VSAM copy is still rewritten. CICS screens, production Db2 concurrency and external named counters are outside the pilot. Native `.spptest` suites have not yet been generated for this case.
+Compatibility behaviour is preserved and recorded. For example, when the House or Endowment add fails, the original writes its error text into the Motor field, so the House reply carries an empty message; and a Motor update with a stale revision (an out-of-date version number) keeps the Db2 row while the VSAM copy is still rewritten. Such behavior is kept on purpose, because callers of the original may depend on it. CICS screens, production Db2 concurrency and the external CICS named counters that generate keys are outside the pilot. Native `.spptest` suites have not yet been generated for this case.
 
 ## What the S++ Looks Like
 
@@ -3692,7 +4233,7 @@ atomic calculate decideLGAPDB01(StoreFacts, StoreDecision) {
 }
 ```
 
-The scenario that exposes it is read-only: `readonly Scenario policyInsertResult(StoreFacts, StoreDecision) { decideLGAPDB01; }`. Storage outcomes enter as the enum `StoreResult`, so the rule reads as insurance logic rather than SQLCODE handling.
+The scenario that exposes it is read-only: `readonly Scenario policyInsertResult(StoreFacts, StoreDecision) { decideLGAPDB01; }`. The adapter performs the SQL and passes its outcome in as the enum `StoreResult`. The rule therefore reads as insurance logic (“customer missing”, “request too short”) rather than as handling of numeric SQLCODE values.
 
 ## Size and Structure
 
@@ -3724,7 +4265,7 @@ The verified part is the money path: order placement and cancellation, matching,
 
 ## Verification
 
-The work was cut into slices. Each slice was replayed checkpoint by checkpoint against the pinned OPEX, with differences classified.
+The work was cut into **slices**, each one a functional area such as trading or deposits. Each slice was **replayed** against the pinned OPEX: the same sequence of requests was sent to both systems, and the results were compared at **checkpoints** (a reply, a balance, a stored row). Every difference was either fixed or **classified**, that is, named and explained, for example as a reproduced defect of the original.
 
 |Area (slices)|Comparison|Result|
 |---|---|---|
@@ -3741,7 +4282,12 @@ The table reports each slice at its acceptance. Release 26.12 re-ran every suite
 
 ## Two Books and Reconciliation
 
-Matching was remodelled rather than transcribed. Every order first completes a two-leg conserved transaction with a virtual market account: a buyer hands money to the market and the market lends the goods; a seller hands goods to the market and the market owes the money. The market therefore keeps two books, bids and asks, as arrays (Chapter 16):
+Matching was remodelled rather than transcribed line by line. The idea is to treat the market itself as an account. Every new order first completes a conserved transaction of two transfers (two **legs**) with this virtual market account:
+
+- A buyer hands the money to the market, and the market lends the buyer a claim on the goods.
+- A seller hands the goods to the market, and the market owes the seller the money.
+
+The market therefore keeps two **books**, as arrays (Chapter 16): **bids** (waiting buy orders) and **asks** (waiting sell orders), each sorted by price. The service that records a buy order looks like this (excerpt):
 
 ```spp
 quantum update recordBuy(OrderRequest, TraderContract, Position, Settlement, MarketAccount) {
@@ -3751,7 +4297,9 @@ quantum update recordBuy(OrderRequest, TraderContract, Position, Settlement, Mar
 }
 ```
 
-Matching is reconciliation of the two books. While the best bid is at or above the best ask, one round offsets them; each round is one uninterruptible transaction, and a new order is always a later transaction. The earlier order sets the price. Each fill inside the round is a set of transfers:
+In `recordBuy`, `pay` is the buyer's money position, `market` the market account, and `item` the new entry in the bid book; `item.qty` records the goods the market lent to the order (it falls below zero when the order is recorded), and `item.claim` is what the market owes the order.
+
+Matching is then **reconciliation** of the two books. While the best bid price is at or above the best ask price, a buyer and a seller can trade, and one **round** offsets them. Each round is one uninterruptible transaction, and a new order is always a later transaction. The order that was in the book first sets the trade price. Each **fill** (one trade between one bid and one ask) inside the round is a set of transfers:
 
 ```spp
 ask.qty -> bid.qty : q;
@@ -3762,13 +4310,15 @@ ask.claim -> market.quoteFee.balance : feeFromClaim;
 if (p < bl.price) { market.cash -> bid.improvement : q * (bl.price - p); }
 ```
 
-For every offset pair the net change of `market.cash` is zero, and a cancellation moves the two entry legs back. Time-in-force rules are part of the same service: a fill-or-kill order that cannot be filled completely is reversed before any fill, and immediate-or-cancel remainders are reversed at the end of the round. The trading core with these services, its checks and its scenarios is one 429-line S++ file.
+Read the lines in order. The seller's `q` units repay the goods the market lent to the buyer's order. The buyer's claim pays out the goods, minus the buyer's fee, to the buyer's receiving account, and the fee to the market's fee account. The same happens on the seller's side with the money. If the buyer offered more than the trade price `p`, the difference (the **price improvement**) is returned from the market's cash. For every offset pair the net change of `market.cash` is zero.
 
-The model is implemented in S++ Community (formerly Basic) and hosted in QService (S++ Enterprise). Its parity is checked between the hosted group and Community's local execution of the same S++: 32 cases and 129 checkpoints in four configurations (ring or default collections, binary or Protobuf encoding), and per-command conservation over a 23,266-command workload. The latest revision's replay against the pinned OPEX, with its classified differences, is still being closed.
+A cancellation moves the two entry legs back. **Time-in-force** rules, which say how long an order may wait, are part of the same service. A **fill-or-kill** order must be filled completely at once or not at all; if it cannot be, it is reversed before any fill. An **immediate-or-cancel** order takes whatever can be filled now; its unfilled remainder is reversed at the end of the round. The trading core with these services, its checks and its scenarios is one 429-line S++ file.
+
+The model is implemented in S++ Community (formerly Basic) and hosted in QService, the closed S++ Enterprise service that keeps quantum balances and runs quantum services next to them. Its **parity**, meaning that both runtimes give the same results, is checked between the hosted group and Community's local execution of the same S++: 32 cases and 129 checkpoints in four configurations (ring or default collections, binary or Protobuf encoding), and per-command conservation over a 23,266-command workload. The latest revision's replay against the pinned OPEX, with its classified differences, is still being closed.
 
 ## Generated Matching Service and Measurements
 
-The order-book services form an APP push group (Chapter 22). The APP also selects representations, with no change to the S++:
+The order-book services form an APP **push group** (Chapter 22): APP declares that these services run inside QService, next to the balances, instead of in the application process. The APP also chooses how values and collections are stored, with no change to the S++. Decimals become 64-bit or 128-bit integers, and the books become ring buffers:
 
 ```app
 decimal default (32,14) as long128;
@@ -3831,13 +4381,15 @@ The S++ project makes several claims about readability, conservation, performanc
 
 The CardDemo posting job moves balance, cycle credit, cycle debit and category balance in one `quantum update` (Chapter 36). In S++ Exchange (rebuilt from the open-source OPEX exchange), a fill moves goods, buyer proceeds, buyer fee, seller proceeds, seller fee and possibly a price improvement in one reconcile round (Chapter 38). Neither contains rollback code. Bounds are checked once per command against the starting value plus the net delta of all legs; if any bound fails, no leg is applied (Chapter 20). Atomicity is a property of the command, not of code the developer writes.
 
+Bounds are the allowed ranges written at the call (`bounds { balance: [0, null]; }`), checked when the command runs.
+
 **Covers:** the 76 posting cases of CBTRN02C and the S++ Exchange trading replays. **Does not cover:** distributed transfers across separate QService deployments, which are reported as not yet supported.
 
 ## Scenario 2 — A Bound Instead of a Procedural Check
 
 **Claim:** balance-dependent limits are enforced at transfer time, so a read-then-transfer race cannot overdraw; a retry with the same request key returns the first result instead of moving value twice.
 
-The exchange demo limits what a user may move out to what that user has moved in, net (rule CR007). The limit is a quantum position, not a computed check:
+The public exchange demo adds a small credit-custody layer (Chapter 38). Its rules have identifiers such as CR002, CR007 and CR009. Rule CR007 says a user may move out at most what that user has moved in, net. The limit is a quantum position, not a computed check:
 
 ```spp
 Entity CreditLedger short ledger {
@@ -3857,6 +4409,8 @@ A move in transfers from the gateway's `mirror` into `allowance`; a move out tra
 
 The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated order matching on one thread measured 1.56 million orders/s (JVM default G1: 880,000) on AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU, JDK 25, a cloud host with about ±20% variation, with no hand-written server code (Chapter 38 gives the table and its hardware line).
 
+The tables, raw files and test counts behind this chapter are published at <https://servpp.com/performance/>.
+
 ## Scenario 4 — COBOL Paragraphs Collapse into One Calculate
 
 **Claim:** business rules live in one place, concise enough for reviewers to read line by line; redundancy is a defect.
@@ -3875,11 +4429,11 @@ An S++ Exchange cancellation moves the two entry legs back: the remaining goods 
 
 ## Scenario 6 — Crash and Restart
 
-**Claim:** QService keeps an asynchronous flow written by the coordinator (shipped to a standby coordinator) and recovers from it; quantum durability comes from replication, not per-transaction fsync.
+**Claim:** QService's space coordinator writes a log of committed commands (the **flow**) in the background, ships it to a standby coordinator, and recovers from it after a crash. Quantum balances are made durable by replication, not by forcing each transaction to disk (fsync).
 
-S++ Exchange slices 4 and 13 stop the writer JVM abruptly after committed trades. On reopening, the live book, order holds, wallet balances and retry markers are compared with the committed flow; a two-market test restores a common checkpoint and continues with cancellations. Slice 5 deletes the derived trade rows and rebuilds them from the reopened flow, comparing every field. In the hosted exchange demo, `kill -9` and restart leave balances, open orders and order ids identical.
+S++ Exchange slices 4 and 13 (Chapter 38) stop the writer JVM abruptly after committed trades. On reopening, the live book, order holds, wallet balances and retry markers are compared with the committed flow; a two-market test restores a common checkpoint and continues with cancellations. Slice 5 deletes the derived trade rows and rebuilds them from the reopened flow, comparing every field. In the hosted exchange demo, `kill -9` and restart leave balances, open orders and order ids identical.
 
-**Does not cover:** multi-space replica failure in these cases; the demo runs one space with an interim memory-mapped request log (Chapter 19).
+**Does not cover:** multi-space replica failure in these cases; the demo runs one space with an interim memory-mapped request log (Chapter 20).
 
 ## Scenario 7 — The Old System as the Answer Key
 
@@ -3919,7 +4473,7 @@ Claims not listed here, such as QService raw conservation throughput, are outsid
 
 # Appendices
 
-Appendices A–D develop definitions, assumptions, derivations and counterexamples for deeper reading. E provides language/runtime references; F sources and evidence. All equations use plain text.
+Appendices A–D develop definitions, assumptions, derivations and counterexamples for deeper reading. E provides language/runtime references; F sources and evidence; G is the language quick reference for release 26.12; H covers emit targets, APP keys and implementation bindings; I shows how to move work into APP and write your own implementation classes, with S++ Exchange as the worked example. All equations use plain text.
 
 
 ---
@@ -3932,7 +4486,7 @@ This appendix formalizes the participant–behavior model, composition and the c
 
 ## A1 Participants and Behavior Jointly Determine an Activity
 
-A transfers 100 US dollars to B. Participant configuration p includes both and the agreement; behavior b defines debit, credit, bounds and results:
+Account A transfers 100 US dollars to account B. The **participant configuration** p lists who and what takes part: both accounts and the agreement. The **behavior** b defines what happens: the debit, the credit, the bounds and the results. In the first and last lines below, the capital B on the left stands for the business activity; do not confuse it with account B:
 
 ```text
 B = p × b
@@ -3941,9 +4495,9 @@ b = complete the agreed transfer
 B = the business activity of A transferring 100 US dollars to B
 ```
 
-p is not an amount vector, and b not a number for arithmetic multiplication. The product expresses constitution. Replacing B with C changes the activity; replacing transfer with balance query changes objectives and results.
+p is not a vector of amounts, and b is not a number; × is not arithmetic multiplication. The product says that the activity is made of both parts. Replace account B with account C and you get a different activity. Replace “transfer” with “balance query” and the objective and the results change.
 
-“If either is missing the result is zero” means no defined activity forms without necessary participants or behavior. Missing payee is not a successful zero-amount transfer. Rejection differs from numerical zero.
+The book sometimes says “if either is missing, the result is zero”. This means that no defined activity exists without its necessary participants and its behavior. A transfer with no payee is not a successful transfer of zero; it is no transfer at all, and it must be rejected. A rejection is different from the number zero.
 
 ## A2 Define What Is Compared
 
@@ -3973,9 +4527,9 @@ S is whole business and Σ composition. In SPP, services carry individual respon
 
 ### Minimum Services and Composition Boundaries
 
-Quantum minimum is conservation between two quantum properties; other minimums are role operations. Field reads, expressions and local assignments stay internal rather than becoming smaller business services.
+How small can a service be? For quantum services, the smallest unit is one conserved transfer between two quantum properties, such as `origin.cash -> dest.cash : amount;`. Anything smaller, such as a debit on its own, would break conservation. For other services, the smallest unit is one operation of a role, such as pricing one order line. Reading a field, evaluating an expression or assigning a local variable happens inside a service; these steps do not become separate business services.
 
-Auxiliary inputs differ from operation targets. A line calculation can use prepared pricing rules but produces a line-role amount. A transfer contract supplies amount while conservation still concerns the balance pair. Collections, calculation reuse and request merging can cover many units without changing the minimum.
+Distinguish the inputs a service reads from the target it changes. A line calculation reads prepared pricing rules, but its target is the amount of the order line. A transfer reads the amount from a contract, but conservation concerns only the two balances. A service may also handle many units at once, for example a loop over a collection, a reused calculation or several transfers merged into one request. That does not change what the smallest unit is.
 
 ## A4 Distribution over Behavior
 
@@ -4264,7 +4818,7 @@ Continue = A passes AND B passes
 
 AND is order-independent. Choosing the first completed rejection makes displayed reasons schedule-dependent. Fixed priority requires collecting and selecting results accordingly. Immediate-stop control must specify scope and effects on other branches.
 
-This defines the contract needed, not a claim arbitrary bare checks already have it. Appendix E and editorial records state expression limits.
+This defines the contract that is needed. It does not claim that any bare check inside a parallel block already behaves this way. Appendix E lists the current limits.
 
 ## B11 Extending to Groups
 
@@ -4295,7 +4849,7 @@ Adjacent exchange extends to any number, allowing concurrent saves after quantum
 
 Prepared order status, amount and receipt can save independently. Receipt calculations based on settlement must complete first; this proof exchanges ready saves, not calculation with saving.
 
-Built-in updates prevent hidden business access/calls. Serial groups enforce preparation. Complete input and consistent save relations support the proof. Same-identity insert/delete conflicts, foreign-key ordering and physical concurrency are editorial KI-011.
+Built-in updates prevent hidden business access/calls. Serial groups enforce preparation. Complete input and consistent save relations support the proof. Three cases are outside this proof and remain open implementation questions: an insert and a delete of the same identity in one transaction, saves that must follow foreign-key order, and the physical concurrency control of the database.
 
 Different transactions can have different P and still require version/conflict protection. Intra-boundary exchange does not prove arbitrary cross-transaction overwrite commutativity.
 
@@ -4326,7 +4880,7 @@ Join and complete under the transaction contract
 
 Commutativity explains Q's internal order, complete-input saving U's internal order, and one-way dependency cross-category scheduling. Quantum-first planning retains explicit settlement-calculation-validation-save dependencies.
 
-Reordering stays within one boundary, without merging independent transactions or turning physical phases into atomic commit. LOCAL can commit common resources; phased backends retain protocols. Editorial KI-012 tracks implementation coverage.
+Reordering stays within one boundary, without merging independent transactions or turning physical phases into atomic commit. LOCAL can commit common resources together; backends that commit in phases keep their own protocols. Which backends implement quantum-first planning today is tracked in the project's known issues, not in this book.
 
 Sources: [participant execution](../references/spp-participant-execution.md), [transactions/storage](../references/transaction-storage-v1.md) and scenario composition design (maintainer reference: `../../scenario/docs/Composit.docx`).
 
@@ -4551,7 +5105,7 @@ Pruning reduces transfer, reading and mapping but does not guarantee scan time p
 
 Keep roles, rules and save results fixed. Record fields, payload, source calls, hits, latency and refresh costs. Test missing dependencies, partial hits, source changes, conflicts and saving unloaded fields to ensure unchanged meaning.
 
-These are methods and correctness conditions, not acceptance evidence that current compiler implements generic pruning/caching. Editorial KI-014 tracks scope.
+These are methods and correctness conditions. They are not evidence that the current compiler already implements general field pruning or caching.
 
 Sources: S++ concepts (maintainer reference: `../../../spp/docs/cn/concept.md`) and [deployment configuration](../references/deployment-environments-and-physical-defaults.md).
 
@@ -4735,55 +5289,55 @@ Sources: [quantum bounds](../references/quantum-call-bounds.md), [transaction/st
 
 # Appendix E — Language and Engineering Reference
 
-Use these language conventions and commands with the authoritative module source and runtime instructions; run commands at repository root.
+This appendix is a short reference for the main language concepts, the limits of the example backend, and the commands that build and run the Petstore demo. For exact syntax, see Appendix G. Run all commands from the repository root.
 
 ## Concept Reference
 
 |Concept|Responsibility|
 |---|---|
-|Entity|Natural entity owned by this domain|
-|Reference|External entity, role or contract with explicit source|
-|Role|Participating identity and role facts|
-|Contract|Parties, terms and scenario results|
-|take ... as|Single, joint or further role playing|
-|play ... by|APP binding of a role to a player, possibly in another domain|
+|Entity|A thing with its own identity and storage, owned by this domain (for example `Account`)|
+|Reference|An entity, role or contract of another domain, read here; the declaration names its source domain|
+|Role|The identity a participant takes on in an activity (for example `Buyer`), with the facts that belong to that identity|
+|Contract|The facts of one request or agreement: parties, terms and the results the scenario produces|
+|take ... as|States that one participant (or several together) can play a role, and how its facts map to the role|
+|play ... by|In APP: binds a role to the entity that plays it, possibly in another domain|
 |short|Short names of a participant type: `short x, xs` (scalar, array)|
 |find... by|Read a participant by key from other participants or a constant|
-|mapsame|Explicit compatible same-name mapping; not default|
-|takeall|Import player properties and generate mappings|
-|business|Explain true business use of a suspicious technical ID and remove habitual-ID warning|
-|query|Complete participants and support identity confirmation|
-|check|Judge conditions without mutation|
-|calculate|Prepare candidates and compose pure calculations|
-|update|Apply changes through application/resources|
-|quantum update|Define deltas and settlement relationships|
-|Scenario|Organize complete activities|
+|mapsame|Inside `take`: map fields with the same name and a compatible type. It must be written; it is not the default|
+|takeall|Inside `take`: copy all fields of the player into the role and map them|
+|business|`business("...")` on a field that looks technical (such as `orderId`) states its business purpose and removes the `SPP_TECHNICAL_FIELD_NAME` warning|
+|query|Loads participants from storage, so that later steps have their facts and `identify` can confirm they exist|
+|check|Tests conditions with `require`; never changes any fact|
+|calculate|Computes new facts in memory, such as amounts, statuses or receipts; may call other calculations; never reads or writes storage|
+|update|Saves prepared facts to storage (insert, update, delete); built in for every entity|
+|quantum update|The only place where `->` transfers between quantum balances are written|
+|Scenario|The front-end entry point of one complete activity; it orders the atomic services|
 |Scenario alias|`readonly Scenario a = b;` gives an atomic service its own front-end entry name; the target is an atomic service, never another scenario|
 |`x in {A, B}`|Constant-set membership; `.empty` and `a[cond].length` on filtered collections|
-|transaction ... fail|Business handling after execution and technical recovery|
-|ResultInfo|Built-in scenario result/recovery participant, not an atomic parameter|
+|transaction ... fail|`fail { }` runs business handling after a transaction failed and the runtime has done its technical recovery|
+|ResultInfo|A participant the runtime fills in for each scenario run, describing the result and any recovery; scenarios can read it, atomic services cannot take it as a parameter|
 
-Entries list participant types or collections, once per role; bodies use short names that default to the lower-camel type name. Argument-free calls require unique type binding. There are no business return values. Scalar input identity stays stable, while mutable collection contents can change.
+A service lists the types of its participants, each type once: `pay(Buyer, ShopOrder)`. The body uses short names, by default the type name starting with a lower-case letter (`buyer`, `shopOrder`). A call without arguments, such as `checkOrderOwner;`, binds each parameter to the caller's participant of the same type, so each type must match exactly one participant. Services have no return values; they change the facts of their participants. A single participant keeps its identity during the scenario, while the contents of a collection can change.
 
-A failing check ends its enclosing bare block and rolls back the transaction when that block is the transaction block; a nested `serial { }` exits only itself. `checkXXX,breakTransaction` rolls back from any depth. Participant execution defines conditions and provisional control flow; the text does not assume universal support across transaction modes.
+A failing check ends the block that directly contains it. If that block is the `transaction` block, the transaction rolls back. If the check is inside a nested `serial { }`, only the serial block is left and the transaction continues. To roll back from any depth, write `checkXXX, breakTransaction;`. The participant-execution reference defines these rules in detail; not every transaction mode supports every combination.
 
 ## Example Backend Coverage
 
-These are concrete baseline capabilities, not new conceptual definitions:
+The table lists what the example backend supports today. It does not define new concepts:
 
 |Feature|Conditions|
 |---|---|
-|LOCAL|Same JVM and verified common database/schema/connections|
-|REQUIRED|Reuse execution and commit context|
-|REQUIRES_NEW|Supported homogeneous outer/local combinations; independent results handled separately|
-|NESTED|Rejected by example backend|
-|Bare check in parallel|Limited stop scope; use supported serial or guard forms|
-|Enhanced for|Collection-order iteration, not automatic parallel calculation|
-|calculate calls|Pure calculation composition; no cycles or technical effects|
-|fail|Outer transactions in serial scenarios; fail(targetContract) for multiple contracts; nested/parallel fail rejected|
-|Remote transaction/quantum protocol|Actual coordination and recovery evidence required; otherwise rejected|
+|LOCAL|All work in one JVM, on one database and schema, sharing connections, so one commit covers everything|
+|REQUIRED|Joins the outer transaction; no separate commit|
+|REQUIRES_NEW|Supported when the outer and inner transactions use the same kind of local resource; the inner result commits on its own and is handled separately|
+|NESTED|Rejected by the example backend|
+|Bare check in parallel|What it stops is limited; put the check in a `serial` block or use a guarded call instead|
+|`for (X x : xs)`|Runs in collection order; it is not parallelized automatically|
+|calculate calls|A calculation may call another calculation, with no cycles and no storage or other technical effects|
+|fail|Allowed on outer transactions in serial scenarios; `fail(targetContract)` chooses the contract when there are several; `fail` on nested or parallel transactions is rejected|
+|Remote transaction or quantum protocol|Accepted only where real coordination and recovery exist and are tested; otherwise the build rejects it|
 
-Execution, storage and environment specifications define exact checks. Principles establish when combinations make sense; backends still need actual runtime support.
+The execution, storage and environment references define the exact checks. The principles in the chapters say which combinations make sense; a backend must still implement them.
 
 ## Implementation References for Service Categories
 
@@ -4866,7 +5420,7 @@ See [runtime instructions](../../demos/petstore/docs/running-demo.md), [launcher
 
 # Appendix F — Sources and Verification Evidence
 
-This appendix provides concepts, source, execution and performance references. Concepts form one system; remaining cross-document issues are separately tracked in editorial records, outside the narrative.
+This appendix lists the sources behind the book: design documents, language references, test records and line counts. For each claim it says what was measured, when, and what the evidence does not cover. Open issues between documents are tracked in the project's issue records, not in this book.
 
 ## F1 Theory and Methods
 
@@ -5015,7 +5569,7 @@ Mature accounting, idempotency and coordination middleware reduces handwritten c
 
 ## F8 Test Parity Across Runtimes
 
-Tests passing, with 0 differences against the native run (S++ Community runtime). The Native column was measured on the full CardDemo suite (146 files, 4,404 tests), all of which is in the public demo in this repo, all passing (tools/run-spptest.sh, Basic 26.12). The Spring Boot and TypeScript columns were last measured on the earlier 3,823-test suite (126 files) and have not been re-run.
+The same `.spptest` suites can run against every emit target (Appendix H). The table gives the number of tests that pass on each runtime, with 0 differences from the native S++ Community run. For CardDemo, the Native column was measured on the full suite (146 files, 4,404 tests), which is in the public demo in this repository; all pass (tools/run-spptest.sh, Basic 26.12). The Spring Boot and TypeScript columns were last measured on the earlier 3,823-test suite (126 files) and have not been re-run.
 
 |Demo|Native|Spring Boot, H2|Spring Boot, PostgreSQL|TypeScript|
 |---|---|---|---|---|
@@ -5025,7 +5579,7 @@ Tests passing, with 0 differences against the native run (S++ Community runtime)
 |Petstore|42 (+1 skipped)|68|68|28|
 |Credit card platform|269|269|269|269|
 
-Petstore counts differ per runtime because each runtime's suite has its own test set; they are not meant to be equal. GENAPP's generated project uses no database tables, so the PostgreSQL run verifies datasource wiring, not DB-backed logic. "pending" means the run is not finished.
+Petstore counts differ per runtime because each runtime's suite has its own test set; they are not meant to be equal. GENAPP's generated project uses no database tables, so the PostgreSQL run verifies datasource wiring, not DB-backed logic.
 
 ## F9 Open-Source Slice Demos
 
@@ -5290,7 +5844,7 @@ Keywords are contextual. Every keyword (`domain const Enum Entity Reference Role
 
 # Appendix H — Emit Targets, APP Keys and Implementation Bindings (Release 26.12 "Altair")
 
-This appendix collects the technical choices that change how a domain runs without changing what it means. Business SPP never changes for them. They are made in three places: the build target on the command line, APP keys and bindings, and PHY facilities. The owner rule for the compiler is simple: **the compiler has no hidden switches**. It applies no optimisation that APP did not select, and with every key omitted the generated output is byte-identical to the output without the key.
+This appendix collects the technical choices that change how a domain runs without changing what it means. Business SPP never changes for them. They are made in three places: the build target on the command line, APP keys and bindings, and PHY facilities. One rule governs all of them: **the compiler has no hidden switches**. It applies no optimisation that APP did not select. If you leave a key out, the generated output is byte-identical to the output of a source that never mentioned the key.
 
 ## H1 Choosing an Emit Target
 

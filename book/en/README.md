@@ -42,23 +42,23 @@ The initial English translation follows the Chinese manuscript at revision `3928
 ## [Part IV — Consistency and Execution Guarantees](part-04-consistency-and-execution/README.md)
 
 - [Chapter 18 — Business Facts, Participant Identity and Storage Ownership](part-04-consistency-and-execution/18-facts-and-storage.md)
-- [Chapter 19 — Transaction Boundaries, Execution Plans and Deployment Capabilities](part-04-consistency-and-execution/19-transactions.md)
-- [Chapter 20 — Quantum Properties, Call Bounds and Conserved Settlement](part-04-consistency-and-execution/20-quantum-execution.md)
+- [Chapter 19 — Transaction Boundaries, Locking and Failure Handling](part-04-consistency-and-execution/19-transactions.md)
+- [Chapter 20 — Quantum Transfers, Bounds and Settlement Execution](part-04-consistency-and-execution/20-quantum-execution.md)
 - [Chapter 21 — Rollback, Inverse Transactions, Reversals and Compensation](part-04-consistency-and-execution/21-recovery.md)
-- [Chapter 22 — Generation, Physical Resources and Runtime Configuration](part-04-consistency-and-execution/22-generation-and-runtime.md)
+- [Chapter 22 — Code Generation, Interfaces and Target Runtimes](part-04-consistency-and-execution/22-generation-and-runtime.md)
 
 ## [Part V — Separating Business and Technology](part-05-business-and-technology/README.md)
 
-- [Chapter 23 — Benefits of Separating Business and Technology](part-05-business-and-technology/23-separation-benefits.md)
-- [Chapter 24 — Performance Through Caching and On-Demand Data](part-05-business-and-technology/24-performance-services.md)
-- [Chapter 25 — Encryption, Fingerprints and Security Services](part-05-business-and-technology/25-security-services.md)
+- [Chapter 23 — Separating Business and Technology: Interceptors and Implementers](part-05-business-and-technology/23-separation-benefits.md)
+- [Chapter 24 — Performance: Caching, On-Demand Data and Optimisation Layers](part-05-business-and-technology/24-performance-services.md)
+- [Chapter 25 — Security Services: Encryption, Fingerprints, Access Control and Audit](part-05-business-and-technology/25-security-services.md)
 - [Chapter 26 — Idempotency, Duplicate Guards and Reliable Execution](part-05-business-and-technology/26-reliability-services.md)
-- [Chapter 27 — Runtime Governance and Technical Evolution](part-05-business-and-technology/27-operations-and-evolution.md)
+- [Chapter 27 — Observability, Resource Protection and Safe Technical Change](part-05-business-and-technology/27-operations-and-evolution.md)
 
 ## [Part VI — Complete Petstore Practice](part-06-petstore/README.md)
 
 - [Chapter 28 — Identifying Roles, Behavior and Services from Requirements](part-06-petstore/28-petstore-modeling.md)
-- [Chapter 29 — Zero Opening, Funding and Inventory Receipt](part-06-petstore/29-opening-and-transfers.md)
+- [Chapter 29 — Opening at Zero, Funding and Stock Receipt](part-06-petstore/29-opening-and-transfers.md)
 - [Chapter 30 — Quotation, Ordering, Payment and Shipping](part-06-petstore/30-order-lifecycle.md)
 - [Chapter 31 — Cancellation, Returns, Reservations and Failure Handling](part-06-petstore/31-returns-and-reservations.md)
 - [Chapter 32 — Technical Configuration, Deployment and Integrated Verification](part-06-petstore/32-validation-and-performance.md)
@@ -66,8 +66,8 @@ The initial English translation follows the Chinese manuscript at revision `3928
 ## [Part VII — Advanced Cases and Architectural Methods](part-07-advanced-cases/README.md)
 
 - [Chapter 33 — Bank Deposits, Repayment Allocation and Reversal](part-07-advanced-cases/33-banking.md)
-- [Chapter 34 — Migrating an Existing Object-Oriented System](part-07-advanced-cases/34-migration.md)
-- [Chapter 35 — Architecture Review and Capability Boundaries](part-07-advanced-cases/35-design-review.md)
+- [Chapter 34 — Migrating an Existing System: Object-Oriented and Legacy Code](part-07-advanced-cases/34-migration.md)
+- [Chapter 35 — Architecture Review: Modeling Method, Scope and Limits](part-07-advanced-cases/35-design-review.md)
 - [Chapter 36 — Case Study: AWS CardDemo (COBOL, CICS, VSAM, Db2)](part-07-advanced-cases/36-carddemo.md)
 - [Chapter 37 — Case Study: IBM GENAPP (COBOL, CICS, Db2 Insurance)](part-07-advanced-cases/37-genapp.md)
 - [Chapter 38 — Case Study: S++ Exchange, Rebuilt from the Open-Source OPEX Exchange (Kotlin, Partial Conversion)](part-07-advanced-cases/38-opex.md)

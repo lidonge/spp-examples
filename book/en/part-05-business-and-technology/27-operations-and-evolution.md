@@ -1,16 +1,16 @@
-# Chapter 27 — Runtime Governance and Technical Evolution
+# Chapter 27 — Observability, Resource Protection and Safe Technical Change
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-Runtime governance protects capacity and makes failures observable without changing business meaning.
+A running system must show where it is slow or failing, protect its resources when a dependency misbehaves, and accept technical changes without changing business meaning. This chapter covers all three: traces and a custom observer, throttling and degradation, and how to verify a technical change.
 
 ## Traces and Metrics Locate Problems
 
 Slow ordering may reflect product queries, stock settlement waiting or ordinary-save conflicts. “Order failed” alone identifies none.
 
-Trace scenarios, domain calls, phases and recovery. Measure duration, errors, cache hits, version conflicts and pending requests. Distinguish settled quantum work, failed ordinary work and unconfirmed inverses.
+So trace scenarios, calls between domains, transaction phases and recovery. Measure duration, errors, cache hits, version conflicts and pending requests. Keep apart the states that matter after a failure: quantum work that settled, ordinary work that failed, and inverse transactions that are not yet confirmed (Chapter 21).
 
-Contracts answer what was bought, paid and processed; traces answer paths, failures and recovery progress. Correlation avoids exposing connections or threads as page business state.
+Contracts and traces answer different questions. Contracts say what was bought, paid and processed. Traces say which path a request took, where it failed and how far recovery has come. A correlation identity links the two, so technical details such as connections or threads never have to appear as business state on a page.
 
 ## Add a Slow-Call Observer in Java
 
@@ -77,11 +77,19 @@ The same structure integrates metrics, traces and alerts; identity-based control
 
 ## Interception Scope and Failure Meaning
 
-All-service matching applies only to its declaring domain. A shop proxy and product provider are separate calls; observing provider internals requires product configuration. Declaration and phase-list order determines execution. Duplicate service-stage-technical-service matches fail compilation.
+**Scope.** `intercept services` matches only the services of the domain that declares it. When the shop calls the product domain, the shop's proxy call and the product provider's own service are two separate calls; to observe the provider's internals, configure interception in the product domain. Observers run in the order of the declarations and of the stage lists. The same service, stage and technical service matched twice is a compile error.
 
-before may block invocation. after faults become diagnostics while later observers continue. failure faults attach to the original error while others continue, without replacing it. Logging failure cannot rewrite an already normally returned business result.
+**What a fault in an observer means.**
 
-Method return also differs from commit. Quantum return may precede outer settlement; one scenario after cannot represent several sequential commits. Current interfaces have no independent commit callback. Execution records determine settlement and recovery.
+|Stage|If the technical service fails|
+|---|---|
+|`before`|The call does not run; this is the one stage that can block|
+|`after`|The fault is recorded as a diagnostic; later observers still run; the business result stands|
+|`failure`|The fault is attached to the original error without replacing it; later observers still run|
+
+So a broken logger can never change a business result that already returned normally.
+
+**Return is not commit.** `after` fires when a method returns. A quantum update can return before the outer transaction settles, and a scenario with several sequential transactions returns once, after all of them. There is no separate commit callback today. Whether something settled, and what recovery did, is read from the execution records.
 
 Technical services are not registered as SPP atomics, avoiding recursion under all-service matching. Business completes activities; technical services surround calls with facilities.
 
@@ -103,17 +111,24 @@ Async notification is similar. Queues may carry notices, but an order-success pr
 
 ## Conversion and Environment Adaptation
 
-Adapters normalize external field names, formats and number representations into agreed facts. Dates, serialization and compression can be shared.
+External systems name and format things their own way. Adapters translate their field names, date formats and number representations into the agreed facts. Example: a supplier's catalogue switches from XML with `prodNm` to JSON with `product_name`. Only the adapter changes; the Goods role still receives `name`. Date handling, serialization and compression can be shared by many adapters. Localized texts can come from constants and resources.
 
-A protocol change still supplies goods-role facts. Localization can use constants and resources. Currency conversion and rounding alter business amounts and are not mere formatting.
+Be careful with money. Currency conversion and rounding change business amounts; they are business rules in SPP, not formatting in an adapter.
 
-PHY supplies environment endpoints, storage, caches and keys. Operators configure existing capabilities; naming an unimplemented option does not make it work.
+PHY supplies each environment's endpoints, storage, caches and keys. Operators configure capabilities that exist; writing the name of an unimplemented option in PHY does not make it work.
 
 ## Verify Evolution
 
-Each change needs objectives and coverage. Caches require freshness/invalidation; durable guards concurrency/restart; transaction deployments commits/inverses/unknown results; security trusted identity and output protection.
+Every technical change needs a stated goal and tests that cover what it could break:
 
-Technical tests honor capability contracts while business tests retain calculations, qualifications and agreements. Separate reviews meet at shared requirements. Petstore next connects roles, services, scenarios and integration into complete practice.
+|Change|What its tests must cover|
+|---|---|
+|A new cache|Freshness and invalidation: does a changed price reach settlement?|
+|A durable duplicate guard|Concurrent requests and a restart in the middle|
+|A new transaction deployment|Commits, inverse transactions and unknown outcomes|
+|A security change|Trusted identity and protection of every output, including logs|
+
+Technical tests check the capability's own contract. The unchanged business tests check that calculations, qualifications and agreements still hold (Chapter 23). When both pass, the technical and the business reviews meet at the same requirements. Part VI now connects roles, services, scenarios and integration in the complete Petstore practice.
 
 ---
 
