@@ -79,6 +79,10 @@ A limit is a settlement rule. A balance shown on a page is only for display or a
 
 Two requests both see a balance of 100, and each pays 80. Both early checks can pass, but at most one payment can settle without going below zero. So the bound is checked when the value actually moves, against the authoritative current value, inside the locked step. The second payment is rejected at that point, however fresh its earlier reading was.
 
+![Figure 20.1 — Both early checks pass; the bound decides at settlement](../figures/part-04-consistency-and-execution/20-bound-at-settlement.svg)
+
+*Figure 20.1 — Both early checks pass; the bound decides at settlement.*
+
 The check uses the *net* change of the whole command. For each bounded position q, let x(q) be its authoritative value and Δ(q) the sum of incoming amounts minus outgoing amounts in the command. The command is admitted only if L(q) ≤ x(q) + Δ(q) ≤ U(q), leaving out a side that has no limit.
 
 Example: a position at 100 with lower bound 0 sends 150 and receives 80 in one command. Its net change is −70 and its final value is 30, so the command is admitted. The intermediate value −50, which you would see if the legs ran one by one, is not a reason to reject. If any bound fails, the whole command is rejected and no leg is applied.
@@ -147,6 +151,10 @@ The same quantum services can run in three ways. They exclude each other, and th
 |QService|A separate conservation executor receives each transaction's transfers as one command|Inside the service: request identity, audit evidence and reversal by negated deltas|
 |TCC (S++ Enterprise)|Try/confirm/cancel branches on each domain's own tables: APP names the reserved columns, the compiler generates the three phases and the open-source DTM server coordinates|DTM sub-transaction barrier in each domain database; reversal as the saga's compensating branch|
 
+![Figure 20.2 — Three ways to execute the same quantum services, selected in PHY](../figures/part-04-consistency-and-execution/20-execution-modes.svg)
+
+*Figure 20.2 — Three ways to execute the same quantum services, selected in PHY.*
+
 *Idempotency* means that a request sent twice has its effect once; the second attempt gets the first result. *TCC* (try, confirm, cancel) is a distributed-transaction pattern: each participant first reserves the change (try), then makes it final (confirm) or releases it (cancel).
 
 Switching mode replaces only the PHY profile (TCC also names its reserved columns in the APP tables). The SPP models and the APP conservation declarations stay the same, and the same tests must agree on every mode. A distributed transaction coordinator, open source where possible, is likewise a PHY choice. S++ Community, the open-source edition, runs an application in one process with the standard central quantum store in the application database. QService, the high-performance central quantum store, multi-process deployment and the distributed transaction engines are S++ Enterprise modules.
@@ -162,6 +170,14 @@ Why copies? Quantum durability comes from this in-memory replication, not from w
 ### Arbitration modes
 
 Only the arbitration step, the choice of which result counts, differs between the two modes.
+
+![Figure 20.3 — Vote mode: spaces check and apply, the space coordinator votes](../figures/part-04-consistency-and-execution/20-vote-mode.svg)
+
+*Figure 20.3 — Vote mode: spaces check and apply, the space coordinator votes.*
+
+![Figure 20.4 — Primary-space mode for order books: space A decides, the others replay](../figures/part-04-consistency-and-execution/20-primary-space.svg)
+
+*Figure 20.4 — Primary-space mode for order books: space A decides, the others replay.*
 
 |Mode|Which result wins|A space that differs|Used for|
 |---|---|---|---|
@@ -183,6 +199,10 @@ A new or recovered space joins by a block-by-block rolling snapshot. The positio
 3. It unfreezes the block. All other blocks keep working the whole time.
 
 The joining space overwrites the block, applies the forwarded operations and answers for that block from then on. So it comes online partly before it is complete. Until all its blocks are synced it returns results only for synced blocks, and the coordinator corrects any early result per transaction. If the source space dies, the join continues from another normal space.
+
+![Figure 20.5 — A space joins block by block while the other blocks keep working](../figures/part-04-consistency-and-execution/20-block-join.svg)
+
+*Figure 20.5 — A space joins block by block while the other blocks keep working.*
 
 The coordinator keeps the only record of the flow: a log of every command, written before the command is sent and completed when the results return, and shipped to a hot-standby coordinator. With no standby, the coordinator writes the log itself. There is no coordinator election and no lease between coordinators; a deployment gives the application one address by ordinary hot-standby means. Spaces hold no log and no file of their own.
 

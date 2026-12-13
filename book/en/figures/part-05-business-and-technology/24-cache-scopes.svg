@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" role="img" aria-labelledby="t d">
+  <title id="t">Figure 24.1 — Three cache scopes around an unchanged role query</title>
+  <desc id="d">The scenario still calls the role query, for example the product find. A request cache, a process cache and a shared cache can complete the facts when they hold them; otherwise the query reaches the source domain. Balances are never settled from a cache: settlement always checks the real value.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <rect x="20" y="40" width="170" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="105" y="56.32" font-size="13" text-anchor="middle" font-weight="bold">Scenario</text>
+    <text x="105" y="72.32" font-size="12" text-anchor="middle">calls the product</text>
+    <text x="105" y="88.32" font-size="12" text-anchor="middle">find, unchanged</text>
+    <rect x="230" y="40" width="110" height="56" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="285" y="64.32" font-size="12" text-anchor="middle">request cache</text>
+    <text x="285" y="80.32" font-size="12" text-anchor="middle" fill="#6b7280">one call</text>
+    <path d="M190,68 L228,68" fill="none" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a-gray)"/>
+    <rect x="355" y="40" width="110" height="56" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="410" y="64.32" font-size="12" text-anchor="middle">process cache</text>
+    <text x="410" y="80.32" font-size="12" text-anchor="middle" fill="#6b7280">one instance</text>
+    <path d="M340,68 L353,68" fill="none" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a-gray)"/>
+    <rect x="480" y="40" width="110" height="56" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="535" y="64.32" font-size="12" text-anchor="middle">shared cache</text>
+    <text x="535" y="80.32" font-size="12" text-anchor="middle" fill="#6b7280">all instances</text>
+    <path d="M465,68 L478,68" fill="none" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a-gray)"/>
+    <rect x="610" y="40" width="100" height="56" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="660" y="64.32" font-size="12" text-anchor="middle">source</text>
+    <text x="660" y="80.32" font-size="12" text-anchor="middle">domain</text>
+    <path d="M590,68 L608,68" fill="none" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a-gray)"/>
+    <text x="450" y="116" font-size="12" text-anchor="middle" fill="#6b7280">a hit completes the facts; a miss passes on</text>
+    <text x="20" y="160" font-size="12" text-anchor="start">Rules that keep a cache honest:</text>
+    <text x="20" y="176" font-size="12" text-anchor="start">• the key covers identity, loaded fields and version</text>
+    <text x="20" y="192" font-size="12" text-anchor="start">• freshness follows purpose: a display name may be old, a settlement price may not</text>
+    <rect x="20" y="230" width="300" height="64" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="170" y="258.32" font-size="13" text-anchor="middle" font-weight="bold">Cached balance</text>
+    <text x="170" y="274.32" font-size="12" text-anchor="middle">may show a balance or prepare a request</text>
+    <rect x="400" y="230" width="300" height="64" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="550" y="258.32" font-size="13" text-anchor="middle" font-weight="bold">Settlement</text>
+    <text x="550" y="274.32" font-size="12" text-anchor="middle">always checks the real value (Chapter 20)</text>
+    <path d="M320,262 L398,262" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#a-red)"/>
+    <path d="M352,255 L366,269 M352,269 L366,255" stroke="#dc2626" stroke-width="2.5" fill="none"/>
+    <text x="359" y="248" font-size="12" text-anchor="middle" fill="#dc2626">never</text>
+  </g>
+</svg>

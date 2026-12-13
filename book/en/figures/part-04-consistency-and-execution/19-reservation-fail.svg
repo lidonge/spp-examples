@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" role="img" aria-labelledby="t d">
+  <title id="t">Figure 19.2 — An accepted reservation survives a failed stock reservation</title>
+  <desc id="d">Transaction 1 saves the reservation agreement and commits. Transaction 2 tries to move 11 units from available to reserved with 10 available; the bound fails and the runtime rolls the transaction back. The fail block acts only when the recovery status is ROLLED_BACK or REVERSED, reads the stock again, marks the reservation rejected and saves it in a fresh transaction. Stock stays at 10 available and 0 reserved.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <rect x="20" y="40" width="200" height="86" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="120" y="60.68" font-size="14" text-anchor="middle" font-weight="bold">Transaction 1</text>
+    <text x="120" y="78.68" font-size="13" text-anchor="middle">saves the reservation</text>
+    <text x="120" y="96.68" font-size="13" text-anchor="middle">agreement and its number</text>
+    <text x="120" y="114.68" font-size="13" text-anchor="middle" fill="#059669">commits</text>
+    <path d="M193,58 L198,63 L208,52" stroke="#059669" stroke-width="2.5" fill="none"/>
+    <rect x="260" y="40" width="200" height="86" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="360" y="60.68" font-size="14" text-anchor="middle" font-weight="bold">Transaction 2</text>
+    <text x="360" y="78.68" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">reserveRequestedInventory</text>
+    <text x="360" y="96.68" font-size="12" text-anchor="middle">available -&gt; reserved: 11</text>
+    <text x="360" y="114.68" font-size="12" text-anchor="middle" fill="#dc2626">bound [0, null] fails: 10 − 11 &lt; 0</text>
+    <rect x="500" y="40" width="200" height="86" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="600" y="63.32" font-size="13" text-anchor="middle" font-weight="bold">Runtime recovery</text>
+    <text x="600" y="79.32" font-size="12" text-anchor="middle">uncommitted effects roll back</text>
+    <text x="600" y="95.32" font-size="12" text-anchor="middle">(a committed quantum phase</text>
+    <text x="600" y="111.32" font-size="12" text-anchor="middle">would be reversed instead)</text>
+    <path d="M220,83 L258,83" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <path d="M460,83 L498,83" fill="none" stroke="#dc2626" stroke-width="1.5" marker-end="url(#a-red)"/>
+    <rect x="20" y="180" width="300" height="96" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="170" y="205.68" font-size="14" text-anchor="middle" font-weight="bold">fail { ... } block</text>
+    <text x="170" y="223.68" font-size="12" text-anchor="middle">only if ROLLED_BACK or REVERSED:</text>
+    <text x="170" y="241.68" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">findStockLine; identify(stockLines);</text>
+    <text x="170" y="259.68" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">rejectPetReservation;</text>
+    <path d="M600,126 L600,152 L170,152 L170,178" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <rect x="360" y="180" width="340" height="96" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="530" y="205.68" font-size="14" text-anchor="middle" font-weight="bold">Transaction 3 (fresh)</text>
+    <text x="530" y="223.68" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">updatePetReservationAgreement</text>
+    <text x="530" y="241.68" font-size="12" text-anchor="middle">same reservation number, status REJECTED,</text>
+    <text x="530" y="259.68" font-size="12" text-anchor="middle">reason INSUFFICIENT_STOCK; stock 10 / 0</text>
+    <path d="M320,228 L358,228" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <text x="360" y="306" font-size="12" text-anchor="middle" fill="#4b5563" font-style="italic">The fail block never adds stock back by hand: rollback or automatic reversal does that.</text>
+  </g>
+</svg>

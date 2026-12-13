@@ -48,6 +48,10 @@ quantum update recordBuy(OrderRequest, TraderContract, Position, Settlement, Mar
 
 In `recordBuy`, `pay` is the buyer's money position, `market` the market account, and `item` the new entry in the bid book; `item.qty` records the goods the market lent to the order (it falls below zero when the order is recorded), and `item.claim` is what the market owes the order.
 
+![Figure 38.1 — The market as an account: entry legs of a buy and a sell order](../figures/part-07-advanced-cases/38-entry-legs.svg)
+
+*Figure 38.1 — The market as an account: entry legs of a buy and a sell order.*
+
 Matching is then **reconciliation** of the two books. While the best bid price is at or above the best ask price, a buyer and a seller can trade, and one **round** offsets them. Each round is one uninterruptible transaction, and a new order is always a later transaction. The order that was in the book first sets the trade price. Each **fill** (one trade between one bid and one ask) inside the round is a set of transfers:
 
 ```spp
@@ -60,6 +64,10 @@ if (p < bl.price) { market.cash -> bid.improvement : q * (bl.price - p); }
 ```
 
 Read the lines in order. The seller's `q` units repay the goods the market lent to the buyer's order. The buyer's claim pays out the goods, minus the buyer's fee, to the buyer's receiving account, and the fee to the market's fee account. The same happens on the seller's side with the money. If the buyer offered more than the trade price `p`, the difference (the **price improvement**) is returned from the market's cash. For every offset pair the net change of `market.cash` is zero.
+
+![Figure 38.2 — One fill inside a reconciliation round](../figures/part-07-advanced-cases/38-one-fill.svg)
+
+*Figure 38.2 — One fill inside a reconciliation round.*
 
 A cancellation moves the two entry legs back. **Time-in-force** rules, which say how long an order may wait, are part of the same service. A **fill-or-kill** order must be filled completely at once or not at all; if it cannot be, it is reversed before any fill. An **immediate-or-cancel** order takes whatever can be filled now; its unfilled remainder is reversed at the end of the round. The trading core with these services, its checks and its scenarios is one 429-line S++ file.
 

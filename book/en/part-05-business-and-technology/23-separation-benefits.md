@@ -50,6 +50,10 @@ The basic CLI accepts this declaration and reports when the optional trace imple
 
 `after` means normal method return, not validation acceptance or outer transaction commit. A reservation rejected and handled by fail can return normally and trigger after. Recording after alone cannot certify successful payment.
 
+![Figure 23.1 — The stages of a service hook](../figures/part-05-business-and-technology/23-hook-stages.svg)
+
+*Figure 23.1 — The stages of a service hook.*
+
 The event a technical service receives exposes the service name and kind, trusted headers, duration, validation result and technical error. Through `event.call()` it can also read copies of the participant facts, and in `before` it can answer the call with a saved response (below). It never receives the mutable participants themselves. So it directly supports observation, identity-based control and answering from a cache. Rewriting data or changing a response needs suitable adapters. Java capability can evolve while business ownership stays explicit. See the [interception protocol](../../references/app-technical-services.md).
 
 ## Two Ways to Separate Business from Technology
@@ -128,6 +132,10 @@ mvn -pl appframe -am -Dtest=SppLibCollectionsTest -Dsurefire.failIfNoSpecifiedTe
 | Adds behaviour | Yes, a technical b*p | No |
 | Quantum path | Explicit opt-in planned for the general wrapper | Allowed |
 | Correctness shown by | The technical b*p leaves the business result unchanged | Same business tests pass on default and bound implementation |
+
+![Figure 23.2 — Interceptor above the service, implementer below the declaration](../figures/part-05-business-and-technology/23-interceptor-and-implementer.svg)
+
+*Figure 23.2 — Interceptor above the service, implementer below the declaration.*
 
 Use an interceptor when a technical concern must be added around a service; use an implementer when the declared semantics are right but the default representation is not the fastest for your workload.
 

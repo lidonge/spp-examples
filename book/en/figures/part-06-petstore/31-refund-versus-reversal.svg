@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="t d">
+  <title id="t">Figure 31.2 — The same 108 USD: a business refund versus an automatic reversal</title>
+  <desc id="d">Left: the payment succeeded and the buyer cancels the next day; a new business activity with its own eligibility rule, contract and receipt moves 108 back by a quantum update with the arrow reversed. Right: the payment failed while running; the runtime reverses the transfers that had already run, derived from the recorded transfer, with no code written.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <rect x="20" y="30" width="330" height="250" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="185" y="54" font-size="14" text-anchor="middle" font-weight="bold">Business refund (new activity)</text>
+    <text x="185" y="82" font-size="12" text-anchor="middle">payment succeeded; buyer cancels next day</text>
+    <text x="185" y="98" font-size="12" text-anchor="middle">eligibility: not yet shipped</text>
+    <text x="185" y="114" font-size="12" text-anchor="middle">contract: PaidCancellationAgreement</text>
+    <text x="185" y="130" font-size="12" text-anchor="middle">own receipt; history keeps the payment</text>
+    <rect x="45" y="172" width="280" height="40" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="185" y="197" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">merchant.cash -&gt; buyer.wallet</text>
+    <text x="185" y="236" font-size="12" text-anchor="middle" fill="#2563eb">written in SPP by the developer</text>
+    <text x="185" y="256" font-size="12" text-anchor="middle" fill="#6b7280">amount computed by a calculation</text>
+    <rect x="370" y="30" width="330" height="250" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="535" y="54" font-size="14" text-anchor="middle" font-weight="bold">Automatic reversal (technical)</text>
+    <text x="535" y="82" font-size="12" text-anchor="middle">wallet debited, then the order save failed</text>
+    <text x="535" y="98" font-size="12" text-anchor="middle">nothing was agreed: no business decision</text>
+    <text x="535" y="114" font-size="12" text-anchor="middle">reported reversed only when confirmed</text>
+    <text x="535" y="130" font-size="12" text-anchor="middle">otherwise: pending recovery</text>
+    <rect x="395" y="172" width="280" height="40" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="535" y="197" font-size="12" text-anchor="middle">opposite of the recorded transfer</text>
+    <text x="535" y="236" font-size="12" text-anchor="middle" fill="#059669">done by the runtime; no code written</text>
+    <text x="535" y="256" font-size="12" text-anchor="middle" fill="#6b7280">later changes to the wallet are kept</text>
+  </g>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" role="img" aria-labelledby="t d">
+  <title id="t">Figure I.1 — How an implementation class replaces a collection without touching the S++</title>
+  <desc id="d">The S++ declaration fixes the semantics. An APP bind names an implementation class with string parameters. The compiler generates a typed interface extending spp.lib.SppCollection; at run time CollectionBinding loads the class, checks it implements SppCollection, constructs it and calls configure. The class must pass the conformance test against the default RingList and leave the business tests unchanged.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <rect x="20" y="30" width="330" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="185" y="54.32" font-size="13" text-anchor="middle" font-weight="bold">SPP (unchanged)</text>
+    <text x="185" y="70.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">BookQueue[] bids ordered by price unique;</text>
+    <rect x="370" y="30" width="330" height="56" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="535" y="54.32" font-size="13" text-anchor="middle" font-weight="bold">APP</text>
+    <text x="535" y="70.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">bind MarketAccount.bids implementation ...</text>
+    <rect x="90" y="130" width="540" height="56" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="360" y="154.32" font-size="13" text-anchor="middle" font-weight="bold">generated interface</text>
+    <text x="360" y="170.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">MarketAccountBidsCollection extends SppCollection&lt;BookQueue&gt;</text>
+    <path d="M185,86 L300,128" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <path d="M535,86 L420,128" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <rect x="20" y="230" width="300" height="64" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="170" y="250.32" font-size="13" text-anchor="middle" font-weight="bold">run time</text>
+    <text x="170" y="266.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">CollectionBinding.of(...).create()</text>
+    <text x="170" y="282.32" font-size="12" text-anchor="middle">load · check type · construct · configure</text>
+    <rect x="400" y="230" width="300" height="64" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="550" y="250.32" font-size="13" text-anchor="middle" font-weight="bold">conformance</text>
+    <text x="550" y="266.32" font-size="12" text-anchor="middle">same results as default RingList</text>
+    <text x="550" y="282.32" font-size="12" text-anchor="middle">business tests unchanged</text>
+    <path d="M300,186 L170,228" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <path d="M420,186 L550,228" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <text x="360" y="314" font-size="12" text-anchor="middle" fill="#4b5563" font-style="italic">Ordinary generated path; on the hosted path custom collection bindings are not yet honoured (I3).</text>
+  </g>
+</svg>

@@ -14,6 +14,10 @@ The compiler reads the models, the service calls, the role relationships and the
 - an OpenAPI description of the scenarios that the front end may call;
 - runtime catalogs that list the resources, plays and quantum attributes the process needs at startup.
 
+![Figure 22.1 — From SPP, APP and PHY to running artifacts](../figures/part-04-consistency-and-execution/22-compiler-pipeline.svg)
+
+*Figure 22.1 — From SPP, APP and PHY to running artifacts.*
+
 The same input always gives the same output. Chapter 12 explains why that helps review.
 
 Change rules in the source files and configuration, never in the generated Java under `target`: the next build overwrites direct edits.
@@ -66,6 +70,10 @@ schedule reconcile(config, market, report) after recordBuy, recordSell;
 
 Services that share a non-quantum structure move together; the compiler warns when a group is incomplete and `check pushdown strict` makes that an error. The scenario sends parameters in one command and receives the report or ticket in the reply; configuration, logs and history stay in the application. `schedule` declares that a reconcile round follows each entry; S++ source itself contains no endless loop.
 
+![Figure 22.2 — Normal execution versus a push group hosted in QService](../figures/part-04-consistency-and-execution/22-hosted-pushdown.svg)
+
+*Figure 22.2 — Normal execution versus a push group hosted in QService.*
+
 The publish build reads the checked S++ bodies and generates the group's Java methods. The hosted loader verifies the signed archive, links the group and runs signed smoke vectors before registering it. No server code is written by hand for the group, and without QService the same services run through S++ Community's general translation with the same semantics, though without the same efficiency. Chapter 38 reports the parity checks and measurements.
 
 ## One Source, Several Runtimes
@@ -99,6 +107,10 @@ Two decisions are kept apart, and the book's two coordinators map onto them.
 |Seata TCC and AT; DTM TCC (S++ Enterprise)|Implemented for the Petstore slice; reverse-transfer TCC planned|Seata has no Node client and is not offered; DTM is in development|
 |QService, topology T2 (S++ Enterprise)|Planned generated wiring|Planned generated wiring: a Java space-coordinator sidecar on the application host plus the thin TypeScript client|
 |Central quantum store, SAGA, Temporal|Planned|Planned|
+
+![Figure 22.3 — Where the space coordinator runs: inside the application or as a sidecar (T2)](../figures/part-04-consistency-and-execution/22-coordinator-topologies.svg)
+
+*Figure 22.3 — Where the space coordinator runs: inside the application or as a sidecar (T2).*
 
 Topology T2 has three process roles: the application, the Java space-coordinator sidecar and the independent space servers. The two hops are mutually authenticated TLS 1.3. Durability comes from replicated in-memory spaces, not from a disk write per transaction, so the spaces belong in independent failure domains. A focused proof ran the Petstore payment and refund through a Java client and through a generated-style TypeScript client against the same sidecar and two space servers. Both clients, each with an identically seeded wallet, saw the same steps:
 

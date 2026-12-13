@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 260" role="img" aria-labelledby="t d">
+  <title id="t">Figure B.2 — Commutative mathematics, lost update in a read-then-write implementation</title>
+  <desc id="d">A adds 10 and B adds 20 to a balance of 100. Both read 100; A writes 110, then B writes 120, overwriting A's 10. The mathematics gives 130 in either order; only atomic deltas, exclusion or suitable isolation preserve it.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <text x="70" y="40" font-size="12" text-anchor="middle" fill="#6b7280">time</text>
+    <path d="M70,50 L70,230" fill="none" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a-gray)"/>
+    <text x="220" y="40" font-size="13" text-anchor="middle" font-weight="bold">A (+10)</text>
+    <text x="420" y="40" font-size="13" text-anchor="middle" font-weight="bold">B (+20)</text>
+    <text x="610" y="40" font-size="13" text-anchor="middle" font-weight="bold">balance</text>
+    <rect x="150" y="60" width="140" height="32" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="220" y="80.32" font-size="12" text-anchor="middle">read 100</text>
+    <text x="610" y="81" font-size="13" text-anchor="middle">100</text>
+    <rect x="350" y="102" width="140" height="32" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="420" y="122.32" font-size="12" text-anchor="middle">read 100</text>
+    <text x="610" y="123" font-size="13" text-anchor="middle">100</text>
+    <rect x="150" y="144" width="140" height="32" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="220" y="164.32" font-size="12" text-anchor="middle">write 110</text>
+    <text x="610" y="165" font-size="13" text-anchor="middle">110</text>
+    <rect x="350" y="186" width="140" height="32" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="420" y="206.32" font-size="12" text-anchor="middle">write 120</text>
+    <text x="610" y="207" font-size="13" text-anchor="middle" fill="#dc2626" font-weight="bold">120</text>
+    <text x="360" y="244" font-size="12" text-anchor="middle" fill="#dc2626">A's +10 is overwritten: 120 instead of 130. A quantum transfer applies each delta atomically.</text>
+  </g>
+</svg>

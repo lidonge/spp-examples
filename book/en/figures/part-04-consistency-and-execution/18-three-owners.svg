@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="t d">
+  <title id="t">Figure 18.1 — One Buyer, three owners of its facts</title>
+  <desc id="d">The shop domain's Buyer role carries three groups of facts. Name, email and address are borrowed from the customer domain's Person and are read-only for the shop; tier is the shop's own fact; the wallet belongs to the quantum store and changes only through quantum transfers.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <text x="360" y="26" font-size="15" text-anchor="middle" font-weight="bold">Who may change each fact of the Buyer?</text>
+    <rect x="20" y="55" width="220" height="62" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="130" y="74.32" font-size="13" text-anchor="middle" font-weight="bold">Customer domain: Person</text>
+    <text x="130" y="90.32" font-size="12" text-anchor="middle">changes them through its own</text>
+    <text x="130" y="106.32" font-size="12" text-anchor="middle">services, e.g. insertPerson</text>
+    <rect x="20" y="135" width="220" height="62" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="130" y="154.32" font-size="13" text-anchor="middle" font-weight="bold">Shop domain</text>
+    <text x="130" y="170.32" font-size="12" text-anchor="middle">shop services that</text>
+    <text x="130" y="186.32" font-size="12" text-anchor="middle">update the Buyer</text>
+    <rect x="20" y="215" width="220" height="62" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="130" y="234.32" font-size="13" text-anchor="middle" font-weight="bold">Quantum store</text>
+    <text x="130" y="250.32" font-size="12" text-anchor="middle">quantum transfers only</text>
+    <text x="130" y="266.32" font-size="12" text-anchor="middle">(Chapter 20)</text>
+    <rect x="330" y="45" width="370" height="242" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="515" y="70" font-size="14" text-anchor="middle" font-weight="bold">Role Buyer (shop domain)</text>
+    <rect x="350" y="85" width="330" height="52" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="515" y="106.68" font-size="13" text-anchor="middle">name · email · address</text>
+    <text x="515" y="124.68" font-size="12" text-anchor="middle" fill="#6b7280">borrowed through play: read-only for the shop</text>
+    <rect x="350" y="150" width="330" height="52" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="515" y="171.68" font-size="13" text-anchor="middle">tier</text>
+    <text x="515" y="189.68" font-size="12" text-anchor="middle" fill="#6b7280">owned by the shop</text>
+    <rect x="350" y="215" width="330" height="52" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="515" y="236.68" font-size="13" text-anchor="middle">quantum wallet</text>
+    <text x="515" y="254.68" font-size="12" text-anchor="middle" fill="#6b7280">moves only by transfer, never by assignment</text>
+    <path d="M240,86 L348,111" fill="none" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a-gray)"/>
+    <path d="M240,166 L348,176" fill="none" stroke="#2563eb" stroke-width="1.5" marker-end="url(#a-blue)"/>
+    <path d="M240,246 L348,241" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+  </g>
+</svg>

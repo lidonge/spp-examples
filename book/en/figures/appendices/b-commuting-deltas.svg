@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 310" role="img" aria-labelledby="t d">
+  <title id="t">Figure B.1 — Fixed deltas commute: two orders, same final state</title>
+  <desc id="d">Starting from (1000, 0, 0), δ_A moves 100 from the first to the second position and δ_B moves 200 from the first to the third. Applying A then B passes through (900, 100, 0); B then A passes through (800, 0, 200). Both end at (700, 100, 200).</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <rect x="20" y="120" width="150" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="95" y="143.68" font-size="14" text-anchor="middle" font-weight="bold">x</text>
+    <text x="95" y="161.68" font-size="13" text-anchor="middle" font-weight="bold">(1000, 0, 0)</text>
+    <rect x="285" y="30" width="150" height="56" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="360" y="53.68" font-size="14" text-anchor="middle" font-weight="bold">after A</text>
+    <text x="360" y="71.68" font-size="13" text-anchor="middle">(900, 100, 0)</text>
+    <rect x="285" y="210" width="150" height="56" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="360" y="233.68" font-size="14" text-anchor="middle" font-weight="bold">after B</text>
+    <text x="360" y="251.68" font-size="13" text-anchor="middle">(800, 0, 200)</text>
+    <rect x="550" y="120" width="150" height="56" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="625" y="143.68" font-size="14" text-anchor="middle" font-weight="bold">either order</text>
+    <text x="625" y="161.68" font-size="13" text-anchor="middle" font-weight="bold">(700, 100, 200)</text>
+    <path d="M170,135 L283,65" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <path d="M435,65 L548,135" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <path d="M170,162 L283,232" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <path d="M435,232 L548,162" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <text x="205" y="88" font-size="12" text-anchor="end" font-family="ui-monospace, Menlo, Consolas, monospace">δ_A = (−100, +100, 0)</text>
+    <text x="505" y="88" font-size="12" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, monospace">δ_B</text>
+    <text x="205" y="220" font-size="12" text-anchor="end" font-family="ui-monospace, Menlo, Consolas, monospace">δ_B = (−200, 0, +200)</text>
+    <text x="505" y="220" font-size="12" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, monospace">δ_A</text>
+    <text x="360" y="284" font-size="12" text-anchor="middle" fill="#4b5563" font-style="italic">Intermediate states differ; the settled result cannot.</text>
+    <text x="360" y="300" font-size="12" text-anchor="middle" fill="#4b5563" font-style="italic">Recomputing an amount from an intermediate value changes the deltas.</text>
+  </g>
+</svg>

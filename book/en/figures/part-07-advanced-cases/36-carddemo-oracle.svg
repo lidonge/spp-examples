@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 280" role="img" aria-labelledby="t d">
+  <title id="t">Figure 36.1 — CardDemo verification: the original COBOL as oracle</title>
+  <desc id="d">For each case the same input goes to the original program, compiled with GnuCOBOL (OCESQL and PostgreSQL for Db2; a DL/I shim for IMS), and to the S++ service with its small adapter. The harness compares output records, file after-images, COMMAREA bytes, exit status and abend class. Accepted cases were exported as native .spptest suites.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <rect x="20" y="110" width="130" height="56" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="85" y="134.32" font-size="12" text-anchor="middle">case input</text>
+    <text x="85" y="150.32" font-size="12" text-anchor="middle" fill="#6b7280">synthetic fixture</text>
+    <rect x="210" y="30" width="230" height="76" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="325" y="48.32" font-size="13" text-anchor="middle" font-weight="bold">Original COBOL</text>
+    <text x="325" y="64.32" font-size="12" text-anchor="middle">GnuCOBOL 3.1.2 (frozen clock)</text>
+    <text x="325" y="80.32" font-size="12" text-anchor="middle">OCESQL + PostgreSQL for Db2</text>
+    <text x="325" y="96.32" font-size="12" text-anchor="middle">DL/I shim for IMS</text>
+    <rect x="210" y="170" width="230" height="76" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="325" y="188.32" font-size="13" text-anchor="middle" font-weight="bold">S++ service</text>
+    <text x="325" y="204.32" font-size="12" text-anchor="middle">business rules in S++</text>
+    <text x="325" y="220.32" font-size="12" text-anchor="middle">adapter: keyed files, records,</text>
+    <text x="325" y="236.32" font-size="12" text-anchor="middle">screen text (scaffolding)</text>
+    <path d="M150,130 L208,70" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <path d="M150,146 L208,206" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <rect x="500" y="80" width="200" height="116" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="600" y="110.32" font-size="13" text-anchor="middle" font-weight="bold">compare</text>
+    <text x="600" y="126.32" font-size="12" text-anchor="middle">output records</text>
+    <text x="600" y="142.32" font-size="12" text-anchor="middle">file after-images</text>
+    <text x="600" y="158.32" font-size="12" text-anchor="middle">COMMAREA bytes</text>
+    <text x="600" y="174.32" font-size="12" text-anchor="middle">exit status, abend class</text>
+    <path d="M440,68 L498,120" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <path d="M440,208 L498,160" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <text x="600" y="220" font-size="13" text-anchor="middle" fill="#059669" font-weight="bold">differences: 0</text>
+    <text x="360" y="272" font-size="12" text-anchor="middle" fill="#4b5563" font-style="italic">Source defects are reproduced, not fixed; differential evidence, not a proof.</text>
+  </g>
+</svg>

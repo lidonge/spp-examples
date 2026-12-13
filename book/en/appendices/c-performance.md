@@ -54,6 +54,10 @@ Net gain requires: j < Σ lᵢ − max(lᵢ)
 
 j is additional scheduling/join overhead. Two 1-ms tasks with 3-ms overhead take 2 ms serially but 4 ms in parallel. Small work may not justify it.
 
+![Figure C.1 — Serial calls add up; independent parallel branches finish with the slowest](../figures/appendices/c-serial-parallel.svg)
+
+*Figure C.1 — Serial calls add up; independent parallel branches finish with the slowest.*
+
 ## C4 One Communication and One Commit
 
 If one entry carries independent internal work, resources suffice and actual common commit exists:
@@ -105,6 +109,10 @@ E_settlement = 80 + 20 = 100
 ```
 
 Scheduling, queues and retries add or change durations. Improving the 40-ms branch cannot shorten the critical 70-ms branch.
+
+![Figure C.2 — The critical path decides the ideal completion time](../figures/appendices/c-critical-path.svg)
+
+*Figure C.2 — The critical path decides the ideal completion time.*
 
 ## C7 Lower Bounds with Finite Resources
 

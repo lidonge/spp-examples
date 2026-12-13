@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" role="img" aria-labelledby="t d">
+  <title id="t">Figure 35.1 — A hash table from two starting points</title>
+  <desc id="d">Object orientation starts with a hash-table object holding a sparse table and offering put and get. Role orientation starts with the hash-storage behavior and its participating roles: a key, a value and a sparse table. Both follow the same probing: with capacity eight, keys 10 and 18 both start at slot 2; 10 occupies it, so 18 is stored at slot 3, and a lookup of 18 starts at 2 and continues to 3.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <rect x="20" y="30" width="320" height="110" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="180" y="62.68" font-size="14" text-anchor="middle" font-weight="bold">Object: HashTable</text>
+    <text x="180" y="80.68" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">put(key, value)</text>
+    <text x="180" y="98.68" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">get(key)</text>
+    <text x="180" y="116.68" font-size="12" text-anchor="middle" fill="#6b7280">holds the sparse table</text>
+    <rect x="380" y="30" width="320" height="110" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="540" y="52" font-size="14" text-anchor="middle" font-weight="bold">Behavior: hash storage</text>
+    <rect x="395" y="70" width="92" height="50" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="441" y="91.32" font-size="12" text-anchor="middle">key</text>
+    <text x="441" y="107.32" font-size="12" text-anchor="middle" fill="#6b7280">role</text>
+    <rect x="497" y="70" width="92" height="50" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="543" y="91.32" font-size="12" text-anchor="middle">value</text>
+    <text x="543" y="107.32" font-size="12" text-anchor="middle" fill="#6b7280">role</text>
+    <rect x="599" y="70" width="92" height="50" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="645" y="91.32" font-size="12" text-anchor="middle">sparse table</text>
+    <text x="645" y="107.32" font-size="12" text-anchor="middle" fill="#6b7280">role</text>
+    <text x="360" y="176" font-size="13" text-anchor="middle" font-weight="bold">Same rule either way: capacity 8, start at key mod 8, probe forward on a collision</text>
+    <rect x="60" y="196" width="66" height="50" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="93" y="217.32" font-size="12" text-anchor="middle" fill="#6b7280">0</text>
+    <text x="93" y="233.32" font-size="12" text-anchor="middle"></text>
+    <rect x="136" y="196" width="66" height="50" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="169" y="217.32" font-size="12" text-anchor="middle" fill="#6b7280">1</text>
+    <text x="169" y="233.32" font-size="12" text-anchor="middle"></text>
+    <rect x="212" y="196" width="66" height="50" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="245" y="217.32" font-size="12" text-anchor="middle" fill="#6b7280">2</text>
+    <text x="245" y="233.32" font-size="12" text-anchor="middle">key 10</text>
+    <rect x="288" y="196" width="66" height="50" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="321" y="217.32" font-size="12" text-anchor="middle" fill="#6b7280">3</text>
+    <text x="321" y="233.32" font-size="12" text-anchor="middle">key 18</text>
+    <rect x="364" y="196" width="66" height="50" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="397" y="217.32" font-size="12" text-anchor="middle" fill="#6b7280">4</text>
+    <text x="397" y="233.32" font-size="12" text-anchor="middle"></text>
+    <rect x="440" y="196" width="66" height="50" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="473" y="217.32" font-size="12" text-anchor="middle" fill="#6b7280">5</text>
+    <text x="473" y="233.32" font-size="12" text-anchor="middle"></text>
+    <rect x="516" y="196" width="66" height="50" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="549" y="217.32" font-size="12" text-anchor="middle" fill="#6b7280">6</text>
+    <text x="549" y="233.32" font-size="12" text-anchor="middle"></text>
+    <rect x="592" y="196" width="66" height="50" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="625" y="217.32" font-size="12" text-anchor="middle" fill="#6b7280">7</text>
+    <text x="625" y="233.32" font-size="12" text-anchor="middle"></text>
+    <path d="M245,266 L245,250" fill="none" stroke="#dc2626" stroke-width="1.5" marker-end="url(#a-red)"/>
+    <path d="M262,276 L321,276 L321,250" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <text x="80" y="290" font-size="12" text-anchor="start" fill="#4b5563">18 mod 8 = 2: slot 2 holds key 10 (collision) → store 18 in slot 3; a lookup of 18 follows the same path</text>
+  </g>
+</svg>

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" role="img" aria-labelledby="t d">
+  <title id="t">Figure 20.5 — A space joins block by block while the other blocks keep working</title>
+  <desc id="d">The positions are divided into blocks. The source space handles one block at a time: it freezes the block, forwards the operations it holds for it and sends its contents, then unfreezes it. The joining space answers for synced blocks from then on; all other blocks keep working throughout.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <text x="20" y="30" font-size="13" text-anchor="start" font-weight="bold">Source space (assigned by the coordinator)</text>
+    <text x="20" y="190" font-size="13" text-anchor="start" font-weight="bold">Joining space</text>
+    <rect x="20" y="42" width="100" height="50" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="70" y="62.68" font-size="13" text-anchor="middle">block 1</text>
+    <text x="70" y="80.68" font-size="12" text-anchor="middle" fill="#6b7280">working</text>
+    <rect x="20" y="202" width="100" height="50" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="70" y="222.68" font-size="13" text-anchor="middle">block 1</text>
+    <text x="70" y="240.68" font-size="12" text-anchor="middle" fill="#059669">synced</text>
+    <rect x="135" y="42" width="100" height="50" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="185" y="62.68" font-size="13" text-anchor="middle">block 2</text>
+    <text x="185" y="80.68" font-size="12" text-anchor="middle" fill="#6b7280">working</text>
+    <rect x="135" y="202" width="100" height="50" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="185" y="222.68" font-size="13" text-anchor="middle">block 2</text>
+    <text x="185" y="240.68" font-size="12" text-anchor="middle" fill="#059669">synced</text>
+    <rect x="250" y="42" width="100" height="50" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="300" y="62.68" font-size="13" text-anchor="middle">block 3</text>
+    <text x="300" y="80.68" font-size="12" text-anchor="middle" fill="#dc2626">frozen</text>
+    <rect x="250" y="202" width="100" height="50" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="300" y="222.68" font-size="13" text-anchor="middle">block 3</text>
+    <text x="300" y="240.68" font-size="12" text-anchor="middle" fill="#2563eb">overwriting</text>
+    <rect x="365" y="42" width="100" height="50" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="415" y="62.68" font-size="13" text-anchor="middle">block 4</text>
+    <text x="415" y="80.68" font-size="12" text-anchor="middle" fill="#6b7280">working</text>
+    <rect x="365" y="202" width="100" height="50" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="415" y="222.68" font-size="13" text-anchor="middle">block 4</text>
+    <text x="415" y="240.68" font-size="12" text-anchor="middle" fill="#6b7280">not yet synced</text>
+    <rect x="480" y="42" width="100" height="50" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="530" y="62.68" font-size="13" text-anchor="middle">block 5</text>
+    <text x="530" y="80.68" font-size="12" text-anchor="middle" fill="#6b7280">working</text>
+    <rect x="480" y="202" width="100" height="50" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="530" y="222.68" font-size="13" text-anchor="middle">block 5</text>
+    <text x="530" y="240.68" font-size="12" text-anchor="middle" fill="#6b7280">not yet synced</text>
+    <rect x="595" y="42" width="100" height="50" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="645" y="62.68" font-size="13" text-anchor="middle">block 6</text>
+    <text x="645" y="80.68" font-size="12" text-anchor="middle" fill="#6b7280">working</text>
+    <rect x="595" y="202" width="100" height="50" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="645" y="222.68" font-size="13" text-anchor="middle">block 6</text>
+    <text x="645" y="240.68" font-size="12" text-anchor="middle" fill="#6b7280">not yet synced</text>
+    <path d="M270,94 L270,200" fill="none" stroke="#2563eb" stroke-width="1.5" marker-end="url(#a-blue)"/>
+    <text x="282" y="120" font-size="12" text-anchor="start" fill="#2563eb">① freeze the block</text>
+    <text x="282" y="136" font-size="12" text-anchor="start" fill="#2563eb">② forward its held operations</text>
+    <text x="282" y="152" font-size="12" text-anchor="start" fill="#2563eb">    and send its contents</text>
+    <text x="282" y="168" font-size="12" text-anchor="start" fill="#2563eb">③ unfreeze</text>
+    <text x="360" y="284" font-size="12" text-anchor="middle" fill="#4b5563">Until all blocks are synced the joining space returns results only for synced blocks; the coordinator</text>
+    <text x="360" y="300" font-size="12" text-anchor="middle" fill="#4b5563">corrects any early result per transaction. If the source space dies, the join continues from another space.</text>
+  </g>
+</svg>

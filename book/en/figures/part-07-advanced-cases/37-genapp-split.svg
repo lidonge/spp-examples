@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 290" role="img" aria-labelledby="t d">
+  <title id="t">Figure 37.1 — GENAPP pilot: S++ decides, the adapter performs storage</title>
+  <desc id="d">In the GENAPP pilot the Java adapter performs the COMMAREA encoding, Db2 access and VSAM record operations on H2 and passes the outcome in as facts, such as the enum StoreResult. The S++ calculation decides the return code and whether the changes are applied. The oracle is the pinned COBOL converted to Java by the toolkit; each operation compares the COMMAREA, abend code, business tables and VSAM mirrors.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <rect x="20" y="40" width="210" height="96" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="125" y="68.32" font-size="13" text-anchor="middle" font-weight="bold">Java adapter</text>
+    <text x="125" y="84.32" font-size="12" text-anchor="middle">COMMAREA encoding</text>
+    <text x="125" y="100.32" font-size="12" text-anchor="middle">Db2 access, VSAM records</text>
+    <text x="125" y="116.32" font-size="12" text-anchor="middle">on H2 (scaffolding)</text>
+    <rect x="300" y="40" width="400" height="96" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="500" y="68.32" font-size="13" text-anchor="middle" font-weight="bold">S++ business decision</text>
+    <text x="500" y="84.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">decideLGAPDB01: returnCode, applyChanges</text>
+    <text x="500" y="100.32" font-size="12" text-anchor="middle">“customer missing”, “request too short”</text>
+    <text x="500" y="116.32" font-size="12" text-anchor="middle" fill="#6b7280">instead of numeric SQLCODE values</text>
+    <path d="M230,74 L298,74" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <text x="264" y="66" font-size="12" text-anchor="middle" fill="#6b7280">facts</text>
+    <path d="M298,108 L230,108" fill="none" stroke="#2563eb" stroke-width="1.5" marker-end="url(#a-blue)"/>
+    <text x="264" y="126" font-size="12" text-anchor="middle" fill="#2563eb">decision</text>
+    <rect x="20" y="190" width="210" height="64" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="125" y="210.32" font-size="13" text-anchor="middle" font-weight="bold">Oracle</text>
+    <text x="125" y="226.32" font-size="12" text-anchor="middle">pinned COBOL converted</text>
+    <text x="125" y="242.32" font-size="12" text-anchor="middle">to Java by the toolkit</text>
+    <rect x="300" y="190" width="400" height="64" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="500" y="210.32" font-size="13" text-anchor="middle" font-weight="bold">compared per operation</text>
+    <text x="500" y="226.32" font-size="12" text-anchor="middle">COMMAREA, abend code, seven business tables,</text>
+    <text x="500" y="242.32" font-size="12" text-anchor="middle">two VSAM mirror tables</text>
+    <path d="M230,222 L298,222" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <path d="M125,136 L125,160 L500,160 L500,188" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#a-gray)"/>
+  </g>
+</svg>

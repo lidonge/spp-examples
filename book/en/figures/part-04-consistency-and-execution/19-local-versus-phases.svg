@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 380" role="img" aria-labelledby="t d">
+  <title id="t">Figure 19.1 — One boundary, two deployments: LOCAL commit versus phases with a reverse transfer</title>
+  <desc id="d">In LOCAL mode the quantum update runs first and the ordinary updates follow inside one database transaction, which commits or rolls back as a whole. With split storage the quantum group settles and commits in the quantum store first; if an ordinary commit then fails, the runtime applies the opposite transfer under the original request identity.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <text x="20" y="26" font-size="14" text-anchor="start" font-weight="bold">LOCAL: one resource, one commit</text>
+    <rect x="20" y="38" width="680" height="104" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="32" y="58" font-size="12" text-anchor="start" fill="#2563eb">one database transaction</text>
+    <rect x="40" y="70" width="220" height="56" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="150" y="84.68" font-size="14" text-anchor="middle" font-weight="bold">① quantum first</text>
+    <text x="150" y="102.68" font-size="13" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">payOrderFunds</text>
+    <text x="150" y="120.68" font-size="12" text-anchor="middle">bounds checked at settlement</text>
+    <rect x="300" y="70" width="250" height="56" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="425" y="93.68" font-size="14" text-anchor="middle" font-weight="bold">② ordinary updates</text>
+    <text x="425" y="111.68" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">updateShopOrder ‖ insertReceipt</text>
+    <path d="M260,98 L298,98" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <rect x="585" y="70" width="100" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="635" y="86.32" font-size="13" text-anchor="middle" font-weight="bold">commit</text>
+    <text x="635" y="102.32" font-size="12" text-anchor="middle">all or</text>
+    <text x="635" y="118.32" font-size="12" text-anchor="middle">nothing</text>
+    <path d="M550,98 L583,98" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <text x="700" y="160" font-size="12" text-anchor="end" fill="#6b7280" font-style="italic">a failing receipt insert rolls back the transfer and the order update too</text>
+    <path d="M20,178 L700,178" fill="none" stroke="#6b7280" stroke-width="1" stroke-dasharray="6 4"/>
+    <text x="20" y="206" font-size="14" text-anchor="start" font-weight="bold">Split storage: phases</text>
+    <rect x="40" y="222" width="250" height="70" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="165" y="243.68" font-size="14" text-anchor="middle" font-weight="bold">Phase 1: quantum store</text>
+    <text x="165" y="261.68" font-size="13" text-anchor="middle">payOrderFunds settles</text>
+    <text x="165" y="279.68" font-size="12" text-anchor="middle">and commits: the money has moved</text>
+    <rect x="400" y="222" width="290" height="70" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="545" y="243.68" font-size="14" text-anchor="middle" font-weight="bold">Phase 2: order database</text>
+    <text x="545" y="261.68" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">updateShopOrder, insertReceipt</text>
+    <text x="545" y="279.68" font-size="12" text-anchor="middle">commit in their own database</text>
+    <path d="M290,257 L398,257" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <path d="M661,229 L675,243 M661,243 L675,229" stroke="#dc2626" stroke-width="2.5" fill="none"/>
+    <text x="668" y="310" font-size="12" text-anchor="end" fill="#dc2626">insertReceipt fails</text>
+    <path d="M545,292 L545,338 L165,338 L165,294" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#a-red)"/>
+    <text x="355" y="356" font-size="12" text-anchor="middle" fill="#dc2626">reverse transfer: merchant.cash -&gt; buyer.wallet, same amount, original request identity</text>
+  </g>
+</svg>

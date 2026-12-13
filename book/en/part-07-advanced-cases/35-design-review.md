@@ -47,6 +47,10 @@ This is a modeling illustration, not executable current SPP syntax. Collision ha
 
 For example, with capacity eight, let an integer key's initial position be its remainder on division by eight. Key 10 first checks position 2; key 18 also checks position 2. If key 10 occupies that position, a policy that searches forward for a free slot stores key 18 at position 3. Looking up 18 must likewise start at 2, compare the key and continue to 3. Object methods and role behaviors can both express this process.
 
+![Figure 35.1 — A hash table from two starting points](../figures/part-07-advanced-cases/35-hash-two-starts.svg)
+
+*Figure 35.1 — A hash table from two starting points.*
+
 Key and value are algorithmic participating roles here. They need not be declared as SPP business Roles, nor must every probe become a remote service. This example concerns role orientation as a foundational modeling method. Part III's business roles, atomic services and scenarios are its domain-specific constraints and applications in commercial service systems.
 
 ## Reusing Object Implementations for Complex Algorithms

@@ -79,6 +79,10 @@ The same structure integrates metrics, traces and alerts; identity-based control
 
 **Scope.** `intercept services` matches only the services of the domain that declares it. When the shop calls the product domain, the shop's proxy call and the product provider's own service are two separate calls; to observe the provider's internals, configure interception in the product domain. Observers run in the order of the declarations and of the stage lists. The same service, stage and technical service matched twice is a compile error.
 
+![Figure 27.1 — Interception is per domain: a cross-domain call is two calls](../figures/part-05-business-and-technology/27-interception-scope.svg)
+
+*Figure 27.1 — Interception is per domain: a cross-domain call is two calls.*
+
 **What a fault in an observer means.**
 
 |Stage|If the technical service fails|

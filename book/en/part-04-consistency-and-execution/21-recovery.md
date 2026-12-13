@@ -37,6 +37,10 @@ Why not simply restore the old balance? Because other activity may have happened
 - The inverse transaction subtracts 50: the wallet is 120, and B's 20 is still there.
 - Restoring a snapshot of 100 would also erase B's 20, which nobody asked to undo.
 
+![Figure 21.1 — An inverse transaction keeps later activity; restoring a snapshot erases it](../figures/part-04-consistency-and-execution/21-inverse-versus-snapshot.svg)
+
+*Figure 21.1 — An inverse transaction keeps later activity; restoring a snapshot erases it.*
+
 The system keeps the identity of the original request, so the inverse is applied once even if recovery is retried, and it confirms the result. APP handles technical confirmation. If the inverse request itself fails or times out, that does not prove the inverse did not settle; it must be confirmed like any other uncertain outcome.
 
 ## Ordinary Updates Can Be Restored by Version
@@ -49,6 +53,10 @@ Example: an address changes from A at version 8 to B at version 9.
 - If another request has meanwhile written C at version 10, recovery must not overwrite it. Even if someone later wrote B again, the row's version has moved on, and that is what counts.
 - The version check and the restore must be one atomic conditional write, not a check followed by an unconditional write.
 
+![Figure 21.2 — Restoring an ordinary write only if no later version exists](../figures/part-04-consistency-and-execution/21-version-guarded-restore.svg)
+
+*Figure 21.2 — Restoring an ordinary write only if no later version exists.*
+
 So quantum recovery and ordinary recovery behave differently. A quantum inverse negates one delta and keeps all later deltas. An ordinary restore puts the old facts back only if no later write exists. If one does, the result is a recovery conflict that APP must handle; later results are never overwritten.
 
 ## Technical Compensation Is Declared in APP (S++ Enterprise)
@@ -60,6 +68,10 @@ When ordinary steps commit one after another in separate local transactions, the
 3. `openSalesOrder` opens the sales order.
 
 If step 3 fails, the saga runs `restoreInventory` and then `releaseCredit`: the compensations of the committed steps, in reverse order.
+
+![Figure 21.3 — A saga runs the declared compensations of committed steps in reverse order](../figures/part-04-consistency-and-execution/21-saga-compensation.svg)
+
+*Figure 21.3 — A saga runs the declared compensations of committed steps in reverse order.*
 
 Restoring committed steps is technical work. The scenario does not orchestrate it and the front end does not drive it. APP names the compensating service for each step. The following APP block is an S++ Enterprise example: the S++ Community build refuses compensation rules as an Enterprise feature. A compensated service and its compensation both declare the resource they run in and the argument snapshots that serve as recovery evidence (the image at call time before the change, and the image after):
 
