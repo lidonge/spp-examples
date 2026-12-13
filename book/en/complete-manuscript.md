@@ -2282,9 +2282,9 @@ Only the arbitration step, the choice of which result counts, differs between th
 
 **Vote mode example.** Three spaces S1, S2 and S3 each execute "pay 30 from a wallet at 100". S1 and S2 answer 70. S3, after a fault, answers 75. The coordinator accepts 70, the majority result. S3 rolls back its own execution of this command and applies the accepted result, so it is correct again for the next command. Nothing else is copied.
 
-**Why a primary for order books.** When many orders arrive at the same moment, two spaces that match them on their own could take them in a different order and produce different fills. Both results would be valid, and a vote would only show that they disagree. So for an order book one space decides and the others follow. Space A enters the orders and matches them. Its decided round is sent to the other spaces, which replay it and return their own results. The coordinator compares those results with the result of space A off the caller's path: the caller gets the answer of space A at once. A space whose result differs is corrected to the result of space A. The PHY keys `hosted.replication` and `hosted.spaces` select the replication mode and the number of spaces of a push group.
+**Why a primary for order books.** When many orders arrive at the same moment, two spaces that match them on their own could take them in a different order and produce different fills. Both results would be valid, and a vote would only show that they disagree. So for an order book one space decides and the others follow. Space A enters the orders and matches them. Its decided round is sent to the other spaces, which replay it and return their own results. The coordinator compares those results with the result of space A, and the caller gets the answer of space A once the other live spaces have returned theirs. A space whose result differs is corrected to the result of space A. The PHY keys `hosted.replication` and `hosted.spaces` select the replication mode and the number of spaces of a push group.
 
-Automatic failover of the primary, to the next space in a successor order fixed in advance and driven by a pluggable liveness service, is in progress and not yet shipped.
+If the primary space dies, the next space in a successor order fixed in advance takes over, as decided by a pluggable liveness service (see "Several Space Coordinators" below).
 
 ### Joining a space and the coordinator log
 
@@ -2315,6 +2315,86 @@ A client that gets no answer sends the request again. The QService coordinator a
 After a restart the coordinator reads its log files, so retries are answered from them and numbering continues above the earlier run. It also asks a majority of the spaces for the highest sequence number they applied and for the records its log did not flush, and numbers above them. Exactly-once across the crash of one coordinator rests on its hot standby holding the entry markers.
 
 There is one documented window. If both coordinators die together within the last `qservice.log.flushMillis`, the guarantee is best effort. A retry from a sender the log knows, whose number lies just above its last flushed number, is answered `IDEMPOTENCY_IN_DOUBT` and is not executed. The guard answers at most as often as the unflushed tail is long, so a genuinely new request in that range can be refused the same way, but never executed. A sender the log has never seen, whose first requests fell inside the unflushed tail, is not guarded, and its retry can be executed again. The window is at most `qservice.log.flushMillis` of traffic.
+
+## Several Space Coordinators
+
+A QService deployment can have more than one space coordinator. This section explains why, how the work is divided, and why the space coordinators never disagree. A space coordinator is not a transaction coordinator. Transaction coordinators such as Seata or DTM run distributed transactions across domain databases (TCC mode). A space coordinator only sends quantum commands to the spaces and decides which result counts.
+
+### Why there are several
+
+A space coordinator usually runs inside the application process (topology T1); only the spaces run in their own processes. In topology T2 it runs as a sidecar process next to the application. Either way, each application process talks only to its own space coordinator. The S++ PHY only says how to reach QService; the number and place of the spaces are QService's own deployment configuration.
+
+So two applications on one space group, or two processes of one application, mean two space coordinators writing to the same spaces at the same time. The work is divided by deployment, for example one application process per market or per business area. There is no assignment protocol, no leader and no election between space coordinators.
+
+### What they share
+
+All space coordinators of a space group share one fact: the *membership table*. It lists the spaces, the space coordinators allowed to connect, and an *epoch*, a number that goes up by one with every change.
+
+- The spaces hold the table. A space coordinator reads it from the spaces at start, not from a local file. The startup configuration only creates the first table of a new group.
+- Every command carries the epoch. A space refuses a command with an old epoch. The space coordinator then reads the table again and resends.
+- A change, such as adding a space or admitting a space coordinator, must be signed with the administrator's key. Any space coordinator can relay it; none can sign it. A change based on an old epoch is refused, so two changes at once cannot both win.
+- A space accepts only the space coordinators named in the table, each with its key. Links between processes use mutual TLS. An entry can limit the namespaces a space coordinator may write to.
+
+Everything else is local to each space coordinator: its numbering, its log, its requests in flight and its vote counts.
+
+### How they stay apart
+
+Each space coordinator decides only the commands it sent. It numbers them itself and keeps its own log. Each space keeps a separate short-term window of recent results for each space coordinator. The numbers of two space coordinators are never compared, so traffic from one can never push out the records of another.
+
+The vote rule is the same everywhere: with an odd number of spaces the majority wins; with an even number the space that returns last does not vote. Two space coordinators that send commands touching the same positions do not need to agree on an order: each command takes the position's lock in every space, and each space coordinator judges its own results. If two spaces apply them in a different order and one result differs, that space is corrected like any other minority.
+
+When a space joins, every space coordinator that wrote to it confirms that all its earlier commands are decided, by sending a *drained* marker. The space comes online only after it has a marker from each of them. Today this check covers the space coordinators in the process that drives the join; confirmation from other processes is planned.
+
+### When a space coordinator process dies
+
+Before it sends a command, a space coordinator writes an entry marker to its log; when the results return, it logs the decision. A hot standby with the same identity takes over from that log:
+
+1. It reads the logged results, so a retry gets the first answer.
+2. It resends every command that has a marker but no decision, with the same conservation ID.
+3. A space that already applied that command finds it in its window for this space coordinator and answers without applying it again. The others apply it.
+
+Bringing the standby up is a deployment step; QService does not elect it. Without a standby, the space coordinator restarts from its log directory, as described in the previous section. The other space coordinators are not involved, because they never shared numbers with it. Planned: the log stream sent to a standby in another process, and space coordinators registered with the liveness service so that a join stops waiting for one that is dead.
+
+### Order books: one primary, a successor order and generations
+
+An order-book push group is different. It runs in primary-space mode: one space, the primary, decides, and the others follow. So the group has one active space coordinator at a time, the one in the primary space's process.
+
+The primary is chosen without an election:
+
+- The deployment fixes a successor order, for example S1, S2, S3. Every process reads the same order.
+- A pluggable liveness service decides whether a space is dead. That is a shared fact, not a guess by each space coordinator. The service can be an in-process timeout for a single host, or an etcd lease for production. Vote mode needs no liveness service.
+- The primary is the first live space in the order. When it dies, the next one takes over and the *generation* goes up by one. When a follower dies, nothing moves.
+- A space that comes back joins at the end of the order. It never takes primacy back.
+- A space coordinator serves only its own generation. Once the generation moves, it is fenced for good: its callers get `HOSTED_STALE_GENERATION` and retry the same key at the new primary, and it stops sending to other spaces.
+
+The primary's space coordinator answers a caller only after every live space has returned that item. So an answered order is held by every live space, and the new primary already has it. A space that does not return in time sits out that item and is corrected when it answers. After three timeouts in a row (`qservice.hosted.deadAfterTimeouts`) it is dead and later rejoins by the block join. Starting the successor's space coordinator is deployment wiring; doing it automatically is planned.
+
+### Worked example
+
+Two markets, East and West, each have an application process with its own space coordinator, CE and CW. Both use the space group S1, S2, S3 for ordinary quantum commands.
+
+1. **Start.** CE and CW read the membership table from the spaces: S1, S2, S3, epoch 7. They read the same table, so they cannot see different groups.
+2. **Normal work.** CE sends command 500 and CW sends its own command 500. The spaces keep the two in separate windows. Each space coordinator counts its own votes: two equal results out of three decide.
+3. **CE dies.** CE has written the entry marker for its command 501 and sent it. S1 applied it; S2 and S3 had not received it. CE's standby takes over with CE's identity and resends 501 with the same conservation ID. S1 answers from its window for CE without applying it again. S2 and S3 apply it. The East client retries and gets one answer. CW notices nothing.
+4. **A space is added.** The administrator signs "add S4", and CW relays it: epoch 8. CE's standby sends its next command with epoch 7, which is refused. It reads the table again and resends with epoch 8. S4 joins block by block and comes online after the drained markers.
+
+The East order book is a push group with its own three spaces, B1, B2 and B3, in that successor order. Its space coordinator runs in B1's process:
+
+5. **A slow space.** B3 does not return one item in time. The caller is answered once B1 and B2 have returned, and B3 is corrected when it answers. When this happens three times in a row, B3 is dead and later block-joins.
+6. **The primary dies.** The liveness service declares B1 dead. B2 becomes the primary at generation 2, and a space coordinator starts in B2's process. The old space coordinator is fenced, and callers retry at the new one; B2 already holds every answered order. When B1 returns, it joins at the end: B2, B3, B1.
+
+### Who decides what
+
+|Question|Who decides|
+|---|---|
+|Which spaces are in the group, and the epoch|The table held by the spaces; changed only by an administrator-signed operation that any space coordinator relays|
+|Which space coordinators may connect|The same table: a key per space coordinator, checked with mutual TLS|
+|Which space coordinator an application uses|The deployment: each application process uses its own|
+|Which result of a command wins|The space coordinator that sent it, by the shared vote rule|
+|Whether a command was already applied|The sending space coordinator's log, and each space's window for that space coordinator|
+|Which space is the primary of an order book, and its generation|The liveness service, by the fixed successor order|
+|Whether a space is dead in primary-space mode|The liveness service, as one shared fact|
+|Whether a space is late for one item|The space coordinator that sent it; three timeouts in a row make the space dead|
 
 
 ---
