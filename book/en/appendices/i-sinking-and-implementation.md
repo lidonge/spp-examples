@@ -1,8 +1,8 @@
-# Appendix I — Moving Work into APP: Writing Implementation Classes (Worked Example: OPEX)
+# Appendix I — Moving Work into APP: Writing Implementation Classes (Worked Example: S++ Exchange)
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-This appendix is for developers who write business SPP and APP and may write Java, but who do not have the compiler source. It shows how to make a domain faster by changing only APP and, where needed, one Java class of your own. The worked example is the OPEX matching engine (Chapter 38; source in the public repository `lidonge/opex2spp`).
+This appendix is for developers who write business SPP and APP and may write Java, but who do not have the compiler source. It shows how to make a domain faster by changing only APP and, where needed, one Java class of your own. The worked example is the matching engine of S++ Exchange (rebuilt from the open-source OPEX exchange) (Chapter 38; source in the public repository `lidonge/opex2spp`).
 
 ## I1 The Principle
 
@@ -14,11 +14,11 @@ Three rules follow for the person doing the work:
 2. **Only do what the SPP semantics allow.** `BookQueue[] bids ordered by price unique;` promises order by `price` and unique prices. Any structure that gives the same results as the default for valid input is allowed: an array grid, a skip list, a ring. A 64-bit decimal (`as long(P,S)`) never rounds; a value outside its precision fails with `DECIMAL_OVERFLOW`.
 3. **A class you write must prove it is the same.** It passes the conformance test against the default implementation (I4) and a zero-difference run of your own business tests (I6).
 
-"Sinking" means taking a technical concern out of the business code and placing it in an implementation that APP references. The concerns sunk in OPEX are the order-book data structure (price ladder and FIFO queues), the column storage of balances, the rollback method and the report encoding. S++ has no `implement` keyword; in this appendix "implement" means writing a Java class and naming it with the APP keyword `implementation`.
+"Sinking" means taking a technical concern out of the business code and placing it in an implementation that APP references. The concerns sunk in S++ Exchange are the order-book data structure (price ladder and FIFO queues), the column storage of balances, the rollback method and the report encoding. S++ has no `implement` keyword; in this appendix "implement" means writing a Java class and naming it with the APP keyword `implementation`.
 
 ## I2 The Business Source Stays As It Is
 
-The OPEX model declares only what the business needs:
+The S++ Exchange model declares only what the business needs:
 
 ```text
 Entity MarketAccount short market {
@@ -265,7 +265,7 @@ The order of work for one optimisation:
 2. **Look for an existing item.** Check the system library `spp.lib.*` and the two reference pages first; bind it if it is there. Write your own class only otherwise.
 3. **Bind in APP only.** The `.spp` files stay as they are. A parameter is a hint: changing it must not change a result.
 4. **Run the conformance test** for a class of your own.
-5. **Run your business tests and your request replay against the default APP and the new APP** (default is `: ring` and no row binding). All replies and the final state must match exactly. In OPEX the check is identical reply bytes and an identical snapshot hash.
+5. **Run your business tests and your request replay against the default APP and the new APP** (default is `: ring` and no row binding). All replies and the final state must match exactly. In S++ Exchange the check is identical reply bytes and an identical snapshot hash.
 6. **Measure and state the hardware.** Same machine, same script, median of several runs, with the spread. Every published number carries a hardware line. If a build is slower than the previous one beyond the noise, stop and fix it before measuring on.
 7. **Check** that `git diff -- '*.spp'` is empty and that each new binding is documented in the project.
 
@@ -276,9 +276,9 @@ The order of work for one optimisation:
 - A class of your own must pass the conformance test and the zero-difference run. A parameter may change speed only, never a result.
 - You do not need to change the compiler, set JVM switches or find a hidden mode. If an optimisation is not in the two reference pages, it does not exist.
 
-## I8 The OPEX APP, Item by Item
+## I8 The S++ Exchange APP, Item by Item
 
-The OPEX APP below was generated with the compiler on the current `main` of `spp-basic` (JDK 25). The business SPP is the unchanged file of the OPEX model.
+The S++ Exchange APP below was generated with the compiler on the current `main` of `spp-basic` (JDK 25). The business SPP is the unchanged file of the S++ Exchange model.
 
 ```text
 domain opexv11;
@@ -325,7 +325,7 @@ The keys `hosted.atomic.typedTransfers` and `hosted.atomic.coalesceCredits` are 
 
 ## I9 Measured Result
 
-The APP above was run on the unchanged OPEX business source. The numbers for the final build are published on the S++ Performance page together with their hardware. Read the appendix for the method. Read the Performance page for the figures. This keeps the numbers in one place, so the two never disagree.
+The APP above was run on the unchanged S++ Exchange business source. The numbers for the final build are published on the S++ Performance page together with their hardware. Read the appendix for the method. Read the Performance page for the figures. This keeps the numbers in one place, so the two never disagree.
 
 ## I10 Limits of This Appendix
 

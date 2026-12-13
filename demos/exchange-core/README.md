@@ -76,7 +76,7 @@ request and report shapes.
 
 ## Design
 
-The S++ follows the exchange shape of the OPEX demo, on the plain runtime.
+The S++ follows the exchange shape of the S++ Exchange demo, on the plain runtime.
 
 * **Order entry** (`placeOrder`) checks risk and writes the order straight into the order table. The two books are one table read by
   side (`asks` ascending, `bids` descending by price, then by arrival number), so entry takes no lock on the books.
@@ -100,7 +100,7 @@ overrides, overflow handling, user and symbol management, snapshots and the disr
 characteristics.
 
 Known simplifications: user and order ids are `long` (the original uses 128-bit ids); the arrival number `seq` is supplied by the
-front end, like the acceptance number in the OPEX demo; the oracle runs one command at a time and waits for its result.
+front end, like the acceptance number in the S++ Exchange demo; the oracle runs one command at a time and waits for its result.
 
 ## Running
 

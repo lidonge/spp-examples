@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OPEX exchange on S++ - walkthrough and live demo</title>
+<title>S++ Exchange - walkthrough and live demo</title>
 <link rel="stylesheet" href="guide.css">
 </head>
 <body>
 <header>
   <div>
-    <h1>OPEX exchange, rebuilt in S++: transaction by transaction</h1>
+    <h1>S++ Exchange (rebuilt from the open-source OPEX exchange): transaction by transaction</h1>
     <p class="sub">A spot exchange whose trading logic and credit custody are written in S++ and run as generated services on a QService host. Read what each business transaction does, see the real S++ behind it, then try it in the trading client.</p>
     <div class="hero">
       <a class="btn" href="app/">Open the trading client</a>
@@ -23,12 +23,12 @@
 
 <article class="step" id="overview" data-title="Overview">
   <h2>Overview</h2>
-  <p>OPEX is an open-source spot exchange written in Kotlin (MIT). We are translating its business logic to S++ and checking the translation against the original (pinned commit <code>c246a3cf</code>). The demo puts the official OPEX web client in front of the S++ exchange. There is one shared market, <b>CREDIT / JOY</b>, and every signed-in user trades in it next to a house market maker.</p>
+  <p>OPEX is an open-source spot exchange written in Kotlin (MIT). We are translating its business logic to S++ and checking the translation against the original (pinned commit <code>c246a3cf</code>). The demo puts the official OPEX web client in front of S++ Exchange. There is one shared market, <b>CREDIT / JOY</b>, and every signed-in user trades in it next to a house market maker.</p>
   <h3>What is S++ and what is adapter</h3>
   <p>Order admission, balance holds, matching, fills, fees, cancellation and the credit custody rules are S++. The Java in front of it only speaks the web client's HTTP protocol and formats rows. In the original, these duties are spread over several services (accountant, matching engine, wallet and others) that exchange events. Here they are one S++ model.</p>
   <h3>The idea that shapes every step below</h3>
   <p>Money and goods only move by quantum transfers (<code>a -> b : amount</code>). Conservation is enforced by the runtime, a transfer that would overdraw an account is rejected, and an undo is simply the transfers going back. There is no rollback code.</p>
-  <div class="fact"><b>Scope, honestly.</b> The OPEX translation is not complete. The only coverage figure we publish, with its date and definition, is on the <a href="https://servpp.com/performance/">Performance &amp; Test Data page</a>. This demo's profile accepts limit orders only. The client sends GTC orders; IOC and FOK are engine behaviours shown in step 5 and checked in the replay scenarios. Deposits and withdrawals of real assets are not translated: the demo adds a simulated credit custody layer (steps 1 and 6).</div>
+  <div class="fact"><b>Scope, honestly.</b> The translation of OPEX is not complete. The only coverage figure we publish, with its date and definition, is on the <a href="https://servpp.com/performance/">Performance &amp; Test Data page</a>. This demo's profile accepts limit orders only. The client sends GTC orders; IOC and FOK are engine behaviours shown in step 5 and checked in the replay scenarios. Deposits and withdrawals of real assets are not translated: the demo adds a simulated credit custody layer (steps 1 and 6).</div>
   <h3>Verification in one paragraph</h3>
   <p>The same trading S++ was replayed against the pinned OPEX on 32 trading scenarios (129 commands): 28 match exactly, three differ only in a rejected-order record, and one reproduces a defect of the pinned OPEX (a zero-priced market buy settles one-sided). All 17 stored OPEX traces are reproduced; they are in the repository under <a href="https://github.com/lidonge/spp-examples/tree/main/demos/opex-exchange/evidence" rel="noopener">demos/opex-exchange/evidence</a>. These figures were measured on the QService-hosted variant of the trading core, which this demo runs. See book chapters 38 and 39 for the full tables.</p>
   <div class="cta"><a class="btn" href="app/">Open the trading client</a></div>

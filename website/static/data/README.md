@@ -15,8 +15,8 @@ the proprietary QService edition source, customer material and any private syste
 | --- | --- |
 | `carddemo-programs.csv` | AWS CardDemo (COBOL): per program, differential cases against the COBOL original (0 differences) and native `.spptest` results. |
 | `genapp-programs.csv` | IBM CICS GENAPP: per program and per 8-step lifecycle, compared operations against the original (0 differences). |
-| `opex-checkpoints.csv` | OPEX exchange translation, release 26.12: replay checkpoints per suite run (82 runs) against the pinned original, split into exact, classified departure and differ. Regenerated from the release logs with `tally.py --json` (OPEX2SPP tag `opex2spp-26.12`). |
-| `opex-coverage-summary.json` | The one coverage figure we publish for OPEX (REST endpoints verified directly against the original), its denominator rule and the checkpoint total. |
+| `opex-checkpoints.csv` | S++ Exchange translation, release 26.12: replay checkpoints per suite run (82 runs) against the pinned original, split into exact, classified departure and differ. Regenerated from the release logs with `tally.py --json` (OPEX2SPP tag `opex2spp-26.12`). |
+| `opex-coverage-summary.json` | The one coverage figure we publish for S++ Exchange (REST endpoints verified directly against the original), its denominator rule and the checkpoint total. |
 | `oss-slices.csv` | Eleven open-source slices converted to S++: upstream, licence, pinned commit, scope, cases, compared fields and differences. |
 | `oss/*-difftest-summary.txt` | The result line(s) printed by the difftest runner for each slice, unedited. |
 
@@ -25,7 +25,7 @@ re-run them are in the public examples repository under `demos/carddemo` and `de
 `README.md` in each). The COBOL side is run with GnuCOBOL (CardDemo) and Java produced by our
 conversion toolkit (GENAPP; part of conversion projects, not published), and the original source is fetched from upstream.
 
-OPEX: the translation workspace and its PostgreSQL oracle harness are not yet public. The 32 trading
+S++ Exchange: the translation workspace and its PostgreSQL oracle harness are not yet public. The 32 trading
 scenarios and their stored traces are in `demos/opex-exchange/`. Classified departures are listed on the
 page and in `opex-checkpoints.csv`.
 

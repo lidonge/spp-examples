@@ -14,7 +14,7 @@ With default G1, adaptive IHOP learns its initiating threshold from earlier cycl
 
 ## Measured effect
 
-OPEX order matching, 1 million orders, one caller, fully generated code, AWS c8a.2xlarge (AMD EPYC 9R45, Zen 5, 8 vCPU dedicated, one thread per core), JDK 25 Temurin, 6 GB fixed heap:
+S++ Exchange order matching, 1 million orders, one caller, fully generated code, AWS c8a.2xlarge (AMD EPYC 9R45, Zen 5, 8 vCPU dedicated, one thread per core), JDK 25 Temurin, 6 GB fixed heap:
 
 | GC setting | Orders per second |
 |---|---|

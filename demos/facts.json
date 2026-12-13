@@ -544,7 +544,7 @@
    }
   },
   "opex-exchange": {
-   "title": "A super exchange on your personal desktop (OPEX in S++)",
+   "title": "A super exchange on your personal desktop (S++ Exchange)",
    "original": {
     "system": "OPEX exchange (opexdev/core)",
     "language": "Kotlin",

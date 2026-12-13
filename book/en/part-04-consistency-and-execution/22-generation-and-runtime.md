@@ -47,7 +47,7 @@ Interface technology never appears in SPP. A scenario is business behavior; its 
 
 ## Hosted Pushdown into QService
 
-Some quantum services read and change a structure that lives with the balances, such as an order book. APP can declare them a push group so that they execute inside QService (an S++ Enterprise module) next to the data. From the OPEX case:
+Some quantum services read and change a structure that lives with the balances, such as an order book. APP can declare them a push group so that they execute inside QService (an S++ Enterprise module) next to the data. From the S++ Exchange (rebuilt from the open-source OPEX exchange) case:
 
 ```app
 push group OrderBook services recordBuy, recordSell, reconcile, cancelOrder;

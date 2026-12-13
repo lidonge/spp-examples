@@ -39,7 +39,7 @@ The loop is sequential. Parallel line processing requires explicit branch result
 
 ## Arrays as Built-in Collections
 
-A participant field can itself be an array with declared order and identity, so structures such as an order book need no hidden containers. From the OPEX case (Chapter 38):
+A participant field can itself be an array with declared order and identity, so structures such as an order book need no hidden containers. From the S++ Exchange (rebuilt from the open-source OPEX exchange) case (Chapter 38):
 
 ```spp
 Entity MarketAccount short market {
