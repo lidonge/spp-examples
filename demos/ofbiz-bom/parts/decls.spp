@@ -18,7 +18,7 @@ Role Part {
 }
 
 // ProductAssoc entity: a BOM line (type = BOM type) or a PRODUCT_MANUFACTURED / PRODUCT_VARIANT link; a null fromDay / thruDay means no limit,
-// a null quantity means 1, a null scrap is 0; row and live are set by explode
+// no quantity (hasQuantity false) means 1, a null scrap is 0; row and live are set by explode
 Role Assoc {
     String(20) partNo;
     String(20) productIdTo;
@@ -26,6 +26,7 @@ Role Assoc {
     Date fromDay;
     Date thruDay;
     int seq;
+    boolean hasQuantity;
     decimal(60,40,DOWN) quantity;
     decimal(60,40,DOWN) scrap;
     int row;                        // position in the table

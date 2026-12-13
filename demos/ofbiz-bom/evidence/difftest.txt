@@ -26,3 +26,6 @@ Compared per OK case: run.failure, run.virtualSeen, every field of every printed
 
 The generator reports no lint warnings except five SPP_UNUSED_PARTICIPANT notices for collections that are used only
 inside a filter (xs[k = v]); they are false (a known generator defect) and the generated Java is correct.
+
+Re-run (spp-basic main 5e34bb28, 2026-12-12, runner fills unset numerics with 0 as the platform does): 9800 cases, 343270 fields compared, 0 differing cases, 0 differing fields (exact 9635, classified 165).
+A BOM line quantity is carried by a presence flag (hasQuantity); the earlier test of the quantity against null was always true in S++ and gave 0 instead of 1 for a line without a quantity under this runner.

@@ -18,7 +18,7 @@ Role Part {
 }
 
 // ProductAssoc entity: a BOM line (type = BOM type) or a PRODUCT_MANUFACTURED / PRODUCT_VARIANT link; a null fromDay / thruDay means no limit,
-// a null quantity means 1, a null scrap is 0; row and live are set by explode
+// no quantity (hasQuantity false) means 1, a null scrap is 0; row and live are set by explode
 Role Assoc {
     String(20) partNo;
     String(20) productIdTo;
@@ -26,6 +26,7 @@ Role Assoc {
     Date fromDay;
     Date thruDay;
     int seq;
+    boolean hasQuantity;
     decimal(60,40,DOWN) quantity;
     decimal(60,40,DOWN) scrap;
     int row;                        // position in the table
@@ -173,7 +174,7 @@ atomic calculate nextChild(Run, Part[], Assoc[], MfgRule[], Node[], Line[], Sum[
         // a scrap factor outside (-100, 100) is ignored, a negative one is salvage; single level: the child is not explored
         nodes += {partNo: next.productIdTo, depth: parent.depth + 1, subst: BLANK, rule: BLANK, done: run.mode != 0,
                   lastSeq: 0, lastTie: BLANK, lastRow: 0,
-                  multiplier: next.quantity == null ? 1 : next.quantity,
+                  multiplier: next.hasQuantity ? next.quantity : 1,
                   scrap: next.scrap > -100 && next.scrap < 100 ? 1 + next.scrap / 100 : 1};
         configure;
     }
