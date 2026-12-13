@@ -1,20 +1,53 @@
-# Chapter 13 — Entity, Reference, Role and Contract
+# Chapter 13 — Declaring Business Types: Entity, Reference, Role and Contract
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-Types answer different questions. Entity is a natural entity owned by the current domain; Reference points to an external-domain concept; Role is participating identity; Contract records an agreement formed by a scenario. Together they explain meaning and lifecycle ownership.
+SPP has four kinds of business type. Each answers a different question:
+
+| Type | Question it answers | Pet store example |
+|---|---|---|
+| `Entity` | What exists on its own and is owned by this domain? | Person in the customer domain |
+| `Reference` | What does this domain use that another domain owns? | Person, as seen from the shop |
+| `Role` | In which capacity does something take part? | Buyer, Goods, OrderLine |
+| `Contract` | What did an activity agree or record? | WalletFundingAgreement, ShopOrder |
+
+Together they say what each fact means and which domain is responsible for its lifecycle (creating, changing and retiring it). This chapter also covers how to name fields in these types: when an identifier field is allowed, and which words may be used as names.
 
 ## Natural Entities and External References
 
-The customer domain owns Person and the product domain Product. The shop uses their facts, but the original domains own their lifecycles. Reference makes origin explicit; APP and PHY determine integration.
+An **Entity** is something that exists on its own and that the current domain owns. The customer domain owns Person (from [customer.spp](../../../demos/petstore/src/main/spp/customer/customer.spp)):
 
-References can target provider entities, roles or contracts. They identify fact sources without taking lifecycle maintenance away from providers.
+```spp
+Entity Person {
+    business("Customer-domain subject registration number") String customerNumber;
+    String name;
+    String email;
+    String address;
+}
+```
 
-## Roles and Scenario Contracts
+The shop domain also needs a person's name and address, but it does not own persons. It must not create or delete them. It declares a **Reference** instead (from the [shop's external entities](../../../demos/petstore/src/main/spp/petshop/shared/petshop-01-external-entities.spp)):
 
-Buyer expresses shopping identity and Goods sales identity. ShopOrder records ordering terms; PaymentAgreement payment terms. Later payment, shipping and return scenarios can reference an order without repeating ordering.
+```spp
+Reference Person from customer.Person {
+    business("Customer-domain subject registration number") String customerNumber;
+    String name;
+    String email;
+    String address;
+}
+```
 
-A short Petstore contract is:
+`from customer.Person` makes the origin explicit: these facts come from the customer domain, which keeps the lifecycle. The Reference lists only the fields the shop uses. APP and PHY decide how the facts are fetched: from the same database when the domains run together, or from a remote service when they do not (Chapter 11).
+
+A Reference can point to a provider's entity, role or contract. In every case it identifies where the facts come from, without taking lifecycle maintenance away from the provider.
+
+## Roles and Contracts
+
+A **Role** is a participating identity. Buyer is a shopping identity; Goods is a selling identity. [Chapter 3](../part-01-roles-and-services/03-roles.md) introduced roles and [Chapter 14](14-take.md) shows how they are composed.
+
+A **Contract** records what one activity agreed or produced. ShopOrder records the ordering terms; PaymentAgreement records the payment terms. Later activities refer to an existing contract instead of repeating the activity: payment, shipping and return scenarios all refer to the order, without running the ordering scenario again.
+
+A short pet store contract (from the [payment model](../../../demos/petstore/src/main/spp/petshop/payment/petshop-00-model.spp)):
 
 ```spp
 Contract WalletFundingAgreement {
@@ -24,21 +57,42 @@ Contract WalletFundingAgreement {
 }
 ```
 
-Participants and amount describe one funding activity. The contract records terms; services implement changes.
+It names the participants of one funding activity, the buyer and the source account, and the agreed amount. The contract records the terms; services carry out the changes. `transferWalletFunds` (Chapter 5) reads `walletFundingAgreement.amount` to know how much to move.
+
+A contract corresponds to a defined business activity. It is not a general-purpose wrapper for a list or a return value.
 
 ## Constituent Facts and Independent Participants
 
-Order lines retain goods, quantity and agreed unit price. Total is a constituent fact of the agreement, not necessarily a separate amount role. Independent roles require real participation and lifecycle meaning.
+Look at the order contract:
 
-Aggregating lines in a contract does not mean the contract plays each line. Composition and role playing are separate relationships.
+```spp
+Contract ShopOrder {
+    business("Order reference presented to the buyer") String orderNumber;
+    Buyer buyer;
+    OrderStatus status;
+    OrderLine[] lines;
+    int reservedQuantity;
+    decimal(19, 2) subtotal;
+    decimal(19, 2) discount;
+    decimal(19, 2) shipping;
+    decimal(19, 2) total;
+    String address;
+    String tracking;
+    String reason;
+}
+```
+
+Each order line keeps its goods, its quantity and its agreed unit price. The total is a **constituent fact** of the order: a value that belongs to the agreement. It is not a separate participant, so there is no "Total" role. A thing deserves its own role only if it really takes part in activities and has a lifecycle of its own. Buyer does; a total does not.
+
+The order also *contains* its lines (`OrderLine[] lines`). Containing is not the same as playing. ShopOrder does not play OrderLine; it holds a list of them. Composition (one thing contains another) and role playing (one thing takes part in the capacity of another) are separate relationships.
 
 ## Internal Keys and Business IDs
 
-S++ provides a business-invisible internal entity key for technical identity. Database uniqueness alone does not justify declaring a business `id`.
+Every stored entity needs a technical identity, for the database and for references between rows. S++ provides one automatically: an internal key that the business model never sees. So database uniqueness alone is no reason to declare an `id` field.
 
-Habitual fields such as `id` or `customerId` can imply nonexistent business credentials. The compiler checks suspicious habitual IDs (`id`, `version`, `rowKey`, `rowId`, `requestId`, `recordId` and any name ending in `Id`) and warns with `SPP_TECHNICAL_FIELD_NAME`. It is a warning, not an error: the build continues, and a blank `business("")` is still an error.
+Habit pushes developers to add fields such as `id` or `customerId` anyway. In a business model such a field suggests that some business credential exists, when often none does. The compiler therefore warns about habitual identifier names: `id`, `version`, `rowKey`, `rowId`, `requestId`, `recordId` and any name ending in `Id`. The warning is `SPP_TECHNICAL_FIELD_NAME`. It is a warning, not an error: the build continues. A blank explanation, `business("")`, is an error.
 
-Where an ID truly serves business, `business` explains its purpose and removes the warning. A receipt identifier used by customers to query results is one example:
+When an identifier really serves the business, the keyword `business` explains its purpose and removes the warning. A receipt number that customers use to look up their result is one example:
 
 ```spp
 Entity Receipt {
@@ -46,11 +100,11 @@ Entity Receipt {
 }
 ```
 
-Review asks who uses the number, in which activity and how it supports processing or verification. The `business` annotation explains that purpose rather than merely asserting uniqueness.
+In review, ask: who uses this number, in which activity, and how does it help them process or verify something? The `business` text records that answer. It explains a purpose; it does not merely claim that the value is unique.
 
 ## Names and Keywords
 
-Keywords are contextual. A word that starts a declaration or a statement (`transaction`, `check`, `query`, `update`, `default`, `domain`, `quantum`, `other` and the type names) is also a legal name for a field, a local variable, a member (`order.update`), an enum value or an argument, so a business term never has to be bent to avoid the language:
+Keywords are contextual. A word that starts a declaration or a statement (`transaction`, `check`, `query`, `update`, `default`, `domain`, `quantum`, `other` and the type names) is also a legal name for a field, a local variable, a member (`order.update`), an enum value or an argument. A business term never has to be bent to avoid the language:
 
 ```spp
 Contract Ticket { String check; String default; Mode mode; }
@@ -58,9 +112,9 @@ Enum Mode { transaction, update, other }
 atomic calculate relabel(Ticket) { String delete = ticket.check; ticket.default = delete; }
 ```
 
-Only the literals `null`, `true` and `false` stay reserved, plus a field named `class` (its Java accessor would override `getClass()`). A type, entity or service still cannot be named after a keyword. Generated code escapes the name for the target language and quotes it for SQL, so a column called `limit`, `order`, `group` or `user` is created and queried as a quoted identifier on H2 and PostgreSQL.
+Only the literals `null`, `true` and `false` stay reserved, plus a field named `class` (its Java accessor would override `getClass()`). A type, entity or service still cannot be named after a keyword. Generated code escapes each name for the target language and quotes it for SQL, so a column called `limit`, `order`, `group` or `user` is created and queried as a quoted identifier on H2 and PostgreSQL.
 
-Models are organized by membership, goods, cart, orders and other functions. See the [Petstore source guide](../../../demos/petstore/docs/language-tour.md).
+The pet store organizes its models by function: membership, goods, cart, orders and so on. See the [Petstore source guide](../../../demos/petstore/docs/language-tour.md).
 
 ---
 

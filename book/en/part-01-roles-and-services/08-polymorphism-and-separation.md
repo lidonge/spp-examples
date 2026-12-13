@@ -2,27 +2,74 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-Role polymorphism allows different entities to participate in an existing business behavior through the same role contract. It reuses responsibilities *without treating different natural entity types as identical*.
+**Role polymorphism** means that different kinds of entity can take part in the same business behavior by playing the same role. The services and scenarios written for the role work for all of them. This is reuse *without* pretending that the entities are the same kind of thing.
+
+In object-oriented terms, it resembles programming against an interface instead of a class. The difference is that a role is a business capacity with its own facts and rules, not just a set of method signatures.
 
 ## Substitution Through a Business Contract
 
-An individual and a company can both play Buyer if they provide the required identity, facts and qualifications. A purchasing scenario then consumes Buyer, not a branch for each underlying entity type. Role bindings and query mappings supply the relevant data.
+Suppose the pet store, which so far sells only to private persons, starts selling to companies. A company has a legal name and a billing address instead of a name and a home address. In an object-oriented design, every purchasing method that takes a `Customer` now needs a branch or a new subclass.
 
-Substitution is valid only when the role's semantics are satisfied. Mapping a company name into a buyer-name field is not sufficient if credit terms, eligibility, address or ownership rules differ. The role contract, not mere structural resemblance, establishes compatibility.
+With roles, the purchasing scenarios do not take a Person or a Company. They take a Buyer. Both entities can play Buyer, each with its own mapping of facts:
+
+```spp
+domain shop;
+Enum MemberTier { STANDARD, GOLD }
+Entity Person {
+    business("Customer registration number") String customerNumber;
+    String name;
+    String address;
+}
+Entity Company {
+    business("Company registration number") String registrationNumber;
+    String legalName;
+    String billingAddress;
+}
+Role Buyer {
+    business("Membership number used to identify the buyer") String membershipNumber;
+    String name;
+    String address;
+    MemberTier tier;
+}
+take Person as Buyer { mapsame; }
+take Company as Buyer {
+    String name = legalName;
+    String address = billingAddress;
+}
+Contract Quote { decimal(19, 2) discountRate; }
+atomic calculate memberDiscount(Buyer, Quote) {
+    quote.discountRate = buyer.tier == MemberTier.GOLD ? 0.05 : 0.00;
+}
+```
+
+`take Person as Buyer { mapsame; }` says that a person can play Buyer, and that fields with the same name (`name`, `address`) are copied across. `take Company as Buyer { ... }` says that a company can also play Buyer, and maps its differently named fields. The two `take` lines are alternatives: a given buyer is either a person or a company. ([Chapter 14](../part-03-the-spp-language/14-take.md) gives the full rules of `take`.)
+
+`memberDiscount` reads only `buyer.tier`. It works unchanged whether the buyer behind it is a person or a company. The same holds for every check, calculation and scenario written against Buyer.
+
+Substitution is valid only when the role's meaning is really satisfied. Copying a company name into the buyer's name field is not enough if companies have different credit terms, eligibility rules, delivery addresses or ownership rules. The role's contract (its facts and the rules that use them) decides compatibility, not the fact that the fields happen to fit.
 
 ## Reuse at Three Levels
 
-- **Calculation:** `priceLine` multiplies an OrderLine's agreed unit price by quantity regardless of whether its Goods player is food or toys.
-- **Validation:** a quantity or payment-eligibility check evaluates role facts, not the runtime class of the buyer.
-- **Scenario:** quotation and purchasing organize existing role-based services and can accept new players without duplicating the workflow.
+- **Calculation.** `priceLine` multiplies an order line's agreed unit price by its quantity. It does not care whether the goods are dog food or a toy.
+- **Validation.** A quantity check or a payment eligibility check reads role facts, not the runtime class of the buyer.
+- **Scenario.** Quotation and purchasing combine role-based services, so they accept a new kind of player without copying the workflow.
 
-The reuse boundary is the business contract. A company using the same purchasing rules mainly needs a correct Buyer relationship and fact mapping. A company requiring approval limits, credit settlement or a different discount policy changes behavior, so the relevant roles, calculations, validations or scenario steps must change explicitly.
+## Where Reuse Ends
+
+The boundary of reuse is the business contract. Compare two ways companies might buy:
+
+| Situation | What changes in the model |
+|---|---|
+| Companies follow the same purchasing rules as persons | Only a new `take Company as Buyer` mapping, and in APP the storage of companies |
+| Companies need manager approval above an order limit and pay on credit | New role facts (approval limit, credit account), a new check, and a different payment step: a real change in behavior |
+
+In the first case, polymorphism gives the new buyer type almost for free. In the second case, pretending that a company is "just another buyer" would hide a new policy inside data. The model must change explicitly, so reviewers can see the new rule.
 
 ## What Polymorphism Does Not Guarantee
 
-Role substitution does not automatically make two storage schemas, transaction protocols or deployment configurations equivalent. APP and PHY must still provide required facts and runtime guarantees. Nor does it eliminate domain-specific rules: adding a new kind of buyer is simpler when the contract remains stable, but a new purchasing policy is a real change in the model.
+Playing the same role does not make two storage layouts, transaction protocols or deployments equivalent. If companies live in another system, APP and PHY must still supply their facts and the required runtime guarantees. Nor does polymorphism remove domain rules: adding a new kind of buyer is easy while the contract stays the same, but a new purchasing policy is a real change.
 
-The principle is therefore precise: **entities may vary while services and scenarios remain reusable to the extent that their required role contracts and behavior stay unchanged.** Part II next examines how those fine-grained responsibilities can execute efficiently.
+The principle is therefore precise: **entities may vary, and services and scenarios stay reusable as long as the role contracts and the behavior they need stay the same.** Part II now looks at how these fine-grained responsibilities can run efficiently.
 
 ---
 
