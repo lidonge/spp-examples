@@ -63,6 +63,10 @@ phy { environment develop {
 
 It says: in `develop`, the logical resource `ledgerResource` is an in-memory H2 database reached through JDBC, and the quantum store keeps its journal and values in two tables of that database. Moving to PostgreSQL in production means writing another PHY environment. The SPP file does not change, and neither does the APP file unless the mapping itself changes.
 
+![Figure 12.1 — The three files of the ledger domain, linked by names: SPP roles are bound in APP, and APP's logical resource is made physical in PHY](../figures/part-03-the-spp-language/12-three-layers.svg)
+
+*Figure 12.1 — The three files of the ledger domain, linked by names: SPP roles are bound in APP, and APP's logical resource is made physical in PHY.*
+
 ## Who Owns Which Layer
 
 | Layer | Content | Primary responsibility |

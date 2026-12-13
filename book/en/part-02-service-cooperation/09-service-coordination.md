@@ -53,6 +53,10 @@ Read it step by step:
 3. The block ends at the closing brace: that is the join point. `identify(buyer)` runs only after both queries have finished.
 4. `locateBuyerCart` needs the buyer, so it comes after the join. `findCart` needs what `locateBuyerCart` prepared, so it comes after that.
 
+![Figure 9.1 — The start of order placement as a dependency graph: two independent queries run in parallel and meet at a join point](../figures/part-02-service-cooperation/09-dependency-graph.svg)
+
+*Figure 9.1 — The start of order placement as a dependency graph: two independent queries run in parallel and meet at a join point.*
+
 Inside a `parallel { }` block, the steps have no order. The compiler therefore rejects a plain check inside one: a check is meant to stop the steps after it, and in an unordered block there is no "after". The message is: "A bare check cannot end an unordered parallel block; place it in a serial group or use a guarded check block."
 
 ## Independence Needs More Than Different Names
@@ -72,6 +76,10 @@ Some limits cannot be protected by ordering at all. Two requests each read a wal
 | B | 100 | 80 | Rejected: 20 − 80 would be below 0 |
 
 Both requests can prepare at the same time. Scheduling cannot decide which one should win; only the settlement of the quantum update, checking the bound against the current balance, can. At most one of the two debits settles. In the same way, the debit and the credit of one transfer must share one outcome (Chapter 6).
+
+![Figure 9.2 — Scheduling cannot pick the winner of two concurrent debits; settlement against the current balance does](../figures/part-02-service-cooperation/09-settlement-decides.svg)
+
+*Figure 9.2 — Scheduling cannot pick the winner of two concurrent debits; settlement against the current balance does.*
 
 After settlement, ordinary saves follow the quantum-first plan of [Chapter 7](../part-01-roles-and-services/07-business-service-characteristics.md): independent saves may run together once the settlement results and all the facts they need are ready. Saves that write the same record still need protection, and the transaction completes only when all its parts do.
 

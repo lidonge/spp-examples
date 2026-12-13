@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" width="720" height="330" role="img" aria-labelledby="t d">
+<title id="t">Service categories and who may call whom</title>
+<desc id="d">Only the front end calls a scenario. A scenario never calls another scenario. The scenario calls atomic services of five categories: query reads stored facts, check decides whether to continue and changes nothing, calculate derives results in memory, ordinary update stores facts, and quantum update moves a conserved amount with the arrow. Atomic services do not call each other, with one exception: a calculation may call another calculation.</desc>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:14px;fill:#1f2937}
+.s{font-size:12px;fill:#6b7280}.b{font-weight:600}.c{text-anchor:middle}.r{text-anchor:end}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.box{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}.pl{fill:#fff;stroke:#6b7280;stroke-width:1.2}
+.q{fill:#fff;stroke:#059669;stroke-width:2}.qt{fill:#059669}.et{fill:#dc2626}.pt{fill:#2563eb}
+.ln{stroke:#1f2937;stroke-width:1.4;fill:none}.lq{stroke:#059669;stroke-width:2;fill:none}.le{stroke:#dc2626;stroke-width:1.6;fill:none}
+.dash{stroke-dasharray:5 4}.panel{fill:#fff;stroke:#6b7280;stroke-width:1.2;stroke-dasharray:6 4}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f2937"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#059669"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#dc2626"/></marker>
+</defs>
+<rect width="720" height="330" fill="#fff"/>
+<rect x="290" y="12" width="140" height="34" rx="17" class="pl"/><text x="360" y="34" class="c">front end</text>
+<path d="M360,46 L360,70" class="ln" marker-end="url(#a)"/>
+<rect x="236" y="72" width="248" height="44" rx="8" class="box"/><text x="360" y="92" class="c b">Scenario</text><text x="360" y="108" class="c s">orders the steps, sets the transaction</text>
+<rect x="540" y="76" width="150" height="36" rx="8" class="pl dash"/><text x="615" y="99" class="c s">another scenario</text>
+<path d="M484,94 L536,94" class="le" marker-end="url(#ar)"/><path d="M502,86 L518,102 M518,86 L502,102" class="le"/>
+<text x="510" y="128" class="c s et">never</text>
+<path d="M300,116 L80,172" class="ln" marker-end="url(#a)"/><path d="M330,116 L218,172" class="ln" marker-end="url(#a)"/>
+<path d="M360,116 L356,172" class="ln" marker-end="url(#a)"/><path d="M390,116 L494,172" class="ln" marker-end="url(#a)"/><path d="M420,116 L630,172" class="ln" marker-end="url(#a)"/>
+<rect x="15" y="174" width="128" height="74" rx="8" class="pl"/><text x="79" y="196" class="c b">Query</text><text x="79" y="216" class="c s">reads stored</text><text x="79" y="232" class="c s">facts</text>
+<rect x="153" y="174" width="128" height="74" rx="8" class="pl"/><text x="217" y="196" class="c b">Check</text><text x="217" y="216" class="c s">decides; changes</text><text x="217" y="232" class="c s">nothing</text>
+<rect x="291" y="174" width="128" height="74" rx="8" class="pl"/><text x="355" y="196" class="c b">Calculate</text><text x="355" y="216" class="c s">derives results</text><text x="355" y="232" class="c s">in memory</text>
+<rect x="429" y="174" width="128" height="74" rx="8" class="pl"/><text x="493" y="196" class="c b">Update</text><text x="493" y="216" class="c s">stores facts</text><text x="493" y="232" class="c s">(ordinary)</text>
+<rect x="567" y="174" width="128" height="74" rx="8" class="q"/><text x="631" y="196" class="c b">Quantum update</text><text x="631" y="216" class="c s">moves an amount</text><text x="631" y="232" class="c m qt">a -&gt; b : x</text>
+<path d="M330,248 C330,286 380,286 380,252" class="ln" marker-end="url(#a)"/>
+<text x="355" y="304" class="c s">calculate → calculate</text><text x="355" y="320" class="c s">is the only atomic call</text>
+<path d="M200,248 C200,276 100,276 100,252" class="le" marker-end="url(#ar)"/><path d="M143,262 L157,278 M157,262 L143,278" class="le"/>
+<text x="121" y="296" class="c s et">atomic services do not</text><text x="121" y="312" class="c s et">call each other</text>
+</svg>

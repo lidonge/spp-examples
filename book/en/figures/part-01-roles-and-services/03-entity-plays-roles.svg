@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" width="720" height="320" role="img" aria-labelledby="t d">
+<title id="t">One entity, two roles, separate facts</title>
+<desc id="d">The customer-domain entity Person has name, email and address. In APP, play Buyer by customer.Person and play Merchant by customer.Person bind it to two roles. Each role maps name, email and address from the person. Buyer adds the facts of buying: membership number, tier and the quantum wallet. Merchant adds the facts of selling: trading name, shop name and the quantum cash.</desc>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:14px;fill:#1f2937}
+.s{font-size:12px;fill:#6b7280}.b{font-weight:600}.c{text-anchor:middle}.r{text-anchor:end}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.box{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}.pl{fill:#fff;stroke:#6b7280;stroke-width:1.2}
+.q{fill:#fff;stroke:#059669;stroke-width:2}.qt{fill:#059669}.et{fill:#dc2626}.pt{fill:#2563eb}
+.ln{stroke:#1f2937;stroke-width:1.4;fill:none}.lq{stroke:#059669;stroke-width:2;fill:none}.le{stroke:#dc2626;stroke-width:1.6;fill:none}
+.dash{stroke-dasharray:5 4}.panel{fill:#fff;stroke:#6b7280;stroke-width:1.2;stroke-dasharray:6 4}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f2937"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#059669"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#dc2626"/></marker>
+</defs>
+<rect width="720" height="320" fill="#fff"/>
+<rect x="250" y="16" width="220" height="104" rx="10" class="box"/>
+<text x="360" y="40" class="c s">Entity (customer domain)</text>
+<text x="360" y="62" class="c b">Person</text>
+<text x="360" y="84" class="c m">name · email</text><text x="360" y="104" class="c m">address</text>
+<path d="M300,120 L190,176" class="ln" marker-end="url(#a)"/><path d="M420,120 L530,176" class="ln" marker-end="url(#a)"/>
+<text x="234" y="152" class="r s">play Buyer by customer.Person</text>
+<text x="486" y="152" class="s">play Merchant by customer.Person</text>
+<rect x="40" y="178" width="290" height="132" rx="10" class="pl"/>
+<text x="185" y="200" class="c b">Role Buyer</text>
+<text x="56" y="222" class="s">mapped from Person</text><text x="56" y="240" class="m">name, email, address</text>
+<line x1="56" y1="252" x2="314" y2="252" stroke="#6b7280" stroke-dasharray="3 3"/>
+<text x="56" y="270" class="s">facts of buying</text><text x="56" y="288" class="m">membershipNumber, tier,</text><text x="56" y="304" class="m qt">quantum wallet</text>
+<rect x="390" y="178" width="290" height="132" rx="10" class="pl"/>
+<text x="535" y="200" class="c b">Role Merchant</text>
+<text x="406" y="222" class="s">mapped from Person</text><text x="406" y="240" class="m">name, email, address</text>
+<line x1="406" y1="252" x2="664" y2="252" stroke="#6b7280" stroke-dasharray="3 3"/>
+<text x="406" y="270" class="s">facts of selling</text><text x="406" y="288" class="m">tradingName, shopName,</text><text x="406" y="304" class="m qt">quantum cash</text>
+</svg>

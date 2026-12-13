@@ -39,6 +39,10 @@ quantum update transferWalletFunds(Buyer, SettlementAccount, WalletFundingAgreem
 
 Read it as: "move `walletFundingAgreement.amount` from the settlement account's balance to the buyer's wallet." The left side is debited, the right side is credited, the amount follows the colon. Because one arrow always names both sides, the language cannot express a one-sided change. Conservation holds by construction.
 
+![Figure 5.1 — One arrow names both sides of a transfer; the scenario states a bound for each debited position](../figures/part-01-roles-and-services/05-quantum-transfer.svg)
+
+*Figure 5.1 — One arrow names both sides of a transfer; the scenario states a bound for each debited position.*
+
 Every source must be explicit, even when the money comes from outside. When a buyer funds a wallet, the money comes from an external settlement account, so the model has a SettlementAccount role for it. When the store receives stock, it comes from a supply role. Nothing appears from nowhere.
 
 ## Several Legs and Other Quantities
@@ -60,6 +64,10 @@ quantum update reserveInventory(StockLine[], ShopOrder) {
 ```
 
 The total number of units on the stock line does not change. Units only move between two states.
+
+![Figure 5.2 — A move with several sides is several transfers; reserving stock moves units between two states of one stock line](../figures/part-01-roles-and-services/05-multi-leg-and-states.svg)
+
+*Figure 5.2 — A move with several sides is several transfers; reserving stock moves units between two states of one stock line.*
 
 ## Bounds: How Far a Balance May Go
 
@@ -87,6 +95,10 @@ Why not simply read the balance, compute the new value and write it back? Becaus
 | 3 | The payment service writes "500 − 100 = 400" | 400 |
 
 The refund of 20 is lost. A quantum service instead says "take 100 from this wallet". It is applied to the current state when it settles: 520 − 100 = 420, which is correct.
+
+![Figure 5.3 — Writing back a value computed from an earlier read loses the refund; applying the change to the current state does not](../figures/part-01-roles-and-services/05-change-not-value.svg)
+
+*Figure 5.3 — Writing back a value computed from an earlier read loses the refund; applying the change to the current state does not.*
 
 So the service describes *the change*, not the final balance. The executor, the part of the runtime that settles quantum changes, checks the bounds against the authoritative current state and applies the whole transfer, or none of it. A balance the application read earlier proves nothing. [Chapter 20](../part-04-consistency-and-execution/20-quantum-execution.md) describes bounds and settlement in detail.
 

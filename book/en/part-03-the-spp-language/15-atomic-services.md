@@ -72,6 +72,10 @@ Scenario transferWithFee(Origin, Dest, Transfer) {
 | `withinDailyLimit` (directly in the transaction) | The whole transaction rolls back; no money moves |
 | `feeApplies` (inside the extra `serial { }`) | Only that block ends: no fee is charged, but the transfer itself commits |
 
+![Figure 15.1 — What a failing check stops depends on the bare block around it](../figures/part-03-the-spp-language/15-check-scope.svg)
+
+*Figure 15.1 — What a failing check stops depends on the bare block around it.*
+
 To make the fee check a hard stop from inside the nested block, write `feeApplies, breakTransaction;`. The form `check, breakTransaction` rolls back the whole transaction from any depth.
 
 A visible check makes the admission rule clear to readers. But a check that reads a balance does not protect it: by the time the money moves, the balance may have changed. Quantum bounds are enforced at settlement (see below), not by earlier balance reads.

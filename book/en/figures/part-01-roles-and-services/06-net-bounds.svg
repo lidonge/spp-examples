@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" width="720" height="300" role="img" aria-labelledby="t d">
+<title id="t">Bounds are checked along the way; one quantum update is checked once on its net change</title>
+<desc id="d">A wallet starts at 100 with lower bound 0; a payment of 150 and a top-up of 80. Payment first as a separate command: 100 minus 150 would be minus 50, below the bound, so the payment is rejected. Top-up first: 100 plus 80 = 180, then 180 minus 150 = 30, both succeed. Both transfers in one quantum update: the net change minus 70 is checked once, 100 minus 70 = 30, and it succeeds.</desc>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:14px;fill:#1f2937}
+.s{font-size:12px;fill:#6b7280}.b{font-weight:600}.c{text-anchor:middle}.r{text-anchor:end}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.box{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}.pl{fill:#fff;stroke:#6b7280;stroke-width:1.2}
+.q{fill:#fff;stroke:#059669;stroke-width:2}.qt{fill:#059669}.et{fill:#dc2626}.pt{fill:#2563eb}
+.ln{stroke:#1f2937;stroke-width:1.4;fill:none}.lq{stroke:#059669;stroke-width:2;fill:none}.le{stroke:#dc2626;stroke-width:1.6;fill:none}
+.dash{stroke-dasharray:5 4}.panel{fill:#fff;stroke:#6b7280;stroke-width:1.2;stroke-dasharray:6 4}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f2937"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#059669"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#dc2626"/></marker>
+</defs>
+<rect width="720" height="300" fill="#fff"/>
+<text x="10" y="24" class="s">wallet.balance starts at 100 · bound [0, null] · payment 150 · top-up 80</text>
+<text x="10" y="66" class="s b">payment first</text><text x="10" y="82" class="s">two commands</text>
+<rect x="150" y="48" width="90" height="40" rx="8" class="pl"/><text x="195" y="74" class="c m">100</text>
+<path d="M240,68 L326,68" class="le" marker-end="url(#ar)"/><text x="283" y="60" class="c m">−150</text>
+<rect x="330" y="48" width="90" height="40" rx="8" class="pl" style="stroke:#dc2626;stroke-width:2;stroke-dasharray:5 4"/><text x="375" y="74" class="c m et">−50</text>
+<text x="440" y="74" class="s et">below 0: payment rejected</text>
+<line x1="10" y1="108" x2="710" y2="108" stroke="#6b7280" stroke-dasharray="3 3"/>
+<text x="10" y="146" class="s b">top-up first</text><text x="10" y="162" class="s">two commands</text>
+<rect x="150" y="128" width="90" height="40" rx="8" class="pl"/><text x="195" y="154" class="c m">100</text>
+<path d="M240,148 L326,148" class="lq" marker-end="url(#ag)"/><text x="283" y="140" class="c m">+80</text>
+<rect x="330" y="128" width="90" height="40" rx="8" class="pl"/><text x="375" y="154" class="c m">180</text>
+<path d="M420,148 L506,148" class="ln" marker-end="url(#a)"/><text x="463" y="140" class="c m">−150</text>
+<rect x="510" y="128" width="90" height="40" rx="8" class="q"/><text x="555" y="154" class="c m qt">30</text>
+<text x="620" y="154" class="s">both succeed</text>
+<line x1="10" y1="188" x2="710" y2="188" stroke="#6b7280" stroke-dasharray="3 3"/>
+<text x="10" y="226" class="s b">one update</text><text x="10" y="242" class="s">both transfers</text>
+<rect x="150" y="208" width="90" height="40" rx="8" class="pl"/><text x="195" y="234" class="c m">100</text>
+<path d="M240,228 L506,228" class="lq" marker-end="url(#ag)"/><text x="373" y="220" class="c m" style="font-size:12px">net +80 − 150 = −70, checked once</text>
+<rect x="510" y="208" width="90" height="40" rx="8" class="q"/><text x="555" y="234" class="c m qt">30</text>
+<text x="620" y="234" class="s">succeeds</text>
+<text x="360" y="284" class="c s">two separate commands depend on which one settles first; the netted command does not</text>
+</svg>

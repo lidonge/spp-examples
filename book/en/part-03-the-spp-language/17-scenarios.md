@@ -81,6 +81,10 @@ Scenario payShopOrder(Buyer, Merchant, ShopOrder, PaymentAgreement) {
 
 All checks and calculations run before the transaction opens, so the transaction holds its resources only for the updates. Inside it, the money moves first; then the order is saved (now marked paid by `preparePayment`) and the receipt is inserted. If any of these fails, all of them roll back. Where the deployment supports this transaction (Chapter 19), there is never a paid order without a receipt, or money moved for an order that still shows unpaid.
 
+![Figure 17.1 — The order payment scenario: checks and calculations before the transaction, then money first and saves after](../figures/part-03-the-spp-language/17-pay-order-phases.svg)
+
+*Figure 17.1 — The order payment scenario: checks and calculations before the transaction, then money first and saves after.*
+
 ## Contracts in Scenarios
 
 Each contract corresponds to one activity. WalletFundingAgreement records the parties and the amount of a funding. ShopOrder records an order. ReturnRequestAgreement records a return request. A contract is not a general wrapper for a list or a return value.

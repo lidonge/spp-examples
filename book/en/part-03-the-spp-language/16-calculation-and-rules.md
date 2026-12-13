@@ -238,6 +238,10 @@ A numeric local that is declared without a value, or a numeric field of an objec
 
 Everything a calculation produces is a *candidate*: a fact in memory that nobody else can see yet. In the pet store's paid-order cancellation, `preparePaidCancellation` sets `shopOrder.status = OrderStatus.CANCELLED` and computes the quantity to release. At that moment the order is not cancelled. It becomes cancelled only when the scenario's transaction runs the quantum update that returns the money and stock, and the ordinary update that saves the order, and commits. If the database fails before the commit, the candidate is discarded, and no other request ever sees a cancelled order whose money was not returned.
 
+![Figure 16.1 — A calculation produces candidate facts; only the transaction's commit makes them settled and visible](../figures/part-03-the-spp-language/16-candidate-settled.svg)
+
+*Figure 16.1 — A calculation produces candidate facts; only the transaction's commit makes them settled and visible.*
+
 This split has two benefits. Formulas can be tested on their own, without a database. And transactions stay short, because the calculations run before the transaction opens.
 
 The split also has a cost to keep in mind: time passes between preparation and commit. Another request may change the same order in between. Version checks on ordinary records, and bounds on quantum settlement, must prevent a prepared candidate from overwriting a newer state; Part IV explains how.

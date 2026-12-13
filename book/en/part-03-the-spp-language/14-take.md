@@ -66,6 +66,10 @@ take A, B as R;
 
 The valid combinations are `{R1, R2, A}`, `{R1, R2, B}` and `{R1, R2, A, B}`. R1 and R2 are always present. When a role has no `take` at all, its intrinsic members alone are the only combination. To store an R, one complete declared combination must be present.
 
+![Figure 14.1 — Separate take lines are alternatives, commas mean together, and intrinsic members join every alternative](../figures/part-03-the-spp-language/14-take-combinations.svg)
+
+*Figure 14.1 — Separate take lines are alternatives, commas mean together, and intrinsic members join every alternative.*
+
 At run time, the request decides which combination applies. If a request supplies the participants of several `take` lines together, they are joint; if it supplies only one line's participants, that line is chosen. A role that is never found or filled stays blank and unidentified. It is not created implicitly just because other roles share its players, and a lookup of a sibling role keeps its own key. In storage, the identities of players that are not active are null (inline layout) or absent (separate layout); see the last section.
 
 The chain of identities stays visible. If Person plays Buyer and Product plays Goods, a cart line can be traced back to that person and that product, while Buyer and Goods remain distinct business identities in between.
@@ -148,6 +152,10 @@ The links from a role to its players (its *performers*) can be stored in two lay
 - `performers in TABLE;` stores them in a separate association table, joined through the role's stable identity. The current JDBC implementation uses the columns role_type, role_id, performer_type and performer_key.
 
 Both layouts store identities only, not copies of the players' facts.
+
+![Figure 14.2 — A stored role has its own stable key; its players are linked inline or through an association table](../figures/part-03-the-spp-language/14-role-storage.svg)
+
+*Figure 14.2 — A stored role has its own stable key; its players are linked inline or through an association table.*
 
 Role rows and association rows are written in the same local transaction and roll back together. Nested participants carry their technical identity in private persistence metadata, not in business properties. Whether ordinary facts are stored as current values or as snapshots is a separate policy; agreed order prices, for example, still belong in the role's snapshot storage.
 

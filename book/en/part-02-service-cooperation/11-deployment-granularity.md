@@ -66,6 +66,10 @@ application petstore {
 
 In `develop`, all four domains run in one process and share one local transaction resource (`mode: LOCAL`). A payment that moves money and saves a receipt commits in one local database transaction. In `testing`, the customer and product domains are separate applications (declared in their own APP files), and only inventory and the shop run here. Quantum changes go to one unified quantum store shared by the domains. The business source, every role, check, calculation and scenario, is the same in both environments. What differs is the cost of each call and the commit guarantees available.
 
+![Figure 11.1 — The same pet store model in the develop and testing environments](../figures/part-02-service-cooperation/11-two-deployments.svg)
+
+*Figure 11.1 — The same pet store model in the develop and testing environments.*
+
 ## Deployment Must Honor Transaction Boundaries
 
 Services that run together and share a suitable transactional resource can commit quantum and ordinary changes in one local transaction. Services on separate resources or in separate processes need a supported coordination mechanism, or explicitly modeled phased settlement and recovery (Part IV). Running in one process does not by itself guarantee atomicity: two databases in one process still need coordination. Running distributed does not by itself provide a joint commit: something must coordinate it.

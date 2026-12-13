@@ -15,6 +15,10 @@ Concurrent: max(40, 70) + 10 + overhead = 80 ms + overhead
 
 These are illustrative durations, not benchmark results. The best possible saving is 40 milliseconds, minus the cost of scheduling the two branches and joining them. Note that the total work is the same: overlapping steps shortens the wait, it does not make any step cheaper.
 
+![Figure 10.1 — Serial and concurrent plans for the same steps (illustrative durations); the critical path bounds any parallel plan](../figures/part-02-service-cooperation/10-critical-path.svg)
+
+*Figure 10.1 — Serial and concurrent plans for the same steps (illustrative durations); the critical path bounds any parallel plan.*
+
 In general, for a dependency graph whose steps take times t₁, t₂ and so on, serial execution takes the sum of all of them. The longest chain of dependent steps, called the **critical path**, is the shortest time any parallel plan can reach. In the example the critical path is "goods query, then quotation": 80 milliseconds. Real waiting time also depends on contention for resources, communication and coordination. Running steps in parallel helps only when the waiting it removes is larger than the costs it adds.
 
 ## Three Complementary Mechanisms

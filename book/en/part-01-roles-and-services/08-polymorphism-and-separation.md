@@ -46,6 +46,10 @@ atomic calculate memberDiscount(Buyer, Quote) {
 
 `memberDiscount` reads only `buyer.tier`. It works unchanged whether the buyer behind it is a person or a company. The same holds for every check, calculation and scenario written against Buyer.
 
+![Figure 8.1 — Person and Company both play Buyer; services and scenarios written against Buyer serve both](../figures/part-01-roles-and-services/08-role-polymorphism.svg)
+
+*Figure 8.1 — Person and Company both play Buyer; services and scenarios written against Buyer serve both.*
+
 Substitution is valid only when the role's meaning is really satisfied. Copying a company name into the buyer's name field is not enough if companies have different credit terms, eligibility rules, delivery addresses or ownership rules. The role's contract (its facts and the rules that use them) decides compatibility, not the fact that the fields happen to fit.
 
 ## Reuse at Three Levels

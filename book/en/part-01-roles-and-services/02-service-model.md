@@ -31,6 +31,10 @@ The pet store moves money in three situations. All three use the same mechanical
 
 If you model only the behavior ("transfer"), these three collapse into one method with flags, and the rules about who may start it and what it means are lost in `if` statements. If you model only the participants (two accounts), nothing tells you why money moved. `B = p × b` keeps both visible: three different products of participants and behavior, even though the behavior part is shared.
 
+![Figure 2.1 — B = p × b: one shared behavior, three sets of participants, three different business activities](../figures/part-01-roles-and-services/02-participants-times-behavior.svg)
+
+*Figure 2.1 — B = p × b: one shared behavior, three sets of participants, three different business activities.*
+
 ## Decomposition and Composition
 
 A complex activity can be split into smaller responsibilities:
