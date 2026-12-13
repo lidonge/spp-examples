@@ -200,6 +200,30 @@ def code(text, label=None, caption=None):
     return out
 
 
+def banking_band():
+    """Owner 12-13: banking promotion. Every claim links to measured evidence; hardware lines live on /performance/."""
+    return '''<section class="band band-dark" id="core-banking"><div class="wrap"><p class="kicker">Core banking on QService</p>
+<h2>A core banking system that keeps growing. Performance, accuracy and reliability stop being the bottleneck.</h2>
+<p class="lead">Write the bank&#39;s rules once in S++. QService, part of S++ Enterprise, executes every money movement as a conserved transfer, and you add capacity by adding parallel work, not by rewriting the core.</p>
+<div class="grid grid-3">
+<article class="card"><h3>Performance that scales out</h3><p>Throughput rises as more work runs in parallel: about 68 million balance transfers per second on one thread and about 1.69 billion on 32 threads; order matching from 1.6 to 11.8 million orders per second as markets go from 1 to 8. Measured on AWS c8a, fully generated code.</p><p><a class="link-arrow" href="/performance/">Measured numbers and hardware</a></p></article>
+<article class="card"><h3>Accuracy by construction</h3><p>Money is never created or lost: every transfer debits and credits together or not at all, totals are checked at runtime and in every test, and retries return the first result instead of debiting twice.</p><p><a class="link-arrow" href="/product/qservice/">How conservation works</a></p></article>
+<article class="card"><h3>Reliability without a single point of failure</h3><p>Accounts commit in parallel spaces; a divergent space is outvoted and corrected per transaction, and a new space joins from a running one while the rest keep serving. The same S++ gives identical results locally, distributed, or on QService.</p><p><a class="link-arrow" href="/product/qservice/">QService reliability</a></p></article>
+</div>
+<p class="table-note"><strong>For scale:</strong> Nasdaq lists a record of 581,696 orders per second for its INET platform, across the whole exchange (<a href="https://www.nasdaqtrader.com/snippets/inet2.html">nasdaqtrader.com</a>). Order matching generated from S++ ran at 1.56 million orders per second for one market on one thread, and 11.8 million with 8 markets in parallel, on one AWS c8a cloud host (hardware on the <a href="/performance/">performance page</a>).</p>
+<p class="table-note"><strong>Why this is not a like-for-like comparison.</strong> Every difference below favours Nasdaq:</p>
+<ul class="table-note">
+<li><strong>A record, not a limit.</strong> Nasdaq's figure is the busiest traffic it has published, not the most INET can handle. The record is not dated, and Nasdaq's systems have been upgraded since.</li>
+<li><strong>The whole exchange, not the core.</strong> Nasdaq's number covers everything an order passes through: network gateways, the order-entry protocol, pre-trade risk checks, regulatory controls and routing, market-data feeds, sequencing, journaling and disaster-recovery copies. Ours measures the matching and settlement core only.</li>
+<li><strong>Response time.</strong> Nasdaq states over a million messages per second at under 40 microseconds each, so every order also gets a fast reply. Our benchmark measures throughput alone.</li>
+<li><strong>Real markets, not a test load.</strong> Nasdaq handles thousands of securities with uneven, bursty traffic. Our benchmark sends synthetic orders spread evenly across 8 markets.</li>
+<li><strong>Newer hardware.</strong> We measured on a current cloud processor. Nasdaq's record was set on the hardware of its day.</li>
+</ul>
+<p class="table-note">What the comparison does show: the matching and settlement core is not where an S++ exchange runs out of capacity.</p>
+<div class="btn-row"><a class="btn btn-primary" href="/contact/">Talk to us about your core</a><a class="btn btn-secondary" href="/demos/">See the banking demos</a></div>
+</div></section>'''
+
+
 def cta_band(heading='Talk to us about your core systems.', text='Evaluate S++ on a real business flow, or ask how verifiable conversion would work for your legacy estate.'):
     return f'''<section class="band band-dark"><div class="wrap"><h2>{heading}</h2><p class="section-intro">{text}</p>
 <div class="btn-row"><a class="btn btn-primary" href="mailto:{SALES_EMAIL}">Email {SALES_EMAIL}</a><a class="btn btn-secondary" href="/demos/">Try the live demos</a></div></section></div>'''.replace('</section></div>', '</div></section>')
@@ -266,6 +290,7 @@ def home():
 <div id="pricing"><p class="kicker">Pricing</p><h2>Free to write and run your own S++.</h2><p>Writing your own S++ is free: write, compile, generate, test and run in production with no metering. S++ Community, the open-source edition, is complete for single-process applications and uses the same fully optimised compiler as S++ Enterprise; Enterprise adds distributed deployment, QService and the high-performance central quantum store. Revenue comes mainly from conversion, then deployment entitlements and official services.</p><p>Platform registration is open; paid plans cannot be purchased yet. Open-source tools and documentation remain available without registration.</p><div class="btn-row"><a class="btn btn-dark" href="/pricing/">See pricing and plans</a></div></div>
 <div id="investors"><p class="kicker">Investors</p><h2>Business software for the AI era.</h2><p>S++ is a programming language for business rules, designed to make business logic easier to express, review, test and change across industries. AI can assist with drafting; people remain responsible for approval. Conservation and QService provide distinctive capabilities for systems that move value, while open-source adoption, enterprise software and modernization offer three paths to commercialization.</p><div class="btn-row"><a class="btn btn-outline" href="/investors/">Investor information</a></div></div>
 </div></div></section>
+{banking_band()}
 {cta_band()}
 '''
     return document('S++ (ServPP): core systems that humans can review again',
@@ -361,6 +386,7 @@ def qservice():
 <p class="table-note">Order-book matching generated from S++, with its method and limits: <a class="link-arrow" href="/performance/">Performance and test data</a>.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">See it</p><h2>Run it on one desktop.</h2><p class="section-intro">The OPEX exchange demo runs a working exchange on QService on a single desktop machine.</p><div class="btn-row"><a class="btn btn-dark" href="/demos/#exchange">Exchange demo</a><a class="btn btn-outline" href="/product/">Back to product</a></div></div></section>
+{banking_band()}
 {cta_band()}'''
     return document('QService | S++ (ServPP)', 'QService is a business-agnostic conservation executor with generated order matching measured at 1.56 million orders per second on one thread of an AWS c8a cloud host, with no two-phase commit.', body, 'product')
 
@@ -911,6 +937,7 @@ def credit_card():
 <li><strong>Rule sources.</strong> The public AWS CardDemo (Apache-2.0), already converted to S++ (<a href="/demos/#carddemo">CardDemo evidence</a>), Apache Fineract concepts, and US Regulation Z (12 CFR 1026) with the Credit CARD Act, designed from the regulation text.</li>
 <li>Deliberate departures from CardDemo behaviour are documented in the repository.</li></ul>
 <div class="btn-row"><a class="btn btn-dark" href="{GITHUB_CREDIT_CARD}">Browse the source</a><a class="btn btn-outline" href="/product/">The language</a><a class="btn btn-outline" href="/editions/">Editions</a></div></div></section>
+{banking_band()}
 {cta_band('Build on it, or talk to us.', 'Use the platform as a reference, contribute, or ask how S++ Enterprise fits a card issuer.')}'''
     return document('Open credit card platform | S++ (ServPP)', 'An open-source, Apache-2.0 issuer-side credit card platform written in S++ and mapped to BIAN 14.0. S++ is the requirement: 16 domain packages, 111 scenarios and 269 native tests on S++ Community.', body, 'credit-card')
 

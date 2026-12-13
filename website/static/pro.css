@@ -97,6 +97,7 @@ pre.code code{font:inherit;color:inherit;background:none;padding:0;white-space:p
 .table-wrap tbody tr:last-child td{border-bottom:0}
 .table-wrap td.num,.table-wrap th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .table-note{font-size:14px;color:var(--muted);margin-top:12px}
+ul.table-note{padding-left:20px}ul.table-note li{margin:4px 0}
 .stat{font:780 clamp(30px,3.4vw,42px) var(--sans);color:var(--accent-dark);letter-spacing:-.03em;line-height:1.1}
 .band-dark .stat{color:#7fe0c4}
 .stat-label{font-size:14px;color:var(--muted);margin-top:6px}
