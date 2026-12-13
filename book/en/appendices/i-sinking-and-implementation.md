@@ -2,7 +2,7 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-This appendix is for developers who write business SPP and APP and may write Java, but who do not have the compiler source. It shows how to make a domain faster by changing only APP and, where needed, one Java class of your own. The worked example is the matching engine of S++ Exchange (rebuilt from the open-source OPEX exchange) (Chapter 38; source in the public repository `lidonge/opex2spp`).
+This appendix is for developers who write business SPP and APP and may write Java, but who do not have the compiler source. It shows how to make a domain faster by changing only APP and, where needed, one Java class of your own. The worked example is the matching engine of S++ Exchange, rebuilt from the open-source OPEX exchange (Chapter 38; source in the public repository `lidonge/opex2spp`).
 
 ## I1 The Principle
 
