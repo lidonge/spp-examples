@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 572" width="720" height="572" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 580" width="720" height="580" role="img" aria-labelledby="t d">
 <title id="t">The S++ system at a glance</title>
 <desc id="d">One domain is written as three source files: SPP for business, APP for technical contracts and PHY for physical resources. The S++ compiler turns them into one of three targets: native Java with the S++ runtime, a Spring Boot and MyBatis project, or a NestJS and Kysely project. APP and PHY then choose the deployment without changing the business source. S++ Community runs all domains in one process with one database and local transactions. S++ Enterprise runs several applications with their own databases, a transaction coordinator such as Seata or DTM for ordinary rows, and QService, where a space coordinator sends each quantum command to replicated in-memory spaces and compares their results.</desc>
 <style>
@@ -10,7 +10,7 @@ text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;f
 .panel{fill:#fff;stroke:#6b7280;stroke-width:1.2;stroke-dasharray:6 4}
 </style>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f2937"/></marker></defs>
-<rect width="720" height="572" fill="#fff"/>
+<rect width="720" height="580" fill="#fff"/>
 <text x="20" y="20" class="s">SOURCE — one domain, three files</text>
 <rect x="20" y="30" width="210" height="64" rx="8" class="box"/>
 <text x="125" y="56" class="c b">SPP · business</text><text x="125" y="78" class="c s">roles, contracts, services, scenarios</text>
@@ -32,7 +32,7 @@ text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;f
 <line x1="20" y1="290" x2="700" y2="290" stroke="#6b7280" stroke-width="1"/>
 <text x="360" y="284" class="c s">DEPLOYMENT — chosen in APP and PHY; the business source does not change</text>
 <!-- Community -->
-<rect x="20" y="302" width="320" height="258" rx="10" class="panel"/>
+<rect x="20" y="302" width="320" height="268" rx="10" class="panel"/>
 <text x="36" y="326" class="b">S++ Community</text>
 <rect x="40" y="338" width="280" height="102" rx="8" class="box"/>
 <text x="180" y="358" class="c s">one process</text>
@@ -46,7 +46,7 @@ text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;f
 <text x="180" y="508" class="c">one database</text><text x="180" y="526" class="c s qt">quantum + ordinary rows</text>
 <text x="180" y="556" class="c s">LOCAL transaction: one commit</text>
 <!-- Enterprise -->
-<rect x="360" y="302" width="340" height="258" rx="10" class="panel"/>
+<rect x="360" y="302" width="340" height="268" rx="10" class="panel"/>
 <text x="376" y="326" class="b">S++ Enterprise</text>
 <rect x="375" y="336" width="140" height="40" rx="8" class="box"/><text x="445" y="353" class="c s">application A</text><text x="445" y="369" class="c s">own database</text>
 <rect x="545" y="336" width="140" height="40" rx="8" class="box"/><text x="615" y="353" class="c s">application B</text><text x="615" y="369" class="c s">own database</text>
