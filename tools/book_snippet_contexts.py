@@ -158,7 +158,7 @@ CONTEXTS = {
     '20-quantum-execution.md#5': {'spp': SLIP + SLIP_SCENARIO, 'app': SLIP_APP, 'phy': LEDGER_PHY},
     '20-quantum-execution.md#1': {'spp': MOVE + 'Scenario host(Origin, Dest, Transfer) { transaction { move bounds { origin.cash: [0, null]; dest.cash: [0, null]; }; } }\n',
                                   'app': MOVE_APP, 'phy': LEDGER_PHY},
-    '21-recovery.md#1': {'spp': 'Contract Wallet short wallet { long credit; }\nContract Stock short stock { long available; }\nContract SalesOrder short salesOrder { long total; }\n'
+    '21-recovery.md#1': {'skip': 'S++ Enterprise example: APP compensation rules are refused by the Community CLI', 'spp': 'Contract Wallet short wallet { long credit; }\nContract Stock short stock { long available; }\nContract SalesOrder short salesOrder { long total; }\n'
                                 + ''.join(f'atomic update {n}({p});\n' for n, p in (('reserveCredit', 'Wallet'), ('releaseCredit', 'Wallet'), ('deductInventory', 'Stock'), ('restoreInventory', 'Stock'), ('openSalesOrder', 'SalesOrder'), ('cancelSalesOrder', 'SalesOrder'))),
                          'app': 'application bkApp { environment develop { deploy bk; transactions { mode: AT; resource: shopRecords; } } }\ntransactions { default at resource shopRecords; }\n',
                          'phy': plain_phy('shopRecords'),

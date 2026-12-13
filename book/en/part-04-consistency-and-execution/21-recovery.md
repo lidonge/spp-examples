@@ -61,7 +61,7 @@ When ordinary steps commit one after another in separate local transactions, the
 
 If step 3 fails, the saga runs `restoreInventory` and then `releaseCredit`: the compensations of the committed steps, in reverse order.
 
-Restoring committed steps is technical work. The scenario does not orchestrate it and the front end does not drive it. APP names the compensating service for each step. A compensated service and its compensation both declare the resource they run in and the argument snapshots that serve as recovery evidence (the image at call time before the change, and the image after):
+Restoring committed steps is technical work. The scenario does not orchestrate it and the front end does not drive it. APP names the compensating service for each step. The following APP block is an S++ Enterprise example: the S++ Community build refuses compensation rules as an Enterprise feature. A compensated service and its compensation both declare the resource they run in and the argument snapshots that serve as recovery evidence (the image at call time before the change, and the image after):
 
 ```app
 at resource(shopRecords) snapshot(before, wallet.credit) snapshot(after, wallet.credit) compensate(releaseCredit) reserveCredit;

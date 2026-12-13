@@ -1555,26 +1555,13 @@ QService keeps the positions in memory, in several copies called *spaces*. Each 
 
 Why copies? Quantum durability comes from this in-memory replication, not from writing every transaction to disk. A value survives as long as the spaces do not all fail together, so spaces belong in independent failure domains. A read answers only when a majority of spaces hold the same value. A single-node deployment without replicas needs a local durable store instead. Spaces keep no journal and no file of their own. The public exchange demo currently uses an interim memory-mapped request log, replayed at start (Chapter 38).
 
-### Arbitration modes
+### Majority vote
 
-Only the arbitration step, the choice of which result counts, differs between the two modes. PHY selects the mode per service or group; vote mode is the default.
+The coordinator accepts the result that the majority of spaces return. A space that disagrees is treated as faulty and is corrected per transaction: it rolls back its own execution of the command and applies the accepted result.
 
-|Mode|Which result wins|Divergence between spaces|Needs|
-|---|---|---|---|
-|Vote mode|The majority|A fault; the minority space is corrected per transaction (roll back its own execution, apply the authoritative result)|Nothing beyond the spaces|
-|Primary-space mode (design; implementation pending)|The result of the primary space; there is no vote|Expected, not a fault; the other spaces are synced to the primary's result per transaction|A liveness backend (below)|
+Example: three spaces S1, S2 and S3 each execute "pay 30 from a wallet at 100". S1 and S2 answer 70. S3, after a fault, answers 75. The coordinator accepts 70, the majority result. S3 rolls back its own execution of this command and applies the accepted result, so it is correct again for the next command. Nothing else is copied.
 
-A vote-mode example: three spaces S1, S2 and S3 each execute "pay 30 from a wallet at 100". S1 and S2 answer 70. S3, after a fault, answers 75. The coordinator accepts 70, the majority result. S3 rolls back its own execution of this command and applies the accepted result, so it is correct again for the next command. Nothing else is copied.
-
-In primary-space mode the primary is chosen from a successor order fixed in advance, for example S1, then S2, then S3. Every coordinator has the same order, so coordinators never disagree about who is primary. Primacy only moves forward. When the primary dies, the next space in the order takes over with a higher *generation* number, and a recovered former primary rejoins at the end of the order. The coordinator logs the primary's result before it answers the caller, so a new primary is synced from that log and nothing is matched twice. The mode suits conflict-heavy work, such as matching a market or settling a hot account: one space decides the outcome, so the uncertainty of concurrent execution disappears.
-
-The cost of primary-space mode is resources, not throughput. A pluggable liveness service outside the transaction path decides whether a space is dead. Keepalives are asynchronous, and the generation check on the path is a single comparison.
-
-|Liveness backend|Use|
-|---|---|
-|etcd lease (default)|Production; a three-node etcd cluster. A space that loses its lease fences itself.|
-|ZooKeeper (Curator) or Kubernetes Lease|Optional, for sites that already run one|
-|In-process timeout|Single-host tests and S++ Community|
+Other arbitration modes are planned.
 
 ### Joining a space and the coordinator log
 
@@ -1672,7 +1659,7 @@ When ordinary steps commit one after another in separate local transactions, the
 
 If step 3 fails, the saga runs `restoreInventory` and then `releaseCredit`: the compensations of the committed steps, in reverse order.
 
-Restoring committed steps is technical work. The scenario does not orchestrate it and the front end does not drive it. APP names the compensating service for each step. A compensated service and its compensation both declare the resource they run in and the argument snapshots that serve as recovery evidence (the image at call time before the change, and the image after):
+Restoring committed steps is technical work. The scenario does not orchestrate it and the front end does not drive it. APP names the compensating service for each step. The following APP block is an S++ Enterprise example: the S++ Community build refuses compensation rules as an Enterprise feature. A compensated service and its compensation both declare the resource they run in and the argument snapshots that serve as recovery evidence (the image at call time before the change, and the image after):
 
 ```app
 at resource(shopRecords) snapshot(before, wallet.credit) snapshot(after, wallet.credit) compensate(releaseCredit) reserveCredit;
