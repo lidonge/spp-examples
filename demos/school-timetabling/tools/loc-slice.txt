@@ -1,0 +1,7 @@
+# Timefold quickstarts, school-timetabling: the scoring behaviour that is translated. The platform metadata of every constraint
+# (`justifyWith`, `asConstraint(new ConstraintInfo(...))`, constraint groups, justification records, DTOs, validation) is left out of the count.
+logic use-cases/school-timetabling/src/main/java/org/acme/schooltimetabling/solver/TimetableConstraintProvider.java:22-34,39-48,54,59-64,70,75-80,86,91-96,102,107-114,120,125-133,139
+logic use-cases/school-timetabling/src/main/java/org/acme/schooltimetabling/domain/Lesson.java:91-95
+decl use-cases/school-timetabling/src/main/java/org/acme/schooltimetabling/domain/Lesson.java:14-30
+decl use-cases/school-timetabling/src/main/java/org/acme/schooltimetabling/domain/Room.java:10
+decl use-cases/school-timetabling/src/main/java/org/acme/schooltimetabling/domain/Timeslot.java:13
