@@ -1,5 +1,5 @@
   100 logic py3dbp/main.py:19-24,32-54,67-72,80-83,85-91,93-131,148-191,193-217
    17 logic py3dbp/auxiliary_methods.py:5-36
     0 decl   117 logic   117 TOTAL
-   18 decl    91 logic  spp/packing.spp
-   18 decl    91 logic   109 TOTAL
+   16 decl    78 logic  spp/packing.spp
+   16 decl    78 logic    94 TOTAL

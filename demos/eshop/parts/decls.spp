@@ -46,6 +46,8 @@ Role NewOrder {
     String paymentToken;
 }
 
+take NewOrder as DomainEvent { mapsame; }
+
 Role PaymentVerification {
     int buyerNumber;
     int paymentNumber;

@@ -23,17 +23,12 @@ atomic calculate allocateBlocks(Allocation) {
     allocation.remaining = allocation.quantity;
     int index = 0;
     for (Tier t : allocation.tiers) {
-        if (allocation.remaining > 0) {
-            decimal(38,20,HALF_EVEN) limit = t.upTo;
-            if (allocation.prorate && allocation.period.parts > 0) {
-                limit = t.upTo * allocation.periodDays * allocation.period.parts / 365;
-            }
-            decimal(38,20,HALF_EVEN) charged = t.open ? allocation.remaining : min(allocation.remaining, max(0, limit - position));
-            if (charged != 0) {
-                allocation.charges += {tier: index, quantity: charged, rate: t.rate};
-                allocation.remaining -= charged;
-                position += charged;
-            }
+        decimal(38,20,HALF_EVEN) limit = allocation.prorate && allocation.period.parts > 0 ? t.upTo * allocation.periodDays * allocation.period.parts / 365 : t.upTo;
+        decimal(38,20,HALF_EVEN) charged = t.open ? allocation.remaining : min(allocation.remaining, max(0, limit - position));
+        if (charged != 0) {
+            allocation.charges += {tier: index, quantity: charged, rate: t.rate};
+            allocation.remaining -= charged;
+            position += charged;
         }
         index += 1;
     }
@@ -54,9 +49,7 @@ readonly Scenario allocate(Allocation) {
 Contract BlockKey { BlockPeriod period; Date day; Date billingStart; int[] parts; }
 
 atomic calculate periodKey(BlockKey) {
-    if (blockKey.period == BlockPeriod.DAY) {
-        blockKey.parts += (blockKey.day - Date(1, 1, 1)) / 1 day + 1;
-    } else if (blockKey.period == BlockPeriod.MONTH) {
+    if (blockKey.period == BlockPeriod.MONTH) {
         blockKey.parts += blockKey.day.year;
         blockKey.parts += blockKey.day.month;
     } else if (blockKey.period == BlockPeriod.QUARTER) {
@@ -65,7 +58,7 @@ atomic calculate periodKey(BlockKey) {
     } else if (blockKey.period == BlockPeriod.YEAR) {
         blockKey.parts += blockKey.day.year;
     } else {
-        blockKey.parts += (blockKey.billingStart - Date(1, 1, 1)) / 1 day + 1;
+        blockKey.parts += ((blockKey.period == BlockPeriod.DAY ? blockKey.day : blockKey.billingStart) - Date(1, 1, 1)) / 1 day + 1;
     }
 }
 
@@ -98,13 +91,7 @@ Contract Lookup {
 // Season containing the date as MMDD, including wrapping seasons; the first listed season wins.
 atomic calculate seasonAt(Lookup) {
     int md = lookup.day.month * 100 + lookup.day.day;
-    lookup.season = null;
-    for (Season s : lookup.seasons) {
-        boolean inside = s.first < s.last ? (s.first <= md && md < s.last) : (md >= s.first || md < s.last);
-        if (lookup.season == null && inside) {
-            lookup.season = s.name;
-        }
-    }
+    lookup.season = lookup.seasons[first < last ? (first <= md && md < last) : (md >= first || md < last)].first.name;
 }
 
 // A window is local wall time on listed weekdays; a window ending before it starts runs past midnight and
@@ -116,10 +103,9 @@ atomic calculate inSchedule(Lookup, Component) {
     lookup.hit = false;
     for (Window w : lookup.windows) {
         if (w.owner == component.no) {
-            boolean inWindow = w.start == w.end ? today in w.days
+            lookup.hit = lookup.hit || (w.start == w.end ? today in w.days
                 : w.start < w.end ? (w.start <= lookup.secs && lookup.secs < w.end && today in w.days)
-                : ((lookup.secs >= w.start && today in w.days) || (lookup.secs < w.end && yesterday in w.days));
-            lookup.hit = lookup.hit || inWindow;
+                : ((lookup.secs >= w.start && today in w.days) || (lookup.secs < w.end && yesterday in w.days)));
         }
     }
 }

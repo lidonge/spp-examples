@@ -3,35 +3,23 @@
 // (all amounts zero: equal parts); the answer is the share of the line item asked for
 atomic calculate distributedAmount(Distribution, DistItem[], Cur, Result) {
     result.amount = 0;
-    DistItem target = distItems[isTarget == true].first;
-    if (target != null && target.actionable && target.currency ~= distribution.prefCurrency) {
+    if (distItems[isTarget && actionable && currency ~= distribution.prefCurrency].exists) {
         cur.code = distribution.defaultCurrency;
         currencyExponent;
         decimal(38,0,DOWN) remaining = (distribution.prefAmount * 10 ^ cur.exponent).roundHalfEven(0);
-        decimal(38,12,HALF_UP) partsSum = 0;
-        boolean allZero = true;
-        int step = 0;
-        for (DistItem item : distItems) {
-            item.position = step;
-            step += 1;
-            if (item.actionable) {
-                partsSum += item.amount;
-                allZero = allZero && item.amount == 0;
-            }
-        }
-        if (allZero) {
-            partsSum = distItems[actionable == true].length;
-        }
+        boolean allZero = !distItems[actionable && amount != 0].exists;
+        decimal(38,12,HALF_UP) partsSum = allZero ? distItems[actionable].length : distItems[actionable].amount.sum;
         decimal(38,0,DOWN) share = 0;
-        while (step > target.position) {
-            step -= 1;
-            int at = step;
-            DistItem item = distItems[position == at].first;
+        for (int at = distItems.length - 1; at >= 0; at -= 1) {
+            DistItem item = distItems[at];
             if (item.actionable) {
                 decimal(30,6,HALF_UP) part = allZero ? 1 : item.amount;
                 share = partsSum > 0 ? remaining * part / partsSum : 0;
                 remaining -= share;
                 partsSum -= part;
+            }
+            if (item.isTarget) {
+                break;
             }
         }
         result.amount = share / 10 ^ cur.exponent;

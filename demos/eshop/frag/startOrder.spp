@@ -3,7 +3,5 @@ atomic calculate startOrder(Order, NewOrder, DomainEvent) {
     order.descriptionKind = DescriptionKind.NONE;
     domainEvent.kind = EventKind.ORDER_STARTED;
     domainEvent.orderNumber = order.orderNumber;
-    domainEvent.userCode = newOrder.userCode;
-    domainEvent.userName = newOrder.userName;
-    domainEvent.paymentToken = newOrder.paymentToken;
+    domainEvent = newOrder;
 }

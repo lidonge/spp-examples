@@ -1,7 +1,7 @@
 Differential test: the original code (ClaimPilot, commit 384ae7bdab4ce1251df3a123f4bac10ed1aba81b) against the generated S++ services.
 
 Original:  ClaimPilot, commit 384ae7bdab4ce1251df3a123f4bac10ed1aba81b
-S++:       generated and compiled by the S++ Community CLI (spp-basic main e4b3928eb923feb317ad82c5663f042683c4efe5), JDK 25.0.5.1
+S++:       generated and compiled by the S++ Community CLI (spp-basic main 5e34bb28), JDK 25.0.5.1
 Cases:     seeded and deterministic (oracle/cases.py); the grid is regenerated on every run
 
 Command:

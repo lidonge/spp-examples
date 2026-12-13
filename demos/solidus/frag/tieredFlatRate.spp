@@ -1,14 +1,5 @@
 // the value of the tier with the highest key the object amount reaches (tier keys are positive), else the base amount
 atomic calculate tieredFlatRate(TieredFlat, Tier[], Result) {
-    result.amount = 0;
-    if (tieredFlat.prefCurrency ~= tieredFlat.objectCurrency) {
-        result.amount = tieredFlat.baseAmount;
-        decimal(30,6,HALF_UP) reached = 0;
-        for (Tier tier : tiers) {
-            if (tier.key <= tieredFlat.amount && tier.key > reached) {
-                reached = tier.key;
-                result.amount = tier.value;
-            }
-        }
-    }
+    decimal(30,6,HALF_UP) reached = tiers[key > 0 && key <= tieredFlat.amount].key.max;
+    result.amount = tieredFlat.prefCurrency ~= tieredFlat.objectCurrency ? (reached > 0 ? tiers[key == reached].first.value : tieredFlat.baseAmount) : 0;
 }

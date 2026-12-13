@@ -46,6 +46,8 @@ Role NewOrder {
     String paymentToken;
 }
 
+take NewOrder as DomainEvent { mapsame; }
+
 Role PaymentVerification {
     int buyerNumber;
     int paymentNumber;
@@ -192,9 +194,7 @@ atomic calculate startOrder(Order, NewOrder, DomainEvent) {
     order.descriptionKind = DescriptionKind.NONE;
     domainEvent.kind = EventKind.ORDER_STARTED;
     domainEvent.orderNumber = order.orderNumber;
-    domainEvent.userCode = newOrder.userCode;
-    domainEvent.userName = newOrder.userName;
-    domainEvent.paymentToken = newOrder.paymentToken;
+    domainEvent = newOrder;
 }
 
 // the event names the found or added payment method by its token

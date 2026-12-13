@@ -9,7 +9,7 @@ cap-missing: cases 9000  results 9000  fields compared 9000  differing cases 4  
 dist-halfup: cases 9000  results 9000  fields compared 9000  differing cases 18  differing fields 18
 dist-zero-parts-kept: cases 9000  results 9000  fields compared 9000  differing cases 45  differing fields 45
 dist-any-currency: cases 9000  results 9000  fields compared 9000  differing cases 126  differing fields 126
-dist-target-off-by-one: cases 9000  results 9000  fields compared 9000  differing cases 1070  differing fields 1070
+dist-target-not-stop: cases 9000  results 9000  fields compared 9000  differing cases 612  differing fields 612
 zone-inactive-counted: cases 9000  results 9000  fields compared 9000  differing cases 37  differing fields 37
 order-any-category: cases 9000  results 9000  fields compared 9000  differing cases 313  differing fields 313
 itemtotal-gte-as-gt: cases 9000  results 9000  fields compared 9000  differing cases 136  differing fields 136
