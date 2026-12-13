@@ -35,6 +35,10 @@ For the purchase, the answers might be:
 
 The capacities in the second row are called **roles**. A role is not a class of thing. A person is a thing; *buyer* is a capacity in which a person takes part in a purchase. The same person can be a buyer in one activity and a seller in another. Concrete entities, such as a Person record or a Product record, supply the facts a role needs. [Chapter 3](03-roles.md) defines roles in detail. The behavior itself is organized as **services** (one responsibility each) and **scenarios** (one complete activity each), which Chapters 2 and 4 introduce.
 
+![Figure 1.1 — Starting from objects spreads the purchase over methods; starting from the activity makes the roles and the all-or-nothing result explicit](../figures/part-01-roles-and-services/01-object-vs-activity.svg)
+
+*Figure 1.1 — Starting from objects spreads the purchase over methods; starting from the activity makes the roles and the all-or-nothing result explicit.*
+
 ## Actions Are Not Complete Behavior
 
 Setting an order status, reserving stock or sending a payment request is an *action*. Purchasing is a *behavior*: it has an objective and a rule that says when it is complete. If stock is reserved but the order is not established, the purchase has not succeeded, even though one action did.

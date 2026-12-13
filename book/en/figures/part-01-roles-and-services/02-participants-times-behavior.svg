@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 262" width="720" height="262" role="img" aria-labelledby="t d">
+<title id="t">B = p × b: one behavior, three activities</title>
+<desc id="d">One shared behavior, moving an amount so that one side goes down and the other goes up by the same amount, is multiplied by three different sets of participants. Settlement account to buyer wallet gives wallet funding, started by the buyer. Buyer wallet to merchant cash gives order payment, started by the buyer for their own order. Merchant cash to buyer wallet gives a refund, started by the store after a return is accepted.</desc>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:14px;fill:#1f2937}
+.s{font-size:12px;fill:#6b7280}.b{font-weight:600}.c{text-anchor:middle}.r{text-anchor:end}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.box{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}.pl{fill:#fff;stroke:#6b7280;stroke-width:1.2}
+.q{fill:#fff;stroke:#059669;stroke-width:2}.qt{fill:#059669}.et{fill:#dc2626}.pt{fill:#2563eb}
+.ln{stroke:#1f2937;stroke-width:1.4;fill:none}.lq{stroke:#059669;stroke-width:2;fill:none}.le{stroke:#dc2626;stroke-width:1.6;fill:none}
+.dash{stroke-dasharray:5 4}.panel{fill:#fff;stroke:#6b7280;stroke-width:1.2;stroke-dasharray:6 4}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f2937"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#059669"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#dc2626"/></marker>
+</defs>
+<rect width="720" height="262" fill="#fff"/>
+<text x="155" y="26" class="c s b">p · participants in their roles</text>
+<text x="395" y="26" class="c s b">b · behavior</text>
+<text x="600" y="26" class="c s b">B · business activity</text>
+<rect x="20" y="40" width="270" height="56" rx="8" class="pl"/>
+<text x="84" y="64" class="c s">settlement</text><text x="84" y="80" class="c s">account</text><path d="M134,68 L180,68" class="lq" marker-end="url(#ag)"/><text x="232" y="64" class="c s">buyer's</text><text x="232" y="80" class="c s">wallet</text>
+<rect x="20" y="110" width="270" height="56" rx="8" class="pl"/>
+<text x="84" y="134" class="c s">buyer's</text><text x="84" y="150" class="c s">wallet</text><path d="M134,138 L180,138" class="lq" marker-end="url(#ag)"/><text x="232" y="134" class="c s">merchant's</text><text x="232" y="150" class="c s">cash</text>
+<rect x="20" y="180" width="270" height="56" rx="8" class="pl"/>
+<text x="84" y="204" class="c s">merchant's</text><text x="84" y="220" class="c s">cash</text><path d="M134,208 L180,208" class="lq" marker-end="url(#ag)"/><text x="232" y="204" class="c s">buyer's</text><text x="232" y="220" class="c s">wallet</text>
+<text x="310" y="143" class="c b" style="font-size:22px">×</text>
+<rect x="330" y="40" width="130" height="196" rx="10" class="box"/>
+<text x="395" y="112" class="c b">move an</text><text x="395" y="130" class="c b">amount</text>
+<text x="395" y="156" class="c s">one side −x</text><text x="395" y="174" class="c s">other side +x</text>
+<text x="480" y="143" class="c b" style="font-size:22px">=</text>
+<rect x="500" y="40" width="200" height="56" rx="8" class="box"/><text x="600" y="63" class="c b">Wallet funding</text><text x="600" y="82" class="c s">started by the buyer</text>
+<rect x="500" y="110" width="200" height="56" rx="8" class="box"/><text x="600" y="133" class="c b">Order payment</text><text x="600" y="152" class="c s">buyer, for their own order</text>
+<rect x="500" y="180" width="200" height="56" rx="8" class="box"/><text x="600" y="203" class="c b">Refund</text><text x="600" y="222" class="c s">store, after an accepted return</text>
+<text x="360" y="256" class="c s">the behavior is shared; who takes part, who may start it and what it means are not</text>
+</svg>

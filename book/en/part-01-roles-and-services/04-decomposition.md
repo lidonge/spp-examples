@@ -26,6 +26,10 @@ The update category has two very different forms:
 
 The category follows the meaning, not the data type. A selling price is a number, but it is descriptive: the store sets it, and an ordinary update can change it. A stock quantity is also a number, but it is transactional: stock is moved from "available" to "reserved", never just overwritten. [Chapter 5](05-quantum-services.md) defines quantum services.
 
+![Figure 4.1 — The service categories and the call rule: only the front end calls scenarios, and the only call between atomic services is a calculation calling a calculation](../figures/part-01-roles-and-services/04-service-categories-call-rule.svg)
+
+*Figure 4.1 — The service categories and the call rule: only the front end calls scenarios, and the only call between atomic services is a calculation calling a calculation.*
+
 ## A Scenario, Category by Category
 
 Here is the pet store's wallet funding scenario, which lets a buyer add money to their wallet (from [wallet funding source](../../../demos/petstore/src/main/spp/petshop/payment/petshop-scene-fundShopWallet.spp)):
@@ -60,6 +64,10 @@ Each line is one atomic service, and its category is clear from its declaration:
 | `findBuyer`, `findSettlementAccount` | Query (built-in) | Load both participants; they do not depend on each other, so they run in parallel |
 | `identify(...)` | Scenario statement | Requires that each participant was actually found |
 | `transferWalletFunds` | Quantum update | Moves the amount from the settlement account to the wallet, inside a transaction |
+
+![Figure 4.2 — The wallet funding scenario, step by step, with the category of each step](../figures/part-01-roles-and-services/04-fund-wallet-scenario.svg)
+
+*Figure 4.2 — The wallet funding scenario, step by step, with the category of each step.*
 
 The `bounds` part says how far each debited balance may go; Chapter 5 explains it.
 

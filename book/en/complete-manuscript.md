@@ -4,6 +4,10 @@
 
 S++ (SPP): Modeling, Language Mechanisms and Engineering Practice
 
+![Figure 0.1 — The S++ system at a glance: one business source in three layers, one compiler, three emit targets, and two editions that differ only in how the result is deployed; in Enterprise, space coordinators run in the application process (or a sidecar) and QService holds the spaces](figures/overview/architecture.svg)
+
+*Figure 0.1 — The S++ system at a glance: one business source in three layers, one compiler, three emit targets, and two editions that differ only in how the result is deployed; in Enterprise, space coordinators run in the application process (or a sidecar) and QService holds the spaces.*
+
 ## Contents
 
 - [Part I — The Basic Model of Roles and Services](#section-00)
@@ -112,6 +116,10 @@ For the purchase, the answers might be:
 
 The capacities in the second row are called **roles**. A role is not a class of thing. A person is a thing; *buyer* is a capacity in which a person takes part in a purchase. The same person can be a buyer in one activity and a seller in another. Concrete entities, such as a Person record or a Product record, supply the facts a role needs. [Chapter 3](part-01-roles-and-services/03-roles.md) defines roles in detail. The behavior itself is organized as **services** (one responsibility each) and **scenarios** (one complete activity each), which Chapters 2 and 4 introduce.
 
+![Figure 1.1 — Starting from objects spreads the purchase over methods; starting from the activity makes the roles and the all-or-nothing result explicit](figures/part-01-roles-and-services/01-object-vs-activity.svg)
+
+*Figure 1.1 — Starting from objects spreads the purchase over methods; starting from the activity makes the roles and the all-or-nothing result explicit.*
+
 ## Actions Are Not Complete Behavior
 
 Setting an order status, reserving stock or sending a payment request is an *action*. Purchasing is a *behavior*: it has an objective and a rule that says when it is complete. If stock is reserved but the order is not established, the purchase has not succeeded, even though one action did.
@@ -166,6 +174,10 @@ The pet store moves money in three situations. All three use the same mechanical
 | Refund | The merchant's cash | The buyer's wallet | The store, after a return is accepted | Money goes back for returned goods |
 
 If you model only the behavior ("transfer"), these three collapse into one method with flags, and the rules about who may start it and what it means are lost in `if` statements. If you model only the participants (two accounts), nothing tells you why money moved. `B = p × b` keeps both visible: three different products of participants and behavior, even though the behavior part is shared.
+
+![Figure 2.1 — B = p × b: one shared behavior, three sets of participants, three different business activities](figures/part-01-roles-and-services/02-participants-times-behavior.svg)
+
+*Figure 2.1 — B = p × b: one shared behavior, three sets of participants, three different business activities.*
 
 ## Decomposition and Composition
 
@@ -248,6 +260,10 @@ play Merchant by customer.Person {
 
 Creating a person does not make that person a buyer. Membership, and the right to buy, must be established for this participation. This is why roles matter in practice: the question "may this person buy?" is a question about the Buyer role, and the model has a place to answer it.
 
+![Figure 3.1 — One entity plays two roles; each role maps the person's facts and adds the facts of its own participation](figures/part-01-roles-and-services/03-entity-plays-roles.svg)
+
+*Figure 3.1 — One entity plays two roles; each role maps the person's facts and adds the facts of its own participation.*
+
 The opposite also happens: different kinds of entity can play the same role. A private person and a company can both be buyers if each meets what the Buyer role requires. This is called role polymorphism; [Chapter 8](part-01-roles-and-services/08-polymorphism-and-separation.md) treats it. This chapter is about how one participating identity is modeled.
 
 ## Relationships Can Be Roles
@@ -284,6 +300,10 @@ Why keep a copy? Suppose Alex orders dog food at 12.50 on Monday, and on Tuesday
 When CartLine contains Buyer, it keeps Buyer as a member. A service reads `cartLine.buyer.name`; the buyer's fields are not copied into CartLine as `cartLine.buyerName`. The intermediate identities (this buyer, these goods) stay meaningful, so a rule about buyers still applies to the buyer inside a cart line.
 
 Roles can also be joined from several sources, or have alternative players, with the keyword `take`. [Chapter 14](part-03-the-spp-language/14-take.md) specifies those rules, and how roles are stored.
+
+![Figure 3.2 — A composed role keeps its members as members; an order line keeps its own copy of the agreed price](figures/part-01-roles-and-services/03-composed-roles.svg)
+
+*Figure 3.2 — A composed role keeps its members as members; an order line keeps its own copy of the agreed price.*
 
 ## Two Participants of the Same Kind
 
@@ -322,6 +342,10 @@ The update category has two very different forms:
 
 The category follows the meaning, not the data type. A selling price is a number, but it is descriptive: the store sets it, and an ordinary update can change it. A stock quantity is also a number, but it is transactional: stock is moved from "available" to "reserved", never just overwritten. [Chapter 5](part-01-roles-and-services/05-quantum-services.md) defines quantum services.
 
+![Figure 4.1 — The service categories and the call rule: only the front end calls scenarios, and the only call between atomic services is a calculation calling a calculation](figures/part-01-roles-and-services/04-service-categories-call-rule.svg)
+
+*Figure 4.1 — The service categories and the call rule: only the front end calls scenarios, and the only call between atomic services is a calculation calling a calculation.*
+
 ## A Scenario, Category by Category
 
 Here is the pet store's wallet funding scenario, which lets a buyer add money to their wallet (from [wallet funding source](../../demos/petstore/src/main/spp/petshop/payment/petshop-scene-fundShopWallet.spp)):
@@ -356,6 +380,10 @@ Each line is one atomic service, and its category is clear from its declaration:
 | `findBuyer`, `findSettlementAccount` | Query (built-in) | Load both participants; they do not depend on each other, so they run in parallel |
 | `identify(...)` | Scenario statement | Requires that each participant was actually found |
 | `transferWalletFunds` | Quantum update | Moves the amount from the settlement account to the wallet, inside a transaction |
+
+![Figure 4.2 — The wallet funding scenario, step by step, with the category of each step](figures/part-01-roles-and-services/04-fund-wallet-scenario.svg)
+
+*Figure 4.2 — The wallet funding scenario, step by step, with the category of each step.*
 
 The `bounds` part says how far each debited balance may go; Chapter 5 explains it.
 
@@ -409,6 +437,10 @@ quantum update transferWalletFunds(Buyer, SettlementAccount, WalletFundingAgreem
 
 Read it as: "move `walletFundingAgreement.amount` from the settlement account's balance to the buyer's wallet." The left side is debited, the right side is credited, the amount follows the colon. Because one arrow always names both sides, the language cannot express a one-sided change. Conservation holds by construction.
 
+![Figure 5.1 — One arrow names both sides of a transfer; the scenario states a bound for each debited position](figures/part-01-roles-and-services/05-quantum-transfer.svg)
+
+*Figure 5.1 — One arrow names both sides of a transfer; the scenario states a bound for each debited position.*
+
 Every source must be explicit, even when the money comes from outside. When a buyer funds a wallet, the money comes from an external settlement account, so the model has a SettlementAccount role for it. When the store receives stock, it comes from a supply role. Nothing appears from nowhere.
 
 ## Several Legs and Other Quantities
@@ -430,6 +462,10 @@ quantum update reserveInventory(StockLine[], ShopOrder) {
 ```
 
 The total number of units on the stock line does not change. Units only move between two states.
+
+![Figure 5.2 — A move with several sides is several transfers; reserving stock moves units between two states of one stock line](figures/part-01-roles-and-services/05-multi-leg-and-states.svg)
+
+*Figure 5.2 — A move with several sides is several transfers; reserving stock moves units between two states of one stock line.*
 
 ## Bounds: How Far a Balance May Go
 
@@ -457,6 +493,10 @@ Why not simply read the balance, compute the new value and write it back? Becaus
 | 3 | The payment service writes "500 − 100 = 400" | 400 |
 
 The refund of 20 is lost. A quantum service instead says "take 100 from this wallet". It is applied to the current state when it settles: 520 − 100 = 420, which is correct.
+
+![Figure 5.3 — Writing back a value computed from an earlier read loses the refund; applying the change to the current state does not](figures/part-01-roles-and-services/05-change-not-value.svg)
+
+*Figure 5.3 — Writing back a value computed from an earlier read loses the refund; applying the change to the current state does not.*
 
 So the service describes *the change*, not the final balance. The executor, the part of the runtime that settles quantum changes, checks the bounds against the authoritative current state and applies the whole transfer, or none of it. A balance the application read earlier proves nothing. [Chapter 20](part-04-consistency-and-execution/20-quantum-execution.md) describes bounds and settlement in detail.
 
@@ -534,6 +574,10 @@ quantum update topUpAndPay(Wallet, TopUpSource, Shop, Payment) {
 
 Called with `bounds { wallet.balance: [0, null]; topUpSource.balance: [0, null]; }`, this succeeds in the example above, because the net change to `wallet.balance` is +80 − 150 = −70, and 100 − 70 = 30 stays above 0. Two separate updates would depend on which one happened to settle first. [Chapter 20](part-04-consistency-and-execution/20-quantum-execution.md) gives the exact runtime rules.
 
+![Figure 6.1 — Separate commands are checked along the way; one quantum update is netted and checked once](figures/part-01-roles-and-services/06-net-bounds.svg)
+
+*Figure 6.1 — Separate commands are checked along the way; one quantum update is netted and checked once.*
+
 Commutativity applies only to quantum changes. It does not allow reordering of reads, checks, ordinary saves or any business decision that depends on a result. Appendix B states the conditions under which those can be reordered.
 
 ## Entanglement: Conservation Couples Changes
@@ -557,6 +601,10 @@ A: −300, B: +100, C: +200
 ```
 
 The executor can treat these as one group: one check that A stays within its bound after −300, one atomic decision for all three accounts. Fewer requests travel to the store, and the decision is made once. In S++ this is simply one quantum update with two transfers.
+
+![Figure 6.2 — Two transfers in one quantum update become one group of changes per account, decided once](figures/part-01-roles-and-services/06-combined-command.svg)
+
+*Figure 6.2 — Two transfers in one quantum update become one group of changes per account, decided once.*
 
 Combining has limits. The identity of each transfer, the bounds, conservation in each dimension, which changes form one atomic group and what happens on failure must all be kept. Two transactions that happen to produce the same totals cannot be merged if they have different contracts or if each result matters on its own (for example, two payments for two different orders, where one may be refunded later). Appendix D develops the execution mechanisms.
 
@@ -628,6 +676,10 @@ Ordinary updates are built-in: every entity and role has `insertX`, `updateX` an
 
 Inside a transaction, the generated execution plan settles quantum updates before ordinary saves. In the pet store's payment, the money moves first, and only then is the order marked paid and the receipt saved. If some facts can only be prepared after settlement (for example, a receipt that records the settled amount), a serial step prepares them before the save. Saves that are fully prepared and independent can then run concurrently.
 
+![Figure 7.1 — The execution plan: preparation before the transaction; inside it, quantum settlement first, then the ordinary saves](figures/part-01-roles-and-services/07-execution-plan.svg)
+
+*Figure 7.1 — The execution plan: preparation before the transaction; inside it, quantum settlement first, then the ordinary saves.*
+
 This freedom inside one transaction is not protection between requests. If two separate requests update the same order at the same time, the runtime must still detect or prevent the conflict; Part IV covers that.
 
 ## Scenario: The Only Composition Layer
@@ -686,6 +738,10 @@ atomic calculate memberDiscount(Buyer, Quote) {
 `take Person as Buyer { mapsame; }` says that a person can play Buyer, and that fields with the same name (`name`, `address`) are copied across. `take Company as Buyer { ... }` says that a company can also play Buyer, and maps its differently named fields. The two `take` lines are alternatives: a given buyer is either a person or a company. ([Chapter 14](part-03-the-spp-language/14-take.md) gives the full rules of `take`.)
 
 `memberDiscount` reads only `buyer.tier`. It works unchanged whether the buyer behind it is a person or a company. The same holds for every check, calculation and scenario written against Buyer.
+
+![Figure 8.1 — Person and Company both play Buyer; services and scenarios written against Buyer serve both](figures/part-01-roles-and-services/08-role-polymorphism.svg)
+
+*Figure 8.1 — Person and Company both play Buyer; services and scenarios written against Buyer serve both.*
 
 Substitution is valid only when the role's meaning is really satisfied. Copying a company name into the buyer's name field is not enough if companies have different credit terms, eligibility rules, delivery addresses or ownership rules. The role's contract (its facts and the rules that use them) decides compatibility, not the fact that the fields happen to fit.
 
@@ -779,6 +835,10 @@ Read it step by step:
 3. The block ends at the closing brace: that is the join point. `identify(buyer)` runs only after both queries have finished.
 4. `locateBuyerCart` needs the buyer, so it comes after the join. `findCart` needs what `locateBuyerCart` prepared, so it comes after that.
 
+![Figure 9.1 — The start of order placement as a dependency graph: two independent queries run in parallel and meet at a join point](figures/part-02-service-cooperation/09-dependency-graph.svg)
+
+*Figure 9.1 — The start of order placement as a dependency graph: two independent queries run in parallel and meet at a join point.*
+
 Inside a `parallel { }` block, the steps have no order. The compiler therefore rejects a plain check inside one: a check is meant to stop the steps after it, and in an unordered block there is no "after". The message is: "A bare check cannot end an unordered parallel block; place it in a serial group or use a guarded check block."
 
 ## Independence Needs More Than Different Names
@@ -798,6 +858,10 @@ Some limits cannot be protected by ordering at all. Two requests each read a wal
 | B | 100 | 80 | Rejected: 20 − 80 would be below 0 |
 
 Both requests can prepare at the same time. Scheduling cannot decide which one should win; only the settlement of the quantum update, checking the bound against the current balance, can. At most one of the two debits settles. In the same way, the debit and the credit of one transfer must share one outcome (Chapter 6).
+
+![Figure 9.2 — Scheduling cannot pick the winner of two concurrent debits; settlement against the current balance does](figures/part-02-service-cooperation/09-settlement-decides.svg)
+
+*Figure 9.2 — Scheduling cannot pick the winner of two concurrent debits; settlement against the current balance does.*
 
 After settlement, ordinary saves follow the quantum-first plan of [Chapter 7](part-01-roles-and-services/07-business-service-characteristics.md): independent saves may run together once the settlement results and all the facts they need are ready. Saves that write the same record still need protection, and the transaction completes only when all its parts do.
 
@@ -822,6 +886,10 @@ Concurrent: max(40, 70) + 10 + overhead = 80 ms + overhead
 ```
 
 These are illustrative durations, not benchmark results. The best possible saving is 40 milliseconds, minus the cost of scheduling the two branches and joining them. Note that the total work is the same: overlapping steps shortens the wait, it does not make any step cheaper.
+
+![Figure 10.1 — Serial and concurrent plans for the same steps (illustrative durations); the critical path bounds any parallel plan](figures/part-02-service-cooperation/10-critical-path.svg)
+
+*Figure 10.1 — Serial and concurrent plans for the same steps (illustrative durations); the critical path bounds any parallel plan.*
 
 In general, for a dependency graph whose steps take times t₁, t₂ and so on, serial execution takes the sum of all of them. The longest chain of dependent steps, called the **critical path**, is the shortest time any parallel plan can reach. In the example the critical path is "goods query, then quotation": 80 milliseconds. Real waiting time also depends on contention for resources, communication and coordination. Running steps in parallel helps only when the waiting it removes is larger than the costs it adds.
 
@@ -916,6 +984,10 @@ application petstore {
 
 In `develop`, all four domains run in one process and share one local transaction resource (`mode: LOCAL`). A payment that moves money and saves a receipt commits in one local database transaction. In `testing`, the customer and product domains are separate applications (declared in their own APP files), and only inventory and the shop run here. Quantum changes go to one unified quantum store shared by the domains. The business source, every role, check, calculation and scenario, is the same in both environments. What differs is the cost of each call and the commit guarantees available.
 
+![Figure 11.1 — The same pet store model in the develop and testing environments](figures/part-02-service-cooperation/11-two-deployments.svg)
+
+*Figure 11.1 — The same pet store model in the develop and testing environments.*
+
 ## Deployment Must Honor Transaction Boundaries
 
 Services that run together and share a suitable transactional resource can commit quantum and ordinary changes in one local transaction. Services on separate resources or in separate processes need a supported coordination mechanism, or explicitly modeled phased settlement and recovery (Part IV). Running in one process does not by itself guarantee atomicity: two databases in one process still need coordination. Running distributed does not by itself provide a joint commit: something must coordinate it.
@@ -999,6 +1071,10 @@ phy { environment develop {
 
 It says: in `develop`, the logical resource `ledgerResource` is an in-memory H2 database reached through JDBC, and the quantum store keeps its journal and values in two tables of that database. Moving to PostgreSQL in production means writing another PHY environment. The SPP file does not change, and neither does the APP file unless the mapping itself changes.
 
+![Figure 12.1 — The three files of the ledger domain, linked by names: SPP roles are bound in APP, and APP's logical resource is made physical in PHY](figures/part-03-the-spp-language/12-three-layers.svg)
+
+*Figure 12.1 — The three files of the ledger domain, linked by names: SPP roles are bound in APP, and APP's logical resource is made physical in PHY.*
+
 ## Who Owns Which Layer
 
 | Layer | Content | Primary responsibility |
@@ -1056,6 +1132,10 @@ SPP has four kinds of business type. Each answers a different question:
 | `Contract` | What did an activity agree or record? | WalletFundingAgreement, ShopOrder |
 
 Together they say what each fact means and which domain is responsible for its lifecycle (creating, changing and retiring it). This chapter also covers how to name fields in these types: when an identifier field is allowed, and which words may be used as names.
+
+![Figure 13.1 — The four kinds of business type across a provider domain and a consumer domain](figures/part-03-the-spp-language/13-business-types.svg)
+
+*Figure 13.1 — The four kinds of business type across a provider domain and a consumer domain.*
 
 ## Natural Entities and External References
 
@@ -1231,6 +1311,10 @@ take A, B as R;
 
 The valid combinations are `{R1, R2, A}`, `{R1, R2, B}` and `{R1, R2, A, B}`. R1 and R2 are always present. When a role has no `take` at all, its intrinsic members alone are the only combination. To store an R, one complete declared combination must be present.
 
+![Figure 14.1 — Separate take lines are alternatives, commas mean together, and intrinsic members join every alternative](figures/part-03-the-spp-language/14-take-combinations.svg)
+
+*Figure 14.1 — Separate take lines are alternatives, commas mean together, and intrinsic members join every alternative.*
+
 At run time, the request decides which combination applies. If a request supplies the participants of several `take` lines together, they are joint; if it supplies only one line's participants, that line is chosen. A role that is never found or filled stays blank and unidentified. It is not created implicitly just because other roles share its players, and a lookup of a sibling role keeps its own key. In storage, the identities of players that are not active are null (inline layout) or absent (separate layout); see the last section.
 
 The chain of identities stays visible. If Person plays Buyer and Product plays Goods, a cart line can be traced back to that person and that product, while Buyer and Goods remain distinct business identities in between.
@@ -1314,6 +1398,10 @@ The links from a role to its players (its *performers*) can be stored in two lay
 
 Both layouts store identities only, not copies of the players' facts.
 
+![Figure 14.2 — A stored role has its own stable key; its players are linked inline or through an association table](figures/part-03-the-spp-language/14-role-storage.svg)
+
+*Figure 14.2 — A stored role has its own stable key; its players are linked inline or through an association table.*
+
 Role rows and association rows are written in the same local transaction and roll back together. Nested participants carry their technical identity in private persistence metadata, not in business properties. Whether ordinary facts are stored as current values or as snapshots is a separate policy; agreed order prices, for example, still belong in the role's snapshot storage.
 
 Adding a new kind of player later does not invent history. Existing rows do not get backfilled relationships; the business rules decide whether the new relationship is required. With the inline layout, a new player type needs new columns and therefore a schema migration. With the separate layout, new association rows can simply be added. APP chooses the layout; PHY chooses the database and deployment. Neither changes the business cardinality or obligations.
@@ -1396,6 +1484,10 @@ Scenario transferWithFee(Origin, Dest, Transfer) {
 | `positiveAmount` (outside the transaction) | The scenario stops before anything is changed |
 | `withinDailyLimit` (directly in the transaction) | The whole transaction rolls back; no money moves |
 | `feeApplies` (inside the extra `serial { }`) | Only that block ends: no fee is charged, but the transfer itself commits |
+
+![Figure 15.1 — What a failing check stops depends on the bare block around it](figures/part-03-the-spp-language/15-check-scope.svg)
+
+*Figure 15.1 — What a failing check stops depends on the bare block around it.*
 
 To make the fee check a hard stop from inside the nested block, write `feeApplies, breakTransaction;`. The form `check, breakTransaction` rolls back the whole transaction from any depth.
 
@@ -1708,6 +1800,10 @@ A numeric local that is declared without a value, or a numeric field of an objec
 
 Everything a calculation produces is a *candidate*: a fact in memory that nobody else can see yet. In the pet store's paid-order cancellation, `preparePaidCancellation` sets `shopOrder.status = OrderStatus.CANCELLED` and computes the quantity to release. At that moment the order is not cancelled. It becomes cancelled only when the scenario's transaction runs the quantum update that returns the money and stock, and the ordinary update that saves the order, and commits. If the database fails before the commit, the candidate is discarded, and no other request ever sees a cancelled order whose money was not returned.
 
+![Figure 16.1 — A calculation produces candidate facts; only the transaction's commit makes them settled and visible](figures/part-03-the-spp-language/16-candidate-settled.svg)
+
+*Figure 16.1 — A calculation produces candidate facts; only the transaction's commit makes them settled and visible.*
+
 This split has two benefits. Formulas can be tested on their own, without a database. And transactions stay short, because the calculations run before the transaction opens.
 
 The split also has a cost to keep in mind: time passes between preparation and commit. Another request may change the same order in between. Version checks on ordinary records, and bounds on quantum settlement, must prevent a prepared candidate from overwriting a newer state; Part IV explains how.
@@ -1799,6 +1895,10 @@ Scenario payShopOrder(Buyer, Merchant, ShopOrder, PaymentAgreement) {
 ```
 
 All checks and calculations run before the transaction opens, so the transaction holds its resources only for the updates. Inside it, the money moves first; then the order is saved (now marked paid by `preparePayment`) and the receipt is inserted. If any of these fails, all of them roll back. Where the deployment supports this transaction (Chapter 19), there is never a paid order without a receipt, or money moved for an order that still shows unpaid.
+
+![Figure 17.1 — The order payment scenario: checks and calculations before the transaction, then money first and saves after](figures/part-03-the-spp-language/17-pay-order-phases.svg)
+
+*Figure 17.1 — The order payment scenario: checks and calculations before the transaction, then money first and saves after.*
 
 ## Contracts in Scenarios
 

@@ -63,6 +63,10 @@ Ordinary updates are built-in: every entity and role has `insertX`, `updateX` an
 
 Inside a transaction, the generated execution plan settles quantum updates before ordinary saves. In the pet store's payment, the money moves first, and only then is the order marked paid and the receipt saved. If some facts can only be prepared after settlement (for example, a receipt that records the settled amount), a serial step prepares them before the save. Saves that are fully prepared and independent can then run concurrently.
 
+![Figure 7.1 — The execution plan: preparation before the transaction; inside it, quantum settlement first, then the ordinary saves](../figures/part-01-roles-and-services/07-execution-plan.svg)
+
+*Figure 7.1 — The execution plan: preparation before the transaction; inside it, quantum settlement first, then the ordinary saves.*
+
 This freedom inside one transaction is not protection between requests. If two separate requests update the same order at the same time, the runtime must still detect or prevent the conflict; Part IV covers that.
 
 ## Scenario: The Only Composition Layer

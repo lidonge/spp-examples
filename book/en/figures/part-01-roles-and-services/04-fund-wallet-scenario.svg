@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 290" width="720" height="290" role="img" aria-labelledby="t d">
+<title id="t">The wallet funding scenario, step by step</title>
+<desc id="d">Scenario fundShopWallet runs two checks, checkBuyerCredential and checkFundingAmount, then the calculation prepareWalletFunding. Two built-in queries, findBuyer and findSettlementAccount, run in parallel. identify requires that both participants were found. Finally, inside a transaction, the quantum update transferWalletFunds moves the amount from the settlement account to the buyer&#x27;s wallet, with bounds wallet [0, null] and settlement balance [null, null].</desc>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:14px;fill:#1f2937}
+.s{font-size:12px;fill:#6b7280}.b{font-weight:600}.c{text-anchor:middle}.r{text-anchor:end}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.box{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}.pl{fill:#fff;stroke:#6b7280;stroke-width:1.2}
+.q{fill:#fff;stroke:#059669;stroke-width:2}.qt{fill:#059669}.et{fill:#dc2626}.pt{fill:#2563eb}
+.ln{stroke:#1f2937;stroke-width:1.4;fill:none}.lq{stroke:#059669;stroke-width:2;fill:none}.le{stroke:#dc2626;stroke-width:1.6;fill:none}
+.dash{stroke-dasharray:5 4}.panel{fill:#fff;stroke:#6b7280;stroke-width:1.2;stroke-dasharray:6 4}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f2937"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#059669"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#dc2626"/></marker>
+</defs>
+<rect width="720" height="290" fill="#fff"/>
+<rect x="20" y="30" width="200" height="56" rx="8" class="pl"/><text x="32" y="48" class="s">check</text><text x="120" y="72" class="c m">checkBuyerCredential</text>
+<rect x="260" y="30" width="200" height="56" rx="8" class="pl"/><text x="272" y="48" class="s">check</text><text x="360" y="72" class="c m">checkFundingAmount</text>
+<rect x="500" y="30" width="200" height="56" rx="8" class="pl"/><text x="512" y="48" class="s">calculate</text><text x="600" y="72" class="c m">prepareWalletFunding</text>
+<path d="M220,58 L256,58" class="ln" marker-end="url(#a)"/><path d="M460,58 L496,58" class="ln" marker-end="url(#a)"/>
+<path d="M600,86 V108 H117 V128" class="ln" marker-end="url(#a)"/>
+<rect x="20" y="130" width="194" height="130" rx="10" class="panel"/><text x="32" y="150" class="s">parallel { } · query</text>
+<rect x="32" y="160" width="170" height="36" rx="6" class="pl"/><text x="117" y="183" class="c m">findBuyer</text>
+<rect x="32" y="206" width="170" height="36" rx="6" class="pl"/><text x="117" y="229" class="c m" style="font-size:12px">findSettlementAccount</text>
+<path d="M214,195 L232,195" class="ln" marker-end="url(#a)"/>
+<text x="117" y="278" class="c s">join: both must finish</text>
+<rect x="234" y="160" width="212" height="70" rx="8" class="pl"/><text x="246" y="178" class="s">scenario statement</text><text x="340" y="200" class="c m" style="font-size:12px">identify(buyer)</text><text x="340" y="218" class="c m" style="font-size:12px">identify(settlementAccount)</text>
+<path d="M446,195 L466,195" class="ln" marker-end="url(#a)"/>
+<rect x="468" y="130" width="232" height="130" rx="10" class="box"/><text x="480" y="150" class="s">transaction { } · quantum update</text>
+<rect x="480" y="158" width="208" height="94" rx="6" class="q"/>
+<text x="584" y="178" class="c m">transferWalletFunds</text>
+<text x="492" y="200" class="s">settlementAccount.balance</text><text x="676" y="218" class="r m">[null, null]</text>
+<text x="492" y="240" class="s">buyer.wallet</text><text x="676" y="240" class="r m">[0, null]</text>
+</svg>

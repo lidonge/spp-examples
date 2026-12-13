@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 250" width="720" height="250" role="img" aria-labelledby="t d">
+<title id="t">Candidate facts become settled facts only at commit</title>
+<desc id="d">In the paid-order cancellation, the calculation preparePaidCancellation sets the order status to CANCELLED and computes the quantity to release. That is a candidate fact in memory that no other request can see. The transaction then runs the quantum update that returns the money and stock and the ordinary update that saves the order. On commit the cancellation becomes a settled, visible fact; if the database fails before the commit, the candidate is discarded. Between preparation and commit another request may change the same order, so version checks and quantum bounds guard the commit.</desc>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:14px;fill:#1f2937}
+.s{font-size:12px;fill:#6b7280}.b{font-weight:600}.c{text-anchor:middle}.r{text-anchor:end}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.box{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}.pl{fill:#fff;stroke:#6b7280;stroke-width:1.2}
+.q{fill:#fff;stroke:#059669;stroke-width:2}.qt{fill:#059669}.et{fill:#dc2626}.pt{fill:#2563eb}
+.ln{stroke:#1f2937;stroke-width:1.4;fill:none}.lq{stroke:#059669;stroke-width:2;fill:none}.le{stroke:#dc2626;stroke-width:1.6;fill:none}
+.dash{stroke-dasharray:5 4}.panel{fill:#fff;stroke:#6b7280;stroke-width:1.2;stroke-dasharray:6 4}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f2937"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#059669"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#dc2626"/></marker>
+</defs>
+<rect width="720" height="250" fill="#fff"/>
+<rect x="10" y="40" width="200" height="96" rx="10" class="pl dash"/>
+<text x="110" y="62" class="c s b">candidate (in memory)</text>
+<text x="110" y="84" class="c m" style="font-size:12px">preparePaidCancellation</text>
+<text x="110" y="104" class="c m" style="font-size:12px">status = CANCELLED</text><text x="110" y="124" class="c s">quantity to release</text>
+<text x="110" y="28" class="c s">calculate · before the transaction</text>
+<path d="M210,88 L248,88" class="ln" marker-end="url(#a)"/>
+<rect x="252" y="40" width="230" height="96" rx="10" class="box"/>
+<text x="367" y="62" class="c s b">transaction { }</text>
+<rect x="266" y="72" width="202" height="26" rx="6" class="q"/><text x="367" y="90" class="c s">return money + stock (quantum)</text>
+<rect x="266" y="104" width="202" height="26" rx="6" class="pl"/><text x="367" y="122" class="c s">save the order (ordinary)</text>
+<path d="M482,72 L528,56" class="lq" marker-end="url(#ag)"/><path d="M482,108 L528,128" class="le" marker-end="url(#ar)"/>
+<rect x="532" y="30" width="178" height="50" rx="8" class="q"/><text x="621" y="51" class="c s b qt">commit</text><text x="621" y="69" class="c s">settled: visible to all</text>
+<rect x="532" y="104" width="178" height="50" rx="8" class="pl" style="stroke:#dc2626;stroke-width:2"/><text x="621" y="125" class="c s b et">failure before commit</text><text x="621" y="143" class="c s">candidate discarded</text>
+<path d="M110,170 L620,170" class="ln dash"/><path d="M110,164 L110,176 M620,164 L620,176" class="ln"/>
+<text x="365" y="192" class="c s">time passes between preparation and commit: another request may change the order</text>
+<text x="365" y="214" class="c s">version checks on ordinary records and bounds on quantum settlement protect the newer state</text>
+<text x="365" y="240" class="c s">no request ever sees a cancelled order whose money was not returned</text>
+</svg>

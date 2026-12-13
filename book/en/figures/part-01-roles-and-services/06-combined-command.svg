@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 220" width="720" height="220" role="img" aria-labelledby="t d">
+<title id="t">Two transfers become one group of changes per account</title>
+<desc id="d">Account A pays 100 to B and 200 to C in one quantum update. Per account, the changes are A minus 300, B plus 100 and C plus 200. The executor checks A&#x27;s bound once after minus 300 and makes one atomic decision for all three accounts.</desc>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:14px;fill:#1f2937}
+.s{font-size:12px;fill:#6b7280}.b{font-weight:600}.c{text-anchor:middle}.r{text-anchor:end}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.box{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}.pl{fill:#fff;stroke:#6b7280;stroke-width:1.2}
+.q{fill:#fff;stroke:#059669;stroke-width:2}.qt{fill:#059669}.et{fill:#dc2626}.pt{fill:#2563eb}
+.ln{stroke:#1f2937;stroke-width:1.4;fill:none}.lq{stroke:#059669;stroke-width:2;fill:none}.le{stroke:#dc2626;stroke-width:1.6;fill:none}
+.dash{stroke-dasharray:5 4}.panel{fill:#fff;stroke:#6b7280;stroke-width:1.2;stroke-dasharray:6 4}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f2937"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#059669"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#dc2626"/></marker>
+</defs>
+<rect width="720" height="220" fill="#fff"/>
+<rect x="10" y="10" width="300" height="200" rx="10" class="panel"/>
+<text x="26" y="34" class="b">one quantum update</text>
+<rect x="30" y="84" width="80" height="48" rx="8" class="q"/><text x="70" y="113" class="c m">A</text>
+<rect x="210" y="50" width="80" height="48" rx="8" class="q"/><text x="250" y="79" class="c m">B</text>
+<rect x="210" y="122" width="80" height="48" rx="8" class="q"/><text x="250" y="151" class="c m">C</text>
+<path d="M110,100 L206,76" class="lq" marker-end="url(#ag)"/><path d="M110,116 L206,144" class="lq" marker-end="url(#ag)"/>
+<text x="156" y="76" class="c m">100</text><text x="156" y="152" class="c m">200</text>
+<text x="160" y="196" class="c s">two transfers, one command</text>
+<path d="M318,110 L372,110" class="ln" marker-end="url(#a)" style="stroke-width:2"/>
+<rect x="380" y="10" width="330" height="200" rx="10" class="box"/>
+<text x="396" y="34" class="b">changes per account</text>
+<text x="420" y="74" class="m">A</text><text x="560" y="74" class="r m et">−300</text><text x="580" y="74" class="s">bound checked once</text>
+<text x="420" y="104" class="m">B</text><text x="560" y="104" class="r m qt">+100</text>
+<text x="420" y="134" class="m">C</text><text x="560" y="134" class="r m qt">+200</text>
+<line x1="410" y1="148" x2="690" y2="148" stroke="#6b7280"/>
+<text x="420" y="170" class="m">sum</text><text x="560" y="170" class="r m">0</text>
+<text x="545" y="198" class="c s">one atomic decision for all three</text>
+</svg>

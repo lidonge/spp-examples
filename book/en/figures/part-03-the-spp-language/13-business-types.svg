@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" width="720" height="330" role="img" aria-labelledby="t d">
+<title id="t">Entity, Reference, Role and Contract across two domains</title>
+<desc id="d">The customer domain owns Entity Person and its lifecycle. The shop domain does not own persons: it declares Reference Person from customer.Person, listing only the fields it uses, and APP and PHY decide whether those facts come from the same database or a remote service. In the shop domain, Role Buyer is a participating identity, and Contract ShopOrder records what an order agreed: it names a Buyer, contains a list of OrderLine roles and holds constituent facts such as subtotal and total, which are not roles.</desc>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:14px;fill:#1f2937}
+.s{font-size:12px;fill:#6b7280}.b{font-weight:600}.c{text-anchor:middle}.r{text-anchor:end}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.box{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}.pl{fill:#fff;stroke:#6b7280;stroke-width:1.2}
+.q{fill:#fff;stroke:#059669;stroke-width:2}.qt{fill:#059669}.et{fill:#dc2626}.pt{fill:#2563eb}
+.ln{stroke:#1f2937;stroke-width:1.4;fill:none}.lq{stroke:#059669;stroke-width:2;fill:none}.le{stroke:#dc2626;stroke-width:1.6;fill:none}
+.dash{stroke-dasharray:5 4}.panel{fill:#fff;stroke:#6b7280;stroke-width:1.2;stroke-dasharray:6 4}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f2937"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#059669"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#dc2626"/></marker>
+</defs>
+<rect width="720" height="330" fill="#fff"/>
+<rect x="10" y="10" width="220" height="250" rx="10" class="panel"/>
+<text x="26" y="34" class="b">customer domain</text><text x="26" y="52" class="s">provider: owns the lifecycle</text>
+<rect x="30" y="70" width="180" height="106" rx="8" class="box"/>
+<text x="120" y="92" class="c s">Entity</text><text x="120" y="112" class="c b">Person</text>
+<text x="120" y="134" class="c m" style="font-size:12px">customerNumber</text><text x="120" y="152" class="c m" style="font-size:12px">name, email, address</text>
+<text x="120" y="200" class="c s">create, change, retire</text><text x="120" y="218" class="c s">happen only here</text>
+<rect x="250" y="10" width="460" height="250" rx="10" class="panel"/>
+<text x="266" y="34" class="b">shop domain</text><text x="266" y="52" class="s">consumer: uses, never owns</text>
+<rect x="270" y="70" width="190" height="80" rx="8" class="pl"/>
+<text x="365" y="92" class="c s">Reference</text><text x="365" y="112" class="c b">Person</text><text x="365" y="134" class="c m" style="font-size:12px">from customer.Person</text>
+<path d="M268,110 L214,110" class="ln dash" marker-end="url(#a)"/>
+<rect x="270" y="168" width="190" height="72" rx="8" class="pl"/>
+<text x="365" y="190" class="c s">Role</text><text x="365" y="210" class="c b">Buyer</text><text x="365" y="230" class="c s">a participating identity</text>
+<rect x="480" y="70" width="214" height="170" rx="8" class="box"/>
+<text x="587" y="92" class="c s">Contract</text><text x="587" y="112" class="c b">ShopOrder</text>
+<text x="494" y="136" class="m" style="font-size:12px">Buyer buyer</text>
+<rect x="494" y="146" width="186" height="46" rx="6" class="pl dash"/><text x="506" y="164" class="m" style="font-size:12px">OrderLine[] lines</text><text x="506" y="182" class="s">contains (does not play)</text>
+<text x="494" y="212" class="m" style="font-size:12px">subtotal, total, …</text><text x="494" y="230" class="s">constituent facts, not roles</text>
+<rect x="10" y="276" width="700" height="44" rx="8" class="pl"/>
+<text x="360" y="296" class="c s">APP and PHY decide how the referenced facts are fetched:</text>
+<text x="360" y="313" class="c s">the same database when the domains run together, a remote service when they do not</text>
+</svg>

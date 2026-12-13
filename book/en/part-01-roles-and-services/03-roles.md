@@ -46,6 +46,10 @@ play Merchant by customer.Person {
 
 Creating a person does not make that person a buyer. Membership, and the right to buy, must be established for this participation. This is why roles matter in practice: the question "may this person buy?" is a question about the Buyer role, and the model has a place to answer it.
 
+![Figure 3.1 — One entity plays two roles; each role maps the person's facts and adds the facts of its own participation](../figures/part-01-roles-and-services/03-entity-plays-roles.svg)
+
+*Figure 3.1 — One entity plays two roles; each role maps the person's facts and adds the facts of its own participation.*
+
 The opposite also happens: different kinds of entity can play the same role. A private person and a company can both be buyers if each meets what the Buyer role requires. This is called role polymorphism; [Chapter 8](08-polymorphism-and-separation.md) treats it. This chapter is about how one participating identity is modeled.
 
 ## Relationships Can Be Roles
@@ -82,6 +86,10 @@ Why keep a copy? Suppose Alex orders dog food at 12.50 on Monday, and on Tuesday
 When CartLine contains Buyer, it keeps Buyer as a member. A service reads `cartLine.buyer.name`; the buyer's fields are not copied into CartLine as `cartLine.buyerName`. The intermediate identities (this buyer, these goods) stay meaningful, so a rule about buyers still applies to the buyer inside a cart line.
 
 Roles can also be joined from several sources, or have alternative players, with the keyword `take`. [Chapter 14](../part-03-the-spp-language/14-take.md) specifies those rules, and how roles are stored.
+
+![Figure 3.2 — A composed role keeps its members as members; an order line keeps its own copy of the agreed price](../figures/part-01-roles-and-services/03-composed-roles.svg)
+
+*Figure 3.2 — A composed role keeps its members as members; an order line keeps its own copy of the agreed price.*
 
 ## Two Participants of the Same Kind
 

@@ -13,6 +13,10 @@ SPP has four kinds of business type. Each answers a different question:
 
 Together they say what each fact means and which domain is responsible for its lifecycle (creating, changing and retiring it). This chapter also covers how to name fields in these types: when an identifier field is allowed, and which words may be used as names.
 
+![Figure 13.1 — The four kinds of business type across a provider domain and a consumer domain](../figures/part-03-the-spp-language/13-business-types.svg)
+
+*Figure 13.1 — The four kinds of business type across a provider domain and a consumer domain.*
+
 ## Natural Entities and External References
 
 An **Entity** is something that exists on its own and that the current domain owns. The customer domain owns Person (from [customer.spp](../../../demos/petstore/src/main/spp/customer/customer.spp)):

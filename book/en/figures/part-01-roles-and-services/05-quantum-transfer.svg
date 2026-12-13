@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 250" width="720" height="250" role="img" aria-labelledby="t d">
+<title id="t">A quantum transfer: one arrow, two sides</title>
+<desc id="d">The statement settlementAccount.balance -&gt; buyer.wallet : walletFundingAgreement.amount debits the settlement account balance and credits the buyer&#x27;s wallet by the same amount, for example minus 100 and plus 100, so the sum of changes is zero. The scenario gives each debited position a bound at the call: the settlement balance is unlimited, [null, null], and the wallet may not go below zero, [0, null].</desc>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:14px;fill:#1f2937}
+.s{font-size:12px;fill:#6b7280}.b{font-weight:600}.c{text-anchor:middle}.r{text-anchor:end}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.box{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}.pl{fill:#fff;stroke:#6b7280;stroke-width:1.2}
+.q{fill:#fff;stroke:#059669;stroke-width:2}.qt{fill:#059669}.et{fill:#dc2626}.pt{fill:#2563eb}
+.ln{stroke:#1f2937;stroke-width:1.4;fill:none}.lq{stroke:#059669;stroke-width:2;fill:none}.le{stroke:#dc2626;stroke-width:1.6;fill:none}
+.dash{stroke-dasharray:5 4}.panel{fill:#fff;stroke:#6b7280;stroke-width:1.2;stroke-dasharray:6 4}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f2937"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#059669"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#dc2626"/></marker>
+</defs>
+<rect width="720" height="250" fill="#fff"/>
+<text x="360" y="28" class="c m">settlementAccount.balance -&gt; buyer.wallet : walletFundingAgreement.amount;</text>
+<rect x="40" y="56" width="220" height="80" rx="10" class="q"/>
+<text x="150" y="82" class="c s">SettlementAccount</text><text x="150" y="104" class="c m">balance</text><text x="150" y="126" class="c b et">−100</text>
+<rect x="460" y="56" width="220" height="80" rx="10" class="q"/>
+<text x="570" y="82" class="c s">Buyer</text><text x="570" y="104" class="c m">wallet</text><text x="570" y="126" class="c b qt">+100</text>
+<path d="M262,96 L456,96" class="lq" marker-end="url(#ag)" style="stroke-width:3"/>
+<text x="360" y="86" class="c m">amount = 100</text>
+<text x="360" y="118" class="c s">one indivisible transfer</text>
+<text x="360" y="164" class="c b">sum of changes = 0</text>
+<rect x="40" y="186" width="220" height="50" rx="8" class="pl dash"/><text x="150" y="206" class="c s">bound at the call</text><text x="150" y="226" class="c m">[null, null]  no limit</text>
+<rect x="460" y="186" width="220" height="50" rx="8" class="pl dash"/><text x="570" y="206" class="c s">bound at the call</text><text x="570" y="226" class="c m">[0, null]  never below 0</text>
+<path d="M150,136 L150,184" class="ln dash"/><path d="M570,136 L570,184" class="ln dash"/>
+</svg>

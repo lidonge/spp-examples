@@ -31,6 +31,11 @@ def chapters():
     return [BOOK / entry['english'] for entry in entries]
 
 
+def figure_pages():
+    """The book front page (Figure 0.x, overview) followed by every chapter in reading order."""
+    return [BOOK / 'README.md'] + chapters()
+
+
 def blocks(lines):
     """Yield (index of image line, image match, caption match or None)."""
     for i, line in enumerate(lines):
@@ -69,7 +74,7 @@ def check_svg(path, errors):
 
 def check():
     errors, referenced = [], {}
-    order = chapters()
+    order = figure_pages()
     for path in order:
         rel = path.relative_to(ROOT)
         lines = path.read_text(encoding='utf-8').splitlines()
@@ -129,6 +134,10 @@ def paragraph_end(lines, start):
     return i
 
 
+def unlinked(line):
+    return re.sub(r'\]\([^)\s]*\)', ']()', line)
+
+
 def sync():
     text = MANUSCRIPT.read_text(encoding='utf-8')
     lines = text.splitlines()
@@ -145,7 +154,8 @@ def sync():
             anchor = chapter[j]
             start = lines.index(f'<a id="section-{index:02d}"></a>')
             end = next((k for k in range(start + 1, len(lines)) if lines[k].startswith('<a id="section-')), len(lines))
-            hits = [k for k in range(start, end) if lines[k] == anchor]
+            # The manuscript rewrites relative link targets, so compare lines with link targets removed.
+            hits = [k for k in range(start, end) if unlinked(lines[k]) == unlinked(anchor)]
             if len(hits) != 1:
                 sys.exit(f'{path.relative_to(ROOT)}:{i + 1}: cannot place figure in manuscript '
                          f'(anchor line found {len(hits)} times in section-{index:02d}): {anchor[:80]}')

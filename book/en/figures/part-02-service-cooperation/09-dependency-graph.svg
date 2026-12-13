@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 280" width="720" height="280" role="img" aria-labelledby="t d">
+<title id="t">Order placement as a dependency graph with a join point</title>
+<desc id="d">checkBuyerCredential and prepareProductSelection run first, in order; they use only the request. Then findBuyer and listProducts run in a parallel block, because neither needs the other. The end of the block is the join point: both must have finished. After it, identify(buyer) requires the buyer; locateBuyerCart needs the buyer; findCart needs what locateBuyerCart prepared; identify(cart) requires the cart.</desc>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:14px;fill:#1f2937}
+.s{font-size:12px;fill:#6b7280}.b{font-weight:600}.c{text-anchor:middle}.r{text-anchor:end}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.box{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}.pl{fill:#fff;stroke:#6b7280;stroke-width:1.2}
+.q{fill:#fff;stroke:#059669;stroke-width:2}.qt{fill:#059669}.et{fill:#dc2626}.pt{fill:#2563eb}
+.ln{stroke:#1f2937;stroke-width:1.4;fill:none}.lq{stroke:#059669;stroke-width:2;fill:none}.le{stroke:#dc2626;stroke-width:1.6;fill:none}
+.dash{stroke-dasharray:5 4}.panel{fill:#fff;stroke:#6b7280;stroke-width:1.2;stroke-dasharray:6 4}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f2937"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#059669"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#dc2626"/></marker>
+</defs>
+<rect width="720" height="280" fill="#fff"/>
+<rect x="12" y="66" width="152" height="40" rx="8" class="pl"/><text x="88" y="91" class="c m" style="font-size:12px">checkBuyerCredential</text>
+<rect x="180" y="66" width="182" height="40" rx="8" class="pl"/><text x="271" y="91" class="c m" style="font-size:12px">prepareProductSelection</text>
+<path d="M164,86 L176,86" class="ln" marker-end="url(#a)"/>
+<rect x="380" y="16" width="196" height="140" rx="10" class="panel"/><text x="392" y="36" class="s">parallel { } · no order inside</text>
+<rect x="398" y="48" width="160" height="36" rx="6" class="pl"/><text x="478" y="71" class="c m">findBuyer</text>
+<rect x="398" y="102" width="160" height="36" rx="6" class="pl"/><text x="478" y="125" class="c m">listProducts</text>
+<path d="M362,86 L376,86" class="ln" marker-end="url(#a)"/>
+<path d="M576,86 L618,86" class="ln" marker-end="url(#a)"/>
+<circle cx="632" cy="86" r="12" class="box"/><text x="650" y="80" class="s b">join</text><text x="650" y="96" class="s">point</text><text x="644" y="130" class="s">both finished</text>
+<path d="M632,98 V170 H88 V196" class="ln" marker-end="url(#a)"/>
+<rect x="12" y="198" width="152" height="40" rx="8" class="pl"/><text x="88" y="223" class="c m" style="font-size:12px">identify(buyer)</text>
+<rect x="180" y="198" width="182" height="40" rx="8" class="pl"/><text x="271" y="223" class="c m" style="font-size:12px">locateBuyerCart</text>
+<rect x="380" y="198" width="146" height="40" rx="8" class="pl"/><text x="453" y="223" class="c m" style="font-size:12px">findCart</text>
+<rect x="550" y="198" width="150" height="40" rx="8" class="pl"/><text x="625" y="223" class="c m" style="font-size:12px">identify(cart)</text>
+<path d="M164,218 L176,218" class="ln" marker-end="url(#a)"/><path d="M362,218 L376,218" class="ln" marker-end="url(#a)"/><path d="M526,218 L546,218" class="ln" marker-end="url(#a)"/>
+<text x="271" y="260" class="c s">needs the buyer</text><text x="453" y="260" class="c s">needs the cart key</text>
+<text x="88" y="260" class="c s">buyer must exist</text>
+<text x="180" y="40" class="c s">use only the request</text>
+</svg>

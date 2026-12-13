@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" width="720" height="330" role="img" aria-labelledby="t d">
+<title id="t">The order payment scenario in three phases</title>
+<desc id="d">Scenario payShopOrder. Phase 1 loads and identifies: checkBuyerCredential, initializePaymentAgreement and configureMerchantLookup, then findBuyer and findMerchant in parallel, identify buyer and merchant, findShopOrder and identify shopOrder. Phase 2 checks and calculates before any transaction: checkOrderOwner, checkPaymentEligibility, preparePayment and preparePaymentAgreementReceipt. Phase 3 is one transaction: a nested transaction REQUIRED joins it and runs payOrderFunds with bounds on the buyer&#x27;s wallet and the merchant&#x27;s cash; then updateShopOrder and insertReceipt. If any of these fails, all roll back.</desc>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:14px;fill:#1f2937}
+.s{font-size:12px;fill:#6b7280}.b{font-weight:600}.c{text-anchor:middle}.r{text-anchor:end}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.box{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}.pl{fill:#fff;stroke:#6b7280;stroke-width:1.2}
+.q{fill:#fff;stroke:#059669;stroke-width:2}.qt{fill:#059669}.et{fill:#dc2626}.pt{fill:#2563eb}
+.ln{stroke:#1f2937;stroke-width:1.4;fill:none}.lq{stroke:#059669;stroke-width:2;fill:none}.le{stroke:#dc2626;stroke-width:1.6;fill:none}
+.dash{stroke-dasharray:5 4}.panel{fill:#fff;stroke:#6b7280;stroke-width:1.2;stroke-dasharray:6 4}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f2937"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#059669"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#dc2626"/></marker>
+</defs>
+<rect width="720" height="330" fill="#fff"/>
+<rect x="10" y="10" width="220" height="310" rx="10" class="panel"/>
+<text x="26" y="34" class="b">1 · prepare, load, identify</text>
+<text x="26" y="60" class="m" style="font-size:12px">checkBuyerCredential</text>
+<text x="26" y="80" class="m" style="font-size:12px">initializePaymentAgreement</text>
+<text x="26" y="100" class="m" style="font-size:12px">configureMerchantLookup</text>
+<rect x="22" y="112" width="196" height="58" rx="6" class="pl dash"/><text x="32" y="128" class="s">parallel</text>
+<text x="32" y="146" class="m" style="font-size:12px">findBuyer</text><text x="32" y="162" class="m" style="font-size:12px">findMerchant</text>
+<text x="26" y="192" class="m" style="font-size:12px">identify(buyer)</text>
+<text x="26" y="212" class="m" style="font-size:12px">identify(merchant)</text>
+<text x="26" y="236" class="m" style="font-size:12px">findShopOrder</text>
+<text x="26" y="256" class="m" style="font-size:12px">identify(shopOrder)</text>
+<path d="M230,165 L250,165" class="ln" marker-end="url(#a)"/>
+<rect x="252" y="10" width="212" height="310" rx="10" class="panel"/>
+<text x="268" y="34" class="b">2 · check and calculate</text>
+<text x="268" y="52" class="s">no transaction open yet</text>
+<rect x="264" y="66" width="188" height="62" rx="6" class="pl"/><text x="274" y="82" class="s">check</text>
+<text x="274" y="100" class="m" style="font-size:12px">checkOrderOwner</text><text x="274" y="118" class="m" style="font-size:12px">checkPaymentEligibility</text>
+<rect x="264" y="140" width="188" height="62" rx="6" class="pl"/><text x="274" y="156" class="s">calculate</text>
+<text x="274" y="174" class="m" style="font-size:12px">preparePayment</text><text x="274" y="192" class="m" style="font-size:12px">prepare…Receipt</text>
+<text x="358" y="236" class="c s">order marked paid and</text><text x="358" y="252" class="c s">receipt prepared as</text><text x="358" y="268" class="c s">candidates</text>
+<path d="M464,165 L480,165" class="ln" marker-end="url(#a)"/>
+<rect x="484" y="10" width="226" height="310" rx="10" class="box"/>
+<text x="500" y="34" class="b">3 · transaction { }</text>
+<rect x="496" y="50" width="202" height="112" rx="8" class="pl"/><text x="508" y="68" class="m" style="font-size:12px">transaction REQUIRED {</text>
+<rect x="508" y="78" width="182" height="74" rx="6" class="q"/><text x="518" y="96" class="m" style="font-size:12px">payOrderFunds</text>
+<text x="518" y="118" class="m" style="font-size:12px">buyer.wallet [0, null]</text><text x="518" y="138" class="m" style="font-size:12px">merchant.cash [0, null]</text>
+<path d="M597,162 L597,180" class="ln" marker-end="url(#a)"/>
+<rect x="496" y="182" width="202" height="32" rx="6" class="pl"/><text x="508" y="203" class="m" style="font-size:12px">updateShopOrder</text>
+<rect x="496" y="222" width="202" height="32" rx="6" class="pl"/><text x="508" y="243" class="m" style="font-size:12px">insertReceipt(…receipt)</text>
+<text x="597" y="282" class="c s">money moves first, then saves</text>
+<text x="597" y="302" class="c s b">all commit or all roll back</text>
+</svg>
