@@ -1226,6 +1226,20 @@ Entity Receipt {
 
 In review, ask: who uses this number, in which activity, and how does it help them process or verify something? The `business` text records that answer. It explains a purpose; it does not merely claim that the value is unique.
 
+## Missing numbers and enum codes
+
+A discount of zero can mean a price was checked and no discount applies. A missing discount can mean the price has yet to be checked. Declare that distinction on the field.
+
+```spp
+Enum Reason { REVIEW, OTHER: "Other" }
+Enum Outcome { APPROVED, UNKNOWN: other, MISSING: null }
+Contract Offer { long quantity; decimal(15,2)? discount; Reason reason; Outcome outcome; }
+```
+
+An omitted `quantity` reads as zero. An omitted `discount` stays null in a request, a stored row or a list element made with `+= {...}`. A supplied zero passes `offer.discount != null`. The suffix follows the complete type, as in `int?`, `long?` or `decimal(15,2,HALF_UP)?`. For a model supplied by another team, APP can declare the same policy with `nullable Offer.discount;`.
+
+The wire code `"Other"` selects `Reason.OTHER`. A missing reason stays null and an unknown code fails decoding. Only `: other` declares a fallback. It preserves the original unknown code for output. The optional `: null` member takes precedence for null input. If only `: other` is declared, it also handles null.
+
 ## Names and Keywords
 
 Keywords are contextual. A word that starts a declaration or a statement (`transaction`, `check`, `query`, `update`, `default`, `domain`, `quantum`, `other` and the type names) is also a legal name for a field, a local variable, a member (`order.update`), an enum value or an argument. A business term never has to be bent to avoid the language:
@@ -1704,7 +1718,7 @@ These replace the `||` chains and search loops that a membership test or a total
 
 ## Absent Values and Nested Lists
 
-A bare name inside a filter may be compared with `null`, so a filter can ask which elements have no text, no date or no enum value. A numeric field is never null (an unset number reads `0`), so `xs[amount != null]` is always true.
+A bare name inside a filter may be compared with `null`, so a filter can ask which elements have no text, no date or no enum value. For `decimal(12,2)? amount;`, `xs[amount != null]` selects every supplied amount, including zero. If the declaration omits `?`, a missing amount defaults to zero.
 
 ```spp
 atomic calculate markGaps(Cart) {
@@ -6265,7 +6279,8 @@ phy { environment develop {
 |`Date`, `DateTime`|Dates use operators (G3). Literals `Date("2026-12-10")` and `Date(2026, 12, 10)`; `isDate(y, m, d)` tests parts without rejecting|
 |`quantum long x`, `quantum decimal(16,0) x`|Changed only by `->`|
 |`T[]`|Arrays of participants, numbers, Strings and enums|
-|Enum member|`Rej.BAD`; `Rej(text)` maps a raw code to a member (an unknown code gives the `other` member)|
+|Nullable numeric field|`int? count;`, `long? quota;`, `decimal(15,2)? amount;`. APP may also declare `nullable Rate.amount, Rate.quota;`.|
+|Enum member|`Rej.BAD` and `Rej(text)`. In `Enum Rej { BAD, UNKNOWN: other, MISSING: null }`, unknown codes keep their wire value and null selects `MISSING`. With only `: other`, null selects that member too. A member named `OTHER` alone has no fallback effect.|
 |Enum with values|`Enum Period(int months, int days) { MONTHLY(1, 0), WEEKLY(0, 7) }`; `p.months` reads that member's value from a compile-time table|
 
 These forms were removed in 26.12 and the compiler reports `SPP_LEGACY_SYNTAX` for them: the types `short float double char BigInteger BigDecimal`; hexadecimal, octal and binary literals, the `L` suffix, `1e3`, `.5` and `'a'`; bit operators and `++`/`--` (write `x += 1`); 8-digit integers as dates and the helpers `isGregorianDate dateYear dateMonth dateDay dateEpochDay addUtcMonths` (keep a `Date` field and write `d.year`, `d.month`, `d.day`, `d + n months`); `isAsciiDigits` and `parseUnsignedInteger` (write `s.isDigital`, `#s`); `pick`, `copy(x)`, `append(xs, x)`, `abs(x)`, `floor(x)`, `x.round(n)` and `|x|` (use the member forms in G3); `TypeName.field` for a participant (use the short name); and the filter `[a = b]` (write `==`). The migration tool `spp-migrate` reports these calls.
@@ -6320,7 +6335,7 @@ atomic calculate sample(Doc) {
 
 `s<i>` and `s<i:j>` are String operators (zero-based code points; out of range rejects `SPP_TEXT_RANGE`); arrays have no slice. Write a space in `s<i> == t`. `#s` rejects `SPP_TEXT_NOT_NUMBER` unless guarded by `s.isDigital`. A date needs a unit: `d + 5`, `5 days + d` and `d += 5 days` are errors, and string and date operators are compile errors in quantum amounts. The brackets of `xs[...]` hold a filter when the expression is boolean and a position when it is a number; a position outside the array rejects `SPP_ARRAY_RANGE`, so test `xs.length` first. `xs[i] = v` is not supported.
 
-Absent values: `d == null` and `x != null` work, also inside a filter (`xs[note != null]`); dates accept only `==` and `!=`; an unset `boolean` is `false`; an unset number is `0`, so a field added later reads 0 in old data; a list left out of a request is an empty list, never null.
+Absent values: `d == null` and `x != null` work, also inside a filter (`xs[note != null]`); dates accept only `==` and `!=`; an unset `boolean` is `false`; a missing number defaults to `0` unless its field has `?`, which preserves null for requests, stored rows and list literals; a list left out of a request is an empty list, never null.
 
 ## G4 Data Idioms
 

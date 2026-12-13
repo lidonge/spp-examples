@@ -108,7 +108,7 @@ These replace the `||` chains and search loops that a membership test or a total
 
 ## Absent Values and Nested Lists
 
-A bare name inside a filter may be compared with `null`, so a filter can ask which elements have no text, no date or no enum value. A numeric field is never null (an unset number reads `0`), so `xs[amount != null]` is always true.
+A bare name inside a filter may be compared with `null`, so a filter can ask which elements have no text, no date or no enum value. For `decimal(12,2)? amount;`, `xs[amount != null]` selects every supplied amount, including zero. If the declaration omits `?`, a missing amount defaults to zero.
 
 ```spp
 atomic calculate markGaps(Cart) {

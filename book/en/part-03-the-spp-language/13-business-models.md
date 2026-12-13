@@ -106,6 +106,20 @@ Entity Receipt {
 
 In review, ask: who uses this number, in which activity, and how does it help them process or verify something? The `business` text records that answer. It explains a purpose; it does not merely claim that the value is unique.
 
+## Missing numbers and enum codes
+
+A discount of zero can mean a price was checked and no discount applies. A missing discount can mean the price has yet to be checked. Declare that distinction on the field.
+
+```spp
+Enum Reason { REVIEW, OTHER: "Other" }
+Enum Outcome { APPROVED, UNKNOWN: other, MISSING: null }
+Contract Offer { long quantity; decimal(15,2)? discount; Reason reason; Outcome outcome; }
+```
+
+An omitted `quantity` reads as zero. An omitted `discount` stays null in a request, a stored row or a list element made with `+= {...}`. A supplied zero passes `offer.discount != null`. The suffix follows the complete type, as in `int?`, `long?` or `decimal(15,2,HALF_UP)?`. For a model supplied by another team, APP can declare the same policy with `nullable Offer.discount;`.
+
+The wire code `"Other"` selects `Reason.OTHER`. A missing reason stays null and an unknown code fails decoding. Only `: other` declares a fallback. It preserves the original unknown code for output. The optional `: null` member takes precedence for null input. If only `: other` is declared, it also handles null.
+
 ## Names and Keywords
 
 Keywords are contextual. A word that starts a declaration or a statement (`transaction`, `check`, `query`, `update`, `default`, `domain`, `quantum`, `other` and the type names) is also a legal name for a field, a local variable, a member (`order.update`), an enum value or an argument. A business term never has to be bent to avoid the language:
