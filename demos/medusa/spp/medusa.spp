@@ -79,7 +79,7 @@ Role Cart {
     Currency currency;
     boolean includeTaxes;
     boolean automaticTaxes;
-    decimal(100,60,HALF_UP) transactionTotal;
+    decimal(100,60,HALF_UP)? transactionTotal;
     Item[] items;
     ShippingLine[] shippingLines;
     CreditLine[] creditLines;
@@ -153,12 +153,12 @@ Role Promotion {
     PromoType type;
     Allocation allocation;
     decimal(100,60,HALF_UP) value;
-    decimal(100,60,HALF_UP) maxQuantity;
+    decimal(100,60,HALF_UP)? maxQuantity;
     boolean taxInclusive;
     BudgetType budgetType;
     decimal(100,60,HALF_UP) limit;
     decimal(100,60,HALF_UP) used;
-    decimal(100,60,HALF_UP) attributeUsed;
+    decimal(100,60,HALF_UP)? attributeUsed;
     decimal(100,60,HALF_UP) allotted;
     PromoItem[] items;
     PromoShipping[] methods;
