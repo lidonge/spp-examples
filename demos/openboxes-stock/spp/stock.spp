@@ -1,0 +1,120 @@
+domain inventory;
+
+const long STOCK_LIMIT = 2147483647;
+
+Entity Stock {
+    business("Stock position for one product and lot at a warehouse bin or counterparty") String(96) positionCode;
+    quantum long units;
+}
+
+Role Source short source;
+
+Role Destination short destination;
+
+take Stock as Source;
+
+take Stock as Destination;
+
+Enum Rejection {
+    MISSING_INVENTORY,
+    NOT_A_DEPOT,
+    SAME_POSITION,
+    INSUFFICIENT_STOCK,
+    NONPOSITIVE_AMOUNT,
+    INVALID_COUNT,
+    UNCHANGED_COUNT,
+    DUPLICATE_TIME
+}
+
+Contract StockMove {
+    long requestedUnits;
+    long currentUnits;
+    boolean hasInventory;
+    boolean depot;
+    boolean otherHasInventory;
+    boolean samePosition;
+    boolean duplicateTime;
+}
+
+atomic check checkReceipt(StockMove) {
+    require(stockMove.hasInventory, Rejection.MISSING_INVENTORY);
+}
+
+atomic check checkIssue(StockMove) {
+    require(stockMove.depot, Rejection.NOT_A_DEPOT);
+    require(stockMove.hasInventory, Rejection.MISSING_INVENTORY);
+}
+
+atomic check checkTransfer(StockMove) {
+    require(stockMove.otherHasInventory, Rejection.MISSING_INVENTORY);
+    require(!stockMove.samePosition, Rejection.SAME_POSITION);
+    require(stockMove.currentUnits >= stockMove.requestedUnits, Rejection.INSUFFICIENT_STOCK);
+    require(stockMove.requestedUnits > 0, Rejection.NONPOSITIVE_AMOUNT);
+}
+
+atomic check checkAdjustment(StockMove) {
+    require(stockMove.requestedUnits >= 0, Rejection.INVALID_COUNT);
+    require(stockMove.requestedUnits != stockMove.currentUnits, Rejection.UNCHANGED_COUNT);
+    require(!stockMove.duplicateTime, Rejection.DUPLICATE_TIME);
+}
+
+quantum update moveUnits(Source, Destination, StockMove) {
+    source.units -> destination.units : stockMove.requestedUnits;
+}
+
+quantum update raiseUnits(Source, Destination, StockMove) {
+    source.units -> destination.units : stockMove.requestedUnits - stockMove.currentUnits;
+}
+
+quantum update lowerUnits(Source, Destination, StockMove) {
+    destination.units -> source.units : stockMove.currentUnits - stockMove.requestedUnits;
+}
+
+Scenario postReceipt(Source, Destination, StockMove) {
+    if (stockMove.requestedUnits > 0) {
+        checkReceipt;
+        transaction {
+            moveUnits bounds {
+                source.units: [0, STOCK_LIMIT];
+                destination.units: [0, STOCK_LIMIT];
+            };
+        }
+    }
+}
+
+Scenario postIssue(Source, Destination, StockMove) {
+    checkIssue;
+    transaction {
+        moveUnits bounds {
+            source.units: [0, STOCK_LIMIT];
+            destination.units: [0, STOCK_LIMIT];
+        };
+    }
+}
+
+Scenario transferStock(Source, Destination, StockMove) {
+    checkTransfer;
+    transaction {
+        moveUnits bounds {
+            source.units: [0, STOCK_LIMIT];
+            destination.units: [0, STOCK_LIMIT];
+        };
+    }
+}
+
+Scenario adjustStock(Source, Destination, StockMove) {
+    checkAdjustment;
+    transaction {
+        if (stockMove.requestedUnits > stockMove.currentUnits) {
+            raiseUnits bounds {
+                source.units: [0, STOCK_LIMIT];
+                destination.units: [0, STOCK_LIMIT];
+            };
+        } else {
+            lowerUnits bounds {
+                source.units: [0, STOCK_LIMIT];
+                destination.units: [0, STOCK_LIMIT];
+            };
+        }
+    }
+}

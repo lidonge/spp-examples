@@ -1,0 +1,18 @@
+LAYOUT-NEUTRAL COUNT (tools/loc.py): original = the Groovy definitions and files listed in tools/loc-slice.txt, S++ = spp/*.spp
+  239 logic grails-app/services/org/pih/warehouse/inventory/InventoryService.groovy:594-596,614-713,759-778,872-907,915-917,1127-1132,1146-1171,1933-1977,1987-2056,2064-2071,2089-2110,2145-2200,2209-2240
+   39 logic grails-app/services/org/pih/warehouse/inventory/ProductAvailabilityService.groovy:347-373,375-403,580-608
+   41 logic grails-app/services/org/pih/warehouse/shipping/ShipmentService.groovy:1462-1500,1506-1535
+   30 logic src/main/groovy/org/pih/warehouse/receiving/ReceiptTransactionManager.groovy:43-123,130-147
+    5 logic grails-app/domain/org/pih/warehouse/inventory/Transaction.groovy:257-263
+    2 logic grails-app/domain/org/pih/warehouse/inventory/TransactionEntry.groovy:72-74
+    7 decl  src/main/groovy/org/pih/warehouse/inventory/TransactionCode.groovy
+   10 decl  src/main/groovy/org/pih/warehouse/inventory/ExpirationFilter.groovy
+   11 decl  src/main/groovy/org/pih/warehouse/inventory/LotStatusCode.groovy
+   14 decl  src/main/groovy/org/pih/warehouse/inventory/BinLocationItem.groovy
+   16 decl  src/main/groovy/org/pih/warehouse/inventory/AdjustStockCommand.groovy
+   20 decl  src/main/groovy/org/pih/warehouse/inventory/TransferStockCommand.groovy
+   78 decl   356 logic   434 TOTAL
+---
+   49 decl    29 logic  spp/availability.spp
+   26 decl    50 logic  spp/stock.spp
+   75 decl    79 logic   154 TOTAL

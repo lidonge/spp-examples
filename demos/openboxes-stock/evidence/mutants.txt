@@ -1,0 +1,22 @@
+transfer-exact-stock-rejected: transfer: 400 cases, 2000 fields, 325 differences
+transfer-other-inventory-unchecked: transfer: 400 cases, 2000 fields, 35 differences
+issue-not-a-depot-allowed: posting: 400 cases, 2000 fields, 70 differences
+receipt-inventory-unchecked: posting: 400 cases, 2000 fields, 70 differences
+adjust-raise-by-one-more: adjustment: 400 cases, 2000 fields, 456 differences
+adjust-lower-wrong-way: adjustment: 400 cases, 2000 fields, 384 differences
+adjust-zero-count-rejected: adjustment: 400 cases, 2000 fields, 220 differences
+adjust-unchanged-allowed: adjustment: 400 cases, 2000 fields, 86 differences
+adjust-duplicate-time-allowed: adjustment: 400 cases, 2000 fields, 140 differences
+expiry-cutoff-day-kept: availability: 400 cases, 14044 fields, 228 differences
+expiry-policy-ignored: availability: 400 cases, 14044 fields, 106 differences
+expiry-horizon-ignored: availability: 400 cases, 14044 fields, 368 differences
+expired-from-on-hand: availability: 400 cases, 14044 fields, 375 differences
+debit-counted-as-credit: availability: 400 cases, 14044 fields, 2427 differences
+count-ignores-lot: availability: 400 cases, 13031 fields, 1146 differences
+product-count-ignored: availability: 400 cases, 14220 fields, 2629 differences
+picks-not-subtracted: availability: 400 cases, 14044 fields, 2022 differences
+recalled-not-held: availability: 400 cases, 14044 fields, 740 differences
+picks-ignore-bin: availability: 400 cases, 14044 fields, 3954 differences
+on-hand-ignores-bin: availability: 400 cases, 14044 fields, 4330 differences
+empty-slot-counted: availability: 400 cases, 14402 fields, 5230 differences
+21 of 21 mutants caught

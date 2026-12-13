@@ -1,0 +1,15 @@
+# Fair count of the Groovy this slice translates (OpenBoxes v0.9.9-hotfix1, pinned; tools/loc.py .scratch/upstream < tools/loc-slice.txt).
+# KIND logic = the methods the oracle compiles verbatim (see oracle/upstream.py), KIND decl = whole files of enums, bin location
+# item and the two stock commands. Line ranges are inclusive. Persistence, controllers, shipment workflows and scheduling are not listed.
+logic grails-app/services/org/pih/warehouse/inventory/InventoryService.groovy:594-596,614-713,759-778,872-907,915-917,1127-1132,1146-1171,1933-1977,1987-2056,2064-2071,2089-2110,2145-2200,2209-2240
+logic grails-app/services/org/pih/warehouse/inventory/ProductAvailabilityService.groovy:347-373,375-403,580-608
+logic grails-app/services/org/pih/warehouse/shipping/ShipmentService.groovy:1462-1500,1506-1535
+logic src/main/groovy/org/pih/warehouse/receiving/ReceiptTransactionManager.groovy:43-123,130-147
+logic grails-app/domain/org/pih/warehouse/inventory/Transaction.groovy:257-263
+logic grails-app/domain/org/pih/warehouse/inventory/TransactionEntry.groovy:72-74
+decl  src/main/groovy/org/pih/warehouse/inventory/TransactionCode.groovy
+decl  src/main/groovy/org/pih/warehouse/inventory/ExpirationFilter.groovy
+decl  src/main/groovy/org/pih/warehouse/inventory/LotStatusCode.groovy
+decl  src/main/groovy/org/pih/warehouse/inventory/BinLocationItem.groovy
+decl  src/main/groovy/org/pih/warehouse/inventory/AdjustStockCommand.groovy
+decl  src/main/groovy/org/pih/warehouse/inventory/TransferStockCommand.groovy
