@@ -1,0 +1,9 @@
+py3dbp (3dbinpacking)
+Original source: https://github.com/enzoruiz/3dbinpacking
+Pinned version: commit 31b9a40c78490da082bebde39a36e5327fb5191e
+
+The S++ translation (spp/), the case generator (oracle/cases.py), the oracle driver (oracle/original.py), the scripts (tools/) and the
+comparison results (evidence/) are derived from the py3dbp sources and are supplied under the MIT License of the original (see LICENSE).
+Where this directory is distributed, keep this NOTICE and the LICENSE.
+
+The original Python is not stored in this repository. tools/fetch-upstream.sh downloads it at the pinned commit and checks its licence file.

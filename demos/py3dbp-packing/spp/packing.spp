@@ -1,0 +1,158 @@
+domain packing;
+
+Role Parcel {
+    int no; String name; decimal(18,6) width; decimal(18,6) height; decimal(18,6) depth; decimal(18,6) weight;
+    decimal(18,6) volume; int rank; boolean gone;
+    decimal(18,6) x; decimal(18,6) y; decimal(18,6) z; int rotation;
+    decimal(18,6) dw; decimal(18,6) dh; decimal(18,6) dd;
+}
+Role Crate {
+    int no; String name; decimal(18,6) width; decimal(18,6) height; decimal(18,6) depth; decimal(18,6) maxWeight;
+    decimal(18,6) volume; int rank; decimal(18,6) load; Parcel[] placed; Parcel[] unfit;
+}
+Role Placed { decimal(18,6) x; decimal(18,6) y; decimal(18,6) z; decimal(18,6) dw; decimal(18,6) dh; decimal(18,6) dd; }
+take Parcel as Placed { mapsame; }
+Role Spot { decimal(18,6) x; decimal(18,6) y; decimal(18,6) z; }
+take Parcel as Spot { mapsame; }
+take Spot as Parcel { mapsame; }
+
+Contract Pack {
+    int places; boolean biggerFirst; boolean distribute;
+    Crate[] crates; Parcel[] parcels; Crate[] orderedCrates; Parcel[] ordered;
+    Spot pivot; boolean fit; boolean hit;
+}
+
+// Dimensions of the parcel in its current rotation (WHD, HWD, HDW, DHW, DWH, WDH).
+atomic calculate orient(Parcel) {
+    int r = parcel.rotation;
+    parcel.dw = r in {0, 5} ? parcel.width : r in {1, 2} ? parcel.height : parcel.depth;
+    parcel.dh = r in {0, 3} ? parcel.height : r in {1, 4} ? parcel.width : parcel.depth;
+    parcel.dd = r in {0, 1} ? parcel.depth : r in {2, 3} ? parcel.width : parcel.height;
+}
+
+// Boxes overlap when their centres are closer than the half sum of the sizes on every pair of axes.
+atomic calculate overlap(Pack, Placed, Parcel) {
+    pack.hit = (2 * (placed.x - parcel.x) + placed.dw - parcel.dw).abs < placed.dw + parcel.dw
+        && (2 * (placed.y - parcel.y) + placed.dh - parcel.dh).abs < placed.dh + parcel.dh
+        && (2 * (placed.z - parcel.z) + placed.dd - parcel.dd).abs < placed.dd + parcel.dd;
+}
+
+// Put the parcel at (px, py, pz) with the first rotation that is inside the crate; only that rotation is tried.
+atomic calculate putParcel(Pack, Crate, Parcel) {
+    Spot before = parcel;
+    parcel = pack.pivot;
+    pack.fit = false;
+    boolean inside = false;
+    for (int r = 0; r < 6; r += 1) {
+        if (!inside) {
+            parcel.rotation = r;
+            orient;
+            inside = pack.pivot.x + parcel.dw <= crate.width && pack.pivot.y + parcel.dh <= crate.height && pack.pivot.z + parcel.dd <= crate.depth;
+        }
+    }
+    boolean clash = false;
+    if (inside) {
+        for (Parcel q : crate.placed) {
+            Placed other = q;
+            overlap(pack, other, parcel);
+            clash = clash || pack.hit;
+        }
+        if (!clash && crate.load + parcel.weight <= crate.maxWeight) {
+            crate.placed += parcel;
+            crate.load += parcel.weight;
+            pack.fit = true;
+        }
+    }
+    if (!inside || clash) {
+        parcel = before;
+    }
+}
+
+// An empty crate takes the parcel in the corner; otherwise each placed parcel offers a pivot along width, height, depth.
+atomic calculate packParcel(Pack, Crate, Parcel) {
+    if (crate.placed.length == 0) {
+        pack.pivot.x = 0;
+        pack.pivot.y = 0;
+        pack.pivot.z = 0;
+        putParcel;
+        if (!pack.fit) {
+            crate.unfit += parcel;
+        }
+    } else {
+        boolean done = false;
+        for (int axis = 0; axis < 3; axis += 1) {
+            for (Parcel q : crate.placed) {
+                if (!done) {
+                    Placed base = q;
+                    pack.pivot.x = base.x + (axis == 0 ? base.dw : 0);
+                    pack.pivot.y = base.y + (axis == 1 ? base.dh : 0);
+                    pack.pivot.z = base.z + (axis == 2 ? base.dd : 0);
+                    putParcel;
+                    done = pack.fit;
+                }
+            }
+        }
+        if (!done) {
+            crate.unfit += parcel;
+        }
+    }
+}
+
+// Sizes rounded half-even to the requested decimals, then the stable sort of crates and parcels by volume.
+atomic calculate arrange(Pack) {
+    int n = 0;
+    for (Parcel p : pack.parcels) {
+        p.no = n;
+        p.width = p.width.roundHalfEven(pack.places);
+        p.height = p.height.roundHalfEven(pack.places);
+        p.depth = p.depth.roundHalfEven(pack.places);
+        p.weight = p.weight.roundHalfEven(pack.places);
+        p.volume = (p.width * p.height * p.depth).roundHalfEven(pack.places);
+        n += 1;
+    }
+    int m = 0;
+    for (Crate c : pack.crates) {
+        c.no = m;
+        c.width = c.width.roundHalfEven(pack.places);
+        c.height = c.height.roundHalfEven(pack.places);
+        c.depth = c.depth.roundHalfEven(pack.places);
+        c.maxWeight = c.maxWeight.roundHalfEven(pack.places);
+        c.volume = (c.width * c.height * c.depth).roundHalfEven(pack.places);
+        m += 1;
+    }
+    for (Parcel p : pack.parcels) {
+        p.rank = pack.biggerFirst ? pack.parcels[volume > p.volume].length : pack.parcels[volume < p.volume].length;
+        p.rank += pack.parcels[volume == p.volume && no < p.no].length;
+    }
+    for (Crate c : pack.crates) {
+        c.rank = pack.biggerFirst ? pack.crates[volume > c.volume].length : pack.crates[volume < c.volume].length;
+        c.rank += pack.crates[volume == c.volume && no < c.no].length;
+    }
+    for (int j = 0; j < n; j += 1) {
+        pack.ordered += pack.parcels[rank == j].first;
+    }
+    for (int j = 0; j < m; j += 1) {
+        pack.orderedCrates += pack.crates[rank == j].first;
+    }
+}
+
+atomic calculate packAll(Pack) {
+    arrange;
+    for (Parcel p : pack.ordered) {
+        orient(p);
+    }
+    for (Crate c : pack.orderedCrates) {
+        for (Parcel p : pack.ordered) {
+            if (!p.gone) {
+                packParcel(pack, c, p);
+            }
+        }
+        if (pack.distribute) {
+            for (Parcel q : c.placed) {
+                q.gone = true;
+            }
+        }
+    }
+}
+
+readonly Scenario packParcels = packAll;
