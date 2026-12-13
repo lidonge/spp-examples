@@ -103,18 +103,39 @@ def demo_badge():
 
 
 def metrics_table():
-    return '''<div class="table-wrap" role="region" aria-label="Order matching performance on AWS c8a" tabindex="0"><table>
-<caption class="sr-only" style="position:absolute;left:-999px">Order matching and quantum transfer performance on AWS c8a</caption>
-<thead><tr><th scope="col">Measure</th><th scope="col" class="num">Result</th><th scope="col">Basis</th></tr></thead>
-<tbody>
-<tr><th scope="row">Order matching, one market, one matcher thread, GC set as in the <a href="/data/gc-deployment-advice.md">GC deployment advice</a></th><td class="num">1.56 million orders/s</td><td>measured (median of 5 runs, spread 18%)</td></tr>
-<tr><th scope="row">Same, JVM default G1</th><td class="num">880,000 orders/s</td><td>measured (3 runs)</td></tr>
-<tr><th scope="row">End to end: remote clients, intake, matching, receipt</th><td class="num">about 1.2 million orders/s</td><td>measured; clients on a second host in the same placement group</td></tr>
-<tr><th scope="row">Balance transfers (one debit plus one credit, always conserved), one thread</th><td class="num">about 68 million transfers/s</td><td>measured (median of 3 runs, spread 5%)</td></tr>
-<tr><th scope="row">Same, 1 / 2 / 4 / 8 / 16 / 32 threads on separate accounts</th><td class="num">68 / 117 / 235 / 474 / 908 / 1,690 million transfers/s</td><td>measured (median of 3 runs, spread 5-23%)</td></tr>
-<tr><th scope="row">Independent markets in parallel, 1 / 2 / 4 / 8, one matcher thread each, GC as advised</th><td class="num">1.6 / 3.2 / 5.7 / 11.8 million orders/s</td><td>measured (median of 3 runs, spread 4-6%)</td></tr>
-</tbody></table></div>
-<p class="table-note"><strong>Hardware:</strong> AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux. Cloud host, results vary by about &plusmn;20%. Fully generated code (SPP+APP+compiler), no hand-written server code. The end-to-end figure uses an AWS c8a server (AMD EPYC 9R45, Zen 5) with six remote clients and six intake threads in the same L3 cache group as the matcher. <strong>The three rows on balance transfers and independent markets:</strong> AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), G1 with the documented GC settings; each market runs in its own JVM with a 6 GB heap on two dedicated cores. Throughput rises as more markets or threads run in parallel: 8 markets deliver 7.4 times the orders/s of one market, and 32 threads deliver 25 times the transfers/s of one thread. Thread counts above 8 reach into a second cache group and gain a little less per added thread. Settings for the JVM garbage collector are in the <a href="/data/gc-deployment-advice.md">GC deployment advice</a>.</p>'''
+    gc = '<a href="/data/gc-deployment-advice.md">GC deployment advice</a>'
+    def table(label, head, rows):
+        body = ''.join('<tr><th scope="row">' + r[0] + '</th>' + ''.join(f'<td class="num">{c}</td>' for c in r[1:-1]) + f'<td>{r[-1]}</td></tr>' for r in rows)
+        cols = ''.join(f'<th scope="col" class="num">{h}</th>' for h in head[1:-1])
+        return (f'<div class="table-wrap" role="region" aria-label="{label}" tabindex="0"><table>'
+                f'<thead><tr><th scope="col">{head[0]}</th>{cols}<th scope="col">{head[-1]}</th></tr></thead><tbody>{body}</tbody></table></div>')
+    matching = table('Order matching performance on AWS c8a', ['Order matching', 'Throughput', 'Basis'], [
+        [f'One market, one matcher thread, GC set as in the {gc}', '1.56 million orders/s', 'measured (median of 5 runs, spread 18%)'],
+        ['Same, JVM default G1', '880,000 orders/s', 'measured (3 runs)'],
+        ['End to end: remote clients, intake, matching, receipt', 'about 1.2 million orders/s', 'measured; clients on a second host in the same placement group'],
+        ['2 independent markets in parallel, one matcher thread each', '3.2 million orders/s', 'measured (median of 3 runs); 32-vCPU host, see note'],
+        ['4 independent markets in parallel', '5.7 million orders/s', 'measured (median of 3 runs); 32-vCPU host'],
+        ['8 independent markets in parallel', '11.8 million orders/s', 'measured (median of 3 runs); 32-vCPU host'],
+    ])
+    transfers = table('Balance transfer performance on AWS c8a', ['Threads, each on its own accounts', 'Transfers per second', 'Basis'], [
+        ['1 thread', 'about 68 million', 'measured (median of 3 runs, spread 5%)'],
+        ['2 threads', 'about 117 million', 'measured (median of 3 runs)'],
+        ['4 threads', 'about 235 million', 'measured (median of 3 runs)'],
+        ['8 threads', 'about 474 million', 'measured (median of 3 runs)'],
+        ['16 threads', 'about 908 million', 'measured (median of 3 runs)'],
+        ['32 threads', 'about 1.69 billion', 'measured (median of 3 runs, spread 14%)'],
+    ])
+    return ('<h3>Order matching (QService, S++ Enterprise)</h3>'
+            '<p>An exchange order book generated from S++: each incoming order is matched, and every fill and fee is settled as conserved transfers inside the same transaction.</p>'
+            + matching +
+            '<p class="table-note"><strong>Hardware:</strong> single-market and end-to-end rows: AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux; the end-to-end run uses six remote clients and six intake threads in the matcher&#39;s L3 cache group. '
+            'Multi-market rows: AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated in four 8-core cache groups, JDK 25, each market in its own JVM with a 6 GB heap on two dedicated cores, GC as advised (one market on this host: 1.6 million orders/s). '
+            'Throughput rises as more markets run in parallel. Cloud hosts, results vary by about &plusmn;20%. Fully generated code (SPP+APP+compiler), no hand-written server code. GC settings: ' + gc + '.</p>'
+            '<h3>Balance transfers (S++ quantum transfers)</h3>'
+            '<p>The basic conserved operation every S++ ledger is built on: one debit and one credit, applied together or not at all, so value is never created or lost.</p>'
+            + transfers +
+            '<p class="table-note"><strong>Hardware:</strong> AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), one JVM. '
+            'Throughput rises as more threads run in parallel; above 8 threads the run reaches into a second cache group and each added thread gains a little less. Cloud host, results vary by about &plusmn;20%. Fully generated code.</p>')
 
 
 SNIPPET_QUERY = '''repository events
