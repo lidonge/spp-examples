@@ -114,7 +114,7 @@
   "differences": [
     {
       "kind": "expected-difference",
-      "detail": "Compare a direct business-action interface against indexed GnuCOBOL. The oracle boundary substitutes keyed I/O and rollback and bypasses terminal navigation."
+      "detail": "Compare a direct business-action interface against indexed GnuCOBOL after cb2j failure. The oracle boundary substitutes keyed I/O and rollback and bypasses terminal navigation."
     }
   ],
   "evidence": {

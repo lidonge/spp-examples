@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 
 from indexed_listing import CUSTOMER, LISTINGS
+from pending_auth_batch import IMS_PROGRAMS, ims_oracle
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRATCH = ROOT / ".pilot-scratch"
@@ -234,6 +235,22 @@ def oracle(program, case, work):
         response, commarea = job.stdout.splitlines()
         return dict(exit=job.returncode, abend=None, response=response, commarea=commarea,
                     accounts=dump("account", "ACCTFILE"), transactions=dump("posted", "TRANFILE"))
+
+    if program in IMS_PROGRAMS:
+        return ims_oracle(program, case, work, env, BIN)
+
+    if program == "COBSWAIT":
+        job = subprocess.run([BIN / "COBSWAIT"], input=case["parm"].encode("latin-1"), capture_output=True, env=env, cwd=work)
+        (work / "job.log").write_bytes(job.stdout + job.stderr)
+        calls = [line[8:] for line in job.stdout.split(b"\n") if line.startswith(b"MVSWAIT ")]
+        assert len(calls) == 1, job.stdout  # one timer request per step
+        return dict(exit=job.returncode, abend=None, response=calls[0])
+
+    if program == "CSUTLDTC":
+        request = (case["date"].ljust(10)[:10] + case["mask"].ljust(10)[:10] + "\n").encode("latin-1")
+        job = subprocess.run([BIN / "CSUTLDTC-driver"], input=request, capture_output=True, env=env, cwd=work)  # RETURN-CODE carries the severity
+        (work / "job.log").write_bytes(job.stdout + job.stderr)
+        return dict(exit=job.returncode, abend=None, response=job.stdout.removesuffix(b"\n"))
 
     if program == "CODATE01":
         date, time = case["timestamp"].split()

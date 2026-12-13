@@ -2849,7 +2849,7 @@ AWS CardDemo is a public COBOL sample of credit-card processing (Apache-2.0). It
 
 The upstream is pinned at commit `59cc6c2f`. Its tracked files contain 44 COBOL sources (30,175 physical lines; 25 use `EXEC CICS`, 12 are core batch), 62 copybooks, 55 JCL members and 21 BMS maps. Data lives in VSAM key-sequenced files and, for an extension, in Db2 tables.
 
-The published conversion covers 34 programs: the 12 core batch jobs and 22 online flows, three of which use Db2. These 34 programs have 25,640 COBOL lines and use 52 copybooks with 9,315 lines. Three IMS authorization programs are delivered as rule specifications only, because no IMS runtime is available for the oracle. After the public summary, a 35th program, the date-validation utility CSUTLDTC, was converted in the working repository (94 cases, 0 differences).
+The published conversion covers 44 programs: the 12 core batch jobs and 22 online flows, three of which use Db2 (34 programs, 25,640 COBOL lines), and ten further programs added later, each with its own difftest suite and 0 differences (4,535 COBOL lines). Together the 44 programs have 30,175 COBOL lines and use 59 copybooks with 10,467 lines. The ten added programs are: the three IMS authorization programs, the IMS batch utilities (PAUDBUNL, DBUNLDGS, PAUDBLOD, CBPAUP0C), the date-validation utility CSUTLDTC, the wait utility COBSWAIT and the Db2 batch COBTUPDT. The IMS programs run against a DL/I call shim in the oracle, because no IMS runtime is available. All line counts below cover the 44 programs, counted by the same rule on both sides (physical lines of whole COBOL programs against the S++ files that hold their rules).
 
 ## Approach
 
@@ -2861,9 +2861,9 @@ The oracle is the original program compiled with GnuCOBOL 3.1.2 (IBM dialect, Be
 
 |Evidence|Result|
 |---|---|
-|Differential cases, 34 programs|2,693 cases, 0 differences|
-|Native `.spptest` suites exported from the archived runs|115 files, 3,481 tests, all pass|
-|Case IDs with a complete native projection|2,652 of 2,693 (13 partial, 28 none)|
+|Differential cases, 44 programs|3,558 cases, 0 differences|
+|Native `.spptest` suites exported from the archived runs|146 files, 4,404 tests, all pass|
+|Case IDs with a complete native projection|3,467 of 3,558 (13 partial, 78 none)|
 
 Source defects are reproduced, not fixed. In the daily transaction report (CBTRN03C) the last amount is added twice at end of file; in the interest job (CBACT04C) the last account group's totals are not rolled forward. Each such behaviour is listed per program and covered by cases. The fixtures are synthetic and finite: this is differential evidence, not a proof, and z/OS record framing and real CICS/IMS behaviour are outside it.
 
@@ -2891,7 +2891,7 @@ Scenario postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
 }
 ```
 
-The bill payment flow (COBIL00C, 572 COBOL lines, 77 S++ lines) keeps the whole decision chain in one calculate. The order of the branches is the order of the original checks:
+The bill payment flow (COBIL00C, 572 COBOL lines, 74 S++ lines) keeps the whole decision chain in one calculate. The order of the branches is the order of the original checks:
 
 ```spp
 atomic calculate planBillPayment(BillPaymentFacts, BillPaymentAccount, BillPaymentPlan) {
@@ -2916,12 +2916,12 @@ The excerpt omits three branches, the initial assignments, the transaction-numbe
 
 |Side|Files|Physical lines|
 |---|---:|---:|
-|COBOL programs (34)|34|25,640|
-|Copybooks they use|52|9,315|
-|S++ business code|32|3,422: 2,219 logic (scenarios, calculations), 949 definitions (entities, roles, contracts, enums), 254 blank|
+|COBOL programs (44)|44|30,175|
+|Copybooks they use|59|10,467|
+|S++ business code|41|3,976: 2,527 logic (scenarios, calculations), 1,128 definitions (entities, roles, contracts, enums), 321 blank|
 |APP/PHY platform configuration, counted separately|11|268|
 
-Structure changed more than size. COBOL paragraphs that move records field by field, check file status and format screens became adapter or APP concerns; what remains in S++ is the decision order, the amounts and the transfers. Three indexed listing programs share one 25-line S++ file, configured in APP for one or two output passes.
+Structure changed more than size. COBOL paragraphs that move records field by field, check file status and format screens became adapter or APP concerns; what remains in S++ is the decision order, the amounts and the transfers. Three indexed listing programs share one 23-line S++ file, configured in APP for one or two output passes, and the two pending-authorization unload utilities share one 12-line file. The first 34 programs alone are 25,640 COBOL lines against 3,372 S++ lines (13.2 %); the ten added ones are 4,535 against 604 (13.3 %).
 
 
 ---
@@ -3021,7 +3021,7 @@ The work was cut into slices. Each slice was replayed checkpoint by checkpoint a
 |Blockchain deposit gateway (12)|12 checkpoints|All exact|
 |Recovery and full-stack acceptance (13)|Process-halt tests; compact Compose replay of 5 engine steps|Passed; the full Compose comparison against the pinned stack is open|
 
-The table reports each slice at its acceptance. Release 26.12 re-ran every suite on one tree: 82 runs give 2,783 checkpoints, of which 2,728 are exact, 55 are classified departures and none differs unexplained (December 9, 2026; the December 7 run had 1,930 checkpoints in 45 suites). The classified departures are intentional and named, for example where the original crashes or loses information, or where a declared precision limit applies. The full-stack Docker Compose comparison was not part of this run and remains open. The figures were measured on 2× AMD EPYC 7571 (Zen 1, 2.2 GHz). Slice acceptance is by feature and checkpoint, not by line coverage; the endpoint count above is the coverage measure.
+The table reports each slice at its acceptance. Release 26.12 re-ran every suite on one tree: 82 runs give 2,783 checkpoints, of which 2,728 are exact, 55 are classified departures and none differs unexplained (December 9, 2026; the December 7 run had 1,930 checkpoints in 45 suites). The classified departures are intentional and named, for example where the original crashes or loses information, or where a declared precision limit applies. The full-stack Docker Compose comparison was not part of this run and remains open. Slice acceptance is by feature and checkpoint, not by line coverage; the endpoint count above is the coverage measure.
 
 ## Two Books and Reconciliation
 
@@ -3064,16 +3064,23 @@ bind MarketAccount.asks : ring;
 
 Inputs to every measurement below are the business S++ (read-only, not edited for speed), the APP configuration and the compiler, which generates the pushed-down QService services. There is no hand-written QService server code and no OPEX-specific optimisation; the typed push engine is a general runtime used by every S++ program.
 
-**Hardware:** 2× AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz max), 128 threads, 128 GB RAM, JDK 25 (Temurin), Linux 6.8. This is an older, low-clock server CPU.
+**Hardware:** AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux; cloud host, results vary by about ±20%. Fully generated code (S++ + APP + compiler), no hand-written server code.
 
-**Workload:** one market, 23,266 commands from 150 seeds (19,427 limit orders, 3,839 cancellations), in memory.
+**Workload:** one market, 1 million orders, in memory.
 
-|Path|Measured|
-|---|---|
-|Generated services in one space, single thread, no network or encoding (window: generated services, APP schedule, retirement, result reads, in-memory commit and undo)|2.247 µs per command on average, p50 1.71 µs, p99 7.28 µs; 445,107 commands/s (median of 6 runs, range 439,548–469,921); 1,094 bytes allocated per command|
-|Hosted direct path, one caller (window adds binary request decoding, binding and synchronous reply encoding; omits HTTP and voting)|198,794 orders entered/s, 144,149 fills/s (median of 6 runs)|
+|Measure|Result|Basis|
+|---|---|---|
+|Order matching, one thread, GC set as in the [GC deployment advice](https://servpp.com/data/gc-deployment-advice.md)|1.56 million orders/s (median of 5 runs, spread 18%)|measured|
+|Same, JVM default G1|880,000 orders/s|measured|
+|End to end: remote clients, intake, matching, receipt|about 1.2 million orders/s|measured; six remote clients on a second host, six intake threads in the matcher's L3 cache group|
+|One typed quantum transfer|13.6 ns|measured|
+|One generic quantum transfer|about 48 ns|estimated|
+|Four independent markets in parallel, GC as advised|about 2.44 million orders/s|estimated|
+|Same, JVM default G1|about 1.34 million orders/s|estimated|
 
-Measured 2026-12-06 on the merged main branches, pinned to 8 hardware threads, median of six independent runs. The server was shared; its load average was 20–42 during the runs, so the numbers carry noise. A hand-written single-thread prototype of the same order book is still about 3.9 times faster than the generated path.
+Estimated rows are not measured on the c8a host: they are estimated from a measurement on an Intel Xeon E3-1275 v3 (Haswell, 3.5 GHz) plus the PassMark single-thread ladder, ±30%, conservative end. The markets share nothing, so the multi-market rows scale with the number of cores. S++ Enterprise will add GPU-accelerated matching in the next release.
+
+Known limits, a CPU ladder (estimated, not measured), correctness counts and data files are on the public page <https://servpp.com/performance/>.
 
 ## Demo
 
@@ -3118,13 +3125,13 @@ A move in transfers from the gateway's `mirror` into `allowance`; a move out tra
 
 **Claim:** rules such as matching and fees can execute inside QService next to the data; the published numbers come from generated code; deployment does not change semantics.
 
-The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated single-thread execution measured 445,107 commands/s (2.247 µs per command); the hosted direct path with one caller measured 198,794 orders entered/s and 144,149 fills/s, on 2× AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz max), 128 threads, 128 GB RAM, JDK 25, Linux 6.8, with no hand-written server code (Chapter 38 gives windows and percentiles).
+The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated order matching on one thread measured 1.56 million orders/s (JVM default G1: 880,000) on AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU, JDK 25, a cloud host with about ±20% variation, with no hand-written server code (Chapter 38 gives the table and its hardware line).
 
 ## Scenario 4 — COBOL Paragraphs Collapse into One Calculate
 
 **Claim:** business rules live in one place, concise enough for reviewers to read line by line; redundancy is a defect.
 
-The CardDemo bill payment flow (572 COBOL lines) becomes 77 S++ lines; its decision chain is one calculate whose branch order is the original check order (Chapter 36). Field-by-field record moves, file-status handling and screen formatting leave the business code. Across the 34 published CardDemo programs, 25,640 COBOL lines and 9,315 copybook lines correspond to 2,219 lines of S++ logic and 949 lines of definitions; three listing programs share one 25-line file. In GENAPP, 8,982 COBOL lines correspond to 850 lines of per-program S++, with storage still in a migration adapter.
+The CardDemo bill payment flow (572 COBOL lines) becomes 74 S++ lines; its decision chain is one calculate whose branch order is the original check order (Chapter 36). Field-by-field record moves, file-status handling and screen formatting leave the business code. Across the 44 published CardDemo programs, 30,175 COBOL lines and 10,467 copybook lines correspond to 2,527 lines of S++ logic and 1,128 lines of definitions; three listing programs share one 23-line file and two unload utilities one 12-line file. In GENAPP, 8,982 COBOL lines correspond to 850 lines of per-program S++, with storage still in a migration adapter.
 
 **Does not cover:** effort or productivity. Physical lines measure what a reviewer must read, not how long the conversion took; APP/PHY configuration (268 lines in CardDemo) is counted separately.
 
@@ -3148,7 +3155,7 @@ OPEX slices 4 and 13 stop the writer JVM abruptly after committed trades. On reo
 
 **Claim:** legacy code is converted verifiably, every difference is classified, and the delivery includes an S++ test suite that no longer needs the old system.
 
-CardDemo: 2,693 differential cases, 0 differences, then 3,481 native `.spptest` tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. OPEX shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
+CardDemo: 3,558 differential cases, 0 differences, then 4,404 native `.spptest` tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. OPEX shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
 
 **Does not cover:** proof of equivalence. Fixtures are synthetic and finite, and IMS and real CICS behaviour are outside them.
 
@@ -3167,13 +3174,13 @@ Each CardDemo program record states which parts of the model's draft were kept a
 |1 Several legs, one quantum update|One atomic command per transaction; all legs conserve|CardDemo CBTRN02C (76 cases); OPEX trading replay|
 |2 Bound instead of check|No read-then-transfer race; no double debit on retry|OPEX demo layer CR007, CR002, CR009 (public demo)|
 |3 Generated pushdown matching|Rule push-down into QService; fully generated numbers; same semantics on each deployment|OPEX parity 32 cases / 129 checkpoints × 4 configurations; measurements in Chapter 38|
-|4 Paragraphs into one calculate|Rules in one reviewable place|CardDemo 2,219 + 949 S++ lines for 34 programs; GENAPP 850 lines for 31 programs|
+|4 Paragraphs into one calculate|Rules in one reviewable place|CardDemo 2,527 + 1,128 S++ lines for 44 programs; GENAPP 850 lines for 31 programs|
 |5 Reversal as transfers back|Money is never created or lost|Per-command conservation over 23,266 commands|
 |6 Crash and restart|Asynchronous coordinator flow and recovery|OPEX slices 4, 5, 13; demo `kill -9` restart|
-|7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo 2,693 / 0 and 3,481 tests; GENAPP 746 / 0|
+|7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo 3,558 / 0 and 4,404 tests; GENAPP 746 / 0|
 |8 AI drafts, gates decide|Reviewable AI output|CardDemo per-program draft records|
 
-Claims not listed here, such as QService raw conservation throughput on CPUs and GPUs, are outside these cases and need their own benchmark reports.
+Claims not listed here, such as QService raw conservation throughput, are outside these cases and need their own benchmark reports.
 
 
 ---
@@ -4278,11 +4285,11 @@ Mature accounting, idempotency and coordination middleware reduces handwritten c
 
 ## F8 Test Parity Across Runtimes
 
-Tests passing, with 0 differences against the native run (S++ Community runtime). Measured on the full CardDemo suite (126 files, 3,823 tests). The public demo in this repo contains 115 of those files, 3,481 tests, all passing (tools/run-spptest.sh, Basic 26.12).
+Tests passing, with 0 differences against the native run (S++ Community runtime). The Native column was measured on the full CardDemo suite (146 files, 4,404 tests), all of which is in the public demo in this repo, all passing (tools/run-spptest.sh, Basic 26.12). The Spring Boot and TypeScript columns were last measured on the earlier 3,823-test suite (126 files) and have not been re-run.
 
 |Demo|Native|Spring Boot, H2|Spring Boot, PostgreSQL|TypeScript|
 |---|---|---|---|---|
-|AWS CardDemo|3,823|3,823|3,823|3,823|
+|AWS CardDemo|4,404|3,823|3,823|3,823|
 |IBM GENAPP|842|842|842|842|
 |Bank deposit|90|90|90|90|
 |Petstore|42 (+1 skipped)|68|68|28|

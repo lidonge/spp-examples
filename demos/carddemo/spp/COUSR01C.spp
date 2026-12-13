@@ -47,13 +47,12 @@ atomic calculate classifyUserAddFailure(UserSecurityRow[], UserAddResult) {
         userAddResult.outcome = UserAddOutcome.DUPLICATE_USER;
     }
 }
-atomic insert insertUserSecurityRow(UserSecurityRow);
 
 Scenario addSecurityUser(UserAddFacts, UserSecurityRow, UserSecurityRow[], UserAddResult) {
     assessUserAdd;
     if (userAddResult.outcome == UserAddOutcome.READY) {
         transaction {
-            insertUserSecurityRow;
+            insertUserSecurityRow(userSecurityRow);
         } fail(userAddResult) {
             findSignOnUser;
             classifyUserAddFailure;

@@ -167,3 +167,5 @@ footer.site-footer{background:var(--navy);color:#c9d6e2}
 }
 .hero .wrap>*,.split>*,.grid>*{min-width:0}
 html,body{overflow-x:hidden}
+
+.demo-facts th{width:9rem;white-space:nowrap}.demo-facts caption{text-align:left;font-weight:600;padding:12px 16px;color:var(--navy)}.facts-item{margin-top:32px}.demo-video{margin-top:12px}

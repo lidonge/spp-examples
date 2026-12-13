@@ -1,0 +1,81 @@
+domain carddemo;
+
+// Batch maintenance of the transaction type table: each input record adds, updates or deletes one type.
+// A failed record sets the step return code to 4 and processing continues with the next record.
+// Source behaviour kept: every database call resets the return code (the call returns 0), so a
+// failure is reported only when no later add, update or delete reaches the database.
+Enum TypeChangeAction { ADD:"Add", UPDATE:"Update", DELETE:"Delete", COMMENT:"Comment", UNKNOWN:"Unknown" }
+Enum TypeChangeOutcome { INSERTED:"Inserted", UPDATED:"Updated", DELETED:"Deleted", IGNORED:"Ignored", INVALID_ACTION:"InvalidAction", ALREADY_EXISTS:"AlreadyExists", NOT_FOUND:"NotFound", HAS_CATEGORIES:"HasCategories" }
+
+Role TypeChangeRequest {
+    TypeChangeAction action;
+    String code;
+    String description;
+}
+Contract TypeChangeResult { TypeChangeOutcome outcome; }
+Contract TypeChangeJob { int returnCode; }
+
+const int TypeChangeFailed = 4;
+
+atomic calculate keyTypeChange(TypeChangeRequest, TransactionTypeRow) {
+    transactionTypeRow.code = typeChangeRequest.code;
+}
+atomic calculate describeTypeChange(TypeChangeRequest, TransactionTypeRow) {
+    transactionTypeRow.description = typeChangeRequest.description;
+}
+atomic calculate settleTypeChange(TypeChangeRequest, TypeChangeResult, TypeChangeJob) {
+    if (typeChangeRequest.action == TypeChangeAction.ADD || typeChangeRequest.action == TypeChangeAction.UPDATE
+            || typeChangeRequest.action == TypeChangeAction.DELETE) {
+        typeChangeJob.returnCode = 0;
+    }
+    if (typeChangeResult.outcome == TypeChangeOutcome.INVALID_ACTION || typeChangeResult.outcome == TypeChangeOutcome.ALREADY_EXISTS
+            || typeChangeResult.outcome == TypeChangeOutcome.NOT_FOUND || typeChangeResult.outcome == TypeChangeOutcome.HAS_CATEGORIES) {
+        typeChangeJob.returnCode = TypeChangeFailed;
+    }
+}
+atomic calculate typeChangeIgnored(TypeChangeResult) { typeChangeResult.outcome = TypeChangeOutcome.IGNORED; }
+atomic calculate typeChangeInvalidAction(TypeChangeResult) { typeChangeResult.outcome = TypeChangeOutcome.INVALID_ACTION; }
+atomic calculate typeChangeAlreadyExists(TypeChangeResult) { typeChangeResult.outcome = TypeChangeOutcome.ALREADY_EXISTS; }
+atomic calculate typeChangeInserted(TypeChangeResult) { typeChangeResult.outcome = TypeChangeOutcome.INSERTED; }
+atomic calculate typeChangeNotFound(TypeChangeResult) { typeChangeResult.outcome = TypeChangeOutcome.NOT_FOUND; }
+atomic calculate typeChangeUpdated(TypeChangeResult) { typeChangeResult.outcome = TypeChangeOutcome.UPDATED; }
+atomic calculate typeChangeHasCategories(TypeChangeResult) { typeChangeResult.outcome = TypeChangeOutcome.HAS_CATEGORIES; }
+atomic calculate typeChangeDeleted(TypeChangeResult) { typeChangeResult.outcome = TypeChangeOutcome.DELETED; }
+
+Scenario applyTypeChange(TypeChangeRequest, TransactionTypeRow, TransactionTypeCategory[], TypeChangeResult, TypeChangeJob) {
+    if (typeChangeRequest.action == TypeChangeAction.COMMENT) {
+        typeChangeIgnored;
+    } else if (typeChangeRequest.action == TypeChangeAction.UNKNOWN) {
+        typeChangeInvalidAction;
+    } else {
+        keyTypeChange;
+        transaction {
+            lockTransactionType;
+            if (typeChangeRequest.action == TypeChangeAction.ADD) {
+                if (transactionTypeRow) {
+                    typeChangeAlreadyExists;
+                } else {
+                    keyTypeChange;
+                    describeTypeChange;
+                    addMaintainedType;
+                    typeChangeInserted;
+                }
+            } else if (!transactionTypeRow) {
+                typeChangeNotFound;
+            } else if (typeChangeRequest.action == TypeChangeAction.UPDATE) {
+                describeTypeChange;
+                saveTransactionType;
+                typeChangeUpdated;
+            } else {
+                readDependentTypeCategories;
+                if (transactionTypeCategorys.length > 0) {
+                    typeChangeHasCategories;
+                } else {
+                    removeTransactionType;
+                    typeChangeDeleted;
+                }
+            }
+        }
+    }
+    settleTypeChange;
+}
