@@ -42,18 +42,18 @@ The initial English translation follows the Chinese manuscript at revision `3928
 ## [Part IV — Consistency and Execution Guarantees](part-04-consistency-and-execution/README.md)
 
 - [Chapter 18 — Business Facts, Participant Identity and Storage Ownership](part-04-consistency-and-execution/18-facts-and-storage.md)
-- [Chapter 19 — Transaction Boundaries, Execution Plans and Deployment Capabilities](part-04-consistency-and-execution/19-transactions.md)
-- [Chapter 20 — Quantum Properties, Call Bounds and Conserved Settlement](part-04-consistency-and-execution/20-quantum-execution.md)
+- [Chapter 19 — Transaction Boundaries, Locking and Failure Handling](part-04-consistency-and-execution/19-transactions.md)
+- [Chapter 20 — Quantum Transfers, Bounds and Settlement Execution](part-04-consistency-and-execution/20-quantum-execution.md)
 - [Chapter 21 — Rollback, Inverse Transactions, Reversals and Compensation](part-04-consistency-and-execution/21-recovery.md)
-- [Chapter 22 — Generation, Physical Resources and Runtime Configuration](part-04-consistency-and-execution/22-generation-and-runtime.md)
+- [Chapter 22 — Code Generation, Interfaces and Target Runtimes](part-04-consistency-and-execution/22-generation-and-runtime.md)
 
 ## [Part V — Separating Business and Technology](part-05-business-and-technology/README.md)
 
-- [Chapter 23 — Benefits of Separating Business and Technology](part-05-business-and-technology/23-separation-benefits.md)
-- [Chapter 24 — Performance Through Caching and On-Demand Data](part-05-business-and-technology/24-performance-services.md)
-- [Chapter 25 — Encryption, Fingerprints and Security Services](part-05-business-and-technology/25-security-services.md)
+- [Chapter 23 — Separating Business and Technology: Interceptors and Implementers](part-05-business-and-technology/23-separation-benefits.md)
+- [Chapter 24 — Performance: Caching, On-Demand Data and Optimisation Layers](part-05-business-and-technology/24-performance-services.md)
+- [Chapter 25 — Security Services: Encryption, Fingerprints, Access Control and Audit](part-05-business-and-technology/25-security-services.md)
 - [Chapter 26 — Idempotency, Duplicate Guards and Reliable Execution](part-05-business-and-technology/26-reliability-services.md)
-- [Chapter 27 — Runtime Governance and Technical Evolution](part-05-business-and-technology/27-operations-and-evolution.md)
+- [Chapter 27 — Observability, Resource Protection and Safe Technical Change](part-05-business-and-technology/27-operations-and-evolution.md)
 
 ## [Part VI — Complete Petstore Practice](part-06-petstore/README.md)
 
