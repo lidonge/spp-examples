@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "common": {
-  "performance_pending": "Throughput on PostgreSQL: measurement scheduled for 26.12.1",
+  "performance_pending": "Throughput on PostgreSQL: to be measured and published in the December 2026 patch release",
   "performance_exchange": "Order matching, one market, one matcher thread, GC set as in the GC deployment advice: 1.56 million orders/s (JVM default G1: 880,000 orders/s). End to end with remote clients: about 1.2 million orders/s. Measured on QService (S++ Enterprise).",
   "performance_hardware": "Hardware: AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux. Cloud host, results vary by about plus or minus 20%. Fully generated code (SPP+APP+compiler), no hand-written server code.",
   "deployment_community": "S++ Community (open source): single process. The same S++ builds as the native Java runtime or as generated plain Spring Boot and MyBatis (Java) on a JDBC database; the demo itself runs on the native runtime.",
