@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Adapter: cases/NAME.jsonl + expected/NAME.jsonl (oracle: original OFBiz BOMTree/BOMNode) -> .scratch/cases.jsonl + .scratch/expected.jsonl (+ .scratch/classified.txt) for tools/difftest.py.
-Representation only: product / BOM line / rule rows as in the fixture (a null BOM line quantity stays null; a null scrap and a null rule quantity are sent as 0,
+Representation only: product / BOM line / rule rows as in the fixture (a BOM line without a quantity is sent with hasQuantity false; a null scrap and a null rule quantity are sent as 0,
 which the original treats exactly like null; a null rule string is an empty string); the node, line and sum lists start empty and the S++ appends to them.
 The printed lines and the sums are compared row by row, with a "no row beyond the last" expectation (lines.N.partNo / sums.N.partNo: None) so that extra rows are detected.
 The oracle's NullPointerExceptions are mapped to the named outcomes by the stack frame that threw (BOMNode.<init> = DANGLING_COMPONENT, BOMNode.configurator = RULE_DISCARD); those cases are listed in classified.txt."""
@@ -30,7 +30,7 @@ for l in open("expected/%s.jsonl" % name):
     run = dict(RUN0, productId=q["productId"], bomType=q["bomType"], day=iso(q["day"]), rootQuantity=q["rootQuantity"], excludeWips=q["excludeWips"], mode=q["type"])
     parts = [{"productId": p["id"], "isVirtual": p["virtual"], "productTypeId": p["type"]} for p in c["products"]]
     assocs = [{"productId": a["productId"], "productIdTo": a["productIdTo"], "assocType": a["type"], "fromDay": None if a["fromDay"] is None else iso(a["fromDay"]), "thruDay": None if a["thruDay"] is None else iso(a["thruDay"]),
-               "seq": a["seq"], "quantity": a["quantity"], "scrap": dec(a["scrap"])} for a in c["assocs"]]
+               "seq": a["seq"], "hasQuantity": a["quantity"] is not None, "quantity": a["quantity"], "scrap": dec(a["scrap"])} for a in c["assocs"]]
     rules = [{"productId": z(x["productId"]), "productIdFor": z(x["productIdFor"]), "productIdIn": z(x["productIdIn"]), "productFeature": z(x["productFeature"]), "ruleOperator": z(x["ruleOperator"]), "productIdInSubst": z(x["productInSubst"] if "productInSubst" in x else x["productIdInSubst"]),
               "quantity": dec(x["quantity"]), "ruleSeqId": z(x["ruleSeqId"]), "fromDay": None if x["fromDay"] is None else iso(x["fromDay"]), "thruDay": None if x["thruDay"] is None else iso(x["thruDay"])} for x in c["rules"]]
     feats = [{"featureId": f} for f in c["features"]]
