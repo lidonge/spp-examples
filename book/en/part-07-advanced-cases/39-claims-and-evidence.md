@@ -8,9 +8,9 @@ The S++ project makes several claims about readability, conservation, performanc
 
 **Claim:** all conservation moves of a transaction are submitted as one atomic command; every leg conserves, with no two-phase commit and no cross-service locks.
 
-The CardDemo posting job moves balance, cycle credit, cycle debit and category balance in one `quantum update` (Chapter 36). An OPEX fill moves goods, buyer proceeds, buyer fee, seller proceeds, seller fee and possibly a price improvement in one reconcile round (Chapter 38). Neither contains rollback code. Bounds are checked once per command against the starting value plus the net delta of all legs; if any bound fails, no leg is applied (Chapter 20). Atomicity is a property of the command, not of code the developer writes.
+The CardDemo posting job moves balance, cycle credit, cycle debit and category balance in one `quantum update` (Chapter 36). In S++ Exchange (rebuilt from the open-source OPEX exchange), a fill moves goods, buyer proceeds, buyer fee, seller proceeds, seller fee and possibly a price improvement in one reconcile round (Chapter 38). Neither contains rollback code. Bounds are checked once per command against the starting value plus the net delta of all legs; if any bound fails, no leg is applied (Chapter 20). Atomicity is a property of the command, not of code the developer writes.
 
-**Covers:** the 76 posting cases of CBTRN02C and the OPEX trading replays. **Does not cover:** distributed transfers across separate QService deployments, which are reported as not yet supported.
+**Covers:** the 76 posting cases of CBTRN02C and the S++ Exchange trading replays. **Does not cover:** distributed transfers across separate QService deployments, which are reported as not yet supported.
 
 ## Scenario 2 — A Bound Instead of a Procedural Check
 
@@ -50,7 +50,7 @@ The CardDemo bill payment flow (572 COBOL lines) becomes 74 S++ lines; its decis
 
 **Claim:** money is never created or lost; totals are checked at runtime and in every test.
 
-An OPEX cancellation moves the two entry legs back: the remaining goods claim returns to the order, the held money returns from the market to the buyer, and any accumulated price improvement is released. A fill-or-kill order that cannot be filled completely is reversed the same way inside the reconcile round, before any fill. Reversal is therefore ordinary transfers under the same conservation and bounds, not a separate restore path. Technical inverses of settled commands negate the original deltas and keep later changes (Chapter 21).
+An S++ Exchange cancellation moves the two entry legs back: the remaining goods claim returns to the order, the held money returns from the market to the buyer, and any accumulated price improvement is released. A fill-or-kill order that cannot be filled completely is reversed the same way inside the reconcile round, before any fill. Reversal is therefore ordinary transfers under the same conservation and bounds, not a separate restore path. Technical inverses of settled commands negate the original deltas and keep later changes (Chapter 21).
 
 **Covers:** per-command conservation checks over the 23,266-command workload (both assets, holds and claims recomputed from snapshots), and the cancellation cases of the trading replay.
 
@@ -58,7 +58,7 @@ An OPEX cancellation moves the two entry legs back: the remaining goods claim re
 
 **Claim:** QService keeps an asynchronous flow written by the coordinator (shipped to a standby coordinator) and recovers from it; quantum durability comes from replication, not per-transaction fsync.
 
-OPEX slices 4 and 13 stop the writer JVM abruptly after committed trades. On reopening, the live book, order holds, wallet balances and retry markers are compared with the committed flow; a two-market test restores a common checkpoint and continues with cancellations. Slice 5 deletes the derived trade rows and rebuilds them from the reopened flow, comparing every field. In the hosted exchange demo, `kill -9` and restart leave balances, open orders and order ids identical.
+S++ Exchange slices 4 and 13 stop the writer JVM abruptly after committed trades. On reopening, the live book, order holds, wallet balances and retry markers are compared with the committed flow; a two-market test restores a common checkpoint and continues with cancellations. Slice 5 deletes the derived trade rows and rebuilds them from the reopened flow, comparing every field. In the hosted exchange demo, `kill -9` and restart leave balances, open orders and order ids identical.
 
 **Does not cover:** multi-space replica failure in these cases; the demo runs one space with an interim memory-mapped request log (Chapter 19).
 
@@ -66,7 +66,7 @@ OPEX slices 4 and 13 stop the writer JVM abruptly after committed trades. On reo
 
 **Claim:** legacy code is converted verifiably, every difference is classified, and the delivery includes an S++ test suite that no longer needs the old system.
 
-CardDemo: 3,558 differential cases, 0 differences, then 4,404 native `.spptest` tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. OPEX shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
+CardDemo: 3,558 differential cases, 0 differences, then 4,404 native `.spptest` tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. S++ Exchange shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
 
 **Does not cover:** proof of equivalence. Fixtures are synthetic and finite, and IMS and real CICS behaviour are outside them.
 
@@ -82,12 +82,12 @@ Each CardDemo program record states which parts of the model's draft were kept a
 
 |Scenario|Claim substantiated|Case evidence|
 |---|---|---|
-|1 Several legs, one quantum update|One atomic command per transaction; all legs conserve|CardDemo CBTRN02C (76 cases); OPEX trading replay|
-|2 Bound instead of check|No read-then-transfer race; no double debit on retry|OPEX demo layer CR007, CR002, CR009 (public demo)|
-|3 Generated pushdown matching|Rule push-down into QService; fully generated numbers; same semantics on each deployment|OPEX parity 32 cases / 129 checkpoints × 4 configurations; measurements in Chapter 38|
+|1 Several legs, one quantum update|One atomic command per transaction; all legs conserve|CardDemo CBTRN02C (76 cases); S++ Exchange trading replay|
+|2 Bound instead of check|No read-then-transfer race; no double debit on retry|S++ Exchange demo layer CR007, CR002, CR009 (public demo)|
+|3 Generated pushdown matching|Rule push-down into QService; fully generated numbers; same semantics on each deployment|S++ Exchange parity 32 cases / 129 checkpoints × 4 configurations; measurements in Chapter 38|
 |4 Paragraphs into one calculate|Rules in one reviewable place|CardDemo 2,527 + 1,128 S++ lines for 44 programs; GENAPP 850 lines for 31 programs|
 |5 Reversal as transfers back|Money is never created or lost|Per-command conservation over 23,266 commands|
-|6 Crash and restart|Asynchronous coordinator flow and recovery|OPEX slices 4, 5, 13; demo `kill -9` restart|
+|6 Crash and restart|Asynchronous coordinator flow and recovery|S++ Exchange slices 4, 5, 13; demo `kill -9` restart|
 |7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo 3,558 / 0 and 4,404 tests; GENAPP 746 / 0|
 |8 AI drafts, gates decide|Reviewable AI output|CardDemo per-program draft records|
 

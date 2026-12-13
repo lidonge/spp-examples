@@ -15,7 +15,7 @@
 
 <!-- facts:end -->
 
-A small spot exchange whose complete trading logic (admission checks, price-time matching, fills, fee settlement, balance holds and releases) is written in S++ and runs on a single laptop JVM with an embedded H2 database. This directory holds the S++ source, a browser demo that lets you place orders against it, and the evidence that the logic reproduces the behaviour of the open-source [OPEX](https://github.com/opexdev/core) exchange engine.
+S++ Exchange (rebuilt from the open-source [OPEX](https://github.com/opexdev/core) exchange) is a small spot exchange whose complete trading logic (admission checks, price-time matching, fills, fee settlement, balance holds and releases) is written in S++ and runs on a single laptop JVM with an embedded H2 database. This directory holds the S++ source, a browser demo that lets you place orders against it, and the evidence that the logic reproduces the behaviour of the original OPEX engine.
 
 | What | Where |
 | --- | --- |
@@ -28,7 +28,7 @@ A small spot exchange whose complete trading logic (admission checks, price-time
 
 ## Release 26.12
 
-The full OPEX-to-S++ translation (release 26.12, tag `opex2spp-26.12`, 2026-12-09) is verified against the pinned OPEX at commit `c246a3cf`. Of the 401 business REST endpoints, 373 (93.0%) are verified directly; counting REST endpoints, Kafka handlers and jobs together, 396 of 424 (93.4%). The full regression ran 82 comparer runs: 2,783 checkpoints, 2,728 exact, 55 classified departures, 0 differ. The 28 REST endpoints that are not translated proxy to opex-config, opex-support and opex-storage, which are absent from the pinned open-source tree, plus `/v1/rate/{base}/EXTERNAL`. The full-stack Docker Compose comparison was not part of this run. Measured on 2× AMD EPYC 7571 (Zen 1, 2.2 GHz).
+The full S++ Exchange translation (release 26.12, tag `opex2spp-26.12`, 2026-12-09) is verified against the pinned OPEX at commit `c246a3cf`. Of the 401 business REST endpoints, 373 (93.0%) are verified directly; counting REST endpoints, Kafka handlers and jobs together, 396 of 424 (93.4%). The full regression ran 82 comparer runs: 2,783 checkpoints, 2,728 exact, 55 classified departures, 0 differ. The 28 REST endpoints that are not translated proxy to opex-config, opex-support and opex-storage, which are absent from the pinned open-source tree, plus `/v1/rate/{base}/EXTERNAL`. The full-stack Docker Compose comparison was not part of this run. Measured on 2× AMD EPYC 7571 (Zen 1, 2.2 GHz).
 
 ## The OPEX web client as front end
 
@@ -116,7 +116,7 @@ The demo code in this directory is MIT-licensed like the rest of this repository
 
 ## QService-hosted variant (branch feat/opex-webapp-qsvc)
 
-`qsvc/` holds stage A of moving this demo off embedded H2: the accepted OPEX r2 core (`qsvc/r2-core`, an unchanged copy of the Basic test fixture at b0cbfde) is compiled to a push group, published as a signed hosted jar and run in an embedded QService host (`QServiceHostMain`, QService branch `feat/hosted-host`: sequenced provisioning, read-only query, in-memory store, store selectable by configuration). `qsvc/stagea/StageA.java` drives the generated `submitBuy`/`submitSell` scenarios through it. Measured on a 128-core server, one serial client, 20,000 random GTC/IOC limit orders: about 560 orders/s, p50 1.4 ms (H2 file mode: 51 orders/s, p50 13.6 ms).
+`qsvc/` holds stage A of moving this demo off embedded H2: the accepted S++ Exchange r2 core (`qsvc/r2-core`, an unchanged copy of the Basic test fixture at b0cbfde) is compiled to a push group, published as a signed hosted jar and run in an embedded QService host (`QServiceHostMain`, QService branch `feat/hosted-host`: sequenced provisioning, read-only query, in-memory store, store selectable by configuration). `qsvc/stagea/StageA.java` drives the generated `submitBuy`/`submitSell` scenarios through it. Measured on a 128-core server, one serial client, 20,000 random GTC/IOC limit orders: about 560 orders/s, p50 1.4 ms (H2 file mode: 51 orders/s, p50 13.6 ms).
 
 Stage B (done): `qsvc/demo-layer/demo.spp` adds the credit custody rules to the same push group without touching the r2 core: `creditIn`/`creditOut`/`grantJoy` quantum services, a `CreditLedger` root per trader (quantum `allowance` = moved in minus moved out, with the gateway `mirror` as its counter leg) and nested `TransferReceipt[]` unique by transfer id. Rules, one by one: CR001 reference required, CR003 only CREDIT can move, CR004 amount positive with at most 2 decimals, CR002 replay of the same transfer (same trader, asset, amount) answers duplicate, CR009 same transfer id with another trader, asset or amount is a conflict, CR007 a trader cannot move out more than the net moved in (checked from the ledger and enforced again atomically by the bound `ledger.allowance >= 0`), CR008 the grant must be exactly 1,000,000 JOY, CR010 a second grant under `grant|<trader>` is rejected. The opexv11.app change is only the extra services in the group, the new quantum attributes and keys. `stagea/StageB1.java` exercises these rules through the generated scenarios and the hosted endpoint (all behave as listed; the bound rejection shows as `QUANTUM_BOUND_REJECTED`).
 
