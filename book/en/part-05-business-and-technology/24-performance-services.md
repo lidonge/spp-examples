@@ -1,48 +1,60 @@
-# Chapter 24 — Performance Through Caching and On-Demand Data
+# Chapter 24 — Performance: Caching, On-Demand Data and Optimisation Layers
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-Optimize repeated access, read sets and output sets independently of business service granularity (Chapter 11).
+Performance work in S++ never edits the business source. This chapter covers four techniques: observing where time goes, caching repeated reads, loading and returning only the facts that are needed, and the three layers where optimisations may live. Chapter 11 explains why the size of business services does not have to change for any of them.
+
+Not everything here is finished. Observation and answering from a cache work today. General response projection, compiler pruning of unused role facts and multilevel caches are designs; each section says which is which.
 
 ## Observe Performance Before Choosing an Optimization
 
-APP after/failure can collect query and scenario names, durations and faults, identifying whether product access or saving dominates. No timing code enters SPP. A Java collector can integrate metrics through PHY.
+Measure first. A slow order may be slow because of product reads, stock settlement or saving. A technical service bound in APP to the `after` and `failure` stages (Chapter 23) records each query's and scenario's name, duration and faults, and shows which one dominates. No timing code enters SPP. A Java collector can feed an existing metrics system through PHY. Chapter 27 builds such an observer.
 
-Current interceptors only expose invocation metadata. They cannot modify participants or return a cached answer while skipping a query. Observation fits directly; caches, field selection and response projection belong in query, repository or output adapters.
+Interceptors can read copies of participant facts, and in `before` they can answer a call with a saved response, which skips the call (Chapter 23). They cannot modify participants. Field selection and response projection therefore belong in query, repository or output adapters.
 
 ## Caches Reduce Repeated Access
 
-Ten cart lines may reuse product information. Request caches reuse facts within a call; process caches share across requests; shared caches reduce source-domain reads across application instances.
+A cart with ten lines may need the same product facts several times, and the product domain may be in another process. Caches avoid repeating those reads. There are three scopes:
 
-Remote product names and categories can be cached locally. Business still calls role queries; technical cache hits complete facts without explicit “cache first, database next” in scenarios.
+|Cache|Lives for|Saves|
+|---|---|---|
+|Request cache|One call|Repeated reads of the same product inside one scenario|
+|Process cache|Many requests in one application instance|Reads of slowly changing facts, such as product names and categories|
+|Shared cache|Many application instances|Reads of the source domain across the whole deployment|
 
-Keys must distinguish participant identity, loaded fields and version. Having a name does not imply having price and status. Freshness follows purpose: name display may tolerate age, while settlement needs authoritative mechanisms. Cached balances can support display or preparation, not settlement.
+The scenario does not change. It still calls the role query, for example the product find. When the cache has the facts, it completes them; when it does not, the query runs. Nobody writes "cache first, database next" in a scenario.
+
+Three rules keep a cache honest:
+
+- **The key covers identity, loaded fields and version.** A cached entry that has a product's name does not necessarily have its price and status.
+- **Freshness follows purpose.** A product name shown on a page may be a few minutes old. A price used to settle an order must come from an authoritative source.
+- **Balances are never settled from a cache.** A cached balance may be shown, or used to prepare a request, but the settlement checks the real value (Chapter 20).
 
 ## On-Demand Queries Reduce Read Sets
 
-A role chain may expose many properties while quotation needs only tier, price and quantity. Compile-time use analysis can form a required set, with queries retrieving its sources.
+A role can expose many facts while one service needs only a few. Because the compiler sees every service that uses a role, it can work out which facts are actually needed, and the query can fetch only those. This is a design (Appendix C13), not a finished feature.
 
-Buyer may include name, avatar, address and tier. Discount only needs tier; ordering adds address. Role granularity remains Buyer while loaded volume decreases.
+Example: Buyer has a name, an avatar, an address and a tier. The discount calculation needs only the tier; placing an order also needs the address. The role stays Buyer, but each scenario loads less.
 
 Retain identity, internal baselines and loaded-property markers. An unloaded address must not become an empty saved address. Partial loading and saving need a protocol, not merely shorter SQL.
 
 ## On-Demand Responses Reduce Output Sets
 
-Calculation input and display needs differ. Quotation may use addresses and complete pricing facts while showing only names, quantity, unit price and total.
+What a calculation needs and what a page should show are different. A quotation may use the address and all pricing facts, but the page shows only names, quantity, unit price and total.
 
 APP can define output sets per entry: order summaries, detailed lines, or payment receipt and system result. Roles and contracts retain meaning; output adapters select allowed needed fields.
 
 Queries determine retrieval; response selection determines disclosure. Internal sensitive facts need not reach the page. Selection must cooperate with permissions, masking and replay.
 
-Current generated web interfaces mainly return completed input objects and result information. General projection, role-use query pruning and multilevel caches need further implementation and scope verification. These are optimization methods, not universally completed capabilities. Appendix C13 specifies conditions.
+Today the generated web interfaces mainly return the completed input objects and the result information; APP `@payload` mappings (Chapter 22) already choose the response fields of an endpoint. General projection, role-use query pruning and multilevel caches still need implementation and verification. Appendix C13 states the conditions they must meet.
 
 ## Batching and Execution Paths
 
-Independent goods can use batch or parallel queries. Quantum services can merge requests. Ready ordinary updates can save concurrently.
+Reads of independent goods can be batched or run in parallel (`parallel { }` in a scenario). Quantum services can merge requests into one command. Ordinary updates that are ready can save at the same time (`ordinaryUpdates: PARALLEL`, Chapter 19).
 
-Calculations and validations normally run in the scenario process, avoiding network calls for small work. Compressing large payloads saves bandwidth but adds encoding cost and should follow measurement.
+Calculations and checks normally run in the scenario's own process, so small work costs no network call. Compressing large payloads saves bandwidth but costs encoding time; decide by measurement.
 
-Measure full latency, read/output volume, cache hits and source calls. Faster lists that cause many later detail reads may need adjusted data sets. Appendix C gives experiments.
+Measure the whole request: total time, how much is read and returned, cache hits and calls to the source domain. A list that becomes faster by returning less may cause many detail reads later, and then the data sets need adjusting. Appendix C describes experiments.
 
 ## Optimisation Layers
 

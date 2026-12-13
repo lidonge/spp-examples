@@ -1,22 +1,30 @@
-# Chapter 22 — Generation, Physical Resources and Runtime Configuration
+# Chapter 22 — Code Generation, Interfaces and Target Runtimes
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-Declarative models must become executable code, interfaces, repositories and resource access. Generation performs this conversion and checks model-implementation contracts. Reading output reveals declarations' effects.
+SPP, APP and PHY files describe what the system must do and how it is deployed. The compiler turns them into a program that runs: Java or TypeScript code, REST interfaces, database schemas and runtime configuration. This chapter covers what is generated, what is checked on the way, how interfaces are declared, and the three runtimes the same source can target. Reading the generated output is also a good way to see what a declaration actually does.
 
 ## From Models to Runtime Artifacts
 
-The compiler combines models, calls, role relationships and transaction boundaries with APP/PHY to generate Java models, services, mappings, OpenAPI, DDL and runtime catalogs. Chapter 12 explains the review benefits of deterministic generation.
+The compiler reads the models, the service calls, the role relationships and the transaction boundaries from SPP, and the mappings and resources from APP and PHY. For Petstore it generates, among other things:
 
-Maintain rules in source directories and configuration, not generated Java in target: direct edits may be overwritten by the next build.
+- Java classes for the roles, entities and contracts, such as Buyer and PaymentAgreement;
+- a service for each scenario and atomic service, such as `payShopOrder` and `payOrderFunds`, with the transaction plan of Chapter 19 built in;
+- repository mappings and the DDL that creates tables such as `SHOP_ORDER_LINES`;
+- an OpenAPI description of the scenarios that the front end may call;
+- runtime catalogs that list the resources, plays and quantum attributes the process needs at startup.
+
+The same input always gives the same output. Chapter 12 explains why that helps review.
+
+Change rules in the source files and configuration, never in the generated Java under `target`: the next build overwrites direct edits.
 
 ## Generation and Startup Checks
 
-Generation detects undefined facts, ambiguous binding, illegal calls, unsupported propagation and contradictory resources. Startup checks actual override parameters, environments, identities, provider contracts and readiness.
+Generation stops with an error on undefined facts, ambiguous parameter binding, illegal calls (for example a scenario calling a scenario), unsupported transaction propagation and contradictory resources. Startup then checks what only the running environment knows: override parameters, the selected environment, resource identities (for example whether a LOCAL plan really has one shared connection), provider contracts and readiness.
 
 Resolution does not depend on file names. All domains are validated before any is generated, and APP files are compiled in two passes (tables first), so a provider may sort before or after its consumers, two domains may play each other's roles, and one domain's tables and scope may be split over several APP files. A table or service declared twice is reported with both declaring files.
 
-Static checks do not prove current remote settlement capability, and startup does not replace concurrency or fault tests. Each supplies different evidence.
+Each check gives different evidence. A clean build does not prove that a remote settlement service is reachable and capable today, and a clean startup does not replace concurrency or fault tests.
 
 ## Build and Local Demonstration
 
@@ -47,7 +55,7 @@ Interface technology never appears in SPP. A scenario is business behavior; its 
 
 ## Hosted Pushdown into QService
 
-Some quantum services read and change a structure that lives with the balances, such as an order book. APP can declare them a push group so that they execute inside QService (an S++ Enterprise module) next to the data. From the S++ Exchange (rebuilt from the open-source OPEX exchange) case:
+Normally the application process runs a service and sends only the resulting transfers to QService. Some quantum services, however, read and change a structure that lives next to the balances, such as an exchange order book. Each new order must look at the resting orders, match, and move money and goods. Doing that from the application would cost a network round trip for every look at the book. APP can therefore declare such services a *push group*: they execute inside QService (an S++ Enterprise module), next to the data, and the application sends one command per request. From the S++ Exchange (rebuilt from the open-source OPEX exchange) case:
 
 ```app
 push group OrderBook services recordBuy, recordSell, reconcile, cancelOrder;
@@ -120,15 +128,15 @@ The NestJS target is newer: the acceptance gate defined for it is the same Invoi
 > **Case: an open credit card platform.** [`spp-credit-card`](https://github.com/lidonge/spp-credit-card) is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its sixteen domain packages hold 111 scenarios, and the S++ sources are the requirements: no separate rule catalogue exists. It has 269 native S++ tests, built and run in CI against the public S++ Community SDK. It runs on the native S++ Community runtime, and the same 269 tests pass on the TypeScript target (Node 22 with PostgreSQL 16) and on the Spring Boot with MyBatis target (H2 and PostgreSQL 16, none skipped). A cross-domain call that has neither a fake nor a locally deployed provider fails loudly instead of passing. The S++ Enterprise deployment is planned, not yet available.
 
 
-## Numbers and Resources
+## Numbers and Environments
 
-PHY selects representation and capacity; APP organizes technical mappings. SPP specifies rounding; inexact unsupported conversion must fail rather than silently alter meaning. An application may also declare the in-memory decimal representation in APP, for example `decimal default (32,14) as long128;` (Chapter 24).
+SPP states the precision and rounding of a number, for example `decimal(15,2)`, or `decimal(15,0,DOWN)` with an explicit rounding mode. APP and PHY choose how it is stored and held in memory. An application may declare the in-memory decimal representation in APP, for example `decimal default (32,14) as long128;` (Chapter 24). If a representation cannot hold a value exactly, the conversion must fail with an error; it must never silently change the amount.
 
-develop and testing can use different deployments and plans for one scenario. Compare selected environment, generated catalog and startup arguments rather than using artifacts from one to prove another.
+One scenario can run with different plans in different environments. Petstore's develop environment uses LOCAL with all four domains in one process; its testing environment deploys two domains and a unified quantum store. A test that passed in one environment proves nothing about the other. To know what ran, compare the selected environment, the generated catalog and the startup arguments.
 
 ## Verify That Declarations Are Honored
 
-A successful build establishes source-generation checks, not actual business completion. Execute scenarios and verify results. The later Petstore practice follows requirements through fund and stock movement to show the architecture as a complete system.
+A successful build proves that the source passed the generation checks. It does not prove that the business works. Run the scenarios and check the results: the native `.spptest` tests and the parity runs above do exactly that. Part VI follows Petstore from requirements through fund and stock movements to show the whole architecture working as one system.
 
 ---
 

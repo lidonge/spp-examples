@@ -2,47 +2,90 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-Participant identity, fact ownership and storage location are distinct. A Buyer can contain facts maintained by several owners.
+Three questions about a fact are easy to mix up. Who is this participant (identity)? Who is allowed to change this fact (ownership)? Where is it stored (storage)? This chapter keeps the three apart. One Buyer can carry facts that three different owners maintain.
 
 ## Borrowed and Owned Facts
 
-Customer name is borrowed through role playing and maintained by the customer domain. Tier belongs to Buyer; wallet settlement belongs to quantum storage. Ordinary role insert, update and delete write only their own table, without cascading to players.
+In Petstore, the shop domain declares a Buyer role:
 
-This prevents goods updates altering products and cart saves implicitly modifying buyers. Entity maintenance is explicit through the original domain's services.
+```spp
+Role Buyer {
+    business("Membership account number used to identify the buyer and verify order ownership") String membershipNumber;
+    business("Registration number of the linked customer-domain subject") String customerNumber;
+    String name;
+    String email;
+    String address;
+    MemberTier tier;
+    quantum decimal(19, 2) wallet;
+}
+```
 
-## Contracts Retain Settlement Facts
+The shop's APP says that a person from the customer domain plays this role:
 
-An order for “Kitten Food 1kg” must retain that name after the merchant renames it “Kitten Formula Food 1kg.” Current product pages show the new name; the old order describes what was purchased.
+```app
+play Buyer by customer.Person {
+    customerNumber = customerNumber;
+    name = name;
+    email = email;
+    address = address;
+}
+```
 
-Current names and agreed contract names have different duties. Order queries must not overwrite historical names from today's products. APP storage and mapping configuration implements this requirement; ordinary role relationships alone do not imply it.
+The Buyer's facts now have three owners:
 
-For example, a bank's failure-disposition record must preserve the deposit or reversal contract at the time of failure, including the system-provided cause, service, phase and recovery status. Saving only an association and later querying current facts can change the record's meaning as balances or contracts change.
+|Fact|Owner|How it changes|
+|---|---|---|
+|`name`, `email`, `address`|The customer domain (`Person`)|Only through the customer domain's services, including its implicit CRUD such as `insertPerson`. The shop *borrows* them by role playing|
+|`tier`|The shop domain (Buyer)|Shop services that update the Buyer|
+|`wallet`|The quantum store|Only through quantum transfers (Chapter 20)|
 
-APP `snapshot` now preserves explicitly declared associated participants and collections as historical snapshots. Queries do not continue filling those snapshot subtrees through role or association chains, and current quantum balances do not overwrite historical balances inside them. Ordinary live associations still follow their normal completion rules. APP configuration distinguishes these uses; see the [bank snapshot verification](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/latest-refactoring-verification.md).
+Borrowed facts are read-only for the borrower. When the shop saves a Buyer, the insert, update or delete writes only the Buyer's own table. It does not cascade to the Person. In the same way, saving goods in the shop does not edit the product catalogue, and saving a cart does not quietly change the buyer. When shop registration must create the person as well, the scenario says so by calling the customer domain's `insertPerson` next to `insertBuyer`. Every change has one visible entry point.
+
+## Contracts Keep the Facts of the Agreement
+
+An order for "Kitten Food 1kg" must keep that name after the merchant renames the product "Kitten Formula Food 1kg". The product page shows the new name. The old order must still say what the buyer actually bought, at the price agreed on that day.
+
+So a current name and an agreed name have different jobs. An order query must not refill the historical name from today's product. Role relationships alone do not give this behaviour; the APP declares it. Petstore's order lines keep their name and unit price as a snapshot:
+
+```app
+table SHOP_ORDER_LINES(OrderLine) {
+    primarykey(OrderLine.lineNumber);
+    auto OrderLine.lineNumber prefix "ORDER-LINE";
+    foreignkey(OrderLine.goods) references Goods;
+    snapshot(OrderLine.name, OrderLine.unitPrice);
+}
+```
+
+`snapshot` stores the listed facts with the order line when it is written. Later queries return the stored values, not the product's current ones.
+
+The same need appears in banking. A record of a failed deposit or reversal must keep the contract as it was at the moment of failure: the cause, the service, the phase and the recovery status that the system reported. If the record kept only a link and read current facts later, its meaning would change as balances and contracts changed.
+
+APP `snapshot` can also cover associated participants and collections that are declared explicitly. Queries then do not refill those snapshot parts through role or association chains, and current quantum balances do not overwrite the historical balances inside them. Ordinary live associations still load their current facts as usual. See the [bank snapshot verification](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/latest-refactoring-verification.md).
 
 ## Identity and Query Baselines
 
-APP locates participants through keys, business credentials or combinations. The compiler supplies business-invisible entity keys; actual order and membership numbers remain business facts (Chapter 13).
+APP finds a participant by a key, a business credential or a combination of facts. The compiler adds technical entity keys that the business never sees. Real order numbers and membership numbers stay business facts (Chapter 13).
 
-Built-in queries retain internal baselines for subsequent saves. Version comparison uses the originally queried revision, not a fresh revision read just before writing. A missing baseline, changed identity or competing modification requires explicit conflict handling. Chapter 19 describes the execution policy.
+When a built-in query loads a participant, the runtime also keeps a hidden *baseline*: the revision of the row as it was read. A later save of that participant compares against this baseline, not against a fresh revision read just before the write. Example: you read a profile at revision 7 and change the phone number. Meanwhile someone else saves the address, so the row is now at revision 8. Your save sees that 7 is no longer current and reports a conflict instead of overwriting the new address. A missing baseline or a changed identity is also a conflict that must be handled explicitly. Chapter 19 explains the locking rules that use these baselines.
 
-## Master-Detail
+## Master and Detail
 
-An order is Master; each line is Detail, recording quantity and agreed unit price. Cart and cart lines use the same structure.
+An order is a *master* record. Each order line is a *detail* that records quantity and agreed unit price. A cart and its lines have the same structure.
 
-The example preserves detail identities and completes members and related participants via query metadata. Saving Master does not replace explicit insertion, modification or deletion of Details.
+The runtime keeps the identity of each detail, and query metadata fills in the details and their related participants. Saving the master does not insert, change or delete details by itself. Each detail change is an explicit operation. When a buyer places an order, the scenario deletes the old cart lines, inserts the agreed order lines and saves the order and the cart, each as a visible step. Nobody treats the whole order with its lines as one blob that may be overwritten freely.
 
-Ordering explicitly deletes old cart lines, inserts agreed order lines and saves order and cart. Visible operations identify ownership rather than treating the whole aggregate snapshot as freely overwritable.
+## Opening an Account Creates Zero Facts
 
-## The Lifecycle of Zero Facts
+Opening a wallet and putting money into it are different events. Opening creates the wallet's quantum position with the value zero, so that later transfers have somewhere to go. Funding is a conserved transfer from another position (Chapter 20).
 
-Establishing zero quantum facts differs from crediting nonzero funds. Account opening prepares storage for future transfers; funding requires conserved quantum settlement.
+Petstore registers a customer with ordinary inserts inside one transaction: `insertPerson(buyer)`, `insertBuyer`, `insertCart` and a receipt. The scenario writes nothing about the wallet. What happens next depends on where the facts are stored:
 
-With role and quantum facts in one database, a common local transaction establishes them. With split storage, the built-in runtime commits role records and a durable technical recovery task locally, then creates remote zero records after confirmation. Local rollback removes both. Remote unavailability or lost responses retain the task for retry. Retry creates only missing zero records, never overwrites settled values, and produces no quantum transaction journal entry.
+- **One database.** The Buyer row and the zero wallet position are written in one local transaction. They commit or roll back together.
+- **Split storage** (the quantum store is a separate resource). The runtime commits the Buyer row together with a durable technical *recovery task* in the local database. After that commit it creates the zero position in the remote quantum store. If the local transaction rolls back, both the row and the task disappear. If the remote store is unavailable, or its answer is lost, the task stays and is retried. A retry creates only the missing zero positions. It never overwrites a value that transfers have already changed, and it writes no quantum journal entry, because no value moved.
 
-Scenarios still call role insertion without manually splitting opening or writing business compensation. Opening is not fully successful before remote zero records exist. The current mechanism covers built-in JDBC ordinary and quantum repositories; see [split zero-record recovery](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/petstore/docs/quantum-opening-recovery.md).
+In both cases the scenario only calls the role insert. It does not split the opening into steps and does not write compensation. Opening counts as complete only when the zero positions exist. The current mechanism covers the built-in JDBC ordinary and quantum repositories; see [split zero-record recovery](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/petstore/docs/quantum-opening-recovery.md).
 
-Every fact should have an owner, locator and maintenance entry. See the [transaction and storage specification](../../references/transaction-storage-v1.md).
+The rule of this chapter in one line: every fact needs an owner, a way to locate it and one maintenance entry. See the [transaction and storage specification](../../references/transaction-storage-v1.md).
 
 ---
 

@@ -2,21 +2,33 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-A repeated request must not duplicate business effects. Distinguish request identity, business duplicate rules, concurrent writes and uncertain outcomes.
+A repeated request must not repeat its business effect. Four different problems hide behind "repeated", and each has its own protection:
+
+|Problem|Example|Protection|
+|---|---|---|
+|The same request arrives twice|The page retries a payment whose answer was lost|Idempotency: request identity|
+|Two requests do the same thing by accident|A double click sends "add to cart" twice|Duplicate guard: a time window|
+|Two different requests compete|Two clerks edit one profile|Optimistic locking (Chapter 19)|
+|Nobody knows whether a request committed|A timeout|Confirmation before retry|
 
 ## Idempotency Identifies the Same Request
 
-A 100-dollar payment may settle without its response reaching the page. Retrying the same identity and content should restore the result, not debit again.
+A payment of 100 dollars settles, but the answer never reaches the page. The page sends the request again. The second attempt must return the first result, not debit the buyer again.
 
-Current remote-update protocols identify caller, caller serial and target service. Identical content replays original participant facts and result; changed amount or payee under the same serial conflicts. Registration tracks running, completed and recovery-needed requests, not just a seen flag.
+The current remote-update protocol identifies a request by three things: the caller, the caller's serial number for this request, and the target service. Then:
 
-An order number and technical request serial differ. One order has many processing activities; a retry must retain the original call identity. New serials on every retry prevent recognizing the same payment.
+1. The first request with serial S-501 is registered as *running*, executes and is registered as *completed* with its result.
+2. A retry with S-501 and the same content gets the original participant facts and result back. Nothing executes again.
+3. A request with S-501 but a different amount or payee is a conflict and is rejected (Chapter 25 explains content fingerprints, one way to make this comparison).
+4. A request whose outcome is not yet clear is registered as *recovery needed*, not simply as "seen".
+
+The serial number is not the order number. One order goes through many activities, such as payment, shipping and refund, and each call has its own serial. A retry must reuse the serial of the original call. A client that creates a new serial on every retry makes the same payment impossible to recognize.
 
 ## Duplicate Guards Identify Repeated Operations
 
-Transport idempotency concerns one request; UI guards also catch similar clicks with different serials. Repeated “add to cart” may be one accidental action.
+Idempotency recognizes one request sent twice. A duplicate guard recognizes two *different* requests that look like one accidental action. A double click on "add to cart" produces two requests with two serials; idempotency treats them as different, but the buyer meant one.
 
-APP declares identity keys, facts and a window, such as buyer, goods and quantity. After expiration, another addition can be legitimate; rejection must not be permanent.
+APP declares which facts identify such a duplicate and for how long, for example "same buyer, same goods, same quantity within 2 seconds". After the window ends, the same addition can be legitimate again: the buyer may really want two. So the rejection must never be permanent.
 
 Whether an order can be paid again is SPP business eligibility. Expired technical windows do not make it payable or imply no previous settlement. Both protections cooperate.
 
@@ -24,15 +36,15 @@ Current remote idempotency and UI guards are separate. Local calls do not repeat
 
 ## Optimistic Locking Protects Competition Between Different Requests
 
-Two legitimate profile edits may share stale facts without being duplicates. Conditional updates compare query baselines and reject overwrites after new versions. Quantum services apply deltas and actual bounds.
+Two legitimate edits of one profile are not duplicates, but they can still collide when both start from the same old facts. Conditional updates compare the query baseline and reject a write after a newer version (Chapter 19). Quantum services apply deltas and check the real bounds at settlement (Chapter 20).
 
-Deduplication, versions and quantum settlement protect repeated calls, competing replacement and quantitative change respectively. One duplicate key cannot replace all three.
+So three mechanisms protect three different things: deduplication protects against repeated calls, versions against competing overwrites, and quantum settlement against wrong amounts under competition. One duplicate key cannot do the work of all three.
 
 ## Confirm Outcomes Before Retrying
 
-Timeout may mean uncommitted work or lost confirmation of committed work. APP queries original execution or retains recovery status. Repeating an entire uncertain scenario can duplicate debit or acceptance.
+A timeout may mean the work never committed, or that it committed and only the confirmation was lost. APP looks up the original execution by its identity, or keeps it in recovery status. Repeating a whole uncertain scenario with a new identity can debit twice or accept twice.
 
-Confirmed full restoration with no independent stage committed may permit retry. Partial or unknown completion needs continued original recovery. Quantum inverses are automatic; ordinary restoration follows version contracts; business handling follows rules. Part IV, Chapter 21, distinguishes them.
+A retry is safe when the system has confirmed that everything was restored and no independent stage committed. If completion is partial or unknown, the original request's recovery continues instead. Quantum inverses are automatic; ordinary restoration follows version contracts; business handling follows rules. Part IV, Chapter 21, distinguishes them.
 
 Retries need deadlines, limits and backoff. Exhaustion does not create a compensation policy; preserve evidence and enter defined technical handling.
 
@@ -48,7 +60,7 @@ Current after/failure are observation stages, and failures do not replace origin
 
 Memory-only registration can forget requests after restart. Required update recovery uses durable identities and results coordinated with actual settlement.
 
-The framework supports memory and JDBC stores with different capabilities. Unknown or partially committed records cannot expire into brand-new requests. Split zero creation also uses durable technical tasks rather than new business compensation. Central strategies keep scenarios focused on results rather than rewritten retry protocols.
+The framework supports two stores for request registrations: a memory store, which is fast but forgets on restart, and a JDBC store, which survives restarts. Unknown or partially committed records cannot expire into brand-new requests. Split zero creation also uses durable technical tasks rather than new business compensation. Central strategies keep scenarios focused on results rather than rewritten retry protocols.
 
 ---
 

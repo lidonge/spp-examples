@@ -1,16 +1,50 @@
-# Chapter 19 — Transaction Boundaries, Execution Plans and Deployment Capabilities
+# Chapter 19 — Transaction Boundaries, Locking and Failure Handling
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-“These changes must hold together” is a business requirement; resources and protocols are implementation. SPP expresses boundaries with transaction, APP selects strategy, PHY supplies real resources, and generated plans connect them.
+"These changes must hold together" is a business requirement. Which database, which lock and which protocol make them hold together is implementation. S++ splits the two. SPP marks the boundary with `transaction { }`. APP chooses the strategy. PHY supplies the real resources. The compiler generates a plan that connects them.
 
-## Ordinary Updates Default to Optimistic Locking
+Petstore's order payment shows a boundary:
 
-The system retains query baselines. After scenario calculation and validation, built-in updates conditionally write against those baselines. If another request changed ordinary facts, the update reports conflict rather than overwriting them. APP defines retry or recovery.
+```spp
+Scenario payShopOrder(Buyer, Merchant, ShopOrder, PaymentAgreement) {
+    checkBuyerCredential;
+    initializePaymentAgreement;
+    configureMerchantLookup;
+    parallel {
+        findBuyer;
+        findMerchant;
+    }
+    identify(buyer);
+    identify(merchant);
+    findShopOrder;
+    identify(shopOrder);
+    checkOrderOwner;
+    checkPaymentEligibility;
+    preparePayment;
+    preparePaymentAgreementReceipt;
+    transaction {
+        transaction REQUIRED {
+            payOrderFunds bounds {
+                buyer.wallet: [0, null];
+                merchant.cash: [0, null];
+            };
+        }
+        updateShopOrder;
+        insertReceipt(paymentAgreement.receipt);
+    }
+}
+```
 
-Two requests read one profile. The first changes address; the second changes phone using stale facts. Its save must detect the changed baseline instead of restoring the old address with the whole old profile. Optimistic locking avoids holding a record lock throughout query and calculation while checking competition at write time.
+Everything before `transaction` reads, checks and calculates. Nothing is written yet. Inside the boundary there are three changes: the quantum update `payOrderFunds` moves money from the buyer's wallet to the merchant, `updateShopOrder` marks the order paid, and `insertReceipt` stores a receipt. The business rule is simple: all three happen, or none of them does. The rest of this chapter explains how the runtime keeps that promise and what happens when it cannot.
 
-Finds that load the participants of an updating service are plain snapshot reads, inside or outside a transaction. They take no row locks. Locking happens afterwards, once per transaction, so two scenarios that find the same positions in opposite order cannot deadlock in the database before they reach the quantum step.
+## Ordinary Updates Use Optimistic Locking
+
+When a query loads a participant, the runtime keeps its baseline revision (Chapter 18). After the scenario has calculated and checked, a built-in update writes only if the row still has that revision. If another request changed the row in the meantime, the update reports a conflict instead of overwriting it. APP decides whether to retry or how to recover.
+
+Example: two requests read the same customer profile. The first changes the address and saves. The second changes the phone number, but it still holds the old address. Its save must detect the changed revision. Otherwise it would write the whole old profile back and silently undo the new address. This is *optimistic* locking: no lock is held while the scenario reads and calculates, and competition is checked only at the moment of writing.
+
+The finds that load participants are plain snapshot reads, inside or outside a transaction. They take no row locks. Locks are taken later, once per transaction. So two scenarios that find the same positions in opposite order cannot deadlock in the database before they reach the quantum step.
 
 |Queried Facts|What Protects Them|
 |---|---|
@@ -19,82 +53,68 @@ Finds that load the participants of an updating service are plain snapshot reads
 |Participant with ordinary and quantum facts|Ordinary facts are protected by the revision compare at the write; quantum facts by the sorted settlement lock|
 |Query the APP declares `locked`|Keeps its row lock, because the application asked for it; declare it only on one scalar key|
 
-SPP does not write select for update. The runtime locks at the write and at settlement, not at the find. Locking an ordinary record does not mean locking wallet quantum facts. The [transaction reads reference](../../references/spp-transaction-reads.md) describes the earlier read-locking design; this chapter reflects the current rule.
+SPP has no `select for update`. The runtime locks at the write and at settlement, not at the find. Locking an ordinary record does not lock the wallet's quantum facts. The [transaction reads reference](../../references/spp-transaction-reads.md) describes the earlier read-locking design; this chapter reflects the current rule.
 
-## Local Joint Commit
+## LOCAL: One Resource, One Commit
 
-Petstore develop uses LOCAL. Domains share a JVM and the required database, schema and connection resources, so quantum and ordinary changes enter one local transaction. Recovery applies within that resource scope. A LOCAL transaction whose calls make no quantum transfer commits as a plain JDBC transaction on its one shared resource; a quantum transfer in LOCAL still requires that shared resource.
+Petstore's develop environment selects the LOCAL mode in its APP:
 
-The same database name does not prove a common transaction connection. Separate processes do not gain LOCAL merely by accessing one database. Compilation and startup validate actual identities.
+```app
+transactions {
+    mode: LOCAL;
+    resource: shopRecordsResource;
+    ordinaryUpdates: PARALLEL;
+}
+```
 
-## Phased Execution
+LOCAL means that all domains of the application run in one JVM and share one database resource: the same database, schema and connection. The quantum positions and the ordinary tables live in that one resource. So in `payShopOrder` the wallet transfer, the order update and the receipt insert enter one local database transaction. If the receipt insert fails, the database rolls back the transfer and the order update too. Nobody has to write recovery code, because nothing was committed.
 
-Outside LOCAL, a concentrated quantum group may settle first, followed by ordinary groups according to mode. Saga restores committed phases. A later ordinary rollback cannot undo an already committed quantum change.
+A LOCAL transaction that moves no quantum commits as a plain JDBC transaction on the shared resource. A quantum transfer in LOCAL also needs that shared resource.
 
-Plans require explicit recovery capabilities. Unsupported combinations should be rejected rather than inventing compensation. Joint success across phases differs from single-resource atomic commit.
+Two cautions. The same database *name* does not prove a shared connection. And separate processes do not get LOCAL just because they reach one database. Compilation and startup check the actual resource identities and refuse a LOCAL plan they cannot honour.
 
-## Conservation Execution Modes
+## Quantum First Inside a Boundary
 
-The same quantum services can be executed in three mutually exclusive ways, selected by the PHY profile:
+Inside a boundary the compiler schedules the quantum updates before the ordinary updates. In `payShopOrder`, `payOrderFunds` runs first. `updateShopOrder` and `insertReceipt` run after it, and with `ordinaryUpdates: PARALLEL` they may run at the same time.
 
-|Mode|Who applies the transfers|Idempotency and reversal|
-|---|---|---|
-|Central quantum store|One store shared by all domains of the application; cross-domain transfers are local by design|Framework idempotency store|
-|QService|A separate conservation executor receives each transaction's transfers as one command|Inside the service: request identity, audit evidence and reversal by negated deltas|
-|TCC (S++ Enterprise)|Try/confirm/cancel branches on each domain's own tables: APP names the reserved columns, the compiler generates the three phases and the open-source DTM server coordinates|DTM sub-transaction barrier in each domain database; reversal as the saga's compensating branch|
+This order is safe because of an S++ rule: built-in ordinary updates contain no query, calculation or check. They only write facts that the scenario has already prepared. Writing the order row cannot change how much money moves, and the transfer does not read the order row. The order is also useful: the step most likely to fail, a wallet bound, runs first. If the wallet is short, nothing else is attempted.
 
-Switching mode replaces the PHY profile only (TCC also names its reserved columns in the APP tables); SPP models and APP conservation declarations stay unchanged, and the same tests must agree on every mode. A distributed transaction coordinator, open source where possible, is likewise a PHY choice. S++ Community, the open-source edition, runs an application in one process with the standard central quantum store in the application database; QService, the high-performance central quantum store, multi-process deployment and the distributed transaction engines are S++ Enterprise modules.
+Quantum deltas may also be merged or reordered with each other, but only within the rules of one command and its settlement (Chapter 20). "Quantum first" describes the order of phases. In LOCAL, all phases still commit together at the end.
 
-QService executes each command in several spaces (replicas) and accepts the result by majority. Quantum durability comes from this in-memory replication, not from forcing every transaction to disk; a read answers only when a majority of spaces hold the same value. A single-node deployment without replicas needs a local durable store. Spaces keep no journal of their own, and a space in the minority corrects itself per transaction: it rolls back its own execution and re-applies the authoritative result, rather than copying a whole space. The public exchange demo currently uses an interim memory-mapped request log replayed at start (Chapter 38).
+## Split Storage: Phases and Reverse Transfers
 
-### Arbitration modes
+Outside LOCAL, the quantum positions and the ordinary tables may sit in different resources: for example a central quantum store and a separate order database. There is no single database transaction that covers both. The plan then runs in *phases*:
 
-The coordinator sends every command to all spaces of a set and collects their results. Only the arbitration step differs between the two modes, which are selected per service or group in the PHY profile (vote mode is the default).
+1. The quantum group settles and commits in the quantum store. The money has moved.
+2. The ordinary updates commit in their own database.
 
-|Mode|Which result wins|Divergence between spaces|Needs|
-|---|---|---|---|
-|Vote mode|The majority|A fault; the minority space is corrected per transaction (roll back its own execution, apply the authoritative result)|Nothing beyond the spaces|
-|Primary-space mode (design; implementation pending)|The result of the primary space; there is no vote|Expected, not a fault; the other spaces are synced to the primary's result per transaction|A liveness backend (below)|
+Suppose step 2 fails: the order database rejects `insertReceipt`. The transfer of step 1 is already committed, and a later ordinary rollback cannot undo it. The runtime therefore *reverses* it: it applies the opposite transfer, `merchant.cash -> buyer.wallet` with the same amount, under the original request's identity, so the reversal happens once. The scenario contains no code for this. There is no undo log of old balances; the reversal is just another conserved transfer (Chapter 21 explains why this keeps later activity intact).
 
-In primary-space mode the primary is chosen from a successor order configured in advance (for example S1, then S2, then S3) that is identical in every coordinator, so coordinators never disagree about who is primary. Primacy only moves forward: when the primary dies, the next space in the order takes over with a higher generation, and a recovered former primary rejoins at the end of the order. The coordinator logs the primary's result before it answers the caller, so a new primary is synced from that log and nothing is matched twice. The mode suits conflict-heavy work, such as matching a market or settling a hot account, because one space decides the outcome and the uncertainty of concurrent execution is removed.
+If several ordinary phases commit one after another, each in its own local transaction, the plan is a *saga*: a sequence of local transactions in which every committed step has a compensating step that undoes it. On failure the compensations run in reverse order. Chapter 21 shows how APP declares them.
 
-The cost of primary-space mode is resources, not throughput. Whether a space is dead is decided by a pluggable liveness service outside the transaction path (keepalives are asynchronous and the generation check is a single comparison):
+A plan must state which recovery each phase has. A combination that has no recovery should be rejected at build or startup, not patched with invented compensation. Joint success across phases is weaker than an atomic commit in one resource, and the result reports which phases committed.
 
-|Liveness backend|Use|
-|---|---|
-|etcd lease (default)|Production; a three-node etcd cluster. A space that loses its lease fences itself.|
-|ZooKeeper (Curator) or Kubernetes Lease|Optional, for sites that already run one|
-|In-process timeout|Single-host tests and S++ Community|
-
-### Joining a space and the coordinator log
-
-A new or recovered space joins by a block-by-block rolling snapshot. The coordinator assigns a source space, which freezes one block at a time, forwards the operations it holds for that block, sends the block and unfreezes it; all other blocks keep working. The joining space overwrites the block, applies the forwarded operations and answers for that block from then on, so it comes online partly before it is complete. Until all its blocks are synced it returns results only for synced blocks, and the coordinator corrects any early result per transaction. If the source dies, the join resumes from another normal space.
-
-The coordinator keeps the only flow: a log of every command, written before the command is sent and completed when the results return, and shipped to a hot-standby coordinator. With no standby, the coordinator writes the log itself. There is no coordinator election and no lease between coordinators; a deployment gives the application one address by ordinary hot-standby means. Spaces hold no log and no file of their own.
+Where the quantum group itself runs, a central store in the application database or the QService conservation executor, is chosen in PHY. Chapter 20 describes those execution modes.
 
 ## Nested Boundaries
 
-REQUIRED joins the current boundary; ending it does not commit separately. Payment uses it for a logical scope, not independently committing payment before order.
+`REQUIRED` joins the boundary that is already open. Ending the inner block does not commit anything by itself. In `payShopOrder`, the inner `transaction REQUIRED { payOrderFunds ... }` marks a logical scope for the payment. The payment does not commit before the order update; it commits with the outer boundary.
 
-REQUIRES_NEW is independent and does not automatically enter the outer recovery chain. Independent account opening may remain completed after outer failure and needs its own handling. Appendix E describes example-backend propagation support.
+`REQUIRES_NEW` opens an independent transaction that commits on its own. It does not join the outer recovery chain. Example: an account opening that must stay valid even if the rest of the request fails. If the outer transaction later fails, the opened account remains, and the business must decide what to do with it. Appendix E lists which propagation modes each example backend supports.
 
-## Automatic Quantum-First Planning
-
-Ordinary updates are built-in and contain no business query, calculation or validation. Scenarios supply complete facts through preparation and quantum results.
-
-Ordinary saves do not affect quantum inputs or outcomes; fixed quantum deltas can be aggregated or reordered only under the applicable command and settlement constraints. The compiler therefore schedules quantum transactions before ordinary updates within a boundary, allowing unordered or merged execution. Serial groups arrange post-settlement calculations and validations before ready saves run concurrently. Runtime supplies context, resources, joining and failure handling. “After quantum services” describes phases; LOCAL can still commit them together at the end.
+Two sibling boundaries in one scenario are independent too. The reservation example later in this chapter saves the acceptance in a first transaction, then reserves stock in a second one.
 
 ## Business Rejection and Technical Failure
 
-SPP omits `try/catch/throw`: business conditions are explicit checks, while APP defines technical-failure policy and runtime/PHY execute it. A failing check exits its enclosing bare block; at transaction scope it rolls back the transaction. `breakTransaction` rolls back from any depth (Chapter 15).
+SPP has no `try`, `catch` or `throw`. A business condition is an explicit check. A failing check leaves its enclosing block; at transaction level it rolls back the transaction. `breakTransaction` rolls back from any depth (Chapter 15). Technical failures, such as a lost connection or a timeout, follow a policy that APP defines and the runtime and PHY carry out.
 
-A database failure is not evidence that an order is absent; a payment timeout is not evidence that settlement failed. APP must confirm uncertain outcomes before retry or business disposition. Generated Java and runtime may use exceptions internally. See [participant execution](../../references/spp-participant-execution.md).
+Keep the two apart. A database error does not prove that an order is absent. A payment timeout does not prove that settlement failed: the money may have moved and only the answer was lost. APP must confirm an uncertain outcome before any retry or business decision. Generated Java and the runtime may use exceptions internally; SPP never sees them. See [participant execution](../../references/spp-participant-execution.md).
 
-## Business Failure Compensation
+## Business Failure: What Should Happen Next?
 
-SPP handles business failures: once conditions are known not to hold, what should happen to established results? Different businesses may choose different responses.
+When a business condition turns out to be false after some results already exist, the business must decide what happens to those results. Different businesses choose differently.
 
-Insufficient inventory may lead to waiting for restocking or cancellation and refund. The framework confirms reservations and payment, but cannot choose for parties. `transaction { ... } fail { ... }` expresses post-failure business operations. Technical execution and recovery occur first; the adjacent fail receives failure facts. Its saves use a new explicit transaction.
+Insufficient stock may lead to waiting for a restock, or to cancellation and refund. The framework can confirm what was reserved and what was paid, but it cannot choose for the parties. `transaction { ... } fail { ... }` states the business response. Technical rollback and recovery run first; then the `fail` block receives the facts of the failure. Any saves in `fail` use a new, explicit transaction.
 
 |Failure|Decision Required from Business Developers|
 |---|---|
@@ -104,13 +124,13 @@ Insufficient inventory may lead to waiting for restocking or cancellation and re
 |Application independently accepted but approval rejected|Keep for retry or mark rejected/canceled, and decide fee treatment|
 |Goods delivered but later business cannot finish|Return, refund or another remedy; state changes do not return physical goods|
 
-These are decisions, not a universal instruction to reverse all steps. Uncommitted changes can roll back; quantum services automatically reverse original transactions without a separately written business inverse. Business still decides cancellation, release or continued fulfillment. Later partial refunds or fees are new activities, not erasing original payment history.
+These are decisions, not a general order to undo every step. Uncommitted changes roll back. Committed quantum changes are reversed automatically, without a business inverse written by hand. The business still decides on cancellation, release or continued fulfilment. A later partial refund or fee is a new activity; it does not erase the original payment history.
 
-Compensation respects layering. Refund eligibility is SPP; timeout executing the refund is APP. SPP defines qualifications, amounts and result; APP confirms, retries and recovers. Timeout is not business rejection.
+The layers stay separate here too. Whether a refund is allowed, and for how much, is SPP. What to do when executing the refund times out is APP: confirm, retry, recover. A timeout is not a business rejection.
 
-## Example: Retain an Accepted Reservation and Record Rejection
+## Example: Keep an Accepted Reservation and Record the Rejection
 
-Petstore saves acceptance before reserving inventory. With ten available and eleven requested, acceptance exists but reservation cannot settle. The scenario retains the original number and records rejection for insufficient stock. From the [actual scenario](../../../demos/petstore/src/main/spp/petshop/reservation/petshop-scene-reserveShopPet.spp), omitting initial checks:
+Petstore saves the acceptance of a reservation before it reserves stock. With ten pets available and eleven requested, the acceptance exists but the reservation cannot settle. The scenario keeps the reservation number and records a rejection for insufficient stock. From the [actual scenario](../../../demos/petstore/src/main/spp/petshop/reservation/petshop-scene-reserveShopPet.spp), without the first checks:
 
 ```spp
 transaction { insertPetReservationAgreement; }
@@ -128,25 +148,27 @@ transaction {
 }
 ```
 
-The first transaction independently saves acceptance; failure of the later one does not delete it. Success marks RESERVED. Failure first rolls back uncommitted effects or automatically reverses the settled quantum phase, then enters fail.
+What happens, step by step:
 
-`ResultInfo` is a built-in scenario participant, not an input declaration. The example acts only for ROLLED_BACK or REVERSED: confirmed rollback or recovery of committed phases. It re-queries stock, calculates rejection and saves state in a fresh transaction, outside the failed boundary.
+1. The first transaction saves the acceptance and commits. A later failure does not delete it.
+2. The second transaction tries to move 11 from `available` to `reserved`. The bound `available: [0, null]` fails, because 10 − 11 is below zero.
+3. The runtime rolls back the uncommitted effects of that transaction. Had the quantum phase already committed in split storage, it would reverse it instead.
+4. The `fail` block runs. `ResultInfo` is a built-in scenario participant that describes the failure; it is not declared as an input. The block acts only when the recovery status is `ROLLED_BACK` or `REVERSED`, that is, when the system has confirmed that no stock movement remains.
+5. It reads the stock again, calls `rejectPetReservation` and saves the agreement in a fresh transaction, outside the failed one.
 
-[Rejection calculation](../../../demos/petstore/src/main/spp/petshop/reservation/petshop-35-reservation.spp) marks REJECTED and distinguishes INSUFFICIENT_STOCK from RESERVATION_NOT_COMPLETED using recovered stock and requested quantity. Ten available against eleven yields the same reservation number, insufficient-stock reason and unchanged 10 available/0 reserved. A later ordinary-save fault despite sufficient stock instead records reservation not completed.
+The [rejection calculation](../../../demos/petstore/src/main/spp/petshop/reservation/petshop-35-reservation.spp) marks the reservation REJECTED. It uses the recovered stock and the requested quantity to tell INSUFFICIENT_STOCK apart from RESERVATION_NOT_COMPLETED. Ten available against eleven gives the same reservation number, the insufficient-stock reason and unchanged stock: 10 available, 0 reserved. If stock was sufficient but a later ordinary save failed, the reason is reservation not completed.
 
-fail does not manually add inventory back. System rollback or automatic reversal handles that; fail expresses the business choice to preserve acceptance and record final rejection.
+The `fail` block does not add the stock back by hand. Rollback or automatic reversal does that. `fail` only expresses the business choice: keep the acceptance and record a final rejection.
 
-Unknown outcomes give RECOVERY_REQUIRED, so this example does not declare safe rejection. fail may record pending verification facts, but technical failure continues to APP and is not considered recovered merely because fail ran. After successful handling, status remains FAILED with handled true, rather than converting the original transaction to success. Current support is outer transaction fail in serial scenarios; multiple input contracts use `fail(targetContract)`. See [failure and system results](../../references/spp-transaction-failure-handling.md).
+If the outcome is unknown, the status is `RECOVERY_REQUIRED`, and this example does not record a rejection. A `fail` block may record facts that are pending verification, but the technical failure still goes to APP. Running `fail` does not mean the failure is recovered. After successful handling the status stays FAILED with handled set to true; the original transaction does not turn into a success. Today `fail` is supported on an outer transaction in a serial scenario; with several input contracts, write `fail(targetContract)`. See [failure and system results](../../references/spp-transaction-failure-handling.md).
 
-## Technical Recovery Policy
+## Technical Recovery and Actual Results
 
-APP defines original-request confirmation, permitted retries, durable recovery tasks and escalation. A timeout alone does not trigger cancellation or refund. The same policy applies to compensation execution: confirm actual effects and prevent duplicates before reporting completion.
+APP defines how the original request is confirmed, which retries are allowed, which recovery tasks are stored durably and when a case is escalated to people. A timeout alone never triggers a cancellation or a refund. Compensation follows the same rule: confirm the real effect and prevent duplicates before reporting it complete.
 
-## Report Actual Results
+A failed request can mean three different things: nothing committed, some phases committed, or the outcome is unknown. Example: the front end sends `payShopOrder` and the HTTP call times out. The settlement and recovery records, looked up by the request's identity, tell which of the three happened. The HTTP error alone does not prove that everything rolled back.
 
-Request failure may mean no commit, partially committed phases or an unknown outcome. Settlement and recovery evidence determine actual state; an HTTP error alone does not prove rollback everywhere.
-
-Explicit transaction semantics and deployment capabilities turn boundaries into reliable promises. Appendices D and F state detailed support.
+Explicit boundaries and checked deployment capabilities turn "these changes hold together" into a promise the system can keep. Appendices D and F state the detailed support.
 
 ---
 
