@@ -1,0 +1,3 @@
+logic src/tariff_core/engine/blocks.py:18-29,32-54,57-59,68,71-81
+logic src/tariff_core/engine/rates.py:48-84,87-88,91-95,100-103
+logic src/tariff_core/schedule.py:20-31,62-65,68-94

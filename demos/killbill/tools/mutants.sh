@@ -24,5 +24,5 @@ run "a whole period ending on the effective end not billed" billInterval "s/whil
 run "no trailing proration" billInterval "s/if (interval.billedTo > last)/if (false)/"
 run "amount rounded down instead of half-up" billInterval "s/roundHalfUp(/roundDown(/g"
 run "fixed item kept when replaced on the same day" linkEvents "s/previousBilled.replacedSameDay = previousBilled.effectiveDay == event.effectiveDay;/previousBilled.replacedSameDay = false;/"
-run "fixed trial item given no end" billFixed "s/if (event.recurringPrice == null/if (false \&\& event.recurringPrice == null/"
+run "fixed trial item given no end" billFixed "s/if (!event.hasRecurring/if (false \&\& !event.hasRecurring/"
 tools/assemble.sh

@@ -19,8 +19,8 @@ for l in open("cases/%s.tsv" % name):
     for e in c[6].split(";"):
         t, d, per, mode, rec, fix, bcd, ph, trial = e.split("|")
         ev = {"transition": t, "effectiveDay": day(d), "period": per, "mode": mode, "billCycleDay": int(bcd), "phaseType": ph, "trialDays": int(trial)}
-        if rec != "-": ev["recurringPrice"] = rec
-        if fix != "-": ev["fixedPrice"] = fix
+        if rec != "-": ev["hasRecurring"], ev["recurringPrice"] = True, rec
+        if fix != "-": ev["hasFixed"], ev["fixedPrice"] = True, fix
         evs.append(ev)
     req = {"billingContext": {"targetDay": day(c[4]), "prorationFixedDays": int(c[2]), "arrearMode": c[3], "currencyScale": 0 if c[1] == "JPY" else 2, "quantity": int(c[5])},
            "billingEvents": evs, "invoiceItems": [], "interval": {}, "proration": {}}

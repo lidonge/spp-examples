@@ -16,13 +16,15 @@ Role BillingContext {
     int quantity;
 }
 
-// one billing event of the subscription, in effective order, with its plan and phase data; a price is null when the phase has none
+// one billing event of the subscription, in effective order, with its plan and phase data; hasRecurring / hasFixed tell a price of 0 from a phase without one (an unset number is 0)
 Role BillingEvent {
     TransitionType transition;
     Date effectiveDay;
     BillingPeriod period;
     BillingMode mode;
+    boolean hasRecurring;
     decimal(15,2,HALF_UP) recurringPrice;
+    boolean hasFixed;
     decimal(15,2,HALF_UP) fixedPrice;
     int billCycleDay;
     PhaseType phaseType;

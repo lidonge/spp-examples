@@ -5,8 +5,8 @@ counts as ONE line (open brackets, trailing operator or dot, leading dot-chain).
 
                     decl   logic   total
   original           77     283     360
-  S++                44     102     146
-  S++ / original   0.57    0.36    0.41
+  S++                46     102     148
+  S++ / original   0.60    0.36    0.41
   (earlier physical-line count: original 92/404/496, S++ 49/141/190, ratios 0.53/0.35/0.38)
 
 Tool output, original side then (after ---) the S++ files:
@@ -34,8 +34,8 @@ Tool output, original side then (after ---) the S++ files:
     3 decl  killbill-api/org/killbill/billing/invoice/api/InvoiceItemType.java:19,23,25,41
    77 decl   283 logic   360 TOTAL
 ---
-   44 decl   102 logic  spp/billing.spp
-   44 decl   102 logic   146 TOTAL
+   46 decl   102 logic  spp/billing.spp
+   46 decl   102 logic   148 TOTAL
 
 The per-class and per-part line numbers in the text below come from the earlier physical-line count (every wrapped line and
 brace-only line counted); only the new totals above and the tool output are current.

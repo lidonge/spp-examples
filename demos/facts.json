@@ -276,9 +276,9 @@
     "basis": "layout-neutral"
    },
    "spp": {
-    "declarations": 44,
+    "declarations": 46,
     "logic": 102,
-    "total": 146
+    "total": 148
    },
    "ratio": 0.41,
    "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once.",
@@ -388,9 +388,9 @@
     "basis": "layout-neutral"
    },
    "spp": {
-    "declarations": 69,
+    "declarations": 70,
     "logic": 84,
-    "total": 153
+    "total": 154
    },
    "ratio": 0.67,
    "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once.",
@@ -620,6 +620,62 @@
    "count_note": "S++ lines are all business .spp files under src/main/spp, counted by the layout-neutral rule. There is no legacy system behind this demo, so no ratio is given.",
    "equivalence": "41 Java acceptance tests drive the generated services; the same S++ ran unchanged in one process and in five multi-process topologies with injected faults",
    "quantum": true,
+   "performance": null,
+   "video": {
+    "youtube": "",
+    "mp4": "",
+    "poster": ""
+   }
+  },
+  "py3dbp-packing": {
+   "title": "py3dbp 3D bin packing",
+   "original": {
+    "system": "py3dbp (enzoruiz/3dbinpacking)",
+    "language": "Python",
+    "licence": "MIT",
+    "scope": null,
+    "lines": 117,
+    "declarations": null,
+    "logic": 117,
+    "basis": "layout-neutral"
+   },
+   "spp": {
+    "declarations": 18,
+    "logic": 91,
+    "total": 109
+   },
+   "ratio": 0.93,
+   "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once. The original side is logic only, its data declarations are not counted, while the S++ total includes declarations.",
+   "equivalence": "1,280 cases, 49,646 compared fields, 0 differences against the unmodified Python",
+   "quantum": false,
+   "performance": null,
+   "video": {
+    "youtube": "",
+    "mp4": "",
+    "poster": ""
+   }
+  },
+  "tariff-core": {
+   "title": "Tariff-core utility tariffs",
+   "original": {
+    "system": "tariff-core (cabberley/tariff-core)",
+    "language": "Python",
+    "licence": "MIT",
+    "scope": null,
+    "lines": 100,
+    "declarations": null,
+    "logic": 100,
+    "basis": "layout-neutral"
+   },
+   "spp": {
+    "declarations": 26,
+    "logic": 73,
+    "total": 99
+   },
+   "ratio": 0.99,
+   "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once. The original side is logic only, its data declarations are not counted, while the S++ total includes declarations.",
+   "equivalence": "3 x 1,280 cases, 11,324 compared fields, 0 differences against the unmodified Python (prorated block quantities compared to 12 decimals)",
+   "quantum": false,
    "performance": null,
    "video": {
     "youtube": "",

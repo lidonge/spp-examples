@@ -1,0 +1,11 @@
+domain repro;
+Role Crate { String name; decimal(18,6) load; }
+Contract Pack { Crate[] crates; decimal(18,6) cap; boolean over; }
+atomic calculate checkLoad(Pack) {
+    for (Crate c : pack.crates) {
+        if (c.load + 1 > pack.cap) {
+            pack.over = true;
+        }
+    }
+}
+readonly Scenario loadIt = checkLoad;

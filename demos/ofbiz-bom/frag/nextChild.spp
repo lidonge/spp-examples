@@ -20,7 +20,7 @@ atomic calculate nextChild(Run, Part[], Assoc[], MfgRule[], Node[], Line[], Sum[
         // a scrap factor outside (-100, 100) is ignored, a negative one is salvage; single level: the child is not explored
         nodes += {partNo: next.productIdTo, depth: parent.depth + 1, subst: BLANK, rule: BLANK, done: run.mode != 0,
                   lastSeq: 0, lastTie: BLANK, lastRow: 0,
-                  multiplier: next.quantity == null ? 1 : next.quantity,
+                  multiplier: next.hasQuantity ? next.quantity : 1,
                   scrap: next.scrap > -100 && next.scrap < 100 ? 1 + next.scrap / 100 : 1};
         configure;
     }
