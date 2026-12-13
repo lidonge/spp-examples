@@ -2,41 +2,106 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-S++ separates business from technology, and technical logic from physical implementation. SPP defines the business; APP declares the technical contracts needed to execute it; PHY supplies environment-specific resources.
+S++ separates business from technology, and technical logic from physical implementation. Each S++ domain is written in three kinds of source file:
 
-## Business and Technical Responsibilities
+- **SPP** (`.spp` files) defines the business: participants, roles, contracts, calculations, checks, scenarios and transaction boundaries.
+- **APP** (`.app` files) declares the technical contracts needed to run that business: how roles map to tables, which entity plays which role, how the domains are deployed.
+- **PHY** (`.phy` files) supplies the physical resources for one environment: the database connection, the quantum store, the adapters.
 
-SPP defines participants, roles, contracts, calculations, validations, scenarios and required transaction boundaries. A membership discount belongs in SPP; SQL, transport and external-system integration do not. Requirements specialists familiar with the language can express compilable business models, while technical developers connect their roles and contracts to actual systems.
+Every file starts with the line `domain name;`, so the three files of one domain belong together.
 
-APP organizes repository mappings, bindings, interfaces, duplicate protection, numbering, logical resources and environment deployment. PHY selects databases, protocols, numeric representations, endpoints and runtime resources. Developers implement or adapt capabilities; operators configure them. A new protocol or representation may first require an adapter before PHY can select it.
+## A Complete Minimal Domain
 
-A repository where-term in APP may compare a column with a named `const` of the column's type, in place of a parameter field. This fixes part of the selection in the declaration, for example `repository rows where (groupCode == HOME and sequence >= FIRST) homeFrom;` with `const String HOME = "H";` and `const int FIRST = 2;` in the SPP source. The constant may be a string, a number or a boolean; it is not combined with `in`, and there is no inline literal.
+The smallest useful example is a ledger that moves cash between two accounts. Here are all three files. Together they compile and run.
 
-## How Three Layers Complete Payment
+The business file:
 
-|Layer|Content|Primary Responsibility|
+```spp
+domain ledger;
+Entity Account { String code; String owner; quantum long cash; quantum long hold; }
+Role Origin short origin;   Role Dest short dest;
+take Account as Origin;     take Account as Dest;
+Contract Transfer short transfer { long amount; }
+quantum update move(Origin, Dest, Transfer) {
+    origin.cash -> dest.cash : transfer.amount;
+    dest.hold -> origin.hold : transfer.amount;      // a second leg is a second transfer
+}
+Scenario transferCash(Origin, Dest, Transfer) {
+    transaction { move bounds { origin.cash: [0, null]; dest.hold: [0, null]; }; }
+}
+```
+
+It says: there are accounts with two quantum amounts; in a transfer, one account plays Origin and another plays Dest; a transfer moves the agreed amount of cash from origin to destination, and the same amount of "hold" back the other way; the front end can call `transferCash`, which runs that move in one transaction and refuses to let either debited amount go below zero. Nothing here mentions tables, SQL or connections.
+
+The technical file:
+
+```app
+domain ledger;
+application basicLedger { environment develop { deploy ledger; transactions { mode: LOCAL; resource: ledgerResource; } } }
+tables entities { table ACCOUNT(Account) { primarykey(Account.code); index byOwner(Account.owner); } }
+transactions { default at resource ledgerResource; }
+scope { local { repository account where (code == account.code) using records findAccount; } }
+play Origin by ledger.Account { code = code; cash = cash; hold = hold; }    // role played by an entity (here, or provider.Entity)
+play Dest by ledger.Account { code = code; cash = cash; hold = hold; }
+```
+
+It says: in the `develop` environment, deploy this domain with local transactions on a logical resource called `ledgerResource`; store accounts in a table `ACCOUNT` keyed by `code`, with an index on the owner; find an account by its code; and both roles, Origin and Dest, are played by the Account entity. `ledgerResource` is only a name here. APP does not say which database it is.
+
+The physical file:
+
+```phy
+domain ledger;
+phy { environment develop {
+    repository records { adapter jdbcObjectRepository; config default = true; config appDdlTables = true;
+        config datasourceUrl = "jdbc:h2:mem:l;DB_CLOSE_DELAY=-1"; config driverClassName = "org.h2.Driver"; config table = "records"; }
+    backend ledgerDb { adapter localJdbc; at ledgerResource; repository records; quantumStore q;
+        config datasourceUrl = "jdbc:h2:mem:l;DB_CLOSE_DELAY=-1"; config driverClassName = "org.h2.Driver"; }
+    quantumStore q { adapter jdbcQuantum; config datasourceUrl = "jdbc:h2:mem:l;DB_CLOSE_DELAY=-1"; config driverClassName = "org.h2.Driver";
+        config journalStore = "com.servpp.service.transaction.JdbcQuantumJournalStore"; config journalTable = "journal"; config valueTable = "vals"; }
+} }
+```
+
+It says: in `develop`, the logical resource `ledgerResource` is an in-memory H2 database reached through JDBC, and the quantum store keeps its journal and values in two tables of that database. Moving to PostgreSQL in production means writing another PHY environment. The SPP file does not change, and neither does the APP file unless the mapping itself changes.
+
+## Who Owns Which Layer
+
+| Layer | Content | Primary responsibility |
 |---|---|---|
-|SPP|Buyer, merchant, agreement, qualifications, amount and transaction boundary|Business developers or requirements specialists familiar with the language|
-|APP|Storage mappings, bindings, interfaces and technical contracts|Technical developers and integrators|
-|PHY|Databases, endpoints, resources and physical representations|Operators, with adapters supplied by technical developers|
+| SPP | Buyer, merchant, agreement, qualifications, amounts and transaction boundaries | Business developers, or requirements specialists who know the language |
+| APP | Storage mappings, role players, interfaces and technical contracts | Technical developers and integrators |
+| PHY | Databases, endpoints, resources and physical representations | Operators, with adapters supplied by technical developers |
 
-SPP expresses buyer −100 and merchant +100 and the order-receipt result. APP organizes storage and integration, selecting execution that honors the boundary. PHY supplies actual resources.
+A membership discount belongs in SPP. SQL, transport protocols and the integration of an external system do not. Requirements specialists who know the language can write business models that compile; technical developers connect their roles and contracts to real systems.
 
-Order numbers with direct business use can belong to SPP. Internal storage keys are supplied by compiler and system, without an extra business ID. Rounding is business; machine representation and storage capacity are physical. These distinctions preserve meaning while separating maintenance.
+APP also organizes duplicate-request protection, numbering, logical resources and the deployment of domains. PHY selects databases, protocols, numeric representations, endpoints and runtime resources. A new protocol or representation may first need an adapter written by a developer before PHY can select it.
+
+APP mappings can fix part of a selection in the declaration. A repository where-term may compare a column with a named constant of the column's type instead of a parameter field:
+
+```text
+repository rows where (groupCode == HOME and sequence >= FIRST) homeFrom;
+```
+
+with `const String HOME = "H";` and `const int FIRST = 2;` declared in the SPP source. The constant may be a string, a number or a boolean. It cannot be used with `in`, and there is no inline literal: declare a named `const`.
+
+## Drawing the Line: Three Examples
+
+- **Order numbers.** A number that the buyer sees and quotes on the phone has business use, so it can belong to SPP. An internal storage key, used only by the database, is supplied by the compiler and the runtime. The business model does not declare a technical ID for it.
+- **Rounding.** "Round the line amount half up to two decimals" is a business rule, so it is written in SPP. Whether the number is stored as a decimal column or as a scaled integer is physical, so it belongs to APP and PHY.
+- **Payment.** SPP states that the buyer's wallet goes down by 100 and the merchant's cash goes up by 100, and that an order receipt results. APP organizes storage and integration and picks an execution that honors the transaction boundary. PHY supplies the actual database and quantum store.
 
 ## Deterministic Generation and Review
 
-Compilers, generators and runtimes derive repeated model, mapping, query/save integration, interface and storage code from declarations. Given the same source, configuration and tool version, deterministic transformations reduce the amount of implementation code that humans or AI must independently maintain.
+The compiler, the code generators and the runtime derive the repetitive code from these declarations: models, mappings, query and save integration, interfaces and storage. With the same source, configuration and tool version, the output is the same. Humans and AI therefore maintain much less implementation code by hand.
 
-Business specialists can review the roles, formulas, conditions and settlement results against requirements. Technical developers review mappings and adapter guarantees; operators review resources and configuration. AI can focus changes on the relevant layer rather than regenerate mixed business and infrastructure logic.
+Each group reviews its own layer. Business specialists check roles, formulas, conditions and settlement results against the requirements. Technical developers check mappings and adapter guarantees. Operators check resources and configuration. An AI assistant can change only the layer concerned, instead of regenerating business and infrastructure code mixed together.
 
-Generation does not prove business correctness or adapter guarantees. Requirements, exceptions, expected results and actual execution still require validation; toolchain changes need their own targeted review.
+Generation does not prove that the business is right, or that an adapter keeps its promises. Requirements, exceptions, expected results and real execution still need testing, and a change in the toolchain needs its own review.
 
 ## Locate a Change in Its Layer
 
-Membership discounts change SPP calculations; new customer systems change APP adaptation; production endpoints and connections change PHY.
+A new membership discount changes an SPP calculation. A new customer system changes the APP mapping and integration. A new production database or endpoint changes PHY.
 
-The following chapters introduce source expressions. Part V, Chapters 23–27, extends the benefits and technical services for performance, security, reliability and governance.
+The following chapters introduce the SPP source forms one by one. Part V, Chapters 23 to 27, extends the benefits of the separation to technical services for performance, security, reliability and governance.
 
 ---
 

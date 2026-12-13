@@ -2,7 +2,7 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-We begin with familiar object-oriented experience, move toward complete business activities, and then identify participants, roles and service responsibilities. “Service = participants × behavior” provides a common starting point. Quantum services explain conserved changes; role polymorphism connects existing services to new participants.
+Part I starts from familiar object-oriented experience and moves to complete business activities. It then identifies the participants, their roles and the responsibilities of each service. The formula “service = participants × behavior” is the common starting point. Quantum services explain how money and stock move without being lost or created; role polymorphism lets existing services work with new kinds of participant. The examples are in plain business terms, with short S++ snippets; Part III explains the syntax in full.
 
 ## Contents
 
@@ -11,7 +11,7 @@ We begin with familiar object-oriented experience, move toward complete business
 - [Chapter 3 — Roles and Business Identity](03-roles.md)
 - [Chapter 4 — Service Categories and Scenario Organization](04-decomposition.md)
 - [Chapter 5 — Quantum Behavior and Quantum Services](05-quantum-services.md)
-- [Chapter 6 — Superposition, Commutativity and Entanglement](06-composition-and-conservation.md)
+- [Chapter 6 — How Quantum Changes Combine: Superposition, Commutativity and Entanglement](06-composition-and-conservation.md)
 - [Chapter 7 — Queries, Calculations, Validations and Ordinary Updates](07-business-service-characteristics.md)
 - [Chapter 8 — Reusing Services and Scenarios Through Role Polymorphism](08-polymorphism-and-separation.md)
 

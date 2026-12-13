@@ -1,10 +1,19 @@
-# Chapter 14 — Role Composition and take Relationships
+# Chapter 14 — Composing Roles: take, Field Mappings, play and Role Storage
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-A role is both a business identity and the structure consumed by services. It does not depend on a particular player, but its members must be explicit. Participant members declare intrinsic composition; ordinary properties describe facts belonging to that composition.
+A role is two things at once: a business identity, and the data structure that services read. A role does not depend on any one player, but its members must be written out. This chapter shows the four tools for building roles:
 
-## Intrinsic composition needs no repeated take
+| Tool | Where | What it does |
+|---|---|---|
+| Participant members (`Buyer;` inside a role) | SPP | Say which participants a role always contains |
+| `take X as R` | SPP | Say which other types can supply or join a role |
+| Field mappings inside `take { }` | SPP | Say which source field fills which role fact |
+| `play R by Entity` | APP | Bind a role to the entity that plays it, possibly in another domain |
+
+The last section explains how APP stores a role and the links to its players.
+
+## Intrinsic Composition Needs No Repeated take
 
 ```spp
 Role CartLine {
@@ -14,17 +23,28 @@ Role CartLine {
 }
 ```
 
-Buyer and Goods are already intrinsic participants. Repeating `take Buyer, Goods as CartLine` and assigning the same players to the same members adds no information. Services read `cartLine.buyer`, `cartLine.goods` and `cartLine.quantity`. Generated Java/JSON keeps ordinary bean property names.
+A line with only a type name, such as `Buyer;`, declares a **participant member**: every cart line contains a buyer and some goods. This is called *intrinsic composition*, because it is part of what a cart line is. `int quantity;` is an ordinary fact of the cart line.
 
-Declaring only quantity and silently adding members through an empty take would leave the service contract incomplete. Explicit member names remain valid. Two Buyer members must be distinguished by name; a type alone cannot select between them.
+Services read `cartLine.buyer`, `cartLine.goods` and `cartLine.quantity`. Generated Java and JSON keep ordinary bean property names.
 
-## take adds players rather than replacing intrinsic roles
+Because Buyer and Goods are already members, writing `take Buyer, Goods as CartLine` as well would add nothing. The opposite mistake is worse: declaring only `quantity` and expecting an empty `take` to add the members silently would leave the service contract incomplete. A reader of CartLine should see everything a cart line contains.
+
+A member can also be given an explicit name. If a role contains two buyers, each needs its own name, because the type alone cannot tell them apart.
+
+## take Adds Players Rather Than Replacing Intrinsic Roles
+
+`take` says which types can supply a role. Suppose a cart line can also be created from a reservation:
 
 ```spp
 take ReservationSource as CartLine;
 ```
 
-Assuming ReservationSource is declared, this branch jointly combines Buyer, Goods and ReservationSource. Quantity remains a role fact. Commas within one take mean joint participation; separate take clauses are alternatives. Intrinsic participants join every alternative.
+With ReservationSource declared, a cart line created this way combines Buyer, Goods *and* ReservationSource. Quantity remains a fact of the cart line. The intrinsic members are never replaced.
+
+Two rules decide how several `take` lines combine:
+
+- **Commas inside one `take` mean "together".** `take C, D as R` means that C and D take part jointly.
+- **Separate `take` lines mean "one or the other".** `take A as R;` and `take B as R;` are alternatives.
 
 ```spp
 Role R;
@@ -33,7 +53,9 @@ take B as R;
 take C, D as R;
 ```
 
-With A, B, C and D declared, the valid combinations are `{A}`, `{B}` or `{C, D}`. Each R row selects one complete combination. Separate A and B clauses do not make them joint; C and D must both be present.
+Here an R is made from A alone, or from B alone, or from C and D together: the valid combinations are `{A}`, `{B}` and `{C, D}`. Each stored R uses one complete combination. Separate A and B lines do not make A and B joint, and C cannot appear without D.
+
+Intrinsic members join every alternative:
 
 ```spp
 Role R { R1; R2; }
@@ -42,24 +64,24 @@ take B as R;
 take A, B as R;
 ```
 
-With the referenced types declared, the valid combinations are `{R1, R2, A}`, `{R1, R2, B}` or `{R1, R2, A, B}`. R1 and R2 are mandatory. Intrinsic composition alone is the default only when no explicit take exists. Persistence requires one complete declared combination.
+The valid combinations are `{R1, R2, A}`, `{R1, R2, B}` and `{R1, R2, A, B}`. R1 and R2 are always present. When a role has no `take` at all, its intrinsic members alone are the only combination. To store an R, one complete declared combination must be present.
 
-At run time, takes whose participants a request supplies together are joint; supplying only one take's participants selects that take. A role never found or filled remains blank and unidentified: shared performers do not materialize it, and a sibling lookup retains its own key. Inactive player identities are null in inline storage or absent in separate association storage.
+At run time, the request decides which combination applies. If a request supplies the participants of several `take` lines together, they are joint; if it supplies only one line's participants, that line is chosen. A role that is never found or filled stays blank and unidentified. It is not created implicitly just because other roles share its players, and a lookup of a sibling role keeps its own key. In storage, the identities of players that are not active are null (inline layout) or absent (separate layout); see the last section.
 
-If Person plays Buyer and Product plays Goods, the composition can be traced to those sources. Buyer and Goods remain distinct intermediate business identities.
+The chain of identities stays visible. If Person plays Buyer and Product plays Goods, a cart line can be traced back to that person and that product, while Buyer and Goods remain distinct business identities in between.
 
-An identity-only role is also valid:
+A role can also be identity-only, with no fields:
 
 ```spp
 Role Goods;
 take Product, Package as Goods;
 ```
 
-The players are explicitly composed, but their entire property sets are not automatically flattened into Goods. Declare the facts needed by services and map their sources. A role with no properties can still express an identity.
+Here Goods is made from a product and a package together. Their fields are **not** automatically copied into Goods. If services need facts on Goods, declare them on the role and map their sources. A role with no fields still expresses an identity: "this product, in this package, is being sold".
 
-## Participant binding and scalar mapping
+## Field Mappings: Filling Role Facts
 
-A unique match between an existing member and its player produces an automatic whole-participant mapping. Explicit mappings remain available, but must target declared members and must not silently add fields.
+When a role's member and a player match uniquely, S++ maps the whole participant automatically. Scalar facts (single values such as a name or a price) need a mapping when their names differ or when several sources could supply them:
 
 ```spp
 Role OrderLine {
@@ -75,15 +97,17 @@ take Goods as OrderLine {
 }
 ```
 
-The Goods relationship is intrinsic. The scalar mappings select goods name and price as the sources of order-line facts. Explicitly resolve competing sources.
+Goods is an intrinsic member of OrderLine. The mapping says: the order line's `name` comes from the goods' `name`, and its `unitPrice` comes from the goods' `price`. This is how the order line captures the agreed price at the moment of ordering (Chapter 3). A mapping can only target facts declared on the role. It never adds new fields silently. If two sources could fill one fact, the mapping must choose explicitly.
 
-`mapsame;` enables compatible same-name mappings; it is not implied by an empty take block. Retrieving Product.name does not by itself select it as Goods.name. The existing `takeall;` keyword is a compatible explicit property-import form; new models should prefer complete Role declarations so service dependencies remain visible.
+Three shorthand forms exist:
 
-Participant collections retain their element identities. They are not converted into one scalar player. Explicit member names remain necessary when several members share a type.
+- `mapsame;` maps every field that has the same name and a compatible type in both. It must be written; an empty `take { }` block does not imply it. Loading `Product.name` does not by itself make it `Goods.name`.
+- `takeall;` imports all source properties into the role. It still works, but new models should prefer a complete role declaration, so that the facts services depend on stay visible.
+- Collections keep the identity of each element. A list of goods is not turned into one scalar player. When several members share a type, they still need explicit names.
 
-## Binding a player in APP
+## Binding a Player in APP
 
-An SPP `take` joins roles in the business model. APP can also bind a role to a player from another domain with `play`. The Petstore application binds its buyer to the customer domain's person:
+An SPP `take` joins roles in the business model. APP can also bind a role to a player in another domain, with `play`. The pet store binds its buyer to the customer domain's person:
 
 ```app
 play Buyer by customer.Person {
@@ -94,11 +118,17 @@ play Buyer by customer.Person {
 }
 ```
 
-The mapping lists the role facts that the player supplies. A role carries all facts of its player: the APP `play` when there is one, otherwise the first `take` in declaration order. Further takes of the same role only map their own sources onto those facts and add none. Two roles played by one entity, such as a giving and a receiving position, therefore address the same stored facts under different business names. A role passed where its player is expected books the player's quantum position, so a transfer between two roles of one player moves one conserved attribute between two positions.
+The mapping lists the role facts that the player supplies.
 
-## Stable independent identity and APP storage
+A role carries all the facts of one player: the player named in the APP `play` if there is one, otherwise the first `take` in declaration order. Further `take` lines of the same role only map their own sources onto those facts; they add none.
 
-Extending composition must not change an existing role identity. A role table without an explicit key receives an APP-only String roleId. A named independent key can be declared as follows:
+One entity can play two roles. In a transfer between two accounts, Origin and Dest are both played by Account (Chapter 12). Both roles then address the same stored facts under different business names. When a quantum update moves `origin.cash -> dest.cash`, it books the change on the stored Account rows behind each role: one conserved attribute moves between two positions.
+
+## Stable Role Identity and APP Storage
+
+A role that is stored (such as a cart line) needs its own identity, and that identity must not change when the role later gains a new kind of player. APP handles this.
+
+A role table without an explicit key receives an APP-only text key called `roleId`. A named, independent key can be declared:
 
 ```app
 tables roles {
@@ -110,15 +140,20 @@ tables roles {
 }
 ```
 
-Insertion generates the technical identity; later CRUD uses it. SPP neither declares nor modifies cartLineId. Player keys are relationship facts, not the default role primary key. Explicit historical business/composite keys remain supported. Business uniqueness and physical identity are separate concerns.
+The runtime generates `cartLineId` when a cart line is inserted, and later reads, updates and deletes use it. SPP never declares or changes it. The keys of the players (the buyer's key, the goods' key) are relationship facts, not the role's primary key by default. Older models with explicit business keys or composite keys are still supported. Business uniqueness and physical identity are separate concerns.
 
-`performers inline;` stores player identity records in the role table. `performers in TABLE;` uses a separate association table joined through the stable role identity. The current JDBC realization uses technical per-player identity columns for the inline layout, and role_type, role_id, performer_type and performer_key for the separate layout. These contain identities, not copies of all source-domain facts.
+The links from a role to its players (its *performers*) can be stored in two layouts:
 
-Role and association writes use the same local transaction resource and roll back together. Nested participants carry technical identity through private persistence metadata rather than business properties. The current/snapshot policy for ordinary facts is independent of this layout; agreed order prices still belong to the role's snapshot storage.
+- `performers inline;` stores each player's identity in extra columns of the role table.
+- `performers in TABLE;` stores them in a separate association table, joined through the role's stable identity. The current JDBC implementation uses the columns role_type, role_id, performer_type and performer_key.
 
-New relationships do not backfill historical business facts. Business rules determine whether they are required. Adding inline columns requires a schema migration; separate tables can receive new association rows, but cannot invent real relationships. APP selects layout; PHY selects the database and deployment. Neither changes business cardinality or obligations.
+Both layouts store identities only, not copies of the players' facts.
 
-See the [composition and storage specification](../../references/role-composition-and-storage.md).
+Role rows and association rows are written in the same local transaction and roll back together. Nested participants carry their technical identity in private persistence metadata, not in business properties. Whether ordinary facts are stored as current values or as snapshots is a separate policy; agreed order prices, for example, still belong in the role's snapshot storage.
+
+Adding a new kind of player later does not invent history. Existing rows do not get backfilled relationships; the business rules decide whether the new relationship is required. With the inline layout, a new player type needs new columns and therefore a schema migration. With the separate layout, new association rows can simply be added. APP chooses the layout; PHY chooses the database and deployment. Neither changes the business cardinality or obligations.
+
+See the [composition and storage specification](../../references/role-composition-and-storage.md) for the full rules.
 
 ---
 

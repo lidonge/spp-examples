@@ -20,7 +20,7 @@ The initial English translation follows the Chinese manuscript at revision `3928
 - [Chapter 3 — Roles and Business Identity](part-01-roles-and-services/03-roles.md)
 - [Chapter 4 — Service Categories and Scenario Organization](part-01-roles-and-services/04-decomposition.md)
 - [Chapter 5 — Quantum Behavior and Quantum Services](part-01-roles-and-services/05-quantum-services.md)
-- [Chapter 6 — Superposition, Commutativity and Entanglement](part-01-roles-and-services/06-composition-and-conservation.md)
+- [Chapter 6 — How Quantum Changes Combine: Superposition, Commutativity and Entanglement](part-01-roles-and-services/06-composition-and-conservation.md)
 - [Chapter 7 — Queries, Calculations, Validations and Ordinary Updates](part-01-roles-and-services/07-business-service-characteristics.md)
 - [Chapter 8 — Reusing Services and Scenarios Through Role Polymorphism](part-01-roles-and-services/08-polymorphism-and-separation.md)
 
@@ -33,11 +33,11 @@ The initial English translation follows the Chinese manuscript at revision `3928
 ## [Part III — Expressing Roles and Services in S++](part-03-the-spp-language/README.md)
 
 - [Chapter 12 — Responsibilities of SPP, APP and PHY](part-03-the-spp-language/12-layers.md)
-- [Chapter 13 — Entity, Reference, Role and Contract](part-03-the-spp-language/13-business-models.md)
-- [Chapter 14 — Declaring Role Relationships with take ... as](part-03-the-spp-language/14-take.md)
-- [Chapter 15 — Four Categories of Atomic Service](part-03-the-spp-language/15-atomic-services.md)
-- [Chapter 16 — Calculation Rules and Collection Participants](part-03-the-spp-language/16-calculation-and-rules.md)
-- [Chapter 17 — Serial and Parallel Scenarios and Contract Formation](part-03-the-spp-language/17-scenarios.md)
+- [Chapter 13 — Declaring Business Types: Entity, Reference, Role and Contract](part-03-the-spp-language/13-business-models.md)
+- [Chapter 14 — Composing Roles: take, Field Mappings, play and Role Storage](part-03-the-spp-language/14-take.md)
+- [Chapter 15 — Atomic Services: Query, Check, Calculate, Update and Quantum Update](part-03-the-spp-language/15-atomic-services.md)
+- [Chapter 16 — Writing Calculations: Rounding, Collections, Numbers and Dates](part-03-the-spp-language/16-calculation-and-rules.md)
+- [Chapter 17 — Scenarios: Orchestration, Transactions and Contracts](part-03-the-spp-language/17-scenarios.md)
 
 ## [Part IV — Consistency and Execution Guarantees](part-04-consistency-and-execution/README.md)
 

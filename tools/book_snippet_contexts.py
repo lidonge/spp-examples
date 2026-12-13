@@ -125,7 +125,29 @@ Role Item { int qty; decimal(15,2) amount; String note; Date due; Detail[] detai
 Contract Cart { Item[] items; int unnoted; boolean hasGap; decimal(15,2) fees; }
 '''
 
+TOPUP = ('Entity Account { String code; quantum long balance; }\nRole Wallet; Role TopUpSource; Role Shop;\n'
+         'take Account as Wallet; take Account as TopUpSource; take Account as Shop;\nContract Payment { long topUp; long price; }\n')
+TOPUP_APP = ledger_app('table ACCOUNT(Account) { primarykey(Account.code); }',
+                       repos='repository account where (code == account.code) using records findAccount;',
+                       plays='play Wallet by bk.Account { code = code; balance = balance; }\n'
+                             'play TopUpSource by bk.Account { code = code; balance = balance; }\n'
+                             'play Shop by bk.Account { code = code; balance = balance; }')
+FEE = ('Enum Rej { NO_AMOUNT, OVER_LIMIT, NO_FEE }\nEntity Account { String code; quantum long cash; quantum long hold; }\n'
+       'Role Origin short origin;   Role Dest short dest;\ntake Account as Origin;     take Account as Dest;\n'
+       'Contract Transfer short transfer { long amount; long fee; }\n'
+       'atomic check positiveAmount(Transfer) { require(transfer.amount > 0, Rej.NO_AMOUNT); }\n'
+       'atomic check withinDailyLimit(Transfer) { require(transfer.amount <= 10000, Rej.OVER_LIMIT); }\n'
+       'atomic check feeApplies(Transfer) { require(transfer.fee > 0, Rej.NO_FEE); }\n'
+       'quantum update move(Origin, Dest, Transfer) { origin.cash -> dest.cash : transfer.amount; }\n'
+       'quantum update chargeFee(Origin, Dest, Transfer) { origin.cash -> dest.hold : transfer.fee; }\n')
+
 CONTEXTS = {
+    '06-composition-and-conservation.md#0': {'spp': TOPUP, 'app': TOPUP_APP, 'phy': LEDGER_PHY,
+        'wrap': '{code}\nScenario s(Wallet, TopUpSource, Shop, Payment) { transaction { topUpAndPay bounds { wallet.balance: [0, null]; topUpSource.balance: [0, null]; }; } }'},
+    '12-layers.md#0': {'siblings': ['12-layers.md#1', '12-layers.md#2']},
+    '12-layers.md#1': {'siblings': ['12-layers.md#0', '12-layers.md#2']},
+    '12-layers.md#2': {'siblings': ['12-layers.md#0', '12-layers.md#1']},
+    '15-atomic-services.md#1': {'spp': FEE, 'app': MOVE_APP, 'phy': LEDGER_PHY},
     '14-take.md#1': {'spp': CART_LINE + 'Entity ReservationSource { String no; }\n'},
     '14-take.md#2': {'spp': 'Entity A { String k; }\nEntity B { String k; }\nEntity C { String k; }\nEntity D { String k; }\n'},
     '14-take.md#3': {'spp': 'Entity A { String k; }\nEntity B { String k; }\nRole R1; Role R2;\n'},
@@ -143,9 +165,9 @@ CONTEXTS = {
     '16-calculation-and-rules.md#7': {'spp': 'Role Line { decimal(15,2) amount; String code; }\nContract Statement { decimal(15,2) fee; Line[] lines; }\n'},
     '16-calculation-and-rules.md#8': {'spp': 'Contract Offer { decimal(15,6) annual; decimal(15,6) monthly; decimal(15,6) bid; decimal(15,6) ask; decimal(15,6) spread; decimal(15,6) growth; decimal(15,6) shown; int months; }\n'},
     '16-calculation-and-rules.md#9': {'spp': 'Contract Loan { Date startDate; Date dueDate; Date reviewDate; Date maturity; Date asOfDate; Date lastDayOfMonth; int elapsedDays; boolean overdue; boolean inGrace; }\n'},
-    '17-scenarios.md#1': {'spp': 'Contract Doc { int n; }\natomic calculate summarize(Doc) { doc.n = 1; }\natomic calculate classify(Doc) { doc.n = 2; }\n'},
-    '16-calculation-and-rules.md#12': {
-    # (the new section before it adds blocks 10 and 11)
+    '17-scenarios.md#2': {'spp': 'Contract Doc { int n; }\natomic calculate summarize(Doc) { doc.n = 1; }\natomic calculate classify(Doc) { doc.n = 2; }\n'},
+    '15-atomic-services.md#5': {
+    # per-member collection bounds (section moved here from Chapter 16)
         'spp': 'Entity Account short account, accounts { String code; long floor; quantum long balance; }\nRole Source short source;\ntake Account as Source;\nContract Req { long amount; }\n'
                'quantum update transfer(Source, Account[]) { for (Account a : accounts) { a.balance -> source.balance : 1; } }\n',
         'wrap': 'Scenario s(Source, Account[], Req) {\n    transaction {\n        {code}\n    }\n}',
