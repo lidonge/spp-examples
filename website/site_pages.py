@@ -270,13 +270,13 @@ def home():
 
 <section class="band"><div class="wrap"><p class="kicker">Evidence</p><h2>Conversion that has been checked, not promised.</h2>
 <div class="grid grid-3">
-<div class="card"><div class="stat">~2,700</div><p class="stat-label">difftest cases on AWS CardDemo (COBOL to S++), with 0 differences</p></div>
-<div class="card"><div class="stat">746</div><p class="stat-label">operations on IBM GENAPP (COBOL, CICS, Db2 to S++), all 31 programs, with 0 differences</p></div>
-<div class="card"><div class="stat">93.0%</div><p class="stat-label">of the business REST endpoints of S++ Exchange (rebuilt from the open-source OPEX exchange) verified directly against the original (373 of 401; release 26.12; the 28 remaining endpoints proxy to services absent from the open-source tree)</p></div>
+<div class="card"><div class="stat">44 programs</div><p class="stat-label">AWS CardDemo, COBOL to S++: 44 programs converted. 3,558 test cases compared with the original, 0 differences.</p></div>
+<div class="card"><div class="stat">31 programs</div><p class="stat-label">IBM GENAPP, COBOL with CICS and Db2 to S++: all 31 programs converted. 746 operations compared with the original, 0 differences.</p></div>
+<div class="card"><div class="stat">373 of 401 endpoints</div><p class="stat-label">S++ Exchange (rebuilt from the open-source OPEX exchange): 93% of the business REST endpoints verified. 2,783 checkpoints compared with the original, 0 unexplained differences. The other 28 call services missing from the open-source code.</p></div>
 </div><p class="table-note"><a class="link-arrow" href="/conversion/">Method, evidence table and the CardDemo case study</a></p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Open source</p><h2>An open credit card platform, with S++ as the requirement.</h2>
-<p class="section-intro">An issuer-side credit card platform mapped to BIAN 14.0, Apache-2.0, native on S++ Community: 16 domain packages, 111 scenarios, 269 native S++ tests.</p>
+<p class="section-intro">An issuer-side credit card platform mapped to BIAN 14.0, Apache-2.0, native on S++ Community: 16 domain packages, 114 scenarios, 291 native S++ tests.</p>
 <div class="btn-row"><a class="btn btn-dark" href="/credit-card/">Open credit card platform</a><a class="btn btn-outline" href="/get-started/">Get started</a></div></div></section>
 
 <section class="band band-dark"><div class="wrap"><p class="kicker">Live demos</p><h2>Try it yourself.</h2>
@@ -346,7 +346,7 @@ def product():
 <tr><th scope="row">Spring Boot and MyBatis</th><td><code>spp build --target spring-mybatis</code></td><td>Spring Boot 3.5, MyBatis and Java 21: controllers, services, mapper XML, schema, OpenAPI and JUnit tests translated from your <code>.spptest</code> files</td></tr>
 <tr><th scope="row">TypeScript on NestJS and Kysely</th><td><code>spp build --target ts-nest</code></td><td>Node 22 on PostgreSQL 16: Nest controllers and services, typed Kysely repositories, schema and Vitest tests</td></tr>
 </tbody></table></div>
-<p class="table-note">Both emit targets run in one process with LOCAL transactions on one database; a construct a target cannot express yet is a build error that names it. Distributed deployment is S++ Enterprise and is never a silent fallback. The open <a class="link-arrow" href="/credit-card/">credit card platform</a> runs its 269 tests on the native runtime and on both targets.</p>
+<p class="table-note">Both emit targets run in one process with LOCAL transactions on one database; a construct a target cannot express yet is a build error that names it. Distributed deployment is S++ Enterprise and is never a silent fallback. The open <a class="link-arrow" href="/credit-card/">credit card platform</a> ran its earlier 269-test suite on the native runtime and on both targets; the current 291 tests pass natively and are being brought to both targets.</p>
 <div class="btn-row"><a class="btn btn-outline" href="/book/">Read the book (Chapter 22, Appendix H)</a></div></div></section>
 
 <section class="band band-white" id="editions"><div class="wrap"><p class="kicker">Editions</p><h2>S++ Community and S++ Enterprise.</h2>
@@ -456,7 +456,7 @@ def conversion():
 <p class="table-note">Per-program counts, the performance tables, methodology and downloadable data: <a class="link-arrow" href="/performance/">Performance and test data</a>.</p></div></section>
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Case study</p><h2>AWS CardDemo, converted from COBOL to S++.</h2>
-<div class="split"><div><p>CardDemo is a public credit-card sample from AWS (Apache-2.0) with batch jobs, CICS online transactions and Db2 data. We converted every program that can be converted, then compared each against the COBOL original on about 2,700 difftest cases. There were 0 differences. All cases were then replayed as <code>.spptest</code> tests on S++, so the converted system can be maintained without the COBOL.</p>
+<div class="split"><div><p>CardDemo is a public credit-card sample from AWS (Apache-2.0) with batch jobs, CICS online transactions and Db2 data. We converted every program that can be converted, then compared each against the COBOL original on 3,558 difftest cases. There were 0 differences. All cases were then replayed as <code>.spptest</code> tests on S++, so the converted system can be maintained without the COBOL.</p>
 <div class="btn-row">{demo_buttons('/demo/carddemo/', CARDDEMO_SOURCE, 'Try the live demo', primary=False)}</div></div>
 <div><div class="notice"><p>The demo and its source are published in the public repository. The method is the same one we apply to private systems, which stay on the customer&rsquo;s own machines.</p></div></div></div></div></section>
 
@@ -621,14 +621,14 @@ def performance():
             ('S++ Exchange (rebuilt from the open-source OPEX exchange)', 'Kotlin / JVM, PostgreSQL', '2,783 checkpoints in 82 runs (release 26.12)', '0 unexplained; 55 classified departures (2,728 exact)', 'not exported'),
         ], 'Differential test results')
     parity = perf_table(
-        'Tests passing, with 0 differences against the native run. &ldquo;Native&rdquo; is the S++ Community runtime. The Petstore counts differ per runtime because each runtime&rsquo;s suite has its own test set; they are not meant to be equal. The Native column was measured on the full CardDemo suite (146 files, 4,404 tests), all of which is in the public demo in this repo, all passing (tools/run-spptest.sh, Basic 26.12). The Spring Boot and TypeScript columns were last measured on the earlier 3,823-test suite (126 files) and have not been re-run. GENAPP&rsquo;s generated project uses no database tables, so the PostgreSQL run verifies datasource wiring, not DB-backed logic.',
+        'Tests passing, with 0 differences against the native run. &ldquo;Native&rdquo; is the S++ Community runtime. The Petstore counts differ per runtime because each runtime&rsquo;s suite has its own test set; they are not meant to be equal. The Native column was measured on the full CardDemo suite (146 files, 4,404 tests), all of which is in the public demo in this repo, all passing (tools/run-spptest.sh, Basic 26.12). The Spring Boot and TypeScript columns were last measured on the earlier 3,823-test suite (126 files) and have not been re-run. For the credit card platform, the Spring Boot and TypeScript columns were measured on the earlier 269-test suite; the current 291 tests pass natively. GENAPP&rsquo;s generated project uses no database tables, so the PostgreSQL run verifies datasource wiring, not DB-backed logic.',
         ['Demo', 'Native', 'Spring Boot, H2', 'Spring Boot, PostgreSQL', 'TypeScript'],
         [
             ('AWS CardDemo', '4,404', '3,823', '3,823', '3,823'),
             ('IBM GENAPP', '842', '842', '842', '842'),
             ('Bank deposit', '90', '90', '90', '90'),
             ('Petstore', '42 (+1 skipped)', '68', '68', '28'),
-            ('Credit card platform', '269', '269', '269', '269'),
+            ('Credit card platform', '291', '269', '269', '269'),
         ], 'Test parity across runtimes')
 
     oss = perf_table(
@@ -925,10 +925,10 @@ def credit_card():
 
 <section class="band"><div class="wrap"><p class="kicker">Status</p><h2>Runs today on S++ Community.</h2>
 <div class="grid grid-3">
-<div class="card"><div class="stat">269</div><p class="stat-label">native S++ tests, built and run in CI against the public S++ Community SDK</p></div>
+<div class="card"><div class="stat">291</div><p class="stat-label">native S++ tests, built and run in CI against the public S++ Community SDK</p></div>
 <div class="card"><div class="stat">BIAN 14.0</div><p class="stat-label">service landscape; Card Transaction Tracking replaces the earlier Credit Card Position Keeping domain</p></div>
 <div class="card"><div class="stat">Apache-2.0</div><p class="stat-label">licence; third-party sources keep their own, listed in the licence register</p></div></div>
-<p class="section-intro" style="margin-top:24px">Runs today on S++ Community (native): 16 domain packages, 111 scenarios and 269 native tests. The same 269 tests also pass on the TypeScript target (Node 22 with PostgreSQL 16) and on the Spring Boot with MyBatis target (H2 and PostgreSQL 16, none skipped). The S++ Enterprise deployment is planned, not yet available.</p></div></section>
+<p class="section-intro" style="margin-top:24px">Runs today on S++ Community (native): 16 domain packages, 114 scenarios and 291 native tests. The earlier 269-test suite also passed on the TypeScript target (Node 22 with PostgreSQL 16) and on the Spring Boot with MyBatis target (H2 and PostgreSQL 16, none skipped); the current suite is being brought to both targets. The S++ Enterprise deployment is planned, not yet available.</p></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Scope</p><h2>Issuer side, end to end.</h2>
 <ul>
@@ -939,7 +939,7 @@ def credit_card():
 <div class="btn-row"><a class="btn btn-dark" href="{GITHUB_CREDIT_CARD}">Browse the source</a><a class="btn btn-outline" href="/product/">The language</a><a class="btn btn-outline" href="/editions/">Editions</a></div></div></section>
 {banking_band()}
 {cta_band('Build on it, or talk to us.', 'Use the platform as a reference, contribute, or ask how S++ Enterprise fits a card issuer.')}'''
-    return document('Open credit card platform | S++ (ServPP)', 'An open-source, Apache-2.0 issuer-side credit card platform written in S++ and mapped to BIAN 14.0. S++ is the requirement: 16 domain packages, 111 scenarios and 269 native tests on S++ Community.', body, 'credit-card')
+    return document('Open credit card platform | S++ (ServPP)', 'An open-source, Apache-2.0 issuer-side credit card platform written in S++ and mapped to BIAN 14.0. S++ is the requirement: 16 domain packages, 114 scenarios and 291 native tests on S++ Community.', body, 'credit-card')
 
 
 def string_operator_table():
