@@ -385,7 +385,7 @@ def qservice():
 {metrics_table()}
 <p class="table-note">Order-book matching generated from S++, with its method and limits: <a class="link-arrow" href="/performance/">Performance and test data</a>.</p></div></section>
 
-<section class="band"><div class="wrap"><p class="kicker">See it</p><h2>Run it on one desktop.</h2><p class="section-intro">The S++ Exchange demo (rebuilt from the open-source OPEX exchange) runs a working exchange on QService on a single desktop machine.</p><div class="btn-row"><a class="btn btn-dark" href="/demos/#exchange">Exchange demo</a><a class="btn btn-outline" href="/product/">Back to product</a></div></div></section>
+<section class="band"><div class="wrap"><p class="kicker">See it</p><h2>Run it on one desktop.</h2><p class="section-intro">The S++ Exchange demo (rebuilt from the open-source OPEX exchange) runs a working exchange on QService on a single desktop machine. The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p><div class="btn-row"><a class="btn btn-dark" href="/demos/#exchange">Exchange demo</a><a class="btn btn-outline" href="/product/">Back to product</a></div></div></section>
 {banking_band()}
 {cta_band()}'''
     return document('QService | S++ (ServPP)', 'QService is a business-agnostic conservation executor with generated order matching measured at 1.56 million orders per second on one thread of an AWS c8a cloud host, with no two-phase commit.', body, 'product')
@@ -453,6 +453,7 @@ def conversion():
 <tr><th scope="row">AWS CardDemo (public sample, Apache-2.0)</th><td>COBOL (batch, CICS online, Db2)</td><td>44 programs converted; 3,558 difftest cases with 0 differences; 4,404 exported <code>.spptest</code> tests pass on S++.</td></tr>
 <tr><th scope="row">IBM GENAPP insurance sample</th><td>COBOL (CICS, Db2)</td><td>All 31 programs converted; 746 compared operations (714 cases and four 8-step lifecycles) with 0 differences; 842 exported <code>.spptest</code> tests pass on S++. <a href="/demos/#genapp">Live demo</a>.</td></tr>
 </tbody></table></div>
+<p class="table-note">The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p>
 <p class="table-note">Per-program counts, the performance tables, methodology and downloadable data: <a class="link-arrow" href="/performance/">Performance and test data</a>.</p></div></section>
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Case study</p><h2>AWS CardDemo, converted from COBOL to S++.</h2>
@@ -519,7 +520,7 @@ def demos():
 <div class="card"><h3>What you can check</h3><ul><li>Customer and four kinds of insurance policy</li><li>Add, inquire, update and delete in one system</li><li>COBOL and S++ side by side, program by program</li><li>The comparison results, in the repository</li></ul></div></div></div></section>
 
 <section class="band" id="exchange"><div class="wrap"><p class="kicker">Demo 3 {demo_badge()}</p><h2>A super exchange on your personal desktop</h2>
-<div class="split"><div><p>A working exchange, built on QService, runs on one desktop machine. It is S++ Exchange (rebuilt from the open-source OPEX exchange, Kotlin/JVM), release 26.12: 93.0% of the business REST endpoints (373 of 401) are verified directly against the original; the 28 remaining endpoints proxy to services absent from the open-source tree.</p>
+<div class="split"><div><p>A working exchange, built on QService, runs on one desktop machine. It is S++ Exchange (rebuilt from the open-source OPEX exchange, Kotlin/JVM), release 26.12: 93.0% of the business REST endpoints (373 of 401) are verified directly against the original; the 28 remaining endpoints proxy to services absent from the open-source tree. The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p>
 <p>Generated order matching has been measured at 1.56 million orders per second on one matcher thread of an AWS c8a cloud host (see the <a class="link-arrow" href="/product/qservice/#measured">measured numbers</a> and their hardware line).</p>
 <div class="btn-row">{demo_buttons('/demo/exchange/', EXCHANGE_SOURCE, 'Try the exchange')}</div></div>
 <div class="card"><h3>Why it matters</h3><ul><li>Matching, wallets and settlement on one machine</li><li>Business rules readable in S++</li><li>Conservation checked on every trade</li><li>Same SPP can scale out on QService</li></ul></div></div></div></section>
@@ -671,7 +672,7 @@ def performance():
 </div></section>
 
 <section class="band band-white" id="performance"><div class="wrap"><p class="kicker">Performance</p><h2>An exchange order book, generated from S++.</h2>
-<p class="section-intro">The workload is the matching core of S++ Exchange: one market, 1 million orders. The business code is read-only S++ (not edited for speed), the APP file selects representations, and the compiler generates the services that QService hosts. Every optimisation is an explicit, documented APP key listed in the <a class="link-arrow" href="https://github.com/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md">APP performance keys reference</a>; the business S++ was not edited.</p>
+<p class="section-intro">The workload is the matching core of S++ Exchange: one market, 1 million orders. The business code is read-only S++ (not edited for speed), the APP file selects representations, and the compiler generates the services that QService hosts. Every optimisation is an explicit, documented APP key listed in the <a class="link-arrow" href="https://github.com/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md">APP performance keys reference</a>; the business S++ was not edited. The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p>
 {metrics_table()}
 <p class="table-note">The GC figures depend on the JVM settings: with the settings in the <a href="/data/gc-deployment-advice.md">GC deployment advice</a> matching is about 1.8 times faster than with the JVM default. S++ Enterprise will add GPU-accelerated matching in the next release.</p>
 </div></section>

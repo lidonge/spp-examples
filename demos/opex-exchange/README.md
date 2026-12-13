@@ -15,7 +15,7 @@
 
 <!-- facts:end -->
 
-S++ Exchange (rebuilt from the open-source [OPEX](https://github.com/opexdev/core) exchange) is a small spot exchange whose complete trading logic (admission checks, price-time matching, fills, fee settlement, balance holds and releases) is written in S++ and runs on a single laptop JVM with an embedded H2 database. This directory holds the S++ source, a browser demo that lets you place orders against it, and the evidence that the logic reproduces the behaviour of the original OPEX engine.
+S++ Exchange (rebuilt from the open-source [OPEX](https://github.com/opexdev/core) exchange) is a small spot exchange whose complete trading logic (admission checks, price-time matching, fills, fee settlement, balance holds and releases) is written in S++ and runs on a single laptop JVM with an embedded H2 database. This directory holds the S++ source, a browser demo that lets you place orders against it, and the evidence that the logic reproduces the behaviour of the original OPEX engine. The business layer is open source: [spp-exchange](https://github.com/lidonge/spp-exchange) (Apache-2.0).
 
 | What | Where |
 | --- | --- |
