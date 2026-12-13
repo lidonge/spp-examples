@@ -3068,16 +3068,31 @@ Inputs to every measurement below are the business S++ (read-only, not edited fo
 
 **Workload:** one market, 1 million orders, in memory.
 
-|Measure|Result|Basis|
+**Order matching (QService, S++ Enterprise).** An exchange order book generated from S++: each order is matched, and every fill and fee is settled as conserved transfers inside the same transaction.
+
+|Order matching|Throughput|Basis|
 |---|---|---|
-|Order matching, one thread, GC set as in the [GC deployment advice](https://servpp.com/data/gc-deployment-advice.md)|1.56 million orders/s (median of 5 runs, spread 18%)|measured|
+|One market, one matcher thread, GC set as in the [GC deployment advice](https://servpp.com/data/gc-deployment-advice.md)|1.56 million orders/s|measured (median of 5 runs, spread 18%)|
 |Same, JVM default G1|880,000 orders/s|measured|
 |End to end: remote clients, intake, matching, receipt|about 1.2 million orders/s|measured; six remote clients on a second host, six intake threads in the matcher's L3 cache group|
-|Balance transfers (one debit plus one credit, always conserved), one thread|about 68 million transfers/s (median of 3 runs, spread 5%)|measured|
-|Same, 1 / 2 / 4 / 8 / 16 / 32 threads on separate accounts|68 / 117 / 235 / 474 / 908 / 1,690 million transfers/s|measured (median of 3 runs, spread 5-23%)|
-|Independent markets in parallel, 1 / 2 / 4 / 8, one matcher thread each, GC as advised|1.6 / 3.2 / 5.7 / 11.8 million orders/s|measured (median of 3 runs, spread 4-6%)|
+|2 independent markets in parallel, one matcher thread each|3.2 million orders/s|measured (median of 3 runs); 32-vCPU host|
+|4 independent markets in parallel|5.7 million orders/s|measured (median of 3 runs); 32-vCPU host|
+|8 independent markets in parallel|11.8 million orders/s|measured (median of 3 runs); 32-vCPU host|
 
-The last three rows were measured on AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), G1 with the documented GC settings; each market runs in its own JVM with a 6 GB heap on two dedicated cores. Throughput rises as more markets or threads run in parallel: 8 markets deliver 7.4 times the orders/s of one market, and 32 threads deliver 25 times the transfers/s of one thread. Thread counts above 8 reach into a second cache group and gain a little less per added thread. S++ Enterprise will add GPU-accelerated matching in the next release.
+The multi-market rows were measured on AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated in four 8-core cache groups, JDK 25, each market in its own JVM with a 6 GB heap on two dedicated cores, GC as advised (one market on this host: 1.6 million orders/s). Throughput rises as more markets run in parallel.
+
+**Balance transfers (S++ quantum transfers).** The basic conserved operation every S++ ledger is built on: one debit and one credit, applied together or not at all.
+
+|Threads, each on its own accounts|Transfers per second|Basis|
+|---|---|---|
+|1 thread|about 68 million|measured (median of 3 runs, spread 5%)|
+|2 threads|about 117 million|measured (median of 3 runs)|
+|4 threads|about 235 million|measured (median of 3 runs)|
+|8 threads|about 474 million|measured (median of 3 runs)|
+|16 threads|about 908 million|measured (median of 3 runs)|
+|32 threads|about 1.69 billion|measured (median of 3 runs, spread 14%)|
+
+Hardware for the transfer table: AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), one JVM. Throughput rises as more threads run in parallel; above 8 threads the run reaches into a second cache group and each added thread gains a little less. S++ Enterprise will add GPU-accelerated matching in the next release.
 
 Known limits, a CPU ladder (estimated, not measured), correctness counts and data files are on the public page <https://servpp.com/performance/>.
 
