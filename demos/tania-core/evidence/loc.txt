@@ -7,5 +7,5 @@ Original side (tools/loc-slice.txt):
    61 decl   413 logic   474 TOTAL
 
 S++ side:
-   21 decl    74 logic  spp/farm.spp
-   21 decl    74 logic    95 TOTAL
+   16 decl    74 logic  spp/farm.spp
+   16 decl    74 logic    90 TOTAL
