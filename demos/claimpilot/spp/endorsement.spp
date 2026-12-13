@@ -80,8 +80,7 @@ atomic calculate planChange(Endorsement) {
                 }
                 nextStart = endorsement.rows[current && validFrom > nextStart].validFrom.min;
             }
-            decimal(19,0,HALF_EVEN) roundedDelta = annualSeconds / SECONDS_PER_YEAR;
-            endorsement.premiumDeltaMinor = roundedDelta;
+            endorsement.premiumDeltaMinor = (annualSeconds / SECONDS_PER_YEAR).roundHalfEven(0);
         }
     }
 }

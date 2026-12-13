@@ -53,10 +53,10 @@
    },
    "spp": {
     "declarations": 92,
-    "logic": 162,
-    "total": 254
+    "logic": 154,
+    "total": 246
    },
-   "ratio": 0.95,
+   "ratio": 0.92,
    "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once. The original side is logic only, its data declarations are not counted, while the S++ total includes declarations.",
    "equivalence": "4,320 cases, 62,803 compared fields, 0 differences against the original Java; the 22 upstream tests pass",
    "quantum": true,
@@ -80,9 +80,9 @@
     "basis": "layout-neutral"
    },
    "spp": {
-    "declarations": 50,
-    "logic": 107,
-    "total": 157
+    "declarations": 51,
+    "logic": 105,
+    "total": 156
    },
    "ratio": 0.92,
    "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once.",
@@ -416,11 +416,11 @@
     "basis": "layout-neutral"
    },
    "spp": {
-    "declarations": 75,
-    "logic": 104,
-    "total": 179
+    "declarations": 74,
+    "logic": 66,
+    "total": 140
    },
-   "ratio": 0.91,
+   "ratio": 0.71,
    "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once.",
    "equivalence": "9,000 cases, 9,000 compared fields, 0 differences against the original Ruby",
    "quantum": false,
@@ -640,11 +640,11 @@
     "basis": "layout-neutral"
    },
    "spp": {
-    "declarations": 18,
-    "logic": 91,
-    "total": 109
+    "declarations": 16,
+    "logic": 78,
+    "total": 94
    },
-   "ratio": 0.93,
+   "ratio": 0.8,
    "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once. The original side is logic only, its data declarations are not counted, while the S++ total includes declarations.",
    "equivalence": "1,280 cases, 49,646 compared fields, 0 differences against the unmodified Python",
    "quantum": false,
@@ -669,10 +669,10 @@
    },
    "spp": {
     "declarations": 26,
-    "logic": 73,
-    "total": 99
+    "logic": 63,
+    "total": 89
    },
-   "ratio": 0.99,
+   "ratio": 0.89,
    "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once. The original side is logic only, its data declarations are not counted, while the S++ total includes declarations.",
    "equivalence": "3 x 1,280 cases, 11,324 compared fields, 0 differences against the unmodified Python (prorated block quantities compared to 12 decimals)",
    "quantum": false,

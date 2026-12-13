@@ -8,6 +8,6 @@ Command:
 Result:
   original logic          267
   S++ declarations        92
-  S++ logic               162
-  S++ total               254
-  S++ logic / original logic = 0.61
+  S++ logic               154
+  S++ total               246
+  S++ logic / original logic = 0.58

@@ -82,13 +82,12 @@ Role Distribution {
     String(8) defaultCurrency;
 }
 
-// a line item of the order; position is its place in the order, set by the calculator
+// a line item of the order
 Role DistItem {
     decimal(30,6,HALF_UP) amount;
     String(8) currency;
     boolean actionable;
     boolean isTarget;
-    int position;
 }
 
 // a tax rate of the zone (item level) with its tax categories; the scalar one is the calculable of Calculator::DefaultTax

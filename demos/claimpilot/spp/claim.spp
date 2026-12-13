@@ -50,15 +50,12 @@ atomic calculate triageClaim(ClaimCase) {
     claimCase.investigate = claimCase.fraudScore >= claimCase.investigateFraudScore;
     claimCase.straightThrough = claimCase.reasons.length == 0;
     claimCase.outcome = ClaimOutcome.ACCEPTED;
+    claimCase.status = claimCase.straightThrough ? ClaimStatus.STP_APPROVED : claimCase.investigate ? ClaimStatus.INVESTIGATION : ClaimStatus.ASSESSMENT;
     if (claimCase.straightThrough) {
         claimCase.reasons += TriageReason.ALL_PASSED;
-        claimCase.status = ClaimStatus.STP_APPROVED;
         claimCase.approvedMinor = claimCase.reserveMinor;
-    } else {
-        claimCase.status = claimCase.investigate ? ClaimStatus.INVESTIGATION : ClaimStatus.ASSESSMENT;
-        if (claimCase.assess) {
-            assessClaim(claimCase);
-        }
+    } else if (claimCase.assess) {
+        assessClaim(claimCase);
     }
 }
 
@@ -74,13 +71,9 @@ atomic calculate assessClaim(ClaimCase) {
 }
 
 atomic calculate preparePayout(ClaimCase) {
-    if (claimCase.status == ClaimStatus.SETTLED) {
-        claimCase.outcome = ClaimOutcome.ACCEPTED;
-    } else if (claimCase.status != ClaimStatus.STP_APPROVED && claimCase.status != ClaimStatus.APPROVED) {
-        claimCase.outcome = ClaimOutcome.NOT_PAYABLE;
-    } else {
-        claimCase.outcome = claimCase.gatewayApproved ? ClaimOutcome.ACCEPTED : ClaimOutcome.PAYOUT_DECLINED;
-    }
+    claimCase.outcome = claimCase.status == ClaimStatus.SETTLED ? ClaimOutcome.ACCEPTED
+        : claimCase.status not in {ClaimStatus.STP_APPROVED, ClaimStatus.APPROVED} ? ClaimOutcome.NOT_PAYABLE
+        : claimCase.gatewayApproved ? ClaimOutcome.ACCEPTED : ClaimOutcome.PAYOUT_DECLINED;
 }
 
 atomic calculate confirmPayout(ClaimCase) {

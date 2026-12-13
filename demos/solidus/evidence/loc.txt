@@ -5,8 +5,8 @@ counts as ONE line (open brackets, trailing operator or dot, leading dot-chain).
 
                     decl   logic   total
   original           55     141     196
-  S++                75     104     179
-  S++ / original   1.36    0.74    0.91
+  S++                74      66     140
+  S++ / original   1.35    0.47    0.71
   (earlier physical-line count: original 62/204/266, S++ 91/161/252, ratios 1.47/0.79/0.95)
 
 Tool output, original side then (after ---) the S++ files:
@@ -44,8 +44,8 @@ Tool output, original side then (after ---) the S++ files:
     1 decl  legacy_promotions/app/models/spree/promotion_rule.rb:8-8
    55 decl   109 logic   164 TOTAL
 ---
-   75 decl   104 logic  spp/solidus.spp
-   75 decl   104 logic   179 TOTAL
+   74 decl    66 logic  spp/solidus.spp
+   74 decl    66 logic   140 TOTAL
 
 Money gem methods (python3 tools/loc.py /path/to/gems/money-6.19.0 < tools/loc-slice-money.txt):
     3 logic lib/money/money.rb:595-598
@@ -92,3 +92,10 @@ as constants (the generator lint asks for named constants; Ruby takes them from 
 data and not counted). A built-in ISO 4217 minor-unit property would remove the currency constants, the Cur
 contract and the exponent calculate (language gap proposal 1). The remaining extra logic is loops that Ruby writes
 with sum, all?, sort.reverse.detect and pop (gap proposals 2 to 4).
+
+Update 2026-12-13 (concision pass): the sums, the tier choice and the quantity rule are now filters with `.sum` and `.max`
+(`taxItems[category in taxRate.categories].total.sum`, `tiers[key > 0 && key <= amount].key.max`), the currency exponent and the tax
+amount are conditional expressions, and the allocation walks the line items by position from the last one with `break`
+instead of numbering them first. The loops that the paragraph above lists as gaps 2 to 4 are therefore no longer needed except
+the zone-rate sum (an element array field cannot be used with `in` inside a filter). Results unchanged: 9,000 cases, 0 differing
+cases, 0 differing fields, 17 mutants caught.
