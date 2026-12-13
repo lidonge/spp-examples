@@ -2,9 +2,9 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-The first five parts established models, cooperation, language, consistency and technical separation. We now apply them to one buyer's complete journey through Petstore models, scenarios, APP and PHY: zero facts, funding, inventory receipt, quotation, ordering, payment, shipping and subsequent handling or failure.
+The first five parts introduced the models, how services cooperate, the language, consistency and the separation of business from technology. This part applies all of them to one buyer's complete journey in the Petstore demo, through its models, scenarios, APP and PHY. The journey covers opening accounts at zero, funding a wallet, receiving stock, quotation, ordering, payment and shipping, and then cancellations, returns and failures.
 
-Illustrative amounts and quantities can be checked step by step; snippets link to real files. Existing implementations and evidence are distinguished from proposed caching, on-demand data and full security/governance extensions. Experiments and detailed arguments remain in the appendices.
+The amounts and quantities are illustrative, so you can check every step by hand. Each snippet links to the real file. The text says clearly what the demo implements and has evidence for, and what is only proposed, such as caching, on-demand data loading and a full security and governance setup. Experiments and detailed arguments are in the appendices.
 
 ## A Code-Size Comparison with Java
 
@@ -42,12 +42,12 @@ The rough comparison is thus about 1,350 maintained S++ lines versus ten to twen
 |Settle money/inventory and handle failure|Part I quantum services; Part IV transactions, conservation and recovery|
 |Configure storage, requests, security, performance and deployment|Part III layers; Part IV guarantees; Part V technical capabilities|
 
-Check objective completeness, ready inputs, consistent settlement and storage, and whether technical strategies honor them.
+For each chapter, ask four questions. Is the activity complete? Are the inputs of each step ready when it runs? Do settlement and storage agree? Do the technical choices honor the business rules?
 
 ## Contents
 
 - [Chapter 28 — Identifying Roles, Behavior and Services from Requirements](28-petstore-modeling.md)
-- [Chapter 29 — Zero Opening, Funding and Inventory Receipt](29-opening-and-transfers.md)
+- [Chapter 29 — Opening at Zero, Funding and Stock Receipt](29-opening-and-transfers.md)
 - [Chapter 30 — Quotation, Ordering, Payment and Shipping](30-order-lifecycle.md)
 - [Chapter 31 — Cancellation, Returns, Reservations and Failure Handling](31-returns-and-reservations.md)
 - [Chapter 32 — Technical Configuration, Deployment and Integrated Verification](32-validation-and-performance.md)

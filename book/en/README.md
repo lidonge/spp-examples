@@ -58,7 +58,7 @@ The initial English translation follows the Chinese manuscript at revision `3928
 ## [Part VI — Complete Petstore Practice](part-06-petstore/README.md)
 
 - [Chapter 28 — Identifying Roles, Behavior and Services from Requirements](part-06-petstore/28-petstore-modeling.md)
-- [Chapter 29 — Zero Opening, Funding and Inventory Receipt](part-06-petstore/29-opening-and-transfers.md)
+- [Chapter 29 — Opening at Zero, Funding and Stock Receipt](part-06-petstore/29-opening-and-transfers.md)
 - [Chapter 30 — Quotation, Ordering, Payment and Shipping](part-06-petstore/30-order-lifecycle.md)
 - [Chapter 31 — Cancellation, Returns, Reservations and Failure Handling](part-06-petstore/31-returns-and-reservations.md)
 - [Chapter 32 — Technical Configuration, Deployment and Integrated Verification](part-06-petstore/32-validation-and-performance.md)
@@ -66,8 +66,8 @@ The initial English translation follows the Chinese manuscript at revision `3928
 ## [Part VII — Advanced Cases and Architectural Methods](part-07-advanced-cases/README.md)
 
 - [Chapter 33 — Bank Deposits, Repayment Allocation and Reversal](part-07-advanced-cases/33-banking.md)
-- [Chapter 34 — Migrating an Existing Object-Oriented System](part-07-advanced-cases/34-migration.md)
-- [Chapter 35 — Architecture Review and Capability Boundaries](part-07-advanced-cases/35-design-review.md)
+- [Chapter 34 — Migrating an Existing System: Object-Oriented and Legacy Code](part-07-advanced-cases/34-migration.md)
+- [Chapter 35 — Architecture Review: Modeling Method, Scope and Limits](part-07-advanced-cases/35-design-review.md)
 - [Chapter 36 — Case Study: AWS CardDemo (COBOL, CICS, VSAM, Db2)](part-07-advanced-cases/36-carddemo.md)
 - [Chapter 37 — Case Study: IBM GENAPP (COBOL, CICS, Db2 Insurance)](part-07-advanced-cases/37-genapp.md)
 - [Chapter 38 — Case Study: S++ Exchange, Rebuilt from the Open-Source OPEX Exchange (Kotlin, Partial Conversion)](part-07-advanced-cases/38-opex.md)

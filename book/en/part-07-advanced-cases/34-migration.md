@@ -1,51 +1,92 @@
-# Chapter 34 — Migrating an Existing Object-Oriented System
+# Chapter 34 — Migrating an Existing System: Object-Oriented and Legacy Code
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-Migrate one complete, verifiable activity at a time, starting from its promised result.
+Do not migrate a whole system at once. Migrate one complete activity at a time, one you can verify, and start from the result it promises. The first half of this chapter applies this to an object-oriented system, such as a Java application. The second half applies it to legacy-language systems such as COBOL, which have no classes to start from.
 
-## Choose a Verifiable Business Line
+## Choose a Business Line You Can Verify
 
-Select clear inputs, durable results and failure rules, such as funding or payment. Preserve normal, rejection, duplicate and competition cases. Existing databases/interfaces can remain technical infrastructure.
+Pick an activity with clear inputs, durable results and known failure rules, such as wallet funding or order payment. Collect the cases the old system already handles: the normal case, rejections, duplicate requests and two requests competing for the same balance. These cases become your acceptance tests. The existing databases and interfaces can stay in place as technical infrastructure.
 
-The migration unit needs completion criteria. Moving a formula without actual settlement is calculation migration, not replacement of a transaction.
+Each migration unit needs a definition of “done”. If you move only the discount formula but the old system still settles the payment, you have migrated a calculation, not the payment. Say so in your progress reports.
 
-## Identify Participating Identities from Classes
+## Find the Roles Hidden in the Classes
 
-Read requirements and calls to separate User/Product duties by scenario. Identify buyer, payer, owner and fulfillment roles, players, borrowed and owned facts.
+Read the requirements and follow the calls. A `User` class is usually several roles at once: the buyer of an order, the payer of a payment, the owner of an address, the recipient of a shipment. A `Product` class may be both catalog goods and an inventory item. For each scenario, list which role it needs, which entity plays it, which facts are borrowed from the player and which facts the role owns.
 
-DTO fields are clues, not ready-made Roles. Reassess use, ownership and lifecycle; move technical keys and versions to application configuration.
+DTO fields are clues, not ready-made roles. A `PaymentDTO` may carry an order ID, a version number and a user ID. Ask of each field: what is it used for, who owns it, and how long does it live? Business facts go into roles and contracts. Technical keys and row versions go into APP.
 
 ## Make Hidden Cooperation Visible
 
-Identify access, qualification, calculation and persistence and establish atomic contracts. Place whole-activity order and boundaries in scenarios for review.
+In an object-oriented service, one method often does many things in an order that only the code shows. Here is a typical Java payment method:
 
-Pure calculation can migrate first with equal-input comparison, then facts, identity and settlement. Use independent expected results or historical evidence; copying a formula twice is not a correctness proof.
+```java
+@Transactional
+public Receipt pay(String userId, String orderId) {
+    User user = userRepo.findById(userId).orElseThrow();
+    Order order = orderRepo.findById(orderId).orElseThrow();
+    if (!order.getUserId().equals(userId)) throw new NotFound();
+    if (order.getStatus() != UNPAID) throw new NotPayable();
+    if (user.getWallet().compareTo(order.getTotal()) < 0) throw new InsufficientFunds();
+    user.setWallet(user.getWallet().subtract(order.getTotal()));
+    merchant.setCash(merchant.getCash().add(order.getTotal()));
+    order.setStatus(PAID);
+    return receiptRepo.save(new Receipt(order));
+}
+```
 
-## Control Deployment
+It works, but every responsibility is mixed into one body: lookups, ownership, eligibility, the amount, the money movement and the saves. The wallet update is a read-then-write, so two concurrent payments could both pass the funds check.
 
-Initially co-locate new services and existing adapters, limiting simultaneous changes to models, protocols and resources. Later split according to capacity and team ownership.
+To migrate it, separate these responsibilities into atomic services, then let a scenario state the order. The Petstore payment from Chapter 30 is the result:
 
-Data migration needs its own design for changed role, detail and snapshot structures. Decoding old records does not prove correct identity/ownership. Define authoritative writers during transition to avoid conflicting double writes.
+```spp
+atomic check checkPaymentEligibility(Buyer, ShopOrder) {
+    require(shopOrder.status == OrderStatus.UNPAID, RejectionCode.ORDER_NOT_PAYABLE);
+    require(buyer.wallet >= shopOrder.total, RejectionCode.INSUFFICIENT_FUNDS);
+}
+```
+
+```spp
+atomic calculate preparePayment(ShopOrder, PaymentAgreement) {
+    paymentAgreement.paymentAmount = shopOrder.total;
+    shopOrder.status = OrderStatus.PAID;
+}
+```
+
+```spp
+quantum update payOrderFunds(Buyer, Merchant, PaymentAgreement) {
+    buyer.wallet -> merchant.cash : paymentAgreement.paymentAmount;
+}
+```
+
+The lookups become `findBuyer` and `findShopOrder`, which every entity has. The ownership check becomes `checkOrderOwner`. The two `set` calls on balances become one transfer with a bound (`buyer.wallet: [0, null]`), which is checked when the transfer runs, so the race is gone. The scenario then lists these steps in order, and a reviewer can read the whole activity in one short file.
+
+Migrate pure calculations first, such as pricing or interest. Compare old and new on the same inputs. Then migrate facts and identities, and finally settlement. Use expected results from an independent source or from history. If you copy the same formula into both systems, they will agree even when the formula is wrong, so agreement proves nothing.
+
+## Control the Deployment
+
+At first, run the new services next to adapters for the old system, in the same deployment. This limits how many things change at once: models, protocols and resources. Split the deployment later, when capacity or team ownership requires it.
+
+Data migration needs its own design. Roles, detail records and snapshots may be shaped differently from the old tables. Decoding old records correctly does not prove that identity and ownership are correct. During the transition, decide for each fact which system is the one that writes it. Two systems writing the same fact at the same time will conflict.
 
 ## Legacy-Language Systems
 
-COBOL, RPG and C systems have no class model to start from, so the method above is applied per program, with the original system as the answer key:
+COBOL, RPG and C systems have no class model to start from. The method above is applied per program instead, with the original system as the answer key. A few terms first: an **oracle** is a trusted way to compute the correct answer, here the original program itself; a **differential test (difftest)** runs the original and the new code on the same inputs and compares the outputs.
 
-1. **Oracle.** Run the pinned original. Our conversion toolkit converts COBOL/CICS programs to executable Java for this purpose; where it cannot yet handle a program, the original is compiled with GnuCOBOL, with OCESQL and PostgreSQL for embedded SQL. A C program can be run natively. Shims that stand in for missing runtime services, such as a date service or a subset of IMS calls, are labelled as such in the evidence.
-2. **Fragments.** AST tooling splits each program into paragraphs and sections and produces a rule card (SPEC) and an S++ skeleton. The interface (participants, roles, contracts) is designed first by the lead.
-3. **Drafting.** A specialised model drafts S++ per fragment. Whole programs are not drafted in one piece.
-4. **Gates.** The compiler, then a differential test (difftest) that runs the original and the generated S++ service on the same inputs and compares output records, file or table after-images, communication areas, exit status and abend class byte by byte.
-5. **Review.** The lead corrects drafts and classifies every remaining difference: intentional, converter defect, approved, or environment limit. Source defects are preserved unless a decision says otherwise.
-6. **Hand-over.** Accepted difftest cases are exported as `.spptest` suites, so the delivered S++ can be tested without the old system.
+1. **Oracle.** Run the pinned original version. Our conversion toolkit converts COBOL/CICS programs into executable Java for this purpose. Where it cannot yet handle a program, the original is compiled with GnuCOBOL, with OCESQL and PostgreSQL for embedded SQL. A C program can be run natively. Stand-ins for missing runtime services, such as a date service or a subset of IMS calls, are called **shims** and are labelled as such in the evidence.
+2. **Fragments.** Tools that read the program's syntax tree (AST) split each program into paragraphs and sections. For each, they produce a rule card (SPEC) and an S++ skeleton. The lead engineer designs the interface first: participants, roles and contracts.
+3. **Drafting.** A specialised AI model drafts the S++ for each fragment. Whole programs are never drafted in one piece.
+4. **Gates.** First the compiler must accept the draft. Then the difftest runs the original and the generated S++ service on the same inputs and compares, byte by byte: output records, file or table contents after the run, communication areas, exit status and abend class (the category of an abnormal end).
+5. **Review.** The lead corrects drafts and classifies every remaining difference as intentional, converter defect, approved, or environment limit. Defects in the original source are kept unless a decision says otherwise, because the goal is the same behavior.
+6. **Hand-over.** Accepted difftest cases are exported as `.spptest` suites. The delivered S++ can then be tested without the old system.
 
-Migration adapters (record codecs, file and screen boundaries) are counted as scaffolding, separately from both the legacy source and the S++ business code. Chapters 36 and 37 apply this route to two public COBOL samples; at the time of writing no RPG or C case is published.
+Migration adapters, such as record codecs and file and screen boundaries, are counted as scaffolding. They are counted separately from both the legacy source and the S++ business code. Chapters 36 and 37 apply this route to two public COBOL samples. At the time of writing, no RPG or C case is published.
 
 ## Advance with Evidence
 
-Retain versions, examples, durable outcomes and faults. Generation, local calculation, actual settlement and cross-process recovery represent different progress.
+Keep versions, examples, durable outcomes and fault tests for every step. Report progress at the right level. “It generates” is less than “it calculates correctly locally”, which is less than “it settles real balances”, which is less than “it recovers across processes”.
 
-Completion returns to acceptance conditions: clear model, correct behavior, resources and operational recovery. Then new boundaries become maintainable system structure.
+The migration of an activity is complete when its acceptance conditions hold: the model is clear, the behavior is correct, the resources are configured and recovery works in operation. Only then do the new boundaries become maintainable system structure.
 
 ---
 
