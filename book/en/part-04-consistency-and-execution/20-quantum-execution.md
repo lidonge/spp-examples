@@ -43,6 +43,43 @@ The arrow appears only in a `quantum update`. A calculate computes amounts and a
 
 A quantum update may use locals, `if`, bounded `for`-each loops, `break` and `continue`. `while` is not allowed, so every service ends. Control flow may depend on quantum values read at execution time. So an amount that depends on the current balance is evaluated where the balance is held, instead of being read first and transferred later. A service may create array elements with `new`, add them to a participant array and transfer into them in the same command. Non-quantum outputs, such as a match report, are ordinary participants. The S++ Exchange (rebuilt from the open-source OPEX exchange) order book in Chapter 38 uses these forms: one reconcile round is one quantum update with many transfers.
 
+## Amounts That Depend on a Balance
+
+Sometimes the amount itself depends on a balance: sweep half of a wallet into savings, or move whatever lies above a reserve. If the application read the balance first and sent a fixed amount afterwards, two requests could both read 100 and both move 50. The wallet would end at 0, while two sweeps one after the other must leave 25.
+
+So an amount that reads a quantum field is computed by the store that holds the position, inside the locked step, in every mode: the central store does it after locking the positions, and QService after excluding every other writer of them. Both use the same evaluator, so both give the same scale, rounding and rejection codes.
+
+```spp
+quantum update sweepHalf(Wallet, Savings) {
+    wallet.cash -> savings.cash : (wallet.cash / 2).roundDown(2);
+}
+```
+
+With the wallet at 100.00, the first sweep moves 50.00. The second finds 50.00 and moves 25.00. As in every update, the amount reads the value the position held when the command started.
+
+Such an amount may use exact decimal arithmetic, the rounding methods, `min`, `max`, the numeric properties, comparisons and a conditional `c ? x : y`. Its operands are quantum fields of positions in the same command and values of the request. Anything else, such as text, an enum or a call of a calculate service, is the compile error `SPP_QUANTUM_AMOUNT_UNSUPPORTED`. At run time a negative amount is rejected with `QUANTUM_TRANSFER_INVALID_AMOUNT`. An amount with more decimals than the position stores is rejected with `QUANTUM_AMOUNT_SCALE`, so write the rounding explicitly, as above. A rejection fails the whole command.
+
+### Prefab functions for longer rules
+
+A rule that is too long for one amount, such as a fee with a minimum, is declared once as a *prefab function*, a pure function in SPP:
+
+```spp
+prefab decimal(18,2) feeWithMinimum(decimal amount, decimal rate, decimal minimum) {
+    return max((amount * rate).roundHalfUp(2), minimum);
+}
+
+quantum update payWithFee(Origin, Dest, Bank, Payment) {
+    origin.cash -> dest.cash : payment.amount;
+    origin.cash -> bank.cash : feeWithMinimum(payment.amount, payment.rate, payment.minimum);
+}
+```
+
+A payment of 1,000.00 at a rate of 0.002 with a minimum of 5.00 computes a fee of 2.00 and is charged the minimum, 5.00. A payment of 10,000.00 is charged 20.00.
+
+The compiler holds a prefab to strict rules. The body is one `return`. It reads only its parameters: no field, constant or other function. Parameters and result are numeric. A prefab can be called only in a transfer amount or to initialize a numeric local. Reference data, such as the limits of a tier table, is passed in as arguments.
+
+Each version of a prefab is identified by a hash of its text. QService must have it deployed before use (`spp-basic prefab deploy`). Both stores refuse a call of a name they do not know (`QUANTUM_FUNCTION_UNKNOWN`) and a call of another version (`QUANTUM_FUNCTION_HASH_MISMATCH`). A prefab is business logic, so it is declared in SPP; APP and PHY only deliver it to the store.
+
 ## Bounds: Limits Stated at the Call
 
 A *bound* is the allowed range of a position after the command, written `[lower, upper]`. `null` means "no limit on this side". The scenario writes the bounds where it calls the quantum update. Petstore's wallet funding:
@@ -159,16 +196,57 @@ QService keeps the positions in memory, in several copies called *spaces*. Each 
 
 Why copies? Quantum durability comes from this in-memory replication, not from writing every transaction to disk. A value survives as long as the spaces do not all fail together, so spaces belong in independent failure domains. A read answers only when a majority of spaces hold the same value. A single-node deployment without replicas needs a local durable store instead. Spaces keep no journal and no file of their own. The public exchange demo currently uses an interim memory-mapped request log, replayed at start (Chapter 38).
 
+### Fault tolerance needs two failure domains
+
+A *failure domain* is everything that fails together: a process, a machine, a power supply. What QService guarantees after a crash depends on how the spaces are spread over failure domains, not on how many spaces there are.
+
+|Deployment|After a crash|
+|---|---|
+|At least two spaces in separate failure domains, which never fail at the same time|An acknowledged command is never lost. The surviving spaces keep serving. The failed space comes back empty and joins block by block (below).|
+|One space, or several spaces in one process or on one machine|Conservation still holds: every command is applied completely or not at all, and a restart opens at the latest consistent state. But the most recent acknowledged commands may be lost. This deployment is not fault tolerant.|
+
+Example: three spaces inside the application's process look redundant, but one `kill -9` of that process stops all three. They are one failure domain. Two spaces are enough if they are apart: space A inside the application's process and space B in another process. When the application process dies, B still holds every acknowledged command, and A rejoins from B when the application restarts. QService's own crash test works the same way: every space runs in its own process, and the test kills them one at a time, never all together.
+
+### What a space does, and what it does not do
+
+A space does three things with each command: it checks the bounds, applies the transfers and returns its result. Everything else is left out on purpose:
+
+- **No sequencer.** Commands are not put into one global order before they reach the spaces. Each space applies them as they arrive and changes each position with an atomic compare-and-set. Two spaces can therefore apply two commands on the same account in different orders. Additions commute, so both spaces end with the same balance. Only a bound decision can come out differently, and that is corrected per transaction (below).
+- **No disk.** A space keeps its positions in memory and writes no journal and no file. Durability comes from the other spaces, so no transaction waits for a disk. The public demo's memory-mapped request log (above) is an interim exception for a single-space deployment.
+- **No vote.** Spaces do not talk to each other. The space coordinator compares their results.
+- **No reservation.** A space has no reserve, freeze or escrow state. Reserving a change and confirming it later is the TCC pattern, which belongs to a transaction coordinator such as Seata or DTM.
+
+Three kinds of record are kept, each in one place:
+
+|Who|What it records|What for|
+|---|---|---|
+|Space|Nothing durable; in memory, a short window of recent results|Answering a resent command without applying it twice|
+|Space coordinator|The technical log: each command's identity and result|Answering retries and recovering after a restart (below)|
+|Application|The business log: receipts, movements and audit records, written by APP as business data|People, audits and business queries|
+
+Take a wallet payment. The application stores the payment receipt in its own table. The space coordinator logs that the command with this identity was applied. The spaces hold only the new balances. The coordinator log is a technical record of commands; the business history is what the application writes.
+
 ### Arbitration modes
 
 Only the arbitration step, the choice of which result counts, differs between the two modes.
 
 |Mode|Which result wins|A space that differs|Used for|
 |---|---|---|---|
-|Vote mode|The majority of spaces|Treated as a fault and corrected: it rolls back its own execution and applies the accepted result|Quantum services in general, including push groups other than order books|
+|Vote mode|The majority of spaces|Corrected per transaction: the transfer is reversed or redone in that space to match the majority (below)|Quantum services in general, including push groups other than order books|
 |Primary-space mode|The primary space, called space A; there is no vote|Expected now and then; it is corrected to the result of space A|Order books (order entry and matching), where spaces would often conflict|
 
-**Vote mode example.** Three spaces S1, S2 and S3 each execute "pay 30 from a wallet at 100". S1 and S2 answer 70. S3, after a fault, answers 75. The coordinator accepts 70, the majority result. S3 rolls back its own execution of this command and applies the accepted result, so it is correct again for the next command. Nothing else is copied.
+**What the vote compares.** For every leg of a command, the vote compares its outcome in each space: applied, or refused by a bound. It does not compare the balances after the transfer, because those can differ legitimately. With several callers at once, each space applies the commands in its own order. Example: a wallet holds 100, and payment P takes 30 while payment Q takes 10. Space S1 applies P first and reports 70 after P. Space S2 applies Q first and reports 60 after P. Both applied P, so they agree, and both end at 60. The caller gets the balance reported by the winning space.
+
+**Vote mode example.** Three spaces S1, S2 and S3 execute "pay 30 from a wallet". S1 and S2 apply it; S3 refuses it on its bound. The majority outcome is "applied", so S3 is the minority. The coordinator corrects this one transaction in S3, as described next. Nothing else is copied.
+
+**Correcting a minority: reverse first, then redo.** A minority space is never repaired by copying a whole space. Only the transaction it decided differently is fixed. If it refused a transfer that the majority applied, it redoes the transfer. If it applied a transfer that the majority refused, it applies the reverse transfer. With no sequencer, such a difference comes from order, not from damage, and so it comes in pairs. Example: wallet W holds 100 with a lower bound of 0, and T1 pays 80 while T2 pays 50.
+
+|Space|Order|T1|T2|W after both|
+|---|---|---|---|---|
+|S1, S2|T1, then T2|applied|refused (20 − 50 < 0)|20|
+|S3|T2, then T1|refused (50 − 80 < 0)|applied|50|
+
+The majority applied T1 and refused T2, so S3 decided both differently. S3 first reverses T2, which gives the 50 back (W = 100), and then redoes T1 (W = 20). The order matters: redoing T1 first would be refused again, because T2 still holds the money. With several competing transfers, all reverses run first, then all redos. Each step is an ordinary conserved transfer with its bound checked, so the total never changes. A space that still differs after its correction shows a program defect and raises an alert. A space is marked dead, and later rejoins block by block, only when it stops answering or its correction fails.
 
 **Why a primary for order books.** When many orders arrive at the same moment, two spaces that match them on their own could take them in a different order and produce different fills. Both results would be valid, and a vote would only show that they disagree. So for an order book one space decides and the others follow. Space A enters the orders and matches them. Its decided round is sent to the other spaces, which replay it and return their own results. The coordinator compares those results with the result of space A off the caller's path: the caller gets the answer of space A at once. A space whose result differs is corrected to the result of space A. The PHY keys `hosted.replication` and `hosted.spaces` select the replication mode and the number of spaces of a push group.
 
