@@ -5,7 +5,7 @@ const int DIVISION_PLACES = 20;      // a quotient is rounded half up to 20 plac
 const decimal EPSILON = 0.0001;
 
 // the currencies whose minor unit is not 1/100; any other code is OTHER
-Enum Currency { AFN, ALL, AMD, BIF, CLP, COP, CRC, DJF, GNF, HUF, IDR, IQD, IRR, IRT, ISK, JPY, KMF, KRW, LBP, MGA, MMK, MNT, MUR, PKR, PYG, RSD, RWF, SOS, SYP, TZS, UGX, UZS, VND, XAF, XOF, XPF, YER, ZMK, ZWL, BHD, JOD, KWD, LYD, OMR, TND, OTHER: other }
+Enum Currency(decimal epsilon) { AFN(1), ALL(1), AMD(1), BIF(1), CLP(1), COP(1), CRC(1), DJF(1), GNF(1), HUF(1), IDR(1), IQD(1), IRR(1), IRT(1), ISK(1), JPY(1), KMF(1), KRW(1), LBP(1), MGA(1), MMK(1), MNT(1), MUR(1), PKR(1), PYG(1), RSD(1), RWF(1), SOS(1), SYP(1), TZS(1), UGX(1), UZS(1), VND(1), XAF(1), XOF(1), XPF(1), YER(1), ZMK(1), ZWL(1), BHD(0.001), JOD(0.001), KWD(0.001), LYD(0.001), OMR(0.001), TND(0.001), OTHER(0.01): other }
 Enum TaxMode { DEFAULT, INCLUSIVE, EXCLUSIVE }
 Enum DetailKind { FULFILLED, SHIPPED, RETURN_REQUESTED, RETURN_RECEIVED, RETURN_DISMISSED, WRITTEN_OFF }
 Enum PromoType { PERCENTAGE, FIXED }
@@ -133,13 +133,12 @@ Role PromoItem {
     decimal(100,60,HALF_UP) appliedBase;
 }
 
-// a shipping method of the promotion context; no subtotal = subtotal undefined
+// a shipping method of the promotion context; no subtotal reads as 0
 Role PromoShipping {
     business("Shipping method id") String id;
     decimal(100,60,HALF_UP) subtotal;
     decimal(100,60,HALF_UP) applied;
     boolean done;
-    decimal(100,60,HALF_UP) price;
 }
 
 Role Action {
@@ -184,10 +183,8 @@ atomic calculate cartTotals(Cart) {
         decimal(100,60,HALF_UP) gross = item.unitPrice * item.quantity;
         decimal(100,60,HALF_UP) full = incl ? (gross / (1 + rate)).roundHalfUp(DIVISION_PLACES) : gross;
         for (Adjustment adj : item.adjustments) {
-            if (adj.amount != null) {
-                adj.subtotal = adj.inclusive ? (adj.amount / (1 + rate)).roundHalfUp(DIVISION_PLACES) : adj.amount;
-                adj.total = adj.subtotal * (1 + rate);
-            }
+            adj.subtotal = adj.inclusive ? (adj.amount / (1 + rate)).roundHalfUp(DIVISION_PLACES) : adj.amount;
+            adj.total = adj.subtotal * (1 + rate);
         }
         decimal(100,60,HALF_UP) discount = item.adjustments.subtotal.sum;
         decimal(100,20,HALF_UP) discountPerUnit = item.quantity == 0 ? 0 : discount / item.quantity;
@@ -237,10 +234,8 @@ atomic calculate cartTotals(Cart) {
         decimal(100,20,HALF_UP) rate = line.taxLines.rate.sum / PERCENT;
         decimal(100,60,HALF_UP) subtotal = incl ? (line.amount / (1 + rate)).roundHalfUp(DIVISION_PLACES) : line.amount;
         for (Adjustment adj : line.adjustments) {
-            if (adj.amount != null) {
-                adj.subtotal = adj.inclusive ? (adj.amount / (1 + rate)).roundHalfUp(DIVISION_PLACES) : adj.amount;
-                adj.total = adj.subtotal * (1 + rate);
-            }
+            adj.subtotal = adj.inclusive ? (adj.amount / (1 + rate)).roundHalfUp(DIVISION_PLACES) : adj.amount;
+            adj.total = adj.subtotal * (1 + rate);
         }
         decimal(100,60,HALF_UP) discount = line.adjustments.subtotal.sum;
         for (TaxLine taxLine : line.taxLines) {
@@ -260,11 +255,9 @@ atomic calculate cartTotals(Cart) {
         line.taxTotal = taxSum;
         line.originalTaxTotal = originalTaxSum;
     }
-    decimal(100,60,HALF_UP) epsilon = cart.currency in {Currency.AFN, Currency.ALL, Currency.AMD, Currency.BIF, Currency.CLP, Currency.COP, Currency.CRC, Currency.DJF, Currency.GNF, Currency.HUF, Currency.IDR, Currency.IQD, Currency.IRR, Currency.IRT, Currency.ISK, Currency.JPY, Currency.KMF, Currency.KRW, Currency.LBP, Currency.MGA, Currency.MMK, Currency.MNT, Currency.MUR, Currency.PKR, Currency.PYG, Currency.RSD, Currency.RWF, Currency.SOS, Currency.SYP, Currency.TZS, Currency.UGX, Currency.UZS, Currency.VND, Currency.XAF, Currency.XOF, Currency.XPF, Currency.YER, Currency.ZMK, Currency.ZWL} ? 1
-        : cart.currency in {Currency.BHD, Currency.JOD, Currency.KWD, Currency.LYD, Currency.OMR, Currency.TND} ? 0.001 : 0.01;
+    decimal(100,60,HALF_UP) epsilon = cart.currency.epsilon;
     decimal(100,60,HALF_UP) credit = cart.creditLines.amount.sum;
-    boolean negligible = credit.abs <= epsilon;
-    cart.creditLineTotal = negligible ? 0 : credit;
+    cart.creditLineTotal = credit.abs <= epsilon ? 0 : credit;
     cart.creditLineSubtotal = cart.creditLineTotal;
     cart.creditLineTaxTotal = 0;
     cart.itemTotal = cart.items.total.sum;
@@ -290,13 +283,8 @@ atomic calculate cartTotals(Cart) {
     cart.originalSubtotal = cart.originalItemSubtotal + cart.originalShippingSubtotal;
     cart.originalTaxTotal = cart.originalItemTaxTotal + cart.originalShippingTaxTotal;
     cart.total = cart.subtotal + cart.taxTotal - cart.discountSubtotal - cart.creditLineTotal;
-    cart.pendingDifference = 0;
-    if (cart.summarized) {
-        decimal(100,60,HALF_UP) pending = cart.total - cart.returnRequestedTotal - cart.transactionTotal;
-        if (pending.abs > epsilon) {
-            cart.pendingDifference = pending;
-        }
-    }
+    decimal(100,60,HALF_UP) pending = cart.total - cart.returnRequestedTotal - cart.transactionTotal;
+    cart.pendingDifference = cart.summarized && pending.abs > epsilon ? pending : 0;
 }
 
 // the campaign budget of the promotion: promotion.amount is the discount about to be given; sets promotion.exceeded, and books a spend budget
@@ -306,7 +294,7 @@ atomic calculate budgetExceeded(Promotion) {
         boolean spend = promotion.budgetType in {BudgetType.SPEND, BudgetType.SPEND_BY_ATTRIBUTE};
         decimal(100,60,HALF_UP) used = promotion.hasAttributeUsed ? promotion.attributeUsed : promotion.budgetType == BudgetType.SPEND_BY_ATTRIBUTE ? 0 : promotion.used;
         decimal(100,60,HALF_UP) totalUsed = spend ? used + promotion.allotted + promotion.amount : used + 1;
-        promotion.exceeded = promotion.limit != null && promotion.limit != 0 && totalUsed > promotion.limit;
+        promotion.exceeded = promotion.limit != 0 && totalUsed > promotion.limit;
         if (spend && !promotion.exceeded) {
             promotion.allotted += promotion.amount;
         }
@@ -334,10 +322,7 @@ atomic calculate itemActions(Promotion) {
         }
         item.done = true;
         if (item.base > 0) {
-            decimal(100,60,HALF_UP) cap = promotion.maxQuantity;
-            if (once) {
-                cap = min(quota, item.quantity);
-            }
+            decimal(100,60,HALF_UP) cap = once ? min(quota, item.quantity) : promotion.maxQuantity;
             decimal(100,60,HALF_UP) capQuantity = once || promotion.hasMaxQuantity ? cap : 1;
             decimal(100,20,HALF_UP) unit = item.base / item.quantity;
             decimal(100,60,HALF_UP) applicable = across ? unit * (cap != 0 ? min(item.quantity, cap) : item.quantity) - item.appliedBase : min(item.base - item.appliedBase, unit * capQuantity);
@@ -372,33 +357,28 @@ atomic calculate shippingActions(Promotion) {
     boolean once = promotion.allocation == Allocation.ONCE;
     decimal(100,60,HALF_UP) quota = promotion.maxQuantity;
     decimal(100,60,HALF_UP) pool = promotion.methods.subtotal.sum - promotion.methods.applied.sum;
-    for (PromoShipping method : promotion.methods) {
-        method.price = method.subtotal != null ? method.subtotal : 0;
-    }
     for (PromoShipping round : promotion.methods) {
-        PromoShipping method = once ? promotion.methods[!done && price == promotion.methods[!done].price.min].first : promotion.methods[!done].first;
+        PromoShipping method = once ? promotion.methods[!done && subtotal == promotion.methods[!done].subtotal.min].first : promotion.methods[!done].first;
         if (method == null || across && pool <= 0 || once && quota <= 0) {
             break;
         }
         method.done = true;
-        if (method.subtotal != null) {
-            decimal(100,60,HALF_UP) room = method.subtotal - method.applied;
-            decimal(100,60,HALF_UP) value = promotion.value;
-            if (promotion.type == PromoType.PERCENTAGE) {
-                value = (promotion.value / PERCENT).roundHalfUp(DIVISION_PLACES) * room;
-            } else if (across) {
-                value = (room / pool).roundHalfUp(DIVISION_PLACES) * promotion.value;
-            }
-            promotion.amount = min(value, room) > 0 ? min(value, room) : 0;
-            if (promotion.amount > 0) {
-                budgetExceeded;
-                if (promotion.exceeded) {
-                    promotion.actions += {kind: ActionKind.CAMPAIGN_BUDGET_EXCEEDED};
-                } else {
-                    method.applied += promotion.amount;
-                    quota -= once ? 1 : 0;
-                    promotion.actions += {kind: ActionKind.ADD_SHIPPING_METHOD_ADJUSTMENT, target: method.id, amount: promotion.amount};
-                }
+        decimal(100,60,HALF_UP) room = method.subtotal - method.applied;
+        decimal(100,60,HALF_UP) value = promotion.value;
+        if (promotion.type == PromoType.PERCENTAGE) {
+            value = (promotion.value / PERCENT).roundHalfUp(DIVISION_PLACES) * room;
+        } else if (across) {
+            value = (room / pool).roundHalfUp(DIVISION_PLACES) * promotion.value;
+        }
+        promotion.amount = min(value, room) > 0 ? min(value, room) : 0;
+        if (promotion.amount > 0) {
+            budgetExceeded;
+            if (promotion.exceeded) {
+                promotion.actions += {kind: ActionKind.CAMPAIGN_BUDGET_EXCEEDED};
+            } else {
+                method.applied += promotion.amount;
+                quota -= once ? 1 : 0;
+                promotion.actions += {kind: ActionKind.ADD_SHIPPING_METHOD_ADJUSTMENT, target: method.id, amount: promotion.amount};
             }
         }
     }

@@ -34,7 +34,7 @@ A move in transfers from the gateway's `mirror` into `allowance`; a move out tra
 
 **Claim:** rules such as matching and fees can execute inside QService next to the data; the published numbers come from generated code; deployment does not change semantics.
 
-The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated single-thread execution measured 445,107 commands/s (2.247 µs per command); the hosted direct path with one caller measured 198,794 orders entered/s and 144,149 fills/s, on 2× AMD EPYC 7571 (Zen 1, 2018, 2.2 GHz max), 128 threads, 128 GB RAM, JDK 25, Linux 6.8, with no hand-written server code (Chapter 38 gives windows and percentiles).
+The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated order matching on one thread measured 1.56 million orders/s (JVM default G1: 880,000) on AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU, JDK 25, a cloud host with about ±20% variation, with no hand-written server code (Chapter 38 gives the table and its hardware line).
 
 The tables, p50/p99 figures, raw files and test counts behind this chapter are published at <https://servpp.com/performance/>.
 
@@ -42,7 +42,7 @@ The tables, p50/p99 figures, raw files and test counts behind this chapter are p
 
 **Claim:** business rules live in one place, concise enough for reviewers to read line by line; redundancy is a defect.
 
-The CardDemo bill payment flow (572 COBOL lines) becomes 77 S++ lines; its decision chain is one calculate whose branch order is the original check order (Chapter 36). Field-by-field record moves, file-status handling and screen formatting leave the business code. Across the 34 published CardDemo programs, 25,640 COBOL lines and 9,315 copybook lines correspond to 2,219 lines of S++ logic and 949 lines of definitions; three listing programs share one 25-line file. In GENAPP, 8,982 COBOL lines correspond to 850 lines of per-program S++, with storage still in a migration adapter.
+The CardDemo bill payment flow (572 COBOL lines) becomes 74 S++ lines; its decision chain is one calculate whose branch order is the original check order (Chapter 36). Field-by-field record moves, file-status handling and screen formatting leave the business code. Across the 44 published CardDemo programs, 30,175 COBOL lines and 10,467 copybook lines correspond to 2,527 lines of S++ logic and 1,128 lines of definitions; three listing programs share one 23-line file and two unload utilities one 12-line file. In GENAPP, 8,982 COBOL lines correspond to 850 lines of per-program S++, with storage still in a migration adapter.
 
 **Does not cover:** effort or productivity. Physical lines measure what a reviewer must read, not how long the conversion took; APP/PHY configuration (268 lines in CardDemo) is counted separately.
 
@@ -66,7 +66,7 @@ OPEX slices 4 and 13 stop the writer JVM abruptly after committed trades. On reo
 
 **Claim:** legacy code is converted verifiably, every difference is classified, and the delivery includes an S++ test suite that no longer needs the old system.
 
-CardDemo: 2,693 differential cases, 0 differences, then 3,481 native `.spptest` tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. OPEX shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
+CardDemo: 3,558 differential cases, 0 differences, then 4,404 native `.spptest` tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. OPEX shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
 
 **Does not cover:** proof of equivalence. Fixtures are synthetic and finite, and IMS and real CICS behaviour are outside them.
 
@@ -85,13 +85,13 @@ Each CardDemo program record states which parts of the model's draft were kept a
 |1 Several legs, one quantum update|One atomic command per transaction; all legs conserve|CardDemo CBTRN02C (76 cases); OPEX trading replay|
 |2 Bound instead of check|No read-then-transfer race; no double debit on retry|OPEX demo layer CR007, CR002, CR009 (public demo)|
 |3 Generated pushdown matching|Rule push-down into QService; fully generated numbers; same semantics on each deployment|OPEX parity 32 cases / 129 checkpoints × 4 configurations; measurements in Chapter 38|
-|4 Paragraphs into one calculate|Rules in one reviewable place|CardDemo 2,219 + 949 S++ lines for 34 programs; GENAPP 850 lines for 31 programs|
+|4 Paragraphs into one calculate|Rules in one reviewable place|CardDemo 2,527 + 1,128 S++ lines for 44 programs; GENAPP 850 lines for 31 programs|
 |5 Reversal as transfers back|Money is never created or lost|Per-command conservation over 23,266 commands|
 |6 Crash and restart|Asynchronous coordinator flow and recovery|OPEX slices 4, 5, 13; demo `kill -9` restart|
-|7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo 2,693 / 0 and 3,481 tests; GENAPP 746 / 0|
+|7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo 3,558 / 0 and 4,404 tests; GENAPP 746 / 0|
 |8 AI drafts, gates decide|Reviewable AI output|CardDemo per-program draft records|
 
-Claims not listed here, such as QService raw conservation throughput on CPUs and GPUs, are outside these cases and need their own benchmark reports.
+Claims not listed here, such as QService raw conservation throughput, are outside these cases and need their own benchmark reports.
 
 ---
 

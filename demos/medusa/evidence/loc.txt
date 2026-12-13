@@ -1,4 +1,4 @@
-LAYOUT-NEUTRAL COUNT (2026-12-10, tools/loc.py; rule in its header, same on both sides)
+LAYOUT-NEUTRAL COUNT (2026-12-13, tools/loc.py; rule in its header, same on both sides)
 --- original (TypeScript), spec tools/loc-slice.txt
    38 decl  packages/core/utils/src/totals/line-item/index.ts:8-57
    81 logic packages/core/utils/src/totals/line-item/index.ts:59-259
@@ -18,5 +18,5 @@ LAYOUT-NEUTRAL COUNT (2026-12-10, tools/loc.py; rule in its header, same on both
    17 logic packages/modules/promotion/src/utils/compute-actions/usage.ts:30-81
    82 decl   593 logic   675 TOTAL
 --- S++
-  137 decl   196 logic  spp/medusa.spp
-  137 decl   196 logic   333 TOTAL
+  139 decl   185 logic  spp/medusa.spp
+  139 decl   185 logic   324 TOTAL

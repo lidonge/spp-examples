@@ -44,7 +44,7 @@ Validation and generation used to run per domain in one loop, so a provider that
 
 ## Runtime hot path
 
-The scenario call path no longer repeats work whose answer cannot change: bean property descriptors and per-class reflective lookups are cached per class, and the framework no longer describes every registered service on each call. There is no semantic change. The commit messages report a warm loop of the BIAN proof-of-concept deposit scenario rising from 21.6 to about 260 deposits per second over the series, measured with the harness added to the SDK repository in the same range. Treat these as the authors' single-machine observations, not a benchmark of your workload.
+The scenario call path no longer repeats work whose answer cannot change: bean property descriptors and per-class reflective lookups are cached per class, and the framework no longer describes every registered service on each call. There is no semantic change.
 
 ## What has not changed
 

@@ -467,6 +467,18 @@
     "MissingAccount": "INVALID REQUEST PARAMETERS ACCT ID : {account}",
     "ReadFailed": "                           ERROR WHILE READING ACCTF  12  00080  {queue}"
   },
+  "dateValidation": {
+    "line": "{severity}Mesg Code: {code} {result} TstDate: {date} Mask used:{mask}    ",
+    "results": {
+      "Valid": "Date is valid",
+      "BadMask": "Bad Pic String",
+      "NonNumeric": "Nonnumeric data",
+      "YearZero": "YearInEra is 0",
+      "InvalidMonth": "Invalid month",
+      "InvalidDay": "Datevalue error",
+      "OutOfRange": "Unsupp. Range"
+    }
+  },
   "systemDateReply": "SYSTEM DATE : {date}SYSTEM TIME : {time}",
   "transactionTypeBrowse": {
     "diagnostic": {
@@ -536,5 +548,66 @@
     "InvalidTimestamp": " SYSTEM ERROR DB2: CODE:-000400, STATE: +000022008",
     "InsertFailed": " SYSTEM ERROR DB2: CODE:-000400, STATE: +000023514",
     "UpdateFailed": " UPDT ERROR DB2: CODE:-000400, STATE: +000023514"
+  },
+  "transactionTypeBatch": {
+    "opened": "OPEN FILE OK",
+    "processing": "PROCESSING   ",
+    "action": {
+      "Add": "ADDING RECORD",
+      "Update": "UPDATING RECORD",
+      "Delete": "DELETING RECORD",
+      "Comment": "IGNORING COMMENTED LINE"
+    },
+    "success": {
+      "Inserted": "RECORD INSERTED SUCCESSFULLY",
+      "Updated": "RECORD UPDATED SUCCESSFULLY",
+      "Deleted": "RECORD DELETED SUCCESSFULLY"
+    },
+    "failure": {
+      "InvalidAction": "ERROR: TYPE NOT VALID",
+      "NotFound": "No records found.",
+      "AlreadyExists": "Error accessing: TRANSACTION_TYPE table. SQLCODE: -803",
+      "HasCategories": "Error accessing: TRANSACTION_TYPE table. SQLCODE: -532"
+    }
+  },
+  "pendingAuthorizationBatch": {
+    "started": {
+      "PAUDBUNL": "STARTING PROGRAM PAUDBUNL::",
+      "DBUNLDGS": "STARTING PROGRAM DBUNLDGS::",
+      "PAUDBLOD": "STARTING PAUDBLOD",
+      "CBPAUP0C": "STARTING PROGRAM CBPAUP0C::"
+    },
+    "rule": "*-------------------------------------*",
+    "parameters": "CBPAUP0C PARM RECEIVED :",
+    "today": "TODAYS DATE            :",
+    "endOfDetails": "CHILD SEG FLAG GE : Y",
+    "closing": "CLOSING THE FILE",
+    "rootBanner": " *******************************",
+    "root": {
+      "Inserted": "ROOT INSERT SUCCESS    ",
+      "AlreadyPresent": "ROOT SEGMENT ALREADY IN DB"
+    },
+    "detailBanner": "***************************",
+    "summaryFound": "GU CALL TO ROOT SEG SUCCESS",
+    "detail": {
+      "Inserted": "CHILD SEGMENT INSERTED SUCCESS",
+      "AlreadyPresent": "CHILD SEGMENT ALREADY IN DB"
+    },
+    "debug": {
+      "summaryRead": "DEBUG: AUTH SMRY READ : ",
+      "detailRead": "DEBUG: AUTH DTL READ : ",
+      "detailDelete": "DEBUG: AUTH DTL DLET : ",
+      "summaryDelete": "DEBUG: AUTH SMRY DLET : "
+    },
+    "summaryDeleteFailed": "AUTH SUMMARY DELETE FAILED :",
+    "applicationId": "AUTH APP ID                :",
+    "abend": "CBPAUP0C ABENDING ...",
+    "checkpoint": "CHKP SUCCESS: AUTH COUNT - {count}, APP ID - {account}",
+    "totals": {
+      "summariesRead": "# TOTAL SUMMARY READ  :",
+      "summariesDeleted": "# SUMMARY REC DELETED :",
+      "detailsRead": "# TOTAL DETAILS READ  :",
+      "detailsDeleted": "# DETAILS REC DELETED :"
+    }
   }
 }
