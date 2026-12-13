@@ -210,7 +210,16 @@ def banking_band():
 <article class="card"><h3>Accuracy by construction</h3><p>Money is never created or lost: every transfer debits and credits together or not at all, totals are checked at runtime and in every test, and retries return the first result instead of debiting twice.</p><p><a class="link-arrow" href="/product/qservice/">How conservation works</a></p></article>
 <article class="card"><h3>Reliability without a single point of failure</h3><p>Accounts commit in parallel spaces; a divergent space is outvoted and corrected per transaction, and a new space joins from a running one while the rest keep serving. The same S++ gives identical results locally, distributed, or on QService.</p><p><a class="link-arrow" href="/product/qservice/">QService reliability</a></p></article>
 </div>
-<p class="table-note"><strong>For scale:</strong> Nasdaq lists a record of 581,696 orders per second for its INET platform, across the whole exchange (<a href="https://www.nasdaqtrader.com/snippets/inet2.html">nasdaqtrader.com</a>). Order matching generated from S++ ran at 1.56 million orders per second for one market on one thread, and 11.8 million with 8 markets in parallel. The workloads differ: Nasdaq&#39;s record is live traffic across all listed securities, including networking, risk checks and market data; ours is a benchmark of the matching and settlement core on one AWS c8a cloud host (hardware on the <a href="/performance/">performance page</a>).</p>
+<p class="table-note"><strong>For scale:</strong> Nasdaq lists a record of 581,696 orders per second for its INET platform, across the whole exchange (<a href="https://www.nasdaqtrader.com/snippets/inet2.html">nasdaqtrader.com</a>). Order matching generated from S++ ran at 1.56 million orders per second for one market on one thread, and 11.8 million with 8 markets in parallel, on one AWS c8a cloud host (hardware on the <a href="/performance/">performance page</a>).</p>
+<p class="table-note"><strong>Why this is not a like-for-like comparison.</strong> Every difference below favours Nasdaq:</p>
+<ul class="table-note">
+<li><strong>A record, not a limit.</strong> Nasdaq's figure is the busiest traffic it has published, not the most INET can handle. The record is not dated, and Nasdaq's systems have been upgraded since.</li>
+<li><strong>The whole exchange, not the core.</strong> Nasdaq's number covers everything an order passes through: network gateways, the order-entry protocol, pre-trade risk checks, regulatory controls and routing, market-data feeds, sequencing, journaling and disaster-recovery copies. Ours measures the matching and settlement core only.</li>
+<li><strong>Response time.</strong> Nasdaq states over a million messages per second at under 40 microseconds each, so every order also gets a fast reply. Our benchmark measures throughput alone.</li>
+<li><strong>Real markets, not a test load.</strong> Nasdaq handles thousands of securities with uneven, bursty traffic. Our benchmark sends synthetic orders spread evenly across 8 markets.</li>
+<li><strong>Newer hardware.</strong> We measured on a current cloud processor. Nasdaq's record was set on the hardware of its day.</li>
+</ul>
+<p class="table-note">What the comparison does show: the matching and settlement core is not where an S++ exchange runs out of capacity.</p>
 <div class="btn-row"><a class="btn btn-primary" href="/contact/">Talk to us about your core</a><a class="btn btn-secondary" href="/demos/">See the banking demos</a></div>
 </div></section>'''
 
