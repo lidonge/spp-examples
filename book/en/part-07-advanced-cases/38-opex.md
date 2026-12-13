@@ -79,12 +79,11 @@ Inputs to every measurement below are the business S++ (read-only, not edited fo
 |Order matching, one thread, GC set as in the [GC deployment advice](https://servpp.com/data/gc-deployment-advice.md)|1.56 million orders/s (median of 5 runs, spread 18%)|measured|
 |Same, JVM default G1|880,000 orders/s|measured|
 |End to end: remote clients, intake, matching, receipt|about 1.2 million orders/s|measured; six remote clients on a second host, six intake threads in the matcher's L3 cache group|
-|One typed quantum transfer|13.6 ns|measured|
-|One generic quantum transfer|about 48 ns|estimated|
-|Four independent markets in parallel, GC as advised|about 2.44 million orders/s|estimated|
-|Same, JVM default G1|about 1.34 million orders/s|estimated|
+|Balance transfers (one debit plus one credit, always conserved), one thread|about 68 million transfers/s (median of 3 runs, spread 5%)|measured|
+|Same, 1 / 2 / 4 / 8 / 16 / 32 threads on separate accounts|68 / 117 / 235 / 474 / 908 / 1,690 million transfers/s|measured (median of 3 runs, spread 5-23%)|
+|Independent markets in parallel, 1 / 2 / 4 / 8, one matcher thread each, GC as advised|1.6 / 3.2 / 5.7 / 11.8 million orders/s|measured (median of 3 runs, spread 4-6%)|
 
-Estimated rows are not measured on the c8a host: they are estimated from a measurement on an Intel Xeon E3-1275 v3 (Haswell, 3.5 GHz) plus the PassMark single-thread ladder, ±30%, conservative end. The markets share nothing, so the multi-market rows scale with the number of cores. S++ Enterprise will add GPU-accelerated matching in the next release.
+The last three rows were measured on AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), G1 with the documented GC settings; each market runs in its own JVM with a 6 GB heap on two dedicated cores. Throughput rises as more markets or threads run in parallel: 8 markets deliver 7.4 times the orders/s of one market, and 32 threads deliver 25 times the transfers/s of one thread. Thread counts above 8 reach into a second cache group and gain a little less per added thread. S++ Enterprise will add GPU-accelerated matching in the next release.
 
 Known limits, a CPU ladder (estimated, not measured), correctness counts and data files are on the public page <https://servpp.com/performance/>.
 

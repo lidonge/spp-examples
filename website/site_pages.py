@@ -110,12 +110,11 @@ def metrics_table():
 <tr><th scope="row">Order matching, one market, one matcher thread, GC set as in the <a href="/data/gc-deployment-advice.md">GC deployment advice</a></th><td class="num">1.56 million orders/s</td><td>measured (median of 5 runs, spread 18%)</td></tr>
 <tr><th scope="row">Same, JVM default G1</th><td class="num">880,000 orders/s</td><td>measured (3 runs)</td></tr>
 <tr><th scope="row">End to end: remote clients, intake, matching, receipt</th><td class="num">about 1.2 million orders/s</td><td>measured; clients on a second host in the same placement group</td></tr>
-<tr><th scope="row">One typed quantum transfer</th><td class="num">13.6 ns</td><td>measured</td></tr>
-<tr><th scope="row">One generic quantum transfer</th><td class="num">about 48 ns</td><td>estimated</td></tr>
-<tr><th scope="row">Four independent markets in parallel, one matcher thread each, GC as advised</th><td class="num">about 2.44 million orders/s</td><td>estimated</td></tr>
-<tr><th scope="row">Same, JVM default G1</th><td class="num">about 1.34 million orders/s</td><td>estimated</td></tr>
+<tr><th scope="row">Balance transfers (one debit plus one credit, always conserved), one thread</th><td class="num">about 68 million transfers/s</td><td>measured (median of 3 runs, spread 5%)</td></tr>
+<tr><th scope="row">Same, 1 / 2 / 4 / 8 / 16 / 32 threads on separate accounts</th><td class="num">68 / 117 / 235 / 474 / 908 / 1,690 million transfers/s</td><td>measured (median of 3 runs, spread 5-23%)</td></tr>
+<tr><th scope="row">Independent markets in parallel, 1 / 2 / 4 / 8, one matcher thread each, GC as advised</th><td class="num">1.6 / 3.2 / 5.7 / 11.8 million orders/s</td><td>measured (median of 3 runs, spread 4-6%)</td></tr>
 </tbody></table></div>
-<p class="table-note"><strong>Hardware:</strong> AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux. Cloud host, results vary by about &plusmn;20%. Fully generated code (SPP+APP+compiler), no hand-written server code. The end-to-end figure uses an AWS c8a server (AMD EPYC 9R45, Zen 5) with six remote clients and six intake threads in the same L3 cache group as the matcher. <strong>Estimated rows</strong> are not measured on this host: estimated from a measurement on an Intel Xeon E3-1275 v3 (Haswell, 3.5 GHz) plus the PassMark single-thread ladder, &plusmn;30%, conservative end. Markets share nothing, so the multi-market rows scale with the number of cores. Settings for the JVM garbage collector are in the <a href="/data/gc-deployment-advice.md">GC deployment advice</a>.</p>'''
+<p class="table-note"><strong>Hardware:</strong> AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux. Cloud host, results vary by about &plusmn;20%. Fully generated code (SPP+APP+compiler), no hand-written server code. The end-to-end figure uses an AWS c8a server (AMD EPYC 9R45, Zen 5) with six remote clients and six intake threads in the same L3 cache group as the matcher. <strong>The three rows on balance transfers and independent markets:</strong> AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), G1 with the documented GC settings; each market runs in its own JVM with a 6 GB heap on two dedicated cores. Throughput rises as more markets or threads run in parallel: 8 markets deliver 7.4 times the orders/s of one market, and 32 threads deliver 25 times the transfers/s of one thread. Thread counts above 8 reach into a second cache group and gain a little less per added thread. Settings for the JVM garbage collector are in the <a href="/data/gc-deployment-advice.md">GC deployment advice</a>.</p>'''
 
 
 SNIPPET_QUERY = '''repository events
@@ -207,12 +206,12 @@ def home():
 <div class="grid grid-2">
 <article class="card"><span class="num">01</span><h3>A readable business layer</h3><p>Business is written once in SPP: scenarios, atomic services, rules and quantum conservation. Redundancy is treated as a defect that the compiler reports. Storage, interfaces and deployment live in APP and PHY.</p><p><a class="link-arrow" href="/product/">The language</a></p></article>
 <article class="card"><span class="num">02</span><h3>Conservation verified by machines</h3><p>Quantum conservation makes &ldquo;value is never created or lost&rdquo; a system guarantee that the compiler and runtime check on every transfer. Calculations run locally, queries run in parallel, and each scenario commits once. No two-phase commit, no cross-service locks.</p><p><a class="link-arrow" href="/product/">The language</a></p></article>
-<article class="card"><span class="num">03</span><h3>QService performance</h3><p>QService, part of S++ Enterprise, runs generated order matching at <a href="#throughput">1.56 million orders per second</a> on one thread of an AWS c8a cloud host (JVM default settings: 880,000). The table separates measured from estimated figures and gives its hardware line.</p><p><a class="link-arrow" href="/product/qservice/">QService</a></p></article>
+<article class="card"><span class="num">03</span><h3>QService performance</h3><p>QService, part of S++ Enterprise, runs generated order matching at <a href="#throughput">1.56 million orders per second</a> on one thread of an AWS c8a cloud host (JVM default settings: 880,000). The table gives its hardware line.</p><p><a class="link-arrow" href="/product/qservice/">QService</a></p></article>
 <article class="card"><span class="num">04</span><h3>Verifiable legacy conversion</h3><p>The old system is the answer key. Every converted program is compared case by case with the original, differences are classified, and accepted comparisons become an independent S++ test suite. COBOL (with CICS, Db2 and JCL) is the proven path; RPG and C are assessed per codebase.</p><p><a class="link-arrow" href="/conversion/">The conversion method</a></p></article>
 </div></div></section>
 
 <section class="band" id="throughput"><div class="wrap"><p class="kicker">Measured</p><h2>Order matching and transfers, generated from S++.</h2>
-<p class="section-intro">QService is a business-agnostic conservation executor, part of S++ Enterprise. Rows marked estimated are not measured on the stated host.</p>
+<p class="section-intro">QService is a business-agnostic conservation executor, part of S++ Enterprise.</p>
 {metrics_table()}
 <p class="table-note"><a class="link-arrow" href="/product/qservice/">How QService works</a></p></div></section>
 
@@ -620,7 +619,7 @@ def performance():
 <p class="lead">What we measured, what we compared against the original systems, how, and what is not covered. Raw files are published for download.</p></div></section>
 
 <section class="band"><div class="wrap">
-<div class="notice"><p><strong>Hardware for every measured number on this page:</strong> {PERF_HARDWARE} Cloud host, results vary by about &plusmn;20%. Figures marked estimated are not measured on this host and say how they were derived.</p></div>
+<div class="notice"><p><strong>Hardware for every measured number on this page:</strong> {PERF_HARDWARE} Cloud host, results vary by about &plusmn;20%. The balance-transfer and independent-market rows were measured on AWS c8a.8xlarge (32 vCPU), see the table note. Figures marked estimated are not measured on this host and say how they were derived.</p></div>
 <ul class="toc-list" style="margin-top:24px"><li><a href="#performance">Performance</a></li><li><a href="#cpu-ladder">CPU ladder (estimated)</a></li><li><a href="#limits">Known limits</a></li><li><a href="#correctness">Correctness data</a></li><li><a href="#method">Methodology</a></li><li><a href="#downloads">Downloads</a></li></ul>
 </div></section>
 
