@@ -202,6 +202,8 @@ footer.site-footer{background:var(--navy);color:#c9d6e2}
 }
 .hero .wrap>*,.split>*,.grid>*{min-width:0}
 html,body{overflow-x:hidden}
+
+.demo-facts th{width:9rem;white-space:nowrap}.demo-facts caption{text-align:left;font-weight:600;padding:12px 16px;color:var(--navy)}.facts-item{margin-top:32px}.demo-video{margin-top:12px}
 </style><style>.book-page{background:#fff}.book-page .topbar{position:relative}.book-layout{display:grid;grid-template-columns:300px minmax(0,1fr);max-width:1500px;margin:auto}.book-sidebar{background:#f3f6f4;border-right:1px solid #dce3e8;padding:28px 22px}.book-toc{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto}.book-toc summary{font-weight:700;cursor:pointer;padding:10px 0}.book-toc nav{display:flex;flex-direction:column;gap:4px}.toc-link,.book-index{display:block;border-radius:4px;padding:8px 10px;font-size:12px;line-height:1.5;color:#3d5362}.toc-link:hover,.book-index:hover{background:#e2ece5}.toc-link[aria-current],.book-index[aria-current]{background:#d3e9dd;color:#164f3b;font-weight:700}.toc-part{font-weight:700;color:#142f3e;margin-top:16px}.toc-chapter{padding-left:18px}.book-index{font-weight:700}.toc-search{display:flex;flex-direction:column;font-size:11px;font-weight:700;gap:8px;margin:4px 0 16px}.toc-search input{width:100%;padding:11px;border:1px solid #c6d8ce;border-radius:4px;font:14px Arial,sans-serif;background:white}.book-layout main{min-width:0;padding:40px clamp(24px,5vw,76px) 50px}.book-meta{display:flex;flex-wrap:wrap;gap:15px;justify-content:space-between;font:10px 'DM Mono',monospace;color:#587162;padding-bottom:30px;border-bottom:1px solid #e2e8e4;margin-bottom:38px}.book-meta>div{display:flex;gap:18px}.book-meta a{text-decoration:underline;text-underline-offset:3px}.book-article{max-width:880px;font-size:16px;line-height:1.85;color:#283e4c;overflow-wrap:anywhere}.book-article h1{font-size:clamp(30px,3.5vw,48px);line-height:1.2;margin:0 0 30px;color:#142d3e}.book-article h2{font-size:27px;line-height:1.35;margin:46px 0 18px;color:#173c32}.book-article h3{font-size:21px;line-height:1.4;margin:32px 0 12px}.book-article h4{font-size:18px;line-height:1.4}.book-article p{max-width:none;font-size:inherit;line-height:inherit;color:inherit;margin:15px 0}.book-article a{color:#237451;text-decoration:underline;text-underline-offset:3px}.book-article .headerlink{font:15px Arial,sans-serif;text-decoration:none;color:#7c9685;margin-left:9px}.book-article pre{background:#132a3c;border-radius:6px;color:#e1f1ec;padding:22px;overflow:auto;line-height:1.65;font-size:13px;overflow-wrap:normal}.book-article code{font-family:'DM Mono',Consolas,monospace;font-size:.87em}.book-article :not(pre)>code{background:#edf3ef;padding:2px 5px;border-radius:3px;color:#244e3d}.book-article pre code{font-size:inherit}.book-article table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;font-size:14px;line-height:1.6;margin:25px 0}.book-article th,.book-article td{border:1px solid #d2dfd6;padding:12px 15px;text-align:left;min-width:110px}.book-article th{background:#e9f2ec;color:#193a2f}.book-article tr:nth-child(even){background:#f6f8f6}.book-article ul,.book-article ol{padding-left:25px}.book-article li{margin:6px 0}.book-article blockquote{margin:24px 0;padding:4px 24px;border-left:3px solid #69a988;background:#f1f7f3}.book-article hr{border:0;border-top:1px solid #dce6df;margin:40px 0}.repository-reference{border-bottom:1px dotted #829b8e;cursor:help}.book-reference-note{max-width:880px;padding:16px 20px;background:#f1f6f3;color:#566c61;font-size:12px;line-height:1.7;margin-top:35px;border-left:3px solid #9abca6}.book-footer{margin-top:45px;display:flex;flex-wrap:wrap;gap:28px;border-top:1px solid #dce6df;padding-top:25px;font-size:12px;color:#357559}.book-article [id]{scroll-margin-top:24px}.toc-link[hidden]{display:none}
 @media(min-width:961px){.book-toc summary{display:none}}
 @media(max-width:960px){.book-layout{grid-template-columns:1fr}.book-sidebar{border-right:0;border-bottom:1px solid #dce3e8;padding:12px 24px}.book-toc{position:static;max-height:none}.book-toc[open] nav{max-height:60vh;overflow:auto}.book-layout main{padding:28px 22px 40px}.book-meta{margin-bottom:28px;padding-bottom:20px}.book-article{font-size:16px}.book-article h2{font-size:24px}.book-article pre{padding:16px}.book-page .topbar{height:78px}.book-page .wordmark-sub{display:none}}
@@ -2780,7 +2782,7 @@ Interest owed separately falls by 10: this is a debt-settlement fact.
 <p>AWS CardDemo is a public COBOL sample of credit-card processing (Apache-2.0). It applies the legacy-language route of Chapter 34 to batch jobs, CICS online flows and Db2 programs. The public material is in the repository's <span class="repository-reference" title="Repository reference (not published here): ../../demos/carddemo/README.md">CardDemo directory</span> and its <span class="repository-reference" title="Repository reference (not published here): ../../demos/carddemo/REPORT.md">report</span>.</p>
 <h2 id="source-system-and-scale">Source System and Scale<a class="headerlink" href="#source-system-and-scale" title="Permanent link">¶</a></h2>
 <p>The upstream is pinned at commit <code>59cc6c2f</code>. Its tracked files contain 44 COBOL sources (30,175 physical lines; 25 use <code>EXEC CICS</code>, 12 are core batch), 62 copybooks, 55 JCL members and 21 BMS maps. Data lives in VSAM key-sequenced files and, for an extension, in Db2 tables.</p>
-<p>The published conversion covers 34 programs: the 12 core batch jobs and 22 online flows, three of which use Db2. These 34 programs have 25,640 COBOL lines and use 52 copybooks with 9,315 lines. Ten further programs were added later, each with its own difftest suite and 0 differences: the three IMS authorization programs, the IMS batch utilities (PAUDBUNL, DBUNLDGS, PAUDBLOD, CBPAUP0C), the date-validation utility CSUTLDTC, the wait utility COBSWAIT and the Db2 batch COBTUPDT. The IMS programs run against a DL/I call shim in the oracle, because no IMS runtime is available. The COBOL and copybook line counts above cover the first 34 programs.</p>
+<p>The published conversion covers 44 programs: the 12 core batch jobs and 22 online flows, three of which use Db2 (34 programs, 25,640 COBOL lines), and ten further programs added later, each with its own difftest suite and 0 differences (4,535 COBOL lines). Together the 44 programs have 30,175 COBOL lines and use 59 copybooks with 10,467 lines. The ten added programs are: the three IMS authorization programs, the IMS batch utilities (PAUDBUNL, DBUNLDGS, PAUDBLOD, CBPAUP0C), the date-validation utility CSUTLDTC, the wait utility COBSWAIT and the Db2 batch COBTUPDT. The IMS programs run against a DL/I call shim in the oracle, because no IMS runtime is available. All line counts below cover the 44 programs, counted by the same rule on both sides (physical lines of whole COBOL programs against the S++ files that hold their rules).</p>
 <h2 id="approach">Approach<a class="headerlink" href="#approach" title="Permanent link">¶</a></h2>
 <p>Each program received a rule card and an S++ skeleton generated from its AST. The specialised model drafted S++ from them; the lead corrected the draft, and the per-program record states which parts were kept (in COACTUPC, for example, the draft mixed in Java and was rewritten). Money is integer cents with legacy field widths made explicit; outcomes are enums; balance effects are quantum transfers. A small adapter per program supplies what the original receives from files and the 3270 terminal: keyed access, fixed-width records and screen text. Adapters are migration scaffolding and are not counted as S++.</p>
 <h2 id="verification">Verification<a class="headerlink" href="#verification" title="Permanent link">¶</a></h2>
@@ -2828,7 +2830,7 @@ Scenario postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
     }
 }
 </code></pre>
-<p>The bill payment flow (COBIL00C, 572 COBOL lines, 77 S++ lines) keeps the whole decision chain in one calculate. The order of the branches is the order of the original checks:</p>
+<p>The bill payment flow (COBIL00C, 572 COBOL lines, 74 S++ lines) keeps the whole decision chain in one calculate. The order of the branches is the order of the original checks:</p>
 <pre><code class="language-spp">atomic calculate planBillPayment(BillPaymentFacts, BillPaymentAccount, BillPaymentPlan) {
     if (!billPaymentFacts.accountIdPresent) {
         billPaymentPlan.outcome = BillOutcome.MISSING_ACCOUNT_ID;
@@ -2856,19 +2858,19 @@ Scenario postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
 </thead>
 <tbody>
 <tr>
-<td>COBOL programs (34)</td>
-<td style="text-align: right;">34</td>
-<td style="text-align: right;">25,640</td>
+<td>COBOL programs (44)</td>
+<td style="text-align: right;">44</td>
+<td style="text-align: right;">30,175</td>
 </tr>
 <tr>
 <td>Copybooks they use</td>
-<td style="text-align: right;">52</td>
-<td style="text-align: right;">9,315</td>
+<td style="text-align: right;">59</td>
+<td style="text-align: right;">10,467</td>
 </tr>
 <tr>
 <td>S++ business code</td>
-<td style="text-align: right;">32</td>
-<td style="text-align: right;">3,422: 2,219 logic (scenarios, calculations), 949 definitions (entities, roles, contracts, enums), 254 blank</td>
+<td style="text-align: right;">41</td>
+<td style="text-align: right;">3,976: 2,527 logic (scenarios, calculations), 1,128 definitions (entities, roles, contracts, enums), 321 blank</td>
 </tr>
 <tr>
 <td>APP/PHY platform configuration, counted separately</td>
@@ -2877,7 +2879,7 @@ Scenario postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
 </tr>
 </tbody>
 </table>
-<p>Structure changed more than size. COBOL paragraphs that move records field by field, check file status and format screens became adapter or APP concerns; what remains in S++ is the decision order, the amounts and the transfers. Three indexed listing programs share one 25-line S++ file, configured in APP for one or two output passes.</p>
+<p>Structure changed more than size. COBOL paragraphs that move records field by field, check file status and format screens became adapter or APP concerns; what remains in S++ is the decision order, the amounts and the transfers. Three indexed listing programs share one 23-line S++ file, configured in APP for one or two output passes, and the two pending-authorization unload utilities share one 12-line file. The first 34 programs alone are 25,640 COBOL lines against 3,372 S++ lines (13.2 %); the ten added ones are 4,535 against 604 (13.3 %).</p>
 <hr />
 <p><a id="section-43"></a></p>
 <h1 id="chapter-37-case-study-ibm-genapp-cobol-cics-db2-insurance">Chapter 37 — Case Study: IBM GENAPP (COBOL, CICS, Db2 Insurance)<a class="headerlink" href="#chapter-37-case-study-ibm-genapp-cobol-cics-db2-insurance" title="Permanent link">¶</a></h1>
@@ -3076,28 +3078,23 @@ bind MarketAccount.asks : ring;
 <td>measured; six remote clients on a second host, six intake threads in the matcher's L3 cache group</td>
 </tr>
 <tr>
-<td>One typed quantum transfer</td>
-<td>13.6 ns</td>
+<td>Balance transfers (one debit plus one credit, always conserved), one thread</td>
+<td>about 68 million transfers/s (median of 3 runs, spread 5%)</td>
 <td>measured</td>
 </tr>
 <tr>
-<td>One generic quantum transfer</td>
-<td>about 48 ns</td>
-<td>estimated</td>
+<td>Same, 1 / 2 / 4 / 8 / 16 / 32 threads on separate accounts</td>
+<td>68 / 117 / 235 / 474 / 908 / 1,690 million transfers/s</td>
+<td>measured (median of 3 runs, spread 5-23%)</td>
 </tr>
 <tr>
-<td>Four independent markets in parallel, GC as advised</td>
-<td>about 2.44 million orders/s</td>
-<td>estimated</td>
-</tr>
-<tr>
-<td>Same, JVM default G1</td>
-<td>about 1.34 million orders/s</td>
-<td>estimated</td>
+<td>Independent markets in parallel, 1 / 2 / 4 / 8, one matcher thread each, GC as advised</td>
+<td>1.6 / 3.2 / 5.7 / 11.8 million orders/s</td>
+<td>measured (median of 3 runs, spread 4-6%)</td>
 </tr>
 </tbody>
 </table>
-<p>Estimated rows are not measured on the c8a host: they are estimated from a measurement on an Intel Xeon E3-1275 v3 (Haswell, 3.5 GHz) plus the PassMark single-thread ladder, ±30%, conservative end. The markets share nothing, so the multi-market rows scale with the number of cores. S++ Enterprise will add GPU-accelerated matching in the next release.</p>
+<p>The last three rows were measured on AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), G1 with the documented GC settings; each market runs in its own JVM with a 6 GB heap on two dedicated cores. Throughput rises as more markets or threads run in parallel: 8 markets deliver 7.4 times the orders/s of one market, and 32 threads deliver 25 times the transfers/s of one thread. Thread counts above 8 reach into a second cache group and gain a little less per added thread. S++ Enterprise will add GPU-accelerated matching in the next release.</p>
 <p>Known limits, a CPU ladder (estimated, not measured), correctness counts and data files are on the public page <a href="https://servpp.com/performance/">https://servpp.com/performance/</a>.</p>
 <h2 id="demo">Demo<a class="headerlink" href="#demo" title="Permanent link">¶</a></h2>
 <p>The public demo uses the official OPEX web client (MIT) as front end and the S++ exchange behind it, on one market between two demo assets. Since 2026-12-06 the public demo runs on the QService-hosted path (memory-mapped request log): it runs the trading core unchanged in an embedded QService host and adds a small S++ demo layer for credit custody: idempotent moves in and out by transfer id, a one-time grant and a net-out limit. After <code>kill -9</code> and restart, balances, open orders and order ids are identical. Fills shown in the page history are still kept in adapter memory and are lost on restart.</p>
@@ -3125,7 +3122,7 @@ bind MarketAccount.asks : ring;
 <p>The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated order matching on one thread measured 1.56 million orders/s (JVM default G1: 880,000) on AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU, JDK 25, a cloud host with about ±20% variation, with no hand-written server code (Chapter 38 gives the table and its hardware line).</p>
 <h2 id="scenario-4-cobol-paragraphs-collapse-into-one-calculate">Scenario 4 — COBOL Paragraphs Collapse into One Calculate<a class="headerlink" href="#scenario-4-cobol-paragraphs-collapse-into-one-calculate" title="Permanent link">¶</a></h2>
 <p><strong>Claim:</strong> business rules live in one place, concise enough for reviewers to read line by line; redundancy is a defect.</p>
-<p>The CardDemo bill payment flow (572 COBOL lines) becomes 77 S++ lines; its decision chain is one calculate whose branch order is the original check order (Chapter 36). Field-by-field record moves, file-status handling and screen formatting leave the business code. Across the 34 published CardDemo programs, 25,640 COBOL lines and 9,315 copybook lines correspond to 2,219 lines of S++ logic and 949 lines of definitions; three listing programs share one 25-line file. In GENAPP, 8,982 COBOL lines correspond to 850 lines of per-program S++, with storage still in a migration adapter.</p>
+<p>The CardDemo bill payment flow (572 COBOL lines) becomes 74 S++ lines; its decision chain is one calculate whose branch order is the original check order (Chapter 36). Field-by-field record moves, file-status handling and screen formatting leave the business code. Across the 44 published CardDemo programs, 30,175 COBOL lines and 10,467 copybook lines correspond to 2,527 lines of S++ logic and 1,128 lines of definitions; three listing programs share one 23-line file and two unload utilities one 12-line file. In GENAPP, 8,982 COBOL lines correspond to 850 lines of per-program S++, with storage still in a migration adapter.</p>
 <p><strong>Does not cover:</strong> effort or productivity. Physical lines measure what a reviewer must read, not how long the conversion took; APP/PHY configuration (268 lines in CardDemo) is counted separately.</p>
 <h2 id="scenario-5-reversal-as-transfers-back">Scenario 5 — Reversal as Transfers Back<a class="headerlink" href="#scenario-5-reversal-as-transfers-back" title="Permanent link">¶</a></h2>
 <p><strong>Claim:</strong> money is never created or lost; totals are checked at runtime and in every test.</p>
@@ -3171,7 +3168,7 @@ bind MarketAccount.asks : ring;
 <tr>
 <td>4 Paragraphs into one calculate</td>
 <td>Rules in one reviewable place</td>
-<td>CardDemo 2,219 + 949 S++ lines for 34 programs; GENAPP 850 lines for 31 programs</td>
+<td>CardDemo 2,527 + 1,128 S++ lines for 44 programs; GENAPP 850 lines for 31 programs</td>
 </tr>
 <tr>
 <td>5 Reversal as transfers back</td>
