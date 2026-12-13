@@ -1,0 +1,12 @@
+LAYOUT-NEUTRAL COUNT (tools/loc.py): original = the translated scoring slice listed in tools/loc-slice.txt, S++ = spp/*.spp
+   20 logic use-cases/flight-crew-scheduling/src/main/java/org/acme/flightcrewscheduling/solver/FlightCrewSchedulingConstraintProvider.java:30-42,44-47,53,55-59,65,72-90,97,99-102,108,110-119,128,130-139,147
+   12 logic use-cases/flight-crew-scheduling/src/main/java/org/acme/flightcrewscheduling/domain/FlightAssignment.java:33-55
+    4 logic use-cases/flight-crew-scheduling/src/main/java/org/acme/flightcrewscheduling/domain/Employee.java:16-24
+    4 logic use-cases/flight-crew-scheduling/src/main/java/org/acme/flightcrewscheduling/domain/Flight.java:16-22
+    9 decl  use-cases/flight-crew-scheduling/src/main/java/org/acme/flightcrewscheduling/domain/FlightAssignment.java:10-20
+    1 decl  use-cases/flight-crew-scheduling/src/main/java/org/acme/flightcrewscheduling/domain/Employee.java:9-14
+    1 decl  use-cases/flight-crew-scheduling/src/main/java/org/acme/flightcrewscheduling/domain/Flight.java:9-14
+    1 decl  use-cases/flight-crew-scheduling/src/main/java/org/acme/flightcrewscheduling/domain/Airport.java:7-11
+   12 decl    40 logic    52 TOTAL
+   30 decl    14 logic  flight-crew-scheduling/spp/crew.spp
+   30 decl    14 logic    44 TOTAL

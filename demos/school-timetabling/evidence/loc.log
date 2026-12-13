@@ -1,0 +1,9 @@
+LAYOUT-NEUTRAL COUNT (tools/loc.py): original = the translated scoring slice listed in tools/loc-slice.txt, S++ = spp/*.spp
+   20 logic use-cases/school-timetabling/src/main/java/org/acme/schooltimetabling/solver/TimetableConstraintProvider.java:22-34,39-48,54,59-64,70,75-80,86,91-96,102,107-114,120,125-133,139
+    3 logic use-cases/school-timetabling/src/main/java/org/acme/schooltimetabling/domain/Lesson.java:91-95
+   12 decl  use-cases/school-timetabling/src/main/java/org/acme/schooltimetabling/domain/Lesson.java:14-30
+    1 decl  use-cases/school-timetabling/src/main/java/org/acme/schooltimetabling/domain/Room.java:10
+    1 decl  use-cases/school-timetabling/src/main/java/org/acme/schooltimetabling/domain/Timeslot.java:13
+   14 decl    23 logic    37 TOTAL
+   22 decl    11 logic  school-timetabling/spp/timetable.spp
+   22 decl    11 logic    33 TOTAL

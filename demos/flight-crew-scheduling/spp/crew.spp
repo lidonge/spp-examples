@@ -1,0 +1,75 @@
+domain crew;
+
+// Flight crew roster: the hard and soft score of a plan that assigns crew members to the seats of flights.
+// A leg row carries the columns of its flight; times are minutes since the epoch (UTC), with the UTC dates of departure and arrival.
+
+Role Staff {
+    String code;
+    String home;
+    String[] skills;
+}
+
+Role Off {
+    String staff;
+    Date day;
+}
+
+Role Leg {
+    String code;
+    String skill;
+    String staff;
+    String origin;
+    String destination;
+    long dep;
+    long arr;
+    Date depDay;
+    Date arrDay;
+}
+
+Contract Roster {
+    Staff[] staff;
+    Off[] offs;
+    Leg[] legs;
+    long missingSkill;
+    long overlap;
+    long transfer;
+    long unavailable;
+    long awayStart;
+    long awayEnd;
+    long hard;
+    long soft;
+}
+
+// An overlapping pair is seen from its first leg (the larger code). A transfer is a pair of consecutive legs of one crew member
+// (none of theirs departs in between) where the next leg does not leave from the airport the earlier one landed at. The first and
+// the last leg of a crew member (every leg of a tie) should start and end at their home airport.
+
+atomic calculate score(Roster) {
+    for (Leg a : roster.legs) {
+        Staff s = roster.staff[code == a.staff].first;
+        roster.missingSkill += a.skill in s.skills ? 0 : 1;
+        roster.overlap += roster.legs[code > a.code && staff == a.staff && dep < a.arr && a.dep < arr].length;
+        roster.unavailable += roster.offs[staff == a.staff && day in [a.depDay, a.arrDay]].exists ? 1 : 0;
+        roster.awayStart += !roster.legs[staff == a.staff
+            && dep < a.dep].exists
+            && s.home != a.origin ? 1 : 0;
+        roster.awayEnd += !roster.legs[staff == a.staff
+            && dep > a.dep].exists
+            && s.home != a.destination ? 1 : 0;
+        for (Leg n : roster.legs) {
+            if (n.staff == a.staff
+                && n.dep > a.dep
+                && a.destination != n.origin
+                && !roster.legs[staff == a.staff
+                && code != a.code
+                && dep >= a.dep
+                && dep < n.dep].exists) {
+                roster.transfer += 1;
+            }
+        }
+    }
+    roster.hard = 100 * roster.missingSkill + 10 * roster.overlap + roster.transfer + 10 * roster.unavailable;
+    roster.soft = 1000 * (roster.awayStart + roster.awayEnd);
+}
+
+readonly Scenario scoreRoster = score;
