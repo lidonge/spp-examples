@@ -4,9 +4,9 @@
 
 S++ (SPP): Modeling, Language Mechanisms and Engineering Practice
 
-![Figure 0.1 — The S++ system at a glance: one business source in three layers, one compiler, three emit targets, and two editions that differ only in how the result is deployed](../en/figures/overview/architecture.svg)
+![Figure 0.1 — The S++ system at a glance: one business source in three layers, one compiler, three emit targets, and two editions that differ only in how the result is deployed; in Enterprise, space coordinators run in the application process (or a sidecar) and QService holds the spaces](../en/figures/overview/architecture.svg)
 
-*Figure 0.1 — The S++ system at a glance: one business source in three layers, one compiler, three emit targets, and two editions that differ only in how the result is deployed.*
+*Figure 0.1 — The S++ system at a glance: one business source in three layers, one compiler, three emit targets, and two editions that differ only in how the result is deployed; in Enterprise, space coordinators run in the application process (or a sidecar) and QService holds the spaces.*
 
 ## Contents
 
