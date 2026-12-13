@@ -108,14 +108,14 @@ final class OpexEngine {
         QuantumStores.process().setQuantumJournalStore(new InMemoryQuantumJournalStore());
         // NGR: the generated application constructs every service with its callees; register the ones this driver calls.
         var registered = SERVICES;
-        new demo.opex.Opexv11AppApplication(new demo.opex.Opexv11AppApplication.DataSources(), service -> {
-            String name = service.getName().substring(service.getName().indexOf('.') + 1);
+        // Typed wiring (no decoration hook): built unwired, as the identity deploy operator did; register what this driver calls.
+        for (var entry : new demo.opex.Opexv11AppApplication(new demo.opex.Opexv11AppApplication.DataSources()).services().entrySet()) {
+            String name = entry.getKey().substring(entry.getKey().indexOf('.') + 1);
             if (registered.contains(name)) {
-                DefaultServiceContainer.getInstance().registerService(DOMAIN + "." + name, service);
-                DefaultServiceContainer.getInstance().registerService(name, service);
+                DefaultServiceContainer.getInstance().registerService(DOMAIN + "." + name, entry.getValue());
+                DefaultServiceContainer.getInstance().registerService(name, entry.getValue());
             }
-            return service;
-        });
+        }
         var store = QServiceHostMain.Store.valueOf(System.getProperty("QSVC_STORE", "MEMORY"));
         useHost(new Host(dir, data.resolve("archive"), store, store == QServiceHostMain.Store.MEMORY ? null : data.resolve("qsvc-store")));
     }
