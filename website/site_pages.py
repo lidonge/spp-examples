@@ -369,7 +369,7 @@ def qservice():
 <div class="card"><h3>No double debit</h3><p>Retries return the first result by request key. Balance-dependent amounts are evaluated server-side at transfer time, which removes read-then-transfer races.</p></div>
 <div class="card"><h3>Deployment does not change semantics</h3><p>A local transaction (S++ Community), a distributed transaction and QService parallel spaces (S++ Enterprise) give identical results.</p></div>
 <div class="card"><h3>Parallel-friendly</h3><p>Different accounts commit simultaneously in parallel spaces. Conflicts on one account are handled locally.</p></div>
-<div class="card"><h3>Two arbitration modes</h3><p>Vote mode: the majority of spaces wins and a divergent space is corrected per transaction. Primary-space mode (in design, not yet shipping): one space decides, chosen from a preconfigured successor order, for conflict-heavy trades. Its cost is a liveness service (etcd by default), not throughput.</p></div>
+<div class="card"><h3>Two arbitration modes</h3><p>Vote mode: the majority of spaces wins and a divergent space is corrected per transaction. Primary-space mode, used for order books (order entry and matching), where spaces would often conflict: space A enters and matches, the other spaces replay its decided round and are compared, and a space that differs is corrected to the result of space A. Automatic primary failover is in progress.</p></div>
 <div class="card"><h3>Joining without stopping</h3><p>A new space joins block by block from a running space while the rest keep serving; the coordinator log is shipped to a hot standby.</p></div>
 </div></div></section>
 
