@@ -21,16 +21,16 @@ def cart_req(c):
     ships = [{"taxMode": MODE[s["is_tax_inclusive"]], "amount": s["amount"], "taxLines": lines(s), "adjustments": adjustments(s)} for s in c["shipping_methods"] or []]
     cart = {"currency": c["currency"].upper(), "includeTaxes": bool(c["include_taxes"]), "automaticTaxes": bool((c["region"] or {}).get("automatic_taxes")),
             "items": items, "shippingLines": ships, "creditLines": [({"amount": l["amount"]} if given(l, "amount") else {}) for l in c["credit_lines"] or []]}
-    if c["summary"]: cart |= {"summarized": True, "transactionTotal": c["summary"].get("transaction_total", 0)}
+    if c["summary"]: cart["transactionTotal"] = c["summary"].get("transaction_total", 0)
     return "computeCartTotals", {"cart": cart}
 def promo(p, **rows):
     b = p["budget"]
     out = {"type": p["type"].upper(), "allocation": p["allocation"].upper(), "value": p["value"], "taxInclusive": bool(p.get("is_tax_inclusive")),
            "budgetType": b["type"].upper() if b else "NONE", "used": (b or {}).get("used", 0), "allotted": (b or {}).get("allotted") or 0,
            "items": [], "methods": [], "actions": []} | rows
-    if p["max_quantity"] is not None: out |= {"hasMaxQuantity": True, "maxQuantity": p["max_quantity"]}
+    if p["max_quantity"] is not None: out["maxQuantity"] = p["max_quantity"]
     if b and b["limit"] is not None: out["limit"] = b["limit"]
-    if b and b["attribute_used"] is not None: out |= {"hasAttributeUsed": True, "attributeUsed": b["attribute_used"]}
+    if b and b["attribute_used"] is not None: out["attributeUsed"] = b["attribute_used"]
     return {"promotion": out}
 def pitems_req(c):
     rows = [{"id": i["id"], "subtotal": i["subtotal"], "originalTotal": i["original_total"], "quantity": i["quantity"],

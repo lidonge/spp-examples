@@ -22,7 +22,6 @@ test "pship-0" scenario computeShippingPromotion {
                 subtotal = 8;
             }];
             actions = [];
-            hasMaxQuantity = true;
             maxQuantity = 1;
             limit = 100;
         };
@@ -58,7 +57,6 @@ test "pship-100" scenario computeShippingPromotion {
                 subtotal = 8;
             }];
             actions = [];
-            hasMaxQuantity = true;
             maxQuantity = 3;
         };
     };
@@ -99,7 +97,6 @@ test "pship-200" scenario computeShippingPromotion {
                 subtotal = 0.0001;
             }];
             actions = [];
-            hasMaxQuantity = true;
             maxQuantity = 3;
             limit = 100;
         };
@@ -143,7 +140,6 @@ test "pship-300" scenario computeShippingPromotion {
                 subtotal = 8;
             }];
             actions = [];
-            hasMaxQuantity = true;
             maxQuantity = 2;
         };
     };
@@ -182,7 +178,6 @@ test "pship-400" scenario computeShippingPromotion {
                 subtotal = 0.0001;
             }];
             actions = [];
-            hasMaxQuantity = true;
             maxQuantity = 2;
             limit = 100;
         };
@@ -290,7 +285,6 @@ test "pship-700" scenario computeShippingPromotion {
                 subtotal = 33.33;
             }];
             actions = [];
-            hasMaxQuantity = true;
             maxQuantity = 1;
         };
     };
@@ -320,7 +314,6 @@ test "pship-800" scenario computeShippingPromotion {
                 subtotal = 100;
             }];
             actions = [];
-            hasMaxQuantity = true;
             maxQuantity = 1;
         };
     };
@@ -355,7 +348,6 @@ test "pship-900" scenario computeShippingPromotion {
             }];
             actions = [];
             limit = 10;
-            hasAttributeUsed = true;
             attributeUsed = 2;
         };
     };
@@ -388,7 +380,6 @@ test "pship-1000" scenario computeShippingPromotion {
                 applied = 0;
             }];
             actions = [];
-            hasMaxQuantity = true;
             maxQuantity = 3;
         };
     };
@@ -427,7 +418,6 @@ test "pship-1100" scenario computeShippingPromotion {
                 subtotal = 0.01;
             }];
             actions = [];
-            hasMaxQuantity = true;
             maxQuantity = 1;
         };
     };
@@ -496,7 +486,6 @@ test "pship-1300" scenario computeShippingPromotion {
                 subtotal = 0.0001;
             }];
             actions = [];
-            hasMaxQuantity = true;
             maxQuantity = 2;
         };
     };
@@ -528,7 +517,6 @@ test "pship-1400" scenario computeShippingPromotion {
                 subtotal = 0;
             }];
             actions = [];
-            hasMaxQuantity = true;
             maxQuantity = 1;
         };
     };
