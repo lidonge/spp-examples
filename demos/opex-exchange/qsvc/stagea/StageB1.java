@@ -52,14 +52,14 @@ public final class StageB1 {
         QuantumStores.process().setQuantumJournalStore(StageA.journal);
         // NGR: the generated application constructs every service with its callees; register the ones this driver calls.
         var registered = List.of(args[1].split(","));
-        new com.servpp.generated.Opexv11AppApplication(new com.servpp.generated.Opexv11AppApplication.DataSources(), service -> {
-            String name = service.getName().substring(service.getName().indexOf('.') + 1);
+        // Typed wiring (no decoration hook): built unwired, as the identity deploy operator did; register what this driver calls.
+        for (var entry : new com.servpp.generated.Opexv11AppApplication(new com.servpp.generated.Opexv11AppApplication.DataSources()).services().entrySet()) {
+            String name = entry.getKey().substring(entry.getKey().indexOf('.') + 1);
             if (registered.contains(name)) {
-                DefaultServiceContainer.getInstance().registerService("opexv11." + name, service);
-                DefaultServiceContainer.getInstance().registerService(name, service);
+                DefaultServiceContainer.getInstance().registerService("opexv11." + name, entry.getValue());
+                DefaultServiceContainer.getInstance().registerService(name, entry.getValue());
             }
-            return service;
-        });
+        }
         QServiceHostedPush.install(StageB1.class.getClassLoader(), "opexv11", "OrderBook", URI.create(StageA.base), host.release,
                 Duration.ofSeconds(10), QServiceClientSecurity.insecure());
         StageA.provision("gw1", Map.of("type", "Gateway", "key", "CREDIT", "facts", Map.of("asset", "CREDIT"), "balances", Map.of("balance", StageA.bal("0"), "mirror", StageA.bal("0"))));
