@@ -2817,22 +2817,43 @@ The case is organized into capability folders: accounts, eligibility, calculatio
 
 ## Repayment Allocation and Where the Money Actually Goes
 
-When a customer with an overdraft deposits cash, the deposit first pays off debts. Normal debt and impaired (doubtful) debt can have different priorities: the rules decide, for each kind, whether interest or principal is paid first. Calculations first split the deposit into explicit components. The scenario then applies the account changes and the accounting entries (postings). Eligibility and authorization checks are visible in the scenario; APP and PHY connect the queries and the storage.
+When a customer with an overdraft deposits cash, the deposit first pays off what the customer owes. Calculations split the deposit into explicit components: how much pays overdraft interest, how much pays collection interest (interest charged on overdue amounts), how much pays overdraft principal, and how much is left to add to the customer's interest-bearing balance. The scenario then applies the account changes and the accounting entries (postings). Eligibility and authorization checks are visible in the scenario; APP and PHY connect the queries and the storage.
 
-Take a cash deposit of 100 US dollars. It pays 10 US dollars of interest owed and adds 90 US dollars to the customer's balance. The money moves like this:
+The transfers are in one quantum update, `settleCashDeposit`:
 
-```text
-Cash settlement account       −100
-Customer account               +90
-Bank interest-income account   +10
-Total fund movement              0
-
-Interest owed separately falls by 10: this is a debt-settlement fact.
+```spp
+quantum update settleCashDeposit(
+    DepositAccount,
+    CashSettlementAccount,
+    InterestIncomeAccount,
+    CollectionInterestIncomeAccount,
+    CashDepositAgreement
+) {
+    if (cashDepositAgreement.interestBaseDelta >= 0) {
+        cashSettlementAccount.balance -> depositAccount.interestBase : cashDepositAgreement.interestBaseDelta;
+    } else {
+        depositAccount.interestBase -> cashSettlementAccount.balance : -cashDepositAgreement.interestBaseDelta;
+    }
+    cashSettlementAccount.balance -> depositAccount.overdraftInterest : cashDepositAgreement.interestPaid;
+    cashSettlementAccount.balance -> depositAccount.collectionInterest : cashDepositAgreement.collectionPaid;
+    cashSettlementAccount.balance -> depositAccount.overdraftPrincipal : cashDepositAgreement.principalPaid;
+}
 ```
 
-It is tempting to say “10 went to interest owed”. That is incomplete. Reducing the debt says how much less the customer owes. It does not say where the 10 dollars the bank received is now held. So the case adds three internal bank accounts as real destinations: interest income, collection-interest income and principal recovery. Calculations decide the components. Quantum settlement moves the money to the real recipients. The deposit contract records which accounts received which amounts, and the postings provide the matching accounting evidence.
+The amounts owed are stored as negative quantum balances on the customer's account: an overdraft interest debt of 10 is `overdraftInterest = −10`. Paying it is a transfer from the cash settlement account into that position, which brings it back towards zero. The scenario's bounds make sure a payment never overshoots: `depositAccount.overdraftInterest: [null, 0]` means the debt position may never rise above zero, so the bank can never end up owing the customer through a debt field.
 
-Debts and exposure are also quantum properties in this case, but they belong to a different conservation group. Money is conserved among cash, customer and income accounts. The fall in interest owed is a change in a debt, not a second movement of money, so it must not be counted again in the money group above. APP declares which properties form the money conservation group. For the other quantum properties, the runtime still records every change, checks bounds and keeps what it needs to reverse them.
+Take a cash deposit of 100 US dollars by a customer who owes 10 US dollars of overdraft interest. The calculation assigns 10 to interest and 90 to the interest-bearing balance. The transfers give:
+
+```text
+Cash settlement account          −100
+Customer interest-bearing balance  +90
+Customer overdraft interest owed   +10   (from −10 to 0: the debt is paid)
+Total movement                       0
+```
+
+The cash arrived, and every unit of it went somewhere visible: 90 to the customer's balance and 10 to paying off the debt. Nothing was created or lost, and the debt is not counted twice, because paying the debt is the transfer itself.
+
+Recognising the 10 as the bank's interest income is a separate accounting step. This transfer does not do it. The deposit contract records the amounts paid and the internal accounts involved, and the postings provide the accounting evidence for the income.
 
 Components need enough precision. If interest is computed to three decimal places by the agreed business formula, the database columns must not silently cut it to two. Any rounding must be a written business rule. Demo parameters must also be kept apart from rules traced to original sources.
 
@@ -2840,7 +2861,7 @@ Components need enough precision. If interest is computed to three decimal place
 
 The [cash-deposit scenario](../../demos/bank-deposit/src/main/spp/bankdeposit/deposit/bankdeposit-scene-depositCash.spp) first loads, in parallel, the customer account, its eligibility, the internal counterparty accounts and the accrual facts. It then checks ownership, eligibility and authorization, and calculates fees, repayment components, postings and accruals. Updates that must succeed or fail together are placed inside one explicit `transaction`.
 
-Opening an account creates only a zero balance; a cash deposit creates real movements. The bank's internal recipient accounts must also be opened first. The first interest repayment cannot create money out of nothing; it needs a real account to receive it.
+Opening an account creates only zero balances; a cash deposit creates real movements. The cash settlement account and the bank's internal accounts that the contract refers to must also be opened before the first deposit.
 
 Inside the transaction, quantum settlement comes first. Further calculations then prepare accrual and processing facts for the ordinary saves, which store the account details, the deposit contract and the postings. These calculations depend on each other, and the serial order of the scenario keeps those dependencies. Ordinary saves that may run in parallel still wait for the facts they need. The scenario states the complete business boundary; APP and PHY implement it on the real resources.
 
@@ -2852,9 +2873,9 @@ A complete resumption flow would work like this: when the approval arrives, read
 
 ## Reversal Driven by the Original Transaction
 
-A reversal cancels an earlier deposit, for example one entered by mistake. The [cash-reversal scenario](../../demos/bank-deposit/src/main/spp/bankdeposit/reversal/bankdeposit-scene-reverseCash.spp) loads the original contract, the postings it produced and the current account facts. It checks who owned the original, which internal accounts received money, whether reversal is allowed, and the posting evidence. It then derives the reverse movements from the components that were actually settled. If policies or the loan status changed since, the original amount must not be allocated again under the new rules.
+A reversal cancels an earlier deposit, for example one entered by mistake. The [cash-reversal scenario](../../demos/bank-deposit/src/main/spp/bankdeposit/reversal/bankdeposit-scene-reverseCash.spp) loads the original contract, the postings it produced and the current account facts. It checks who owned the original, which internal accounts the original contract recorded, whether reversal is allowed, and the posting evidence. It then derives the reverse movements from the components that were actually settled. If policies or the loan status changed since, the original amount must not be allocated again under the new rules.
 
-Example: 100 US dollars is deposited, and later another 5 US dollars arrives. Reversing the first deposit must keep the later 5. It must not reset the account to its old snapshot. In the same way, the original contract records the fee and the internal recipient accounts. The reversal uses those, not today's rates or today's account routing.
+Example: 100 US dollars is deposited, and later another 5 US dollars arrives. Reversing the first deposit must keep the later 5. It must not reset the account to its old snapshot. In the same way, the original contract records the fee and the internal accounts. The reversal uses those, not today's rates or today's account routing.
 
 The contract keeps a snapshot of the postings that were settled. Before reversing, the system compares the actual postings with that snapshot. If an account, an amount or a record has been damaged, the reversal is rejected with a clear reason. Totals that happen to balance are not enough to proceed. Reversals on a later business day, accruals and current eligibility have their own checks and calculations.
 
