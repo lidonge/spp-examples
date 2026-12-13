@@ -216,7 +216,7 @@ Pruning reduces transfer, reading and mapping but does not guarantee scan time p
 
 Keep roles, rules and save results fixed. Record fields, payload, source calls, hits, latency and refresh costs. Test missing dependencies, partial hits, source changes, conflicts and saving unloaded fields to ensure unchanged meaning.
 
-These are methods and correctness conditions, not acceptance evidence that current compiler implements generic pruning/caching. Editorial KI-014 tracks scope.
+These are methods and correctness conditions. They are not evidence that the current compiler already implements general field pruning or caching.
 
 Sources: S++ concepts (maintainer reference: `../../../../spp/docs/cn/concept.md`) and [deployment configuration](../../references/deployment-environments-and-physical-defaults.md).
 

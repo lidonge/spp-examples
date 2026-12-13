@@ -2,7 +2,7 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-This appendix collects the technical choices that change how a domain runs without changing what it means. Business SPP never changes for them. They are made in three places: the build target on the command line, APP keys and bindings, and PHY facilities. The owner rule for the compiler is simple: **the compiler has no hidden switches**. It applies no optimisation that APP did not select, and with every key omitted the generated output is byte-identical to the output without the key.
+This appendix collects the technical choices that change how a domain runs without changing what it means. Business SPP never changes for them. They are made in three places: the build target on the command line, APP keys and bindings, and PHY facilities. One rule governs all of them: **the compiler has no hidden switches**. It applies no optimisation that APP did not select. If you leave a key out, the generated output is byte-identical to the output of a source that never mentioned the key.
 
 ## H1 Choosing an Emit Target
 

@@ -151,7 +151,7 @@ Continue = A passes AND B passes
 
 AND is order-independent. Choosing the first completed rejection makes displayed reasons schedule-dependent. Fixed priority requires collecting and selecting results accordingly. Immediate-stop control must specify scope and effects on other branches.
 
-This defines the contract needed, not a claim arbitrary bare checks already have it. Appendix E and editorial records state expression limits.
+This defines the contract that is needed. It does not claim that any bare check inside a parallel block already behaves this way. Appendix E lists the current limits.
 
 ## B11 Extending to Groups
 
@@ -182,7 +182,7 @@ Adjacent exchange extends to any number, allowing concurrent saves after quantum
 
 Prepared order status, amount and receipt can save independently. Receipt calculations based on settlement must complete first; this proof exchanges ready saves, not calculation with saving.
 
-Built-in updates prevent hidden business access/calls. Serial groups enforce preparation. Complete input and consistent save relations support the proof. Same-identity insert/delete conflicts, foreign-key ordering and physical concurrency are editorial KI-011.
+Built-in updates prevent hidden business access/calls. Serial groups enforce preparation. Complete input and consistent save relations support the proof. Three cases are outside this proof and remain open implementation questions: an insert and a delete of the same identity in one transaction, saves that must follow foreign-key order, and the physical concurrency control of the database.
 
 Different transactions can have different P and still require version/conflict protection. Intra-boundary exchange does not prove arbitrary cross-transaction overwrite commutativity.
 
@@ -213,7 +213,7 @@ Join and complete under the transaction contract
 
 Commutativity explains Q's internal order, complete-input saving U's internal order, and one-way dependency cross-category scheduling. Quantum-first planning retains explicit settlement-calculation-validation-save dependencies.
 
-Reordering stays within one boundary, without merging independent transactions or turning physical phases into atomic commit. LOCAL can commit common resources; phased backends retain protocols. Editorial KI-012 tracks implementation coverage.
+Reordering stays within one boundary, without merging independent transactions or turning physical phases into atomic commit. LOCAL can commit common resources together; backends that commit in phases keep their own protocols. Which backends implement quantum-first planning today is tracked in the project's known issues, not in this book.
 
 Sources: [participant execution](../../references/spp-participant-execution.md), [transactions/storage](../../references/transaction-storage-v1.md) and scenario composition design (maintainer reference: `../../../scenario/docs/Composit.docx`).
 

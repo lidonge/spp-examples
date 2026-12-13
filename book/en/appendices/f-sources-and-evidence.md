@@ -2,7 +2,7 @@
 
 > © 2026 S++ project contributors. All rights reserved. [Book copyright](https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md).
 
-This appendix provides concepts, source, execution and performance references. Concepts form one system; remaining cross-document issues are separately tracked in editorial records, outside the narrative.
+This appendix lists the sources behind the book: design documents, language references, test records and line counts. For each claim it says what was measured, when, and what the evidence does not cover. Open issues between documents are tracked in the project's issue records, not in this book.
 
 ## F1 Theory and Methods
 
@@ -151,7 +151,7 @@ Mature accounting, idempotency and coordination middleware reduces handwritten c
 
 ## F8 Test Parity Across Runtimes
 
-Tests passing, with 0 differences against the native run (S++ Community runtime). The Native column was measured on the full CardDemo suite (146 files, 4,404 tests), all of which is in the public demo in this repo, all passing (tools/run-spptest.sh, Basic 26.12). The Spring Boot and TypeScript columns were last measured on the earlier 3,823-test suite (126 files) and have not been re-run.
+The same `.spptest` suites can run against every emit target (Appendix H). The table gives the number of tests that pass on each runtime, with 0 differences from the native S++ Community run. For CardDemo, the Native column was measured on the full suite (146 files, 4,404 tests), which is in the public demo in this repository; all pass (tools/run-spptest.sh, Basic 26.12). The Spring Boot and TypeScript columns were last measured on the earlier 3,823-test suite (126 files) and have not been re-run.
 
 |Demo|Native|Spring Boot, H2|Spring Boot, PostgreSQL|TypeScript|
 |---|---|---|---|---|
@@ -161,7 +161,7 @@ Tests passing, with 0 differences against the native run (S++ Community runtime)
 |Petstore|42 (+1 skipped)|68|68|28|
 |Credit card platform|269|269|269|269|
 
-Petstore counts differ per runtime because each runtime's suite has its own test set; they are not meant to be equal. GENAPP's generated project uses no database tables, so the PostgreSQL run verifies datasource wiring, not DB-backed logic. "pending" means the run is not finished.
+Petstore counts differ per runtime because each runtime's suite has its own test set; they are not meant to be equal. GENAPP's generated project uses no database tables, so the PostgreSQL run verifies datasource wiring, not DB-backed logic.
 
 ## F9 Open-Source Slice Demos
 
@@ -185,4 +185,4 @@ These are differential tests on seeded grids. They are evidence, not a proof of 
 
 ---
 
-[Appendix Contents](README.md) · [Full Book Contents](../README.md) · [Previous](e-language-and-build.md)
+[Appendix Contents](README.md) · [Full Book Contents](../README.md) · [Previous](e-language-and-build.md) · [Next](g-language-reference-2612.md)
