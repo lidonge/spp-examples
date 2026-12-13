@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.servpp.impl.quantum.hosted.QServiceHostMain;
 import com.servpp.service.Service;
 import com.servpp.service.server.DefaultServiceContainer;
+import com.servpp.service.ngr.QuantumStores;
 import com.servpp.service.transaction.*;
 
 import java.math.BigDecimal;
@@ -48,14 +49,18 @@ public final class StageB1 {
         var host = QServiceHostMain.start(QServiceHostMain.Config.load(Path.of(args[0])));
         StageA.base = "http://127.0.0.1:" + host.port();
         StageA.journal = new InMemoryQuantumJournalStore();
-        DefaultTransactionManager.getInstance().setQuantumJournalStore(StageA.journal);
-        for (String name : args[1].split(",")) {
-            var service = (Service) Class.forName(StageA.PKG + "service.Simple" + Character.toUpperCase(name.charAt(0)) + name.substring(1))
-                    .getDeclaredConstructor().newInstance();
-            DefaultServiceContainer.getInstance().registerService("opexv11." + name, service);
-            DefaultServiceContainer.getInstance().registerService(name, service);
-        }
-        HostedPushBinding.install(StageB1.class.getClassLoader(), "opexv11", "OrderBook", URI.create(StageA.base), host.release,
+        QuantumStores.process().setQuantumJournalStore(StageA.journal);
+        // NGR: the generated application constructs every service with its callees; register the ones this driver calls.
+        var registered = List.of(args[1].split(","));
+        new com.servpp.generated.Opexv11AppApplication(new com.servpp.generated.Opexv11AppApplication.DataSources(), service -> {
+            String name = service.getName().substring(service.getName().indexOf('.') + 1);
+            if (registered.contains(name)) {
+                DefaultServiceContainer.getInstance().registerService("opexv11." + name, service);
+                DefaultServiceContainer.getInstance().registerService(name, service);
+            }
+            return service;
+        });
+        QServiceHostedPush.install(StageB1.class.getClassLoader(), "opexv11", "OrderBook", URI.create(StageA.base), host.release,
                 Duration.ofSeconds(10), QServiceClientSecurity.insecure());
         StageA.provision("gw1", Map.of("type", "Gateway", "key", "CREDIT", "facts", Map.of("asset", "CREDIT"), "balances", Map.of("balance", StageA.bal("0"), "mirror", StageA.bal("0"))));
         StageA.provision("gw2", Map.of("type", "Gateway", "key", "JOY", "facts", Map.of("asset", "JOY"), "balances", Map.of("balance", StageA.bal("0"), "mirror", StageA.bal("0"))));

@@ -55,7 +55,7 @@ The public demo at `/demo/exchange/` is the official [OPEX web client](https://g
 **Run it.**
 
 ```bash
-export JAVA_HOME=/path/to/jdk-25 BASIC_CLI_JAR=/path/to/spp-basic-cli.jar SDK_M2=/path/to/dependency-cache   # cache also needs nimbus-jose-jwt 9.37.3
+export JAVA_HOME=/path/to/jdk-25 BASIC_CLI_JAR=/path/to/spp-basic-cli.jar SDK_M2=/path/to/dependency-cache   # cache also needs nimbus-jose-jwt 9.37.3 and the QService client/tools jars (com.servpp.distributed qservice-client, qservice-tools)
 DEMO_BASE=/demo/exchange web/build-webapp.sh out/webapp          # needs node 20+, npm, internet
 WEBAPP_DIST=$PWD/out/webapp web/build-demo.sh out/exchange
 DATA_DIR=/var/lib/opex-demo PORT=18102 DEMO_BASE=/demo/exchange PLATFORM_API_KEY=local-test-key out/exchange/start.sh

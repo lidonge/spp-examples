@@ -10,8 +10,8 @@ import com.servpp.service.runtime.GeneratedServiceEntry;
 import com.servpp.service.runtime.ScheduledServices;
 import com.servpp.service.server.DefaultServiceContainer;
 import com.servpp.service.transaction.BusinessTransactionRejection;
-import com.servpp.service.transaction.DefaultTransactionManager;
-import com.servpp.service.transaction.HostedPushBinding;
+import com.servpp.service.ngr.QuantumStores;
+import com.servpp.service.transaction.QServiceHostedPush;
 import com.servpp.service.transaction.InMemoryQuantumJournalStore;
 import com.servpp.service.transaction.QServiceClientSecurity;
 import java.io.IOException;
@@ -105,13 +105,17 @@ final class OpexEngine {
         String path = System.getProperty("QSVC_DIR");
         dir = Path.of(path != null ? path : Path.of(System.getProperty("user.dir"), "qsvc").toString());
         Path data = System.getProperty("DATA_DIR") == null ? Files.createTempDirectory("opex-qsvc") : Path.of(System.getProperty("DATA_DIR"));
-        DefaultTransactionManager.getInstance().setQuantumJournalStore(new InMemoryQuantumJournalStore());
-        for (String name : SERVICES) {
-            var service = (Service) Class.forName(PKG + "service.Simple" + Character.toUpperCase(name.charAt(0)) + name.substring(1))
-                    .getDeclaredConstructor().newInstance();
-            DefaultServiceContainer.getInstance().registerService(DOMAIN + "." + name, service);
-            DefaultServiceContainer.getInstance().registerService(name, service);
-        }
+        QuantumStores.process().setQuantumJournalStore(new InMemoryQuantumJournalStore());
+        // NGR: the generated application constructs every service with its callees; register the ones this driver calls.
+        var registered = SERVICES;
+        new demo.opex.Opexv11AppApplication(new demo.opex.Opexv11AppApplication.DataSources(), service -> {
+            String name = service.getName().substring(service.getName().indexOf('.') + 1);
+            if (registered.contains(name)) {
+                DefaultServiceContainer.getInstance().registerService(DOMAIN + "." + name, service);
+                DefaultServiceContainer.getInstance().registerService(name, service);
+            }
+            return service;
+        });
         var store = QServiceHostMain.Store.valueOf(System.getProperty("QSVC_STORE", "MEMORY"));
         useHost(new Host(dir, data.resolve("archive"), store, store == QServiceHostMain.Store.MEMORY ? null : data.resolve("qsvc-store")));
     }
@@ -121,7 +125,7 @@ final class OpexEngine {
         if (binding != null) binding.close();
         host = next;
         positions.clear();
-        binding = HostedPushBinding.install(OpexEngine.class.getClassLoader(), DOMAIN, GROUP, URI.create(next.base),
+        binding = QServiceHostedPush.install(OpexEngine.class.getClassLoader(), DOMAIN, GROUP, URI.create(next.base),
                 next.running.release, Duration.ofSeconds(10), QServiceClientSecurity.insecure());
     }
 
