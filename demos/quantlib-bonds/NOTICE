@@ -1,0 +1,9 @@
+QuantLib, the free/open-source library for quantitative finance
+Original source: https://github.com/lballabio/QuantLib
+Pinned version: v1.44, commit ab4cb476d35f7275834bc05b47d1324403d1823b (modified BSD licence, see LICENSE)
+
+The S++ translation (spp/), the case generator (oracle/cases.py), the oracle driver (oracle/original.py), the scripts (tools/) and the
+comparison results (evidence/) are derived from the QuantLib sources and are supplied under the licence of the original (see LICENSE).
+Where this directory is distributed, keep this NOTICE and the LICENSE.
+
+The original C++ is not stored in this repository. tools/fetch-upstream.sh downloads it at the pinned commit and checks its licence file.

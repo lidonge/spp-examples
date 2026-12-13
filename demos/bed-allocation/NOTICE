@@ -1,0 +1,9 @@
+Timefold Quickstarts, use-cases/bed-allocation
+Original source: https://github.com/TimefoldAI/timefold-quickstarts
+Pinned version: commit 7f947ba3fbbecf44a43c62b3bac1d9b99d7c4762 (Apache License 2.0)
+
+The S++ translation (spp/), the case generator (oracle/cases.py), the oracle driver and stubs (oracle/), the scripts (tools/) and the
+comparison results (evidence/) are derived from the quickstart sources and are supplied under the Apache License 2.0 of the original
+(see LICENSE). Where this directory is distributed, keep this NOTICE and the LICENSE.
+
+The original Java is not stored in this repository. tools/fetch-upstream.sh downloads it at the pinned commit and checks its licence file.

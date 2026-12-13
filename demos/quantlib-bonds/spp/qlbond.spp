@@ -1,0 +1,280 @@
+domain qlbond;
+
+// Day counts, schedule generation and a fixed rate bond: the date logic of QuantLib's time module and FixedRateBond.
+Enum Counter { ACT360, ACT365F, ACT_ISDA, ACT_AFB, T_USA, T_BOND, T_EURO, T_ITALIAN, T_NASD, T_ISDA, T_GERMAN }
+Enum Convention { UNADJUSTED, FOLLOWING, MODIFIED_FOLLOWING, PRECEDING, MODIFIED_PRECEDING }
+Enum Rule { BACKWARD, FORWARD, ZERO }
+Enum Rej { DATE_ORDER, TENOR, FIRST_DATE, NEXT_TO_LAST, NULL_SEED, DEGENERATE, NOT_INCREASING }
+
+Role Stamp { Date day; }
+Role Coupon { Date start; Date end; Date payment; decimal(38,20) amount; }
+
+Contract Deal {
+    Counter counter; Date fromDay; Date toDay; Date termination; int days; decimal(38,20,DOWN) fraction;
+    boolean weekends; Stamp[] holidays; Date effective; int months; Convention convention; Convention terminationConvention;
+    Rule rule; boolean endOfMonth; Date first; Date nextToLast; Stamp[] dates;
+    Date moving; Convention rolling; Date moved; Date left; Date right; boolean differ;
+    Stamp[] reverse; Stamp[] raw; Stamp[] adjusted; Stamp[] kept;
+    decimal(38,20) rate; Convention paymentConvention; Date settlement; Coupon[] coupons; boolean decreasing; Date redemption; decimal(38,20,DOWN) accrued;
+}
+
+// 30/360 variants: the day numbers are normalised per convention, then 360 y + 30 m + d.
+atomic calculate thirty360(Deal) {
+    int d1 = deal.fromDay.day; int d2 = deal.toDay.day; int m2 = deal.toDay.month;
+    boolean feb1 = deal.fromDay.month == 2 && d1 == deal.fromDay.daysInMonth;
+    boolean feb2 = m2 == 2 && d2 == deal.toDay.daysInMonth;
+    Counter c = deal.counter;
+    if (c == Counter.T_USA) {
+        if (feb1) { if (feb2) { d2 = 30; } d1 = 30; }
+        if (d2 == 31 && d1 >= 30) { d2 = 30; }
+        if (d1 == 31) { d1 = 30; }
+    } else if (c == Counter.T_BOND) {
+        if (d1 == 31) { d1 = 30; }
+        if (d2 == 31 && d1 == 30) { d2 = 30; }
+    } else if (c == Counter.T_NASD) {
+        if (d1 == 31) { d1 = 30; }
+        if (d2 == 31 && d1 >= 30) { d2 = 30; }
+        if (d2 == 31 && d1 < 30) { d2 = 1; m2 += 1; }
+    } else {
+        if (d1 == 31) { d1 = 30; }
+        if (d2 == 31) { d2 = 30; }
+        if (c == Counter.T_ITALIAN) {
+            if (deal.fromDay.month == 2 && d1 > 27) { d1 = 30; }
+            if (m2 == 2 && d2 > 27) { d2 = 30; }
+        }
+        if (c == Counter.T_ISDA || c == Counter.T_GERMAN) {
+            if (feb1) { d1 = 30; }
+            if (deal.toDay != deal.termination && feb2) { d2 = 30; }
+        }
+    }
+    deal.days = 360 * (deal.toDay.year - deal.fromDay.year) + 30 * (m2 - deal.fromDay.month) + (d2 - d1);
+    deal.fraction = deal.days / 360;
+}
+
+// Actual/Actual ISDA: whole years in between, plus the days in each end year over that year's length.
+atomic calculate actualIsda(Deal) {
+    Date a = deal.fromDay < deal.toDay ? deal.fromDay : deal.toDay;
+    Date b = deal.fromDay < deal.toDay ? deal.toDay : deal.fromDay;
+    decimal(38,20,DOWN) sum = 0;
+    if (a != b) {
+        sum = b.year - a.year - 1;
+        sum += ((Date(a.year + 1, 1, 1) - a) / 1 day) / (a.isLeapYear ? 366 : 365);
+        sum += ((b - Date(b.year, 1, 1)) / 1 day) / (b.isLeapYear ? 366 : 365);
+    }
+    deal.fraction = deal.fromDay > deal.toDay ? -sum : sum;
+}
+
+// Actual/Actual AFB: whole years counted back from the end date, the rest over 365 (366 when it spans a 29 February).
+atomic calculate actualAfb(Deal) {
+    Date a = deal.fromDay < deal.toDay ? deal.fromDay : deal.toDay;
+    Date end = deal.fromDay < deal.toDay ? deal.toDay : deal.fromDay;
+    Date temp = end;
+    int whole = 0;
+    while (a != end && temp > a) {
+        temp = end - 1 year;
+        if (temp.day == 28 && temp.month == 2 && temp.isLeapYear) { temp = temp + 1 day; }
+        if (temp >= a) { whole += 1; end = temp; }
+    }
+    int den = 365;
+    if (end.isLeapYear && end > Date(end.year, 2, 29) && a <= Date(end.year, 2, 29)) { den = 366; }
+    if (!end.isLeapYear && a.isLeapYear && end > Date(a.year, 2, 29) && a <= Date(a.year, 2, 29)) { den = 366; }
+    decimal(38,20,DOWN) sum = whole + ((end - a) / 1 day) / den;
+    deal.fraction = a == deal.toDay && a != deal.fromDay ? -sum : sum;
+}
+
+// Day count and year fraction between fromDay and toDay.
+atomic calculate countDays(Deal) {
+    deal.days = (deal.toDay - deal.fromDay) / 1 day;
+    if (deal.counter == Counter.ACT360) {
+        deal.fraction = deal.days / 360;
+    } else if (deal.counter == Counter.ACT365F) {
+        deal.fraction = deal.days / 365;
+    } else if (deal.counter == Counter.ACT_ISDA) {
+        actualIsda(deal);
+    } else if (deal.counter == Counter.ACT_AFB) {
+        actualAfb(deal);
+    } else {
+        thirty360(deal);
+    }
+}
+
+readonly Scenario yearFraction = countDays;
+
+// Business day adjustment of moving by the convention in rolling; the calendar is the weekend (optional) plus the holidays.
+atomic calculate adjust(Deal) {
+    Date r = deal.moving;
+    int step = deal.rolling == Convention.FOLLOWING || deal.rolling == Convention.MODIFIED_FOLLOWING ? 1 : -1;
+    if (deal.rolling != Convention.UNADJUSTED) {
+        while ((deal.weekends && r.dayOfWeek >= 6) || deal.holidays[day == r].exists) { r = r + step days; }
+        if ((deal.rolling == Convention.MODIFIED_FOLLOWING || deal.rolling == Convention.MODIFIED_PRECEDING)
+                && r.month != deal.moving.month) {
+            r = deal.moving;
+            while ((deal.weekends && r.dayOfWeek >= 6) || deal.holidays[day == r].exists) { r = r - step days; }
+        }
+    }
+    deal.moved = r;
+}
+
+// Do left and right differ after adjusting both by rolling?
+atomic calculate differs(Deal) {
+    deal.moving = deal.left; adjust(deal);
+    Date other = deal.moved;
+    deal.moving = deal.right; adjust(deal);
+    deal.differ = other != deal.moved;
+}
+
+atomic check dealValid(Deal) {
+    require(deal.effective < deal.termination, Rej.DATE_ORDER);
+    require(deal.months >= 0, Rej.TENOR);
+    // the original reads the end of month status of a null seed date when a zero rule meets the end of month flag
+    require(!(deal.rule == Rule.ZERO && deal.months > 0 && deal.endOfMonth), Rej.NULL_SEED);
+    require(deal.first == null || deal.first == deal.effective
+        || (deal.months > 0 && deal.rule != Rule.ZERO && deal.first > deal.effective && deal.first <= deal.termination), Rej.FIRST_DATE);
+    require(deal.nextToLast == null || deal.nextToLast == deal.termination
+        || (deal.months > 0 && deal.rule != Rule.ZERO && deal.nextToLast >= deal.effective && deal.nextToLast < deal.termination),
+        Rej.NEXT_TO_LAST);
+}
+
+// Backward: unadjusted dates stepped back from the termination (or next to last) date; a date that collapses onto its
+// neighbour after adjustment is skipped. Gives the dates latest first in reverse.
+atomic calculate stepBack(Deal) {
+    Date seed = deal.nextToLast == null || deal.nextToLast == deal.termination ? deal.termination : deal.nextToLast;
+    Date firstD = deal.first == deal.effective ? null : deal.first;
+    boolean monthEnd = deal.endOfMonth && (seed + 1 day).month != seed.month;
+    deal.reverse += {day: deal.termination};
+    if (seed != deal.termination) { deal.reverse += {day: seed}; }
+    Date exit = firstD != null ? firstD : deal.effective;
+    Date back = seed;
+    int shift = deal.months;
+    Date temp = monthEnd ? (seed - shift months).monthEnd : seed - shift months;
+    deal.rolling = deal.convention;
+    while (temp >= exit) {
+        deal.left = back; deal.right = temp; differs(deal);
+        if (deal.differ) { deal.reverse += {day: temp}; back = temp; }
+        shift += deal.months;
+        temp = monthEnd ? (seed - shift months).monthEnd : seed - shift months;
+    }
+    if (firstD != null) {
+        deal.left = back; deal.right = firstD; differs(deal);
+        if (deal.differ) { deal.reverse += {day: firstD}; back = firstD; }
+    }
+    deal.left = back; deal.right = deal.effective; differs(deal);
+    if (deal.differ) { deal.reverse += {day: deal.effective}; }
+    for (int i = deal.reverse.length - 1; i >= 0; i -= 1) { deal.raw += {day: deal.reverse[i].day}; }
+}
+
+// Forward: unadjusted dates stepped on from the effective (or first) date up to the termination (or next to last) date.
+atomic calculate stepForward(Deal) {
+    Date firstD = deal.first == deal.effective ? null : deal.first;
+    Date nextD = deal.nextToLast == deal.termination ? null : deal.nextToLast;
+    Date seed = firstD != null ? firstD : deal.effective;
+    boolean monthEnd = deal.endOfMonth && (seed + 1 day).month != seed.month;
+    deal.raw += {day: deal.effective};
+    if (firstD != null) { deal.raw += {day: firstD}; }
+    Date exit = nextD != null ? nextD : deal.termination;
+    Date back = seed;
+    int shift = deal.months;
+    Date temp = monthEnd ? (seed + shift months).monthEnd : seed + shift months;
+    deal.rolling = deal.convention;
+    while (temp <= exit) {
+        deal.left = back; deal.right = temp; differs(deal);
+        if (deal.differ) { deal.raw += {day: temp}; back = temp; }
+        shift += deal.months;
+        temp = monthEnd ? (seed + shift months).monthEnd : seed + shift months;
+    }
+    if (nextD != null) {
+        deal.left = back; deal.right = nextD; differs(deal);
+        if (deal.differ) { deal.raw += {day: nextD}; back = nextD; }
+    }
+    deal.rolling = deal.terminationConvention;
+    deal.left = back; deal.right = deal.termination; differs(deal);
+    if (deal.differ) { deal.raw += {day: deal.termination}; }
+}
+
+// Adjust every date (the end of month rule for those between), then drop a next to last or second date that is not
+// strictly inside the schedule.
+atomic calculate adjustDates(Deal) {
+    Date seed = deal.rule == Rule.BACKWARD ? (deal.nextToLast == null ? deal.termination : deal.nextToLast)
+        : (deal.first == null ? deal.effective : deal.first);
+    deal.moving = seed + 1 day; deal.rolling = Convention.FOLLOWING; adjust(deal);
+    boolean monthEnd = deal.endOfMonth && seed.month != deal.moved.month;
+    int n = deal.raw.length;
+    for (int i = 0; i < n; i += 1) {
+        deal.moving = monthEnd && i > 0 && i < n - 1 ? deal.raw[i].day.monthEnd : deal.raw[i].day;
+        deal.rolling = i == n - 1 ? deal.terminationConvention : deal.convention;
+        adjust(deal);
+        deal.adjusted += {day: deal.moved};
+    }
+    boolean dropLast = n >= 2 && deal.adjusted[n - 2].day >= deal.adjusted[n - 1].day;
+    for (int i = 0; i < n; i += 1) {
+        if (!(dropLast && i == n - 2)) { deal.kept += {day: deal.adjusted[i].day}; }
+    }
+    boolean dropSecond = deal.kept.length >= 2 && deal.kept[1].day <= deal.kept[0].day;
+    for (int i = 0; i < deal.kept.length; i += 1) {
+        if (!(dropSecond && i == 1)) { deal.dates += {day: deal.kept[i].day}; }
+    }
+}
+
+atomic check dealDegenerate(Deal) {
+    require(deal.dates.length > 1, Rej.DEGENERATE);
+}
+
+atomic calculate generate(Deal) {
+    if (deal.months == 0 || deal.rule == Rule.ZERO) {
+        deal.raw += {day: deal.effective};
+        deal.raw += {day: deal.termination};
+        deal.endOfMonth = false;
+    } else if (deal.rule == Rule.BACKWARD) {
+        stepBack(deal);
+    } else {
+        stepForward(deal);
+    }
+    adjustDates(deal);
+}
+
+readonly Scenario makeSchedule(Deal) {
+    dealValid;
+    generate;
+    dealDegenerate;
+}
+
+// A fixed rate bond of face 100: coupon i accrues between schedule dates i-1 and i and pays on the adjusted end date.
+atomic calculate coupons(Deal) {
+    for (int i = 1; i < deal.dates.length; i += 1) {
+        deal.fromDay = deal.dates[i - 1].day; deal.toDay = deal.dates[i].day;
+        deal.decreasing = deal.decreasing || deal.fromDay > deal.toDay;
+        countDays(deal);
+        deal.moving = deal.toDay; deal.rolling = deal.paymentConvention; adjust(deal);
+        deal.coupons += {start: deal.fromDay, end: deal.toDay, payment: deal.moved, amount: 100 * deal.rate * deal.fraction};
+    }
+    deal.redemption = deal.moved;
+}
+
+// The year fraction of a coupon needs its accrual start not after its end (a first and next to last date can cross).
+atomic check couponsIncreasing(Deal) {
+    require(!deal.decreasing, Rej.NOT_INCREASING);
+}
+
+// Accrued interest per 100 at settlement: the coupons paid on the next payment date after it, each over its
+// accrual start to the earlier of settlement and its end.
+atomic calculate accruedAt(Deal) {
+    Date due = null;
+    deal.accrued = 0;
+    for (Coupon c : deal.coupons) {
+        if (due == null && c.payment > deal.settlement) { due = c.payment; }
+        if (due != null && c.payment == due && deal.settlement > c.start) {
+            deal.fromDay = c.start; deal.toDay = deal.settlement < c.end ? deal.settlement : c.end;
+            countDays(deal);
+            deal.accrued += 100 * deal.rate * deal.fraction;
+        }
+    }
+}
+
+readonly Scenario priceBond(Deal) {
+    dealValid;
+    generate;
+    dealDegenerate;
+    coupons;
+    couponsIncreasing;
+    accruedAt;
+}

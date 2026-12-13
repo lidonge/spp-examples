@@ -1,0 +1,13 @@
+   66 logic ql/time/daycounters/thirty360.cpp:26-28,40-143
+   36 logic ql/time/daycounters/actualactual.cpp:272-290,293-331
+    5 logic ql/time/daycounters/actual360.hpp:50-57
+    2 logic ql/time/daycounters/actual365fixed.hpp:56-58
+   61 logic ql/time/calendar.cpp:84-128,130-173
+    6 logic ql/time/calendar.hpp:257-267
+   94 logic ql/time/schedule.cpp:91-92,116-138,151-167,186-191,193-203,205-219,224-231,233-240,245-246,248-249,261-262,271,274-280,282,284,306-316,321-328,330-336,345,366-394,399-401,403-404,407-408,410-419
+    7 logic ql/cashflows/fixedratecoupon.cpp:73-89
+   12 logic ql/cashflows/cashflows.cpp:376-393
+    6 logic ql/interestrate.cpp:44-50
+    0 decl   295 logic   295 TOTAL
+   14 decl   186 logic  spp/qlbond.spp
+   14 decl   186 logic   200 TOTAL

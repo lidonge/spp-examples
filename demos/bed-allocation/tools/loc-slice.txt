@@ -1,0 +1,10 @@
+# Timefold quickstarts, bed-allocation: the scoring behaviour that is translated. The platform metadata of every constraint
+# (`justifyWith`, `asConstraint(new ConstraintInfo(...))`, constraint groups, justification records, DTOs, validation) is left out of the count.
+logic use-cases/bed-allocation/src/main/java/org/acme/bedallocation/solver/BedAllocationConstraintProvider.java:37-57,59-64,70-76,82-88,94-106,113-122,128-137,143-151,157-163,169-176,182-187,193-198,204-213,219
+logic use-cases/bed-allocation/src/main/java/org/acme/bedallocation/domain/Stay.java:56-102
+decl use-cases/bed-allocation/src/main/java/org/acme/bedallocation/domain/Stay.java:14-33
+decl use-cases/bed-allocation/src/main/java/org/acme/bedallocation/domain/Bed.java:7-9
+decl use-cases/bed-allocation/src/main/java/org/acme/bedallocation/domain/Room.java:6-12
+decl use-cases/bed-allocation/src/main/java/org/acme/bedallocation/domain/Department.java:6-11
+decl use-cases/bed-allocation/src/main/java/org/acme/bedallocation/domain/Gender.java:3-5
+decl use-cases/bed-allocation/src/main/java/org/acme/bedallocation/domain/GenderLimitation.java:3-7
