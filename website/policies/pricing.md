@@ -1,6 +1,6 @@
 # Pricing
 
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 
 ServPP is a developer platform and SDK for S++. You can develop your own S++ projects for free with S++ Community. Conversion plans cover local tooling for converting COBOL or Java to S++. Conversion projects include our COBOL-to-Java/S++ toolkit, which runs the original programs as the answer key; it is not sold separately ([how conversion works](/conversion/#toolkit)).
 
@@ -18,7 +18,13 @@ TEAM seat pricing: from $200 for one seat; seats 2–10 $150, 11–30 $130, 31�
 
 ## Plans and editions
 
-S++ Community is free and open source (single process). S++ Enterprise features, distributed deployment with transaction coordinators and QService, are included in the PRO, ULTRA and TEAM plans. ULTRA and TEAM also include cloud containers. See [Community and Enterprise](/editions/).
+S++ Community is free and open source (single process). Subscriptions (PLUS, PRO, ULTRA and TEAM) cover AI conversion, hosted services and tools; ULTRA and TEAM add cloud containers.
+
+### QService
+
+QService is sold separately from subscriptions, in two editions: CPU and GPU. Prices depend on deployment size; contact sales (sales@servpp.com) until list prices are published. The GPU edition: GPU-accelerated matching, coming in the next release.
+
+Enterprise suites such as distributed deployment and transaction coordinators build on open-source components (Seata, DTM). See [Community and Enterprise](/editions/).
 
 Paid subscriptions bill monthly. Included conversion credits reset every seven days from the start of your plan, and unused plan credits expire at reset. {{CREDIT_PACKS}}
 
