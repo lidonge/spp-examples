@@ -81,6 +81,34 @@ This order is safe because of an S++ rule: built-in ordinary updates contain no 
 
 Quantum deltas may also be merged or reordered with each other, but only within the rules of one command and its settlement (Chapter 20). "Quantum first" describes the order of phases. In LOCAL, all phases still commit together at the end.
 
+## Prepare Quantum Inputs Before the Boundary
+
+Inside a boundary nothing is calculated before a quantum update. The reads and calculations that produce a transfer's amount run before `transaction {`, as in `payShopOrder` above, where `preparePayment` runs outside. A refund follows the same pattern:
+
+```spp
+Scenario refundShopOrder(Buyer, Merchant, ShopOrder, RefundAgreement) {
+    findShopOrder;
+    identify(shopOrder);
+    findBuyer;
+    identify(buyer);
+    findMerchant;
+    identify(merchant);
+    calculateRefund;
+    transaction {
+        refundOrderFunds bounds {
+            merchant.cash: [0, null];
+        };
+        updateShopOrder;
+    }
+}
+```
+
+The quantum positions are the most contended data in the system. Every step inside the boundary before the transfer would keep them waiting longer. So the boundary starts with the transfer, and the ordinary writes that must commit with it follow it.
+
+Correctness does not need the reads inside. An amount that depends on a current balance is computed by the store in the locked step (Chapter 20), and every bound is checked at settlement against the authoritative value. If a value read before the boundary has gone stale, the bound fails, the transfer is refused and the scenario fails. It is not retried behind the caller's back. If a committed transfer must be undone later, the runtime applies the reverse transfer (below).
+
+A boundary that mixes transaction modes enforces this in the compiler: a calculation placed before a quantum update inside the boundary is rejected with "quantum input preparation must be outside the transaction".
+
 ## Split Storage: Phases and Reverse Transfers
 
 Outside LOCAL, the quantum positions and the ordinary tables may sit in different resources: for example a central quantum store and a separate order database. There is no single database transaction that covers both. The plan then runs in *phases*:

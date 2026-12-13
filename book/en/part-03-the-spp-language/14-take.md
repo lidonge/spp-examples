@@ -128,6 +128,40 @@ A role carries all the facts of one player: the player named in the APP `play` i
 
 One entity can play two roles. In a transfer between two accounts, Origin and Dest are both played by Account (Chapter 12). Both roles then address the same stored facts under different business names. When a quantum update moves `origin.cash -> dest.cash`, it books the change on the stored Account rows behind each role: one conserved attribute moves between two positions.
 
+### Updating a role played in the same domain
+
+A role played by an entity of the same domain can be saved with its built-in update. In this stock count, the role Slot is played by the entity Item:
+
+```spp
+Entity Item { business("Item id") String id; long qty; String note; }
+Role Slot { String id; long qty; }
+Contract Count { long counted; }
+
+atomic calculate recount(Slot, Count) { slot.qty = count.counted; }
+
+Scenario recountSlot(Item, Slot, Count) {
+    findItem;
+    identify(item);
+    findSlot by item;
+    recount;
+    transaction { updateSlot; }
+}
+```
+
+```app
+play Slot by shop.Item { id = id; qty = qty; }
+```
+
+`updateSlot` writes the facts the play maps back to the Item row, in the same transaction and against the revision the scenario read. If item I-7 has quantity 12 and the note "top shelf", and the count says 10, the row ends with quantity 10 and the note unchanged. The player still does the storing; the role has no table of its own.
+
+The compiler guards this write:
+
+- Only `update` is allowed. `insertSlot` and `deleteSlot` are refused: a role cannot create or remove its player.
+- The play must map the player's primary key (`id = id` here), so the write finds exactly one row.
+- One scenario may not write the same row twice. `updateSlot` together with `updateItem` is refused, because one write would silently undo the other.
+
+A role played by an entity of another domain stays read-only. A change goes through a service of the domain that owns the entity.
+
 ## Stable Role Identity and APP Storage
 
 A role that is stored (such as a cart line) needs its own identity, and that identity must not change when the role later gains a new kind of player. APP handles this.

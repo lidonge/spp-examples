@@ -60,6 +60,21 @@ Calculations and checks normally run in the scenario's own process, so small wor
 
 Measure the whole request: total time, how much is read and returned, cache hits and calls to the source domain. A list that becomes faster by returning less may cause many detail reads later, and then the data sets need adjusting. Appendix C describes experiments.
 
+## What Limits Throughput
+
+Most of a business system can be scaled out by adding machines. Queries can run on read replicas or a distributed database. Ordinary writes, such as orders, authorization records and logs, are partitioned by key. One part cannot be split this way: the conserved update of a quantum group. Bounded transfers on a shared position must be decided against its one current value.
+
+Take a card authorization:
+
+1. Read the card and its limits (a read replica can answer).
+2. Check the rules (any instance can do it).
+3. Move the amount from available credit to a hold (a quantum update).
+4. Store the authorization record (a partitioned table).
+
+Steps 1, 2 and 4 grow with more instances and more partitions. Step 3 sets the ceiling for the whole system. The authorization record stays an ordinary business entity; it is not folded into the quantum log, so it can be partitioned like any other table.
+
+Two consequences follow. A single-node benchmark of one business service does not measure the system's throughput, because its scalable parts were not scaled. And performance work belongs first to the quantum core, the central store or QService, while the rest is a deployment choice made in APP and PHY: partitions, replicas and instance counts.
+
 ## Optimisation Layers
 
 Performance work never edits business source. It happens in three places:

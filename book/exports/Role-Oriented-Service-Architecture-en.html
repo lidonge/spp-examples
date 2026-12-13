@@ -1502,6 +1502,32 @@ take Goods as OrderLine {
 <p>The mapping lists the role facts that the player supplies.</p>
 <p>A role carries all the facts of one player: the player named in the APP <code>play</code> if there is one, otherwise the first <code>take</code> in declaration order. Further <code>take</code> lines of the same role only map their own sources onto those facts; they add none.</p>
 <p>One entity can play two roles. In a transfer between two accounts, Origin and Dest are both played by Account (Chapter 12). Both roles then address the same stored facts under different business names. When a quantum update moves <code>origin.cash -&gt; dest.cash</code>, it books the change on the stored Account rows behind each role: one conserved attribute moves between two positions.</p>
+<h3 id="updating-a-role-played-in-the-same-domain">Updating a role played in the same domain<a class="headerlink" href="#updating-a-role-played-in-the-same-domain" title="Permanent link">¶</a></h3>
+<p>A role played by an entity of the same domain can be saved with its built-in update. In this stock count, the role Slot is played by the entity Item:</p>
+<pre><code class="language-spp">Entity Item { business(&quot;Item id&quot;) String id; long qty; String note; }
+Role Slot { String id; long qty; }
+Contract Count { long counted; }
+
+atomic calculate recount(Slot, Count) { slot.qty = count.counted; }
+
+Scenario recountSlot(Item, Slot, Count) {
+    findItem;
+    identify(item);
+    findSlot by item;
+    recount;
+    transaction { updateSlot; }
+}
+</code></pre>
+<pre><code class="language-app">play Slot by shop.Item { id = id; qty = qty; }
+</code></pre>
+<p><code>updateSlot</code> writes the facts the play maps back to the Item row, in the same transaction and against the revision the scenario read. If item I-7 has quantity 12 and the note "top shelf", and the count says 10, the row ends with quantity 10 and the note unchanged. The player still does the storing; the role has no table of its own.</p>
+<p>The compiler guards this write:</p>
+<ul>
+<li>Only <code>update</code> is allowed. <code>insertSlot</code> and <code>deleteSlot</code> are refused: a role cannot create or remove its player.</li>
+<li>The play must map the player's primary key (<code>id = id</code> here), so the write finds exactly one row.</li>
+<li>One scenario may not write the same row twice. <code>updateSlot</code> together with <code>updateItem</code> is refused, because one write would silently undo the other.</li>
+</ul>
+<p>A role played by an entity of another domain stays read-only. A change goes through a service of the domain that owns the entity.</p>
 <h2 id="stable-role-identity-and-app-storage">Stable Role Identity and APP Storage<a class="headerlink" href="#stable-role-identity-and-app-storage" title="Permanent link">¶</a></h2>
 <p>A role that is stored (such as a cart line) needs its own identity, and that identity must not change when the role later gains a new kind of player. APP handles this.</p>
 <p>A role table without an explicit key receives an APP-only text key called <code>roleId</code>. A named, independent key can be declared:</p>
@@ -2243,6 +2269,27 @@ Scenario sortOut = classify;
 <p>Inside a boundary the compiler schedules the quantum updates before the ordinary updates. In <code>payShopOrder</code>, <code>payOrderFunds</code> runs first. <code>updateShopOrder</code> and <code>insertReceipt</code> run after it, and with <code>ordinaryUpdates: PARALLEL</code> they may run at the same time.</p>
 <p>This order is safe because of an S++ rule: built-in ordinary updates contain no query, calculation or check. They only write facts that the scenario has already prepared. Writing the order row cannot change how much money moves, and the transfer does not read the order row. The order is also useful: the step most likely to fail, a wallet bound, runs first. If the wallet is short, nothing else is attempted.</p>
 <p>Quantum deltas may also be merged or reordered with each other, but only within the rules of one command and its settlement (Chapter 20). "Quantum first" describes the order of phases. In LOCAL, all phases still commit together at the end.</p>
+<h2 id="prepare-quantum-inputs-before-the-boundary">Prepare Quantum Inputs Before the Boundary<a class="headerlink" href="#prepare-quantum-inputs-before-the-boundary" title="Permanent link">¶</a></h2>
+<p>Inside a boundary nothing is calculated before a quantum update. The reads and calculations that produce a transfer's amount run before <code>transaction {</code>, as in <code>payShopOrder</code> above, where <code>preparePayment</code> runs outside. A refund follows the same pattern:</p>
+<pre><code class="language-spp">Scenario refundShopOrder(Buyer, Merchant, ShopOrder, RefundAgreement) {
+    findShopOrder;
+    identify(shopOrder);
+    findBuyer;
+    identify(buyer);
+    findMerchant;
+    identify(merchant);
+    calculateRefund;
+    transaction {
+        refundOrderFunds bounds {
+            merchant.cash: [0, null];
+        };
+        updateShopOrder;
+    }
+}
+</code></pre>
+<p>The quantum positions are the most contended data in the system. Every step inside the boundary before the transfer would keep them waiting longer. So the boundary starts with the transfer, and the ordinary writes that must commit with it follow it.</p>
+<p>Correctness does not need the reads inside. An amount that depends on a current balance is computed by the store in the locked step (Chapter 20), and every bound is checked at settlement against the authoritative value. If a value read before the boundary has gone stale, the bound fails, the transfer is refused and the scenario fails. It is not retried behind the caller's back. If a committed transfer must be undone later, the runtime applies the reverse transfer (below).</p>
+<p>A boundary that mixes transaction modes enforces this in the compiler: a calculation placed before a quantum update inside the boundary is rejected with "quantum input preparation must be outside the transaction".</p>
 <h2 id="split-storage-phases-and-reverse-transfers">Split Storage: Phases and Reverse Transfers<a class="headerlink" href="#split-storage-phases-and-reverse-transfers" title="Permanent link">¶</a></h2>
 <p>Outside LOCAL, the quantum positions and the ordinary tables may sit in different resources: for example a central quantum store and a separate order database. There is no single database transaction that covers both. The plan then runs in <em>phases</em>:</p>
 <ol>
@@ -2360,6 +2407,29 @@ transaction {
 <h2 id="transfers-stay-in-quantum-services">Transfers Stay in Quantum Services<a class="headerlink" href="#transfers-stay-in-quantum-services" title="Permanent link">¶</a></h2>
 <p>The arrow appears only in a <code>quantum update</code>. A calculate computes amounts and a check decides admission; neither moves value. The compiler rejects a transfer inside a calculate with <code>QUANTUM_TRANSFER_IN_CALCULATE</code>, and a scenario cannot contain one at all. Scenarios only orchestrate: they call the quantum update inside <code>transaction { }</code>.</p>
 <p>A quantum update may use locals, <code>if</code>, bounded <code>for</code>-each loops, <code>break</code> and <code>continue</code>. <code>while</code> is not allowed, so every service ends. Control flow may depend on quantum values read at execution time. So an amount that depends on the current balance is evaluated where the balance is held, instead of being read first and transferred later. A service may create array elements with <code>new</code>, add them to a participant array and transfer into them in the same command. Non-quantum outputs, such as a match report, are ordinary participants. The S++ Exchange (rebuilt from the open-source OPEX exchange) order book in Chapter 38 uses these forms: one reconcile round is one quantum update with many transfers.</p>
+<h2 id="amounts-that-depend-on-a-balance">Amounts That Depend on a Balance<a class="headerlink" href="#amounts-that-depend-on-a-balance" title="Permanent link">¶</a></h2>
+<p>Sometimes the amount itself depends on a balance: sweep half of a wallet into savings, or move whatever lies above a reserve. If the application read the balance first and sent a fixed amount afterwards, two requests could both read 100 and both move 50. The wallet would end at 0, while two sweeps one after the other must leave 25.</p>
+<p>So an amount that reads a quantum field is computed by the store that holds the position, inside the locked step, in every mode: the central store does it after locking the positions, and QService after excluding every other writer of them. Both use the same evaluator, so both give the same scale, rounding and rejection codes.</p>
+<pre><code class="language-spp">quantum update sweepHalf(Wallet, Savings) {
+    wallet.cash -&gt; savings.cash : (wallet.cash / 2).roundDown(2);
+}
+</code></pre>
+<p>With the wallet at 100.00, the first sweep moves 50.00. The second finds 50.00 and moves 25.00. As in every update, the amount reads the value the position held when the command started.</p>
+<p>Such an amount may use exact decimal arithmetic, the rounding methods, <code>min</code>, <code>max</code>, the numeric properties, comparisons and a conditional <code>c ? x : y</code>. Its operands are quantum fields of positions in the same command and values of the request. Anything else, such as text, an enum or a call of a calculate service, is the compile error <code>SPP_QUANTUM_AMOUNT_UNSUPPORTED</code>. At run time a negative amount is rejected with <code>QUANTUM_TRANSFER_INVALID_AMOUNT</code>. An amount with more decimals than the position stores is rejected with <code>QUANTUM_AMOUNT_SCALE</code>, so write the rounding explicitly, as above. A rejection fails the whole command.</p>
+<h3 id="prefab-functions-for-longer-rules">Prefab functions for longer rules<a class="headerlink" href="#prefab-functions-for-longer-rules" title="Permanent link">¶</a></h3>
+<p>A rule that is too long for one amount, such as a fee with a minimum, is declared once as a <em>prefab function</em>, a pure function in SPP:</p>
+<pre><code class="language-spp">prefab decimal(18,2) feeWithMinimum(decimal amount, decimal rate, decimal minimum) {
+    return max((amount * rate).roundHalfUp(2), minimum);
+}
+
+quantum update payWithFee(Origin, Dest, Bank, Payment) {
+    origin.cash -&gt; dest.cash : payment.amount;
+    origin.cash -&gt; bank.cash : feeWithMinimum(payment.amount, payment.rate, payment.minimum);
+}
+</code></pre>
+<p>A payment of 1,000.00 at a rate of 0.002 with a minimum of 5.00 computes a fee of 2.00 and is charged the minimum, 5.00. A payment of 10,000.00 is charged 20.00.</p>
+<p>The compiler holds a prefab to strict rules. The body is one <code>return</code>. It reads only its parameters: no field, constant or other function. Parameters and result are numeric. A prefab can be called only in a transfer amount or to initialize a numeric local. Reference data, such as the limits of a tier table, is passed in as arguments.</p>
+<p>Each version of a prefab is identified by a hash of its text. QService must have it deployed before use (<code>spp-basic prefab deploy</code>). Both stores refuse a call of a name they do not know (<code>QUANTUM_FUNCTION_UNKNOWN</code>) and a call of another version (<code>QUANTUM_FUNCTION_HASH_MISMATCH</code>). A prefab is business logic, so it is declared in SPP; APP and PHY only deliver it to the store.</p>
 <h2 id="bounds-limits-stated-at-the-call">Bounds: Limits Stated at the Call<a class="headerlink" href="#bounds-limits-stated-at-the-call" title="Permanent link">¶</a></h2>
 <p>A <em>bound</em> is the allowed range of a position after the command, written <code>[lower, upper]</code>. <code>null</code> means "no limit on this side". The scenario writes the bounds where it calls the quantum update. Petstore's wallet funding:</p>
 <pre><code class="language-spp">transaction {
@@ -2458,6 +2528,63 @@ transaction {
 <h2 id="qservice-spaces-and-replication">QService Spaces and Replication<a class="headerlink" href="#qservice-spaces-and-replication" title="Permanent link">¶</a></h2>
 <p>QService keeps the positions in memory, in several copies called <em>spaces</em>. Each space runs on its own process, ideally on a separate machine. A <em>space coordinator</em> sends every command to all spaces of a set and collects their results.</p>
 <p>Why copies? Quantum durability comes from this in-memory replication, not from writing every transaction to disk. A value survives as long as the spaces do not all fail together, so spaces belong in independent failure domains. A read answers only when a majority of spaces hold the same value. A single-node deployment without replicas needs a local durable store instead. Spaces keep no journal and no file of their own. The public exchange demo currently uses an interim memory-mapped request log, replayed at start (Chapter 38).</p>
+<h3 id="fault-tolerance-needs-two-failure-domains">Fault tolerance needs two failure domains<a class="headerlink" href="#fault-tolerance-needs-two-failure-domains" title="Permanent link">¶</a></h3>
+<p>A <em>failure domain</em> is everything that fails together: a process, a machine, a power supply. What QService guarantees after a crash depends on how the spaces are spread over failure domains, not on how many spaces there are.</p>
+<table>
+<thead>
+<tr>
+<th>Deployment</th>
+<th>After a crash</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>At least two spaces in separate failure domains, which never fail at the same time</td>
+<td>An acknowledged command is never lost. The surviving spaces keep serving. The failed space comes back empty and joins block by block (below).</td>
+</tr>
+<tr>
+<td>One space, or several spaces in one process or on one machine</td>
+<td>Conservation still holds: every command is applied completely or not at all, and a restart opens at the latest consistent state. But the most recent acknowledged commands may be lost. This deployment is not fault tolerant.</td>
+</tr>
+</tbody>
+</table>
+<p>Example: three spaces inside the application's process look redundant, but one <code>kill -9</code> of that process stops all three. They are one failure domain. Two spaces are enough if they are apart: space A inside the application's process and space B in another process. When the application process dies, B still holds every acknowledged command, and A rejoins from B when the application restarts. QService's own crash test works the same way: every space runs in its own process, and the test kills them one at a time, never all together.</p>
+<h3 id="what-a-space-does-and-what-it-does-not-do">What a space does, and what it does not do<a class="headerlink" href="#what-a-space-does-and-what-it-does-not-do" title="Permanent link">¶</a></h3>
+<p>A space does three things with each command: it checks the bounds, applies the transfers and returns its result. Everything else is left out on purpose:</p>
+<ul>
+<li><strong>No sequencer.</strong> Commands are not put into one global order before they reach the spaces. Each space applies them as they arrive and changes each position with an atomic compare-and-set. Two spaces can therefore apply two commands on the same account in different orders. Additions commute, so both spaces end with the same balance. Only a bound decision can come out differently, and that is corrected per transaction (below).</li>
+<li><strong>No disk.</strong> A space keeps its positions in memory and writes no journal and no file. Durability comes from the other spaces, so no transaction waits for a disk. The public demo's memory-mapped request log (above) is an interim exception for a single-space deployment.</li>
+<li><strong>No vote.</strong> Spaces do not talk to each other. The space coordinator compares their results.</li>
+<li><strong>No reservation.</strong> A space has no reserve, freeze or escrow state. Reserving a change and confirming it later is the TCC pattern, which belongs to a transaction coordinator such as Seata or DTM.</li>
+</ul>
+<p>Three kinds of record are kept, each in one place:</p>
+<table>
+<thead>
+<tr>
+<th>Who</th>
+<th>What it records</th>
+<th>What for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Space</td>
+<td>Nothing durable; in memory, a short window of recent results</td>
+<td>Answering a resent command without applying it twice</td>
+</tr>
+<tr>
+<td>Space coordinator</td>
+<td>The technical log: each command's identity and result</td>
+<td>Answering retries and recovering after a restart (below)</td>
+</tr>
+<tr>
+<td>Application</td>
+<td>The business log: receipts, movements and audit records, written by APP as business data</td>
+<td>People, audits and business queries</td>
+</tr>
+</tbody>
+</table>
+<p>Take a wallet payment. The application stores the payment receipt in its own table. The space coordinator logs that the command with this identity was applied. The spaces hold only the new balances. The coordinator log is a technical record of commands; the business history is what the application writes.</p>
 <h3 id="arbitration-modes">Arbitration modes<a class="headerlink" href="#arbitration-modes" title="Permanent link">¶</a></h3>
 <p>Only the arbitration step, the choice of which result counts, differs between the two modes.</p>
 <figure class="book-figure"><img alt="Figure 20.3 — Vote mode: spaces check and apply, the space coordinator votes" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3MjAgNDIwIiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idCBkIj4KICA8dGl0bGUgaWQ9InQiPkZpZ3VyZSAyMC4zIOKAlCBWb3RlIG1vZGU6IHNwYWNlcyBjaGVjayBhbmQgYXBwbHksIHRoZSBzcGFjZSBjb29yZGluYXRvciB2b3RlczwvdGl0bGU+CiAgPGRlc2MgaWQ9ImQiPlRoZSBzcGFjZSBjb29yZGluYXRvciBzZW5kcyBhIGNvbW1hbmQgdG8gZXZlcnkgc3BhY2Ugb2YgdGhlIHNldC4gRWFjaCBzcGFjZSwgaWRlYWxseSBpbiBpdHMgb3duIGZhaWx1cmUgZG9tYWluLCBvbmx5IGNoZWNrcyB0aGUgYm91bmRzLCBhcHBsaWVzIHRoZSB0cmFuc2ZlcnMgYW5kIHJldHVybnMgaXRzIHJlc3VsdC4gVGhlIGNvb3JkaW5hdG9yIHZvdGVzIG9uIHRoZSBwZXItbGVnIG91dGNvbWVzLCBub3Qgb24gYmFsYW5jZXM6IHR3byBzcGFjZXMgcmVwb3J0IGJvdGggbGVncyBhcHBsaWVkLCBvbmUgcmVwb3J0cyB0aGUgc2Vjb25kIGxlZyByZWZ1c2VkLCBzbyB0aGUgbWFqb3JpdHkgb3V0Y29tZSBjb3VudHMgYW5kIGlzIHJldHVybmVkIHRvIHRoZSBjYWxsZXIuIFdpdGggYW4gZXZlbiBudW1iZXIgb2Ygc3BhY2VzLCB0aGUgc2xvd2VzdCBvbmUgZG9lcyBub3Qgdm90ZS4gVGhlIGRpZmZlcmluZyBzcGFjZSBpcyBjb3JyZWN0ZWQgZm9yIHRoaXMgb25lIHRyYW5zYWN0aW9uLjwvZGVzYz4KICA8ZGVmcz48bWFya2VyIGlkPSJhLWRhcmsiIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iOSIgcmVmWT0iNSIgbWFya2VyV2lkdGg9IjciIG1hcmtlckhlaWdodD0iNyIgb3JpZW50PSJhdXRvLXN0YXJ0LXJldmVyc2UiPjxwYXRoIGQ9Ik0wLDAgTDEwLDUgTDAsMTAgeiIgZmlsbD0iIzFmMjkzNyIvPjwvbWFya2VyPjxtYXJrZXIgaWQ9ImEtYmx1ZSIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI5IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iNyIgbWFya2VySGVpZ2h0PSI3IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAsMCBMMTAsNSBMMCwxMCB6IiBmaWxsPSIjMjU2M2ViIi8+PC9tYXJrZXI+PG1hcmtlciBpZD0iYS1ncmVlbiIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI5IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iNyIgbWFya2VySGVpZ2h0PSI3IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAsMCBMMTAsNSBMMCwxMCB6IiBmaWxsPSIjMDU5NjY5Ii8+PC9tYXJrZXI+PG1hcmtlciBpZD0iYS1yZWQiIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iOSIgcmVmWT0iNSIgbWFya2VyV2lkdGg9IjciIG1hcmtlckhlaWdodD0iNyIgb3JpZW50PSJhdXRvLXN0YXJ0LXJldmVyc2UiPjxwYXRoIGQ9Ik0wLDAgTDEwLDUgTDAsMTAgeiIgZmlsbD0iI2RjMjYyNiIvPjwvbWFya2VyPjxtYXJrZXIgaWQ9ImEtZ3JheSIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI5IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iNyIgbWFya2VySGVpZ2h0PSI3IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAsMCBMMTAsNSBMMCwxMCB6IiBmaWxsPSIjNmI3MjgwIi8+PC9tYXJrZXI+PC9kZWZzPgogIDxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9IiNmZmZmZmYiLz4KICA8ZyBmb250LWZhbWlseT0ic3lzdGVtLXVpLCAtYXBwbGUtc3lzdGVtLCAnU2Vnb2UgVUknLCBIZWx2ZXRpY2EsIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIiBmaWxsPSIjMWYyOTM3Ij4KICAgIDxyZWN0IHg9IjIwIiB5PSI0MCIgd2lkdGg9IjE2MCIgaGVpZ2h0PSI1NiIgcng9IjgiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iIzFmMjkzNyIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICAgIDx0ZXh0IHg9IjEwMCIgeT0iNjQuMzIiIGZvbnQtc2l6ZT0iMTMiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtd2VpZ2h0PSJib2xkIj5BcHBsaWNhdGlvbjwvdGV4dD4KICAgIDx0ZXh0IHg9IjEwMCIgeT0iODAuMzIiIGZvbnQtc2l6ZT0iMTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiPnNlbmRzIGEgY29tbWFuZDwvdGV4dD4KICAgIDxyZWN0IHg9IjI2MCIgeT0iMzAiIHdpZHRoPSIyMDAiIGhlaWdodD0iNzYiIHJ4PSI4IiBmaWxsPSIjZWZmNmZmIiBzdHJva2U9IiMyNTYzZWIiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgICA8dGV4dCB4PSIzNjAiIHk9IjQ4LjMyIiBmb250LXNpemU9IjEzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXdlaWdodD0iYm9sZCI+U3BhY2UgY29vcmRpbmF0b3I8L3RleHQ+CiAgICA8dGV4dCB4PSIzNjAiIHk9IjY0LjMyIiBmb250LXNpemU9IjEyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5kaXNwYXRjaCDCtyB2b3RlIG9uIG91dGNvbWVzPC90ZXh0PgogICAgPHRleHQgeD0iMzYwIiB5PSI4MC4zMiIgZm9udC1zaXplPSIxMiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+Y29ycmVjdCBhIGRpZmZlcmluZyBzcGFjZTwvdGV4dD4KICAgIDx0ZXh0IHg9IjM2MCIgeT0iOTYuMzIiIGZvbnQtc2l6ZT0iMTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiPnJlcGx5PC90ZXh0PgogICAgPHBhdGggZD0iTTE4MCw2MCBMMjU4LDYwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxZjI5MzciIHN0cm9rZS13aWR0aD0iMS41IiBtYXJrZXItZW5kPSJ1cmwoI2EtZGFyaykiLz4KICAgIDxwYXRoIGQ9Ik0yNTgsODQgTDE4MCw4NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjU2M2ViIiBzdHJva2Utd2lkdGg9IjEuNSIgbWFya2VyLWVuZD0idXJsKCNhLWJsdWUpIi8+CiAgICA8dGV4dCB4PSIyMTkiIHk9IjExOCIgZm9udC1zaXplPSIxMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzI1NjNlYiI+bWFqb3JpdHkgcmVzdWx0PC90ZXh0PgogICAgPHJlY3QgeD0iMjYiIHk9IjE3NiIgd2lkdGg9IjIwOCIgaGVpZ2h0PSIxNTgiIHJ4PSI4IiBmaWxsPSJub25lIiBzdHJva2U9IiM2YjcyODAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtZGFzaGFycmF5PSI2IDQiLz4KICAgIDx0ZXh0IHg9IjEzMCIgeT0iMzI2IiBmb250LXNpemU9IjEyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjNmI3MjgwIj5mYWlsdXJlIGRvbWFpbiAxPC90ZXh0PgogICAgPHJlY3QgeD0iNDAiIHk9IjE5MCIgd2lkdGg9IjE4MCIgaGVpZ2h0PSI3MCIgcng9IjgiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iIzFmMjkzNyIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICAgIDx0ZXh0IHg9IjEzMCIgeT0iMjEzLjMyIiBmb250LXNpemU9IjEzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXdlaWdodD0iYm9sZCI+U3BhY2UgUzE8L3RleHQ+CiAgICA8dGV4dCB4PSIxMzAiIHk9IjIyOS4zMiIgZm9udC1zaXplPSIxMiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+Y2hlY2sgYm91bmRzIMK3IGFwcGx5PC90ZXh0PgogICAgPHRleHQgeD0iMTMwIiB5PSIyNDUuMzIiIGZvbnQtc2l6ZT0iMTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiPnJldHVybiByZXN1bHQ8L3RleHQ+CiAgICA8cmVjdCB4PSI2MCIgeT0iMjcyIiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjI4IiByeD0iNiIgZmlsbD0iI2VjZmRmNSIgc3Ryb2tlPSIjMDU5NjY5IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgPHRleHQgeD0iMTMwIiB5PSIyOTAuMzIiIGZvbnQtc2l6ZT0iMTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiPmxlZ3M6IG9rIMK3IG9rPC90ZXh0PgogICAgPHBhdGggZD0iTTM2MCwxMDYgTDEzMCwxODgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzI1NjNlYiIgc3Ryb2tlLXdpZHRoPSIxLjUiIG1hcmtlci1lbmQ9InVybCgjYS1ibHVlKSIvPgogICAgPHJlY3QgeD0iMjU2IiB5PSIxNzYiIHdpZHRoPSIyMDgiIGhlaWdodD0iMTU4IiByeD0iOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNmI3MjgwIiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWRhc2hhcnJheT0iNiA0Ii8+CiAgICA8dGV4dCB4PSIzNjAiIHk9IjMyNiIgZm9udC1zaXplPSIxMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzZiNzI4MCI+ZmFpbHVyZSBkb21haW4gMjwvdGV4dD4KICAgIDxyZWN0IHg9IjI3MCIgeT0iMTkwIiB3aWR0aD0iMTgwIiBoZWlnaHQ9IjcwIiByeD0iOCIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjMWYyOTM3IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgPHRleHQgeD0iMzYwIiB5PSIyMTMuMzIiIGZvbnQtc2l6ZT0iMTMiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtd2VpZ2h0PSJib2xkIj5TcGFjZSBTMjwvdGV4dD4KICAgIDx0ZXh0IHg9IjM2MCIgeT0iMjI5LjMyIiBmb250LXNpemU9IjEyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5jaGVjayBib3VuZHMgwrcgYXBwbHk8L3RleHQ+CiAgICA8dGV4dCB4PSIzNjAiIHk9IjI0NS4zMiIgZm9udC1zaXplPSIxMiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+cmV0dXJuIHJlc3VsdDwvdGV4dD4KICAgIDxyZWN0IHg9IjI5MCIgeT0iMjcyIiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjI4IiByeD0iNiIgZmlsbD0iI2VjZmRmNSIgc3Ryb2tlPSIjMDU5NjY5IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgPHRleHQgeD0iMzYwIiB5PSIyOTAuMzIiIGZvbnQtc2l6ZT0iMTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiPmxlZ3M6IG9rIMK3IG9rPC90ZXh0PgogICAgPHBhdGggZD0iTTM2MCwxMDYgTDM2MCwxODgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzI1NjNlYiIgc3Ryb2tlLXdpZHRoPSIxLjUiIG1hcmtlci1lbmQ9InVybCgjYS1ibHVlKSIvPgogICAgPHJlY3QgeD0iNDg2IiB5PSIxNzYiIHdpZHRoPSIyMDgiIGhlaWdodD0iMTU4IiByeD0iOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNmI3MjgwIiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLWRhc2hhcnJheT0iNiA0Ii8+CiAgICA8dGV4dCB4PSI1OTAiIHk9IjMyNiIgZm9udC1zaXplPSIxMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzZiNzI4MCI+ZmFpbHVyZSBkb21haW4gMzwvdGV4dD4KICAgIDxyZWN0IHg9IjUwMCIgeT0iMTkwIiB3aWR0aD0iMTgwIiBoZWlnaHQ9IjcwIiByeD0iOCIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjMWYyOTM3IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgPHRleHQgeD0iNTkwIiB5PSIyMTMuMzIiIGZvbnQtc2l6ZT0iMTMiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtd2VpZ2h0PSJib2xkIj5TcGFjZSBTMzwvdGV4dD4KICAgIDx0ZXh0IHg9IjU5MCIgeT0iMjI5LjMyIiBmb250LXNpemU9IjEyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5jaGVjayBib3VuZHMgwrcgYXBwbHk8L3RleHQ+CiAgICA8dGV4dCB4PSI1OTAiIHk9IjI0NS4zMiIgZm9udC1zaXplPSIxMiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+cmV0dXJuIHJlc3VsdDwvdGV4dD4KICAgIDxyZWN0IHg9IjUyMCIgeT0iMjcyIiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjI4IiByeD0iNiIgZmlsbD0iI2ZlZjJmMiIgc3Ryb2tlPSIjZGMyNjI2IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgPHRleHQgeD0iNTkwIiB5PSIyOTAuMzIiIGZvbnQtc2l6ZT0iMTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiPmxlZ3M6IG9rIMK3IHJlZnVzZWQ8L3RleHQ+CiAgICA8cGF0aCBkPSJNMzYwLDEwNiBMNTkwLDE4OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjU2M2ViIiBzdHJva2Utd2lkdGg9IjEuNSIgbWFya2VyLWVuZD0idXJsKCNhLWJsdWUpIi8+CiAgICA8dGV4dCB4PSI1OTAiIHk9IjM1NiIgZm9udC1zaXplPSIxMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2RjMjYyNiI+UzMgZGlmZmVyczogY29ycmVjdGVkIGZvciB0aGlzIHRyYW5zYWN0aW9uPC90ZXh0PgogICAgPHRleHQgeD0iNTkwIiB5PSIzNzIiIGZvbnQtc2l6ZT0iMTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNkYzI2MjYiPihyZXZlcnNlIG9yIHJlZG8gdGhlIHRyYW5zZmVyIG9uIFMzKTwvdGV4dD4KICAgIDx0ZXh0IHg9IjE1MCIgeT0iMzU2IiBmb250LXNpemU9IjEyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjNmI3MjgwIj5TcGFjZXMgbmV2ZXIgdm90ZTsgdm90aW5nIGhhcHBlbnM8L3RleHQ+CiAgICA8dGV4dCB4PSIxNTAiIHk9IjM3MiIgZm9udC1zaXplPSIxMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzZiNzI4MCI+aW4gdGhlIGNvb3JkaW5hdG9yIGFmdGVyIHRoZXkgcmV0dXJuLjwvdGV4dD4KICAgIDx0ZXh0IHg9IjM2MCIgeT0iNDAyIiBmb250LXNpemU9IjEyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjNGI1NTYzIiBmb250LXN0eWxlPSJpdGFsaWMiPlRoZSB2b3RlIGNvbXBhcmVzIHBlci1sZWcgb3V0Y29tZXMsIG5vdCBiYWxhbmNlcy4gV2l0aCBhbiBldmVuIG51bWJlciBvZiBzcGFjZXMsIHRoZSBzbG93ZXN0IG9uZSBkb2VzIG5vdCB2b3RlLjwvdGV4dD4KICA8L2c+Cjwvc3ZnPgo=" /><figcaption>Figure 20.3 — Vote mode: spaces check and apply, the space coordinator votes.</figcaption>
@@ -2477,7 +2604,7 @@ transaction {
 <tr>
 <td>Vote mode</td>
 <td>The majority of spaces</td>
-<td>Treated as a fault and corrected: it rolls back its own execution and applies the accepted result</td>
+<td>Corrected per transaction: the transfer is reversed or redone in that space to match the majority (below)</td>
 <td>Quantum services in general, including push groups other than order books</td>
 </tr>
 <tr>
@@ -2488,7 +2615,37 @@ transaction {
 </tr>
 </tbody>
 </table>
-<p><strong>Vote mode example.</strong> Three spaces S1, S2 and S3 each execute "pay 30 from a wallet at 100". S1 and S2 answer 70. S3, after a fault, answers 75. The coordinator accepts 70, the majority result. S3 rolls back its own execution of this command and applies the accepted result, so it is correct again for the next command. Nothing else is copied.</p>
+<p><strong>What the vote compares.</strong> For every leg of a command, the vote compares its outcome in each space: applied, or refused by a bound. It does not compare the balances after the transfer, because those can differ legitimately. With several callers at once, each space applies the commands in its own order. Example: a wallet holds 100, and payment P takes 30 while payment Q takes 10. Space S1 applies P first and reports 70 after P. Space S2 applies Q first and reports 60 after P. Both applied P, so they agree, and both end at 60. The caller gets the balance reported by the winning space.</p>
+<p><strong>Vote mode example.</strong> Three spaces S1, S2 and S3 execute "pay 30 from a wallet". S1 and S2 apply it; S3 refuses it on its bound. The majority outcome is "applied", so S3 is the minority. The coordinator corrects this one transaction in S3, as described next. Nothing else is copied.</p>
+<p><strong>Correcting a minority: reverse first, then redo.</strong> A minority space is never repaired by copying a whole space. Only the transaction it decided differently is fixed. If it refused a transfer that the majority applied, it redoes the transfer. If it applied a transfer that the majority refused, it applies the reverse transfer. With no sequencer, such a difference comes from order, not from damage, and so it comes in pairs. Example: wallet W holds 100 with a lower bound of 0, and T1 pays 80 while T2 pays 50.</p>
+<table>
+<thead>
+<tr>
+<th>Space</th>
+<th>Order</th>
+<th>T1</th>
+<th>T2</th>
+<th>W after both</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1, S2</td>
+<td>T1, then T2</td>
+<td>applied</td>
+<td>refused (20 − 50 &lt; 0)</td>
+<td>20</td>
+</tr>
+<tr>
+<td>S3</td>
+<td>T2, then T1</td>
+<td>refused (50 − 80 &lt; 0)</td>
+<td>applied</td>
+<td>50</td>
+</tr>
+</tbody>
+</table>
+<p>The majority applied T1 and refused T2, so S3 decided both differently. S3 first reverses T2, which gives the 50 back (W = 100), and then redoes T1 (W = 20). The order matters: redoing T1 first would be refused again, because T2 still holds the money. With several competing transfers, all reverses run first, then all redos. Each step is an ordinary conserved transfer with its bound checked, so the total never changes. A space that still differs after its correction shows a program defect and raises an alert. A space is marked dead, and later rejoins block by block, only when it stops answering or its correction fails.</p>
 <p><strong>Why a primary for order books.</strong> When many orders arrive at the same moment, two spaces that match them on their own could take them in a different order and produce different fills. Both results would be valid, and a vote would only show that they disagree. So for an order book one space decides and the others follow. Space A enters the orders and matches them. Its decided round is sent to the other spaces, which replay it and return their own results. The coordinator compares those results with the result of space A off the caller's path: the caller gets the answer of space A at once. A space whose result differs is corrected to the result of space A. The PHY keys <code>hosted.replication</code> and <code>hosted.spaces</code> select the replication mode and the number of spaces of a push group.</p>
 <p>Automatic failover of the primary, to the next space in a successor order fixed in advance and driven by a pluggable liveness service, is in progress and not yet shipped.</p>
 <h3 id="joining-a-space-and-the-coordinator-log">Joining a space and the coordinator log<a class="headerlink" href="#joining-a-space-and-the-coordinator-log" title="Permanent link">¶</a></h3>
@@ -2780,6 +2937,35 @@ SPP_PETSTORE_JDBC_URL='jdbc:h2:file:/tmp/spp-book-petstore' \
 @rejectionStatus(FACILITY_NOT_FOUND=&quot;404&quot;, FACILITY_NOT_ACTIVE=&quot;409&quot;, fallback=&quot;400&quot;) { }
 </code></pre>
 <p><code>@parameter</code> selects the method (GET, POST, PUT, PATCH or DELETE; PUT without it), <code>@payload</code> maps path, query and body names to participant fields and back, and <code>@rejectionStatus</code> maps the rejection codes of a domain to statuses, with technical failures always 500. Names are checked at compile time. The generated OpenAPI carries the declared methods, query parameters and statuses, and a runtime dispatcher serves them. For the other direction, a PHY <code>remote</code> declaration with <code>adapter openApiClient</code> calls another REST service while the remote atomic stays unchanged in SPP and APP; business outcomes such as an absent party are mapped from status codes. Money travels as a plain decimal with its scale preserved (120.00 stays 120.00) in requests, responses and path or query values.</p>
+<h2 id="sharing-phy-settings-across-domains">Sharing PHY Settings Across Domains<a class="headerlink" href="#sharing-phy-settings-across-domains" title="Permanent link">¶</a></h2>
+<p>An application of several domains usually runs them on the same facilities: one database, one quantum store, one transaction engine. Instead of repeating those settings in every domain's PHY, declare them once in a <em>shared environment</em> and let each domain inherit it:</p>
+<pre><code class="language-phy">phy {
+    shared environment bank {
+        repository records { adapter jdbcObjectRepository; config default = true; config table = &quot;records&quot;;
+            config datasourceUrl = &quot;jdbc:h2:mem:bank;DB_CLOSE_DELAY=-1&quot;; config driverClassName = &quot;org.h2.Driver&quot;; }
+        backend database { adapter localJdbc; at bankRes; repository records; quantumStore ledger;
+            config datasourceUrl = &quot;jdbc:h2:mem:bank;DB_CLOSE_DELAY=-1&quot;; config driverClassName = &quot;org.h2.Driver&quot;; }
+        quantumStore ledger { adapter jdbcQuantum; config journalTable = &quot;journal&quot;; config valueTable = &quot;vals&quot;;
+            config datasourceUrl = &quot;jdbc:h2:mem:bank;DB_CLOSE_DELAY=-1&quot;; config driverClassName = &quot;org.h2.Driver&quot;;
+            config journalStore = &quot;com.servpp.service.transaction.JdbcQuantumJournalStore&quot;; }
+    }
+}
+</code></pre>
+<p>Each domain's PHY then needs one line, <code>environment develop inherits bank;</code>, plus whatever is really its own. The payments domain keeps its records in its own table:</p>
+<pre><code class="language-phy">phy {
+    environment develop inherits bank {
+        repository records { config table = &quot;payments&quot;; }
+    }
+}
+</code></pre>
+<p>The domain gets everything from <code>bank</code>, but its repository uses the table <code>payments</code>. A restated block replaces only the items it restates; the other inherited items stay. The generated configuration is the same as if every item had been written out in the domain.</p>
+<p>The rules are deliberately strict:</p>
+<ul>
+<li>Nothing is inherited unless the environment says <code>inherits</code>. A shared environment is never selected by itself.</li>
+<li>An item is identified by its kind and name, for example <code>backend database</code> or <code>quantumStore ledger</code>, and inside a block by its own key, such as <code>config datasourceUrl</code>. Everything a PHY environment can hold can be shared: datasources, quantum stores, transaction engines, remote endpoints and their defaults, technical services.</li>
+<li>If two parents define the same key, the build fails and names both places. The inheriting environment resolves it by declaring that key itself; nothing else does.</li>
+<li>A cycle, an unknown parent and a duplicate shared name are build errors.</li>
+</ul>
 <h2 id="hosted-pushdown-into-qservice">Hosted Pushdown into QService<a class="headerlink" href="#hosted-pushdown-into-qservice" title="Permanent link">¶</a></h2>
 <p>Normally the application process runs a service and sends only the resulting transfers to QService. Some quantum services, however, read and change a structure that lives next to the balances, such as an exchange order book. Each new order must look at the resting orders, match, and move money and goods. Doing that from the application would cost a network round trip for every look at the book. APP can therefore declare such services a <em>push group</em>: they execute inside QService (an S++ Enterprise module), next to the data, and the application sends one command per request. From the S++ Exchange (rebuilt from the open-source OPEX exchange) case:</p>
 <pre><code class="language-app">push group OrderBook services recordBuy, recordSell, reconcile, cancelOrder;
@@ -3022,6 +3208,33 @@ intercept services {
 <figure class="book-figure"><img alt="Figure 23.1 — The stages of a service hook" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA3MjAgMjgwIiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0idCBkIj4KICA8dGl0bGUgaWQ9InQiPkZpZ3VyZSAyMy4xIOKAlCBUaGUgc3RhZ2VzIG9mIGEgc2VydmljZSBob29rPC90aXRsZT4KICA8ZGVzYyBpZD0iZCI+YmVmb3JlIHJ1bnMgYWhlYWQgb2YgdGhlIGJ1c2luZXNzIGNhbGwgYW5kIG1heSBhbnN3ZXIgaXQgZnJvbSBhIHNhdmVkIHJlc3BvbnNlLCB3aGljaCBza2lwcyB0aGUgY2FsbDsgYWZ0ZXIgcnVucyBvbiBhIG5vcm1hbCByZXR1cm47IGZhaWx1cmUgcnVucyB3aGVuIGEgdGVjaG5pY2FsIGVycm9yIHByb3BhZ2F0ZXMuIEEgbm9ybWFsIHJldHVybiBpcyBub3QgYSBjb21taXQgYW5kIG5vdCBidXNpbmVzcyBhY2NlcHRhbmNlLjwvZGVzYz4KICA8ZGVmcz48bWFya2VyIGlkPSJhLWRhcmsiIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iOSIgcmVmWT0iNSIgbWFya2VyV2lkdGg9IjciIG1hcmtlckhlaWdodD0iNyIgb3JpZW50PSJhdXRvLXN0YXJ0LXJldmVyc2UiPjxwYXRoIGQ9Ik0wLDAgTDEwLDUgTDAsMTAgeiIgZmlsbD0iIzFmMjkzNyIvPjwvbWFya2VyPjxtYXJrZXIgaWQ9ImEtYmx1ZSIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI5IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iNyIgbWFya2VySGVpZ2h0PSI3IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAsMCBMMTAsNSBMMCwxMCB6IiBmaWxsPSIjMjU2M2ViIi8+PC9tYXJrZXI+PG1hcmtlciBpZD0iYS1ncmVlbiIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI5IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iNyIgbWFya2VySGVpZ2h0PSI3IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAsMCBMMTAsNSBMMCwxMCB6IiBmaWxsPSIjMDU5NjY5Ii8+PC9tYXJrZXI+PG1hcmtlciBpZD0iYS1yZWQiIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iOSIgcmVmWT0iNSIgbWFya2VyV2lkdGg9IjciIG1hcmtlckhlaWdodD0iNyIgb3JpZW50PSJhdXRvLXN0YXJ0LXJldmVyc2UiPjxwYXRoIGQ9Ik0wLDAgTDEwLDUgTDAsMTAgeiIgZmlsbD0iI2RjMjYyNiIvPjwvbWFya2VyPjxtYXJrZXIgaWQ9ImEtZ3JheSIgdmlld0JveD0iMCAwIDEwIDEwIiByZWZYPSI5IiByZWZZPSI1IiBtYXJrZXJXaWR0aD0iNyIgbWFya2VySGVpZ2h0PSI3IiBvcmllbnQ9ImF1dG8tc3RhcnQtcmV2ZXJzZSI+PHBhdGggZD0iTTAsMCBMMTAsNSBMMCwxMCB6IiBmaWxsPSIjNmI3MjgwIi8+PC9tYXJrZXI+PC9kZWZzPgogIDxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9IiNmZmZmZmYiLz4KICA8ZyBmb250LWZhbWlseT0ic3lzdGVtLXVpLCAtYXBwbGUtc3lzdGVtLCAnU2Vnb2UgVUknLCBIZWx2ZXRpY2EsIEFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjEzIiBmaWxsPSIjMWYyOTM3Ij4KICAgIDxyZWN0IHg9IjIwIiB5PSIxMDAiIHdpZHRoPSIxMTAiIGhlaWdodD0iNTYiIHJ4PSI4IiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiMxZjI5MzciIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgICA8dGV4dCB4PSI3NSIgeT0iMTMyLjY4IiBmb250LXNpemU9IjEzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5jYWxsPC90ZXh0PgogICAgPHJlY3QgeD0iMTcwIiB5PSIxMDAiIHdpZHRoPSIxMzAiIGhlaWdodD0iNTYiIHJ4PSI4IiBmaWxsPSIjZjNmNGY2IiBzdHJva2U9IiM2YjcyODAiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgICA8dGV4dCB4PSIyMzUiIHk9IjExNi4zMiIgZm9udC1zaXplPSIxMyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC13ZWlnaHQ9ImJvbGQiPmJlZm9yZTwvdGV4dD4KICAgIDx0ZXh0IHg9IjIzNSIgeT0iMTMyLjMyIiBmb250LXNpemU9IjEyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5hY2Nlc3MgY29udHJvbCw8L3RleHQ+CiAgICA8dGV4dCB4PSIyMzUiIHk9IjE0OC4zMiIgZm9udC1zaXplPSIxMiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+c3RhcnQgcmVjb3JkaW5nPC90ZXh0PgogICAgPHJlY3QgeD0iMzQwIiB5PSIxMDAiIHdpZHRoPSIxNjAiIGhlaWdodD0iNTYiIHJ4PSI4IiBmaWxsPSIjZWZmNmZmIiBzdHJva2U9IiMyNTYzZWIiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgICA8dGV4dCB4PSI0MjAiIHk9IjExNi4zMiIgZm9udC1zaXplPSIxMyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC13ZWlnaHQ9ImJvbGQiPmJ1c2luZXNzIHNlcnZpY2U8L3RleHQ+CiAgICA8dGV4dCB4PSI0MjAiIHk9IjEzMi4zMiIgZm9udC1zaXplPSIxMiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+c2NlbmFyaW8sIENSVUQgb3I8L3RleHQ+CiAgICA8dGV4dCB4PSI0MjAiIHk9IjE0OC4zMiIgZm9udC1zaXplPSIxMiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+cXVhbnR1bSBzZXJ2aWNlPC90ZXh0PgogICAgPHJlY3QgeD0iNTYwIiB5PSI0MCIgd2lkdGg9IjE0MCIgaGVpZ2h0PSI1NiIgcng9IjgiIGZpbGw9IiNlY2ZkZjUiIHN0cm9rZT0iIzA1OTY2OSIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICAgIDx0ZXh0IHg9IjYzMCIgeT0iNTYuMzIiIGZvbnQtc2l6ZT0iMTMiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtd2VpZ2h0PSJib2xkIj5hZnRlcjwvdGV4dD4KICAgIDx0ZXh0IHg9IjYzMCIgeT0iNzIuMzIiIGZvbnQtc2l6ZT0iMTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiPm5vcm1hbCByZXR1cm46PC90ZXh0PgogICAgPHRleHQgeD0iNjMwIiB5PSI4OC4zMiIgZm9udC1zaXplPSIxMiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+ZHVyYXRpb24sIHJlc3VsdDwvdGV4dD4KICAgIDxyZWN0IHg9IjU2MCIgeT0iMTYwIiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjU2IiByeD0iOCIgZmlsbD0iI2ZlZjJmMiIgc3Ryb2tlPSIjZGMyNjI2IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogICAgPHRleHQgeD0iNjMwIiB5PSIxNzYuMzIiIGZvbnQtc2l6ZT0iMTMiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtd2VpZ2h0PSJib2xkIj5mYWlsdXJlPC90ZXh0PgogICAgPHRleHQgeD0iNjMwIiB5PSIxOTIuMzIiIGZvbnQtc2l6ZT0iMTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiPnRlY2huaWNhbCBlcnJvcjo8L3RleHQ+CiAgICA8dGV4dCB4PSI2MzAiIHk9IjIwOC4zMiIgZm9udC1zaXplPSIxMiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+ZGlhZ25vc3RpY3MsIGFsZXJ0czwvdGV4dD4KICAgIDxwYXRoIGQ9Ik0xMzAsMTI4IEwxNjgsMTI4IiBmaWxsPSJub25lIiBzdHJva2U9IiMxZjI5MzciIHN0cm9rZS13aWR0aD0iMS41IiBtYXJrZXItZW5kPSJ1cmwoI2EtZGFyaykiLz4KICAgIDxwYXRoIGQ9Ik0zMDAsMTI4IEwzMzgsMTI4IiBmaWxsPSJub25lIiBzdHJva2U9IiMxZjI5MzciIHN0cm9rZS13aWR0aD0iMS41IiBtYXJrZXItZW5kPSJ1cmwoI2EtZGFyaykiLz4KICAgIDxwYXRoIGQ9Ik01MDAsMTE4IEw1NTgsNzIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzA1OTY2OSIgc3Ryb2tlLXdpZHRoPSIxLjUiIG1hcmtlci1lbmQ9InVybCgjYS1ncmVlbikiLz4KICAgIDxwYXRoIGQ9Ik01MDAsMTQwIEw1NTgsMTg2IiBmaWxsPSJub25lIiBzdHJva2U9IiNkYzI2MjYiIHN0cm9rZS13aWR0aD0iMS41IiBtYXJrZXItZW5kPSJ1cmwoI2EtcmVkKSIvPgogICAgPHBhdGggZD0iTTIzNSwxNTYgTDIzNSwyMDAgTDc1LDIwMCBMNzUsMTU4IiBmaWxsPSJub25lIiBzdHJva2U9IiM2YjcyODAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtZGFzaGFycmF5PSI2IDQiIG1hcmtlci1lbmQ9InVybCgjYS1ncmF5KSIvPgogICAgPHRleHQgeD0iMjAiIHk9IjIyMiIgZm9udC1zaXplPSIxMiIgdGV4dC1hbmNob3I9InN0YXJ0IiBmaWxsPSIjNmI3MjgwIj5jYWNoZSBoaXQgaW4gYmVmb3JlOiBldmVudC5jYWxsKCkuY29tcGxldGUoc2F2ZWRSZXNwb25zZSkgYW5zd2VycyB0aGUgY2FsbCBhbmQgc2tpcHMgdGhlIGJ1c2luZXNzIHNlcnZpY2U8L3RleHQ+CiAgICA8dGV4dCB4PSIyMCIgeT0iNDAiIGZvbnQtc2l6ZT0iMTIiIHRleHQtYW5jaG9yPSJzdGFydCIgZmlsbD0iIzRiNTU2MyIgZm9udC1zdHlsZT0iaXRhbGljIj5Ib29rcyByZWFkIGNvcGllcyBvZiB0aGUgZmFjdHM7PC90ZXh0PgogICAgPHRleHQgeD0iMjAiIHk9IjU2IiBmb250LXNpemU9IjEyIiB0ZXh0LWFuY2hvcj0ic3RhcnQiIGZpbGw9IiM0YjU1NjMiIGZvbnQtc3R5bGU9Iml0YWxpYyI+dGhleSBuZXZlciBnZXQgdGhlIG11dGFibGUgcGFydGljaXBhbnRzLjwvdGV4dD4KICA8L2c+Cjwvc3ZnPgo=" /><figcaption>Figure 23.1 — The stages of a service hook.</figcaption>
 </figure>
 <p>The event a technical service receives exposes the service name and kind, trusted headers, duration, validation result and technical error. Through <code>event.call()</code> it can also read copies of the participant facts, and in <code>before</code> it can answer the call with a saved response (below). It never receives the mutable participants themselves. So it directly supports observation, identity-based control and answering from a cache. Rewriting data or changing a response needs suitable adapters. Java capability can evolve while business ownership stays explicit. See the <span class="repository-reference" title="Repository reference (not published here): ../references/app-technical-services.md">interception protocol</span>.</p>
+<h2 id="serial-numbers-are-a-technical-service">Serial Numbers Are a Technical Service<a class="headerlink" href="#serial-numbers-are-a-technical-service" title="Permanent link">¶</a></h2>
+<p>A transaction serial number, a log number or a generated reference is a technical value. SPP never allocates it and never mentions the field that holds it. APP declares the rule and the field; PHY chooses the generator. A number with business meaning, such as a voucher number the customer quotes, stays in SPP.</p>
+<pre><code class="language-app">technical services { movementSerialEngine; }
+
+serial movementSerial using movementSerialEngine {
+    scope branch, businessDate;
+    range 1..9999 wrap;
+    format &quot;{branch}{businessDate:yyyyMMdd}-{seq:4}&quot;;
+    gapless;
+}
+
+tables contracts {
+    table MOVEMENTS(CashMovement) {
+        primarykey(CashMovement.movementCode);
+        auto CashMovement.serialNumber serial movementSerial;
+    }
+}
+</code></pre>
+<p>There is one counter per value of the scope, and a date in the scope counts as its calendar day, so the numbers start again every business day. The 42nd movement of branch B01 on December 12, 2026 gets <code>B0120261212-0042</code>. The field is filled on insert. An SPP assignment to it is a compile error, but SPP may read it afterwards.</p>
+<p>The engine that produces the raw numbers is an ordinary technical service, bound in PHY:</p>
+<pre><code class="language-phy">phy {
+    technical service movementSerialEngine {
+        implementation: &quot;com.servpp.service.serial.GaplessCounterEngine&quot;;
+    }
+}
+</code></pre>
+<p>Every engine is bound the same way; none has its own keyword. The SDK ships a database-sequence engine, the gapless counter used here, which allocates inside the business transaction so that a rollback leaves no gap (the rule says <code>gapless</code>), an in-memory engine for tests and an optional engine based on the open-source CosId library. A team can implement the <code>SerialEngine</code> interface instead; S++ still applies the range, wrap and format. To replace the whole value, attach any technical service that produces a field value to the insert with <code>intercept CashMovement { insert: bankSerial -&gt; serialNumber; }</code>. The built-in serial uses this same mechanism, so a replacement takes the same path.</p>
 <h2 id="two-ways-to-separate-business-from-technology">Two Ways to Separate Business from Technology<a class="headerlink" href="#two-ways-to-separate-business-from-technology" title="Permanent link">¶</a></h2>
 <p>A service hook wraps a business call from above. APP selects the call and the stage, and PHY names the technical class. A collection implementer works below a declaration. APP selects the data structure that will hold the collection.</p>
 <h3 id="interceptor-a-wrapper-above">Interceptor: A Wrapper Above<a class="headerlink" href="#interceptor-a-wrapper-above" title="Permanent link">¶</a></h3>
@@ -3174,6 +3387,17 @@ bind BookQueue.items implementation &quot;spp.lib.MonotonicFifoRing&quot; {
 <p>Reads of independent goods can be batched or run in parallel (<code>parallel { }</code> in a scenario). Quantum services can merge requests into one command. Ordinary updates that are ready can save at the same time (<code>ordinaryUpdates: PARALLEL</code>, Chapter 19).</p>
 <p>Calculations and checks normally run in the scenario's own process, so small work costs no network call. Compressing large payloads saves bandwidth but costs encoding time; decide by measurement.</p>
 <p>Measure the whole request: total time, how much is read and returned, cache hits and calls to the source domain. A list that becomes faster by returning less may cause many detail reads later, and then the data sets need adjusting. Appendix C describes experiments.</p>
+<h2 id="what-limits-throughput">What Limits Throughput<a class="headerlink" href="#what-limits-throughput" title="Permanent link">¶</a></h2>
+<p>Most of a business system can be scaled out by adding machines. Queries can run on read replicas or a distributed database. Ordinary writes, such as orders, authorization records and logs, are partitioned by key. One part cannot be split this way: the conserved update of a quantum group. Bounded transfers on a shared position must be decided against its one current value.</p>
+<p>Take a card authorization:</p>
+<ol>
+<li>Read the card and its limits (a read replica can answer).</li>
+<li>Check the rules (any instance can do it).</li>
+<li>Move the amount from available credit to a hold (a quantum update).</li>
+<li>Store the authorization record (a partitioned table).</li>
+</ol>
+<p>Steps 1, 2 and 4 grow with more instances and more partitions. Step 3 sets the ceiling for the whole system. The authorization record stays an ordinary business entity; it is not folded into the quantum log, so it can be partitioned like any other table.</p>
+<p>Two consequences follow. A single-node benchmark of one business service does not measure the system's throughput, because its scalable parts were not scaled. And performance work belongs first to the quantum core, the central store or QService, while the rest is a deployment choice made in APP and PHY: partitions, replicas and instance counts.</p>
 <h2 id="optimisation-layers">Optimisation Layers<a class="headerlink" href="#optimisation-layers" title="Permanent link">¶</a></h2>
 <p>Performance work never edits business source. It happens in three places:</p>
 <table>
@@ -3440,10 +3664,77 @@ intercept scenarios {
 <p>Unavailable recommendations can be omitted and failed images replaced. Display adaptation can handle these.</p>
 <p>Unavailable price sources cannot silently cause old-price settlement, nor payment faults mark orders paid. Agreements define optional output, acceptable cached facts and mandatory suspension. Technical methods honor business-approved outcomes.</p>
 <p>Async notification is similar. Queues may carry notices, but an order-success promise cannot silently precede confirmed stock and funds. If business accepts now and processes later, SPP explicitly defines phases and contract states.</p>
+<h2 id="operating-qservice-s-enterprise">Operating QService (S++ Enterprise)<a class="headerlink" href="#operating-qservice-s-enterprise" title="Permanent link">¶</a></h2>
+<p>A QService space coordinator offers a small operations surface next to its business endpoint:</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /health/live</code></td>
+<td>The process is up</td>
+</tr>
+<tr>
+<td><code>GET /health/ready</code></td>
+<td>Enough spaces are serving to reach a decision; answers 503 otherwise, with the reason</td>
+</tr>
+<tr>
+<td><code>GET /metrics</code></td>
+<td>Prometheus metrics: space states, requests in flight, votes, log progress</td>
+</tr>
+<tr>
+<td><code>GET /admin/status</code></td>
+<td>The state of each space (normal, adjusting, dead) and of the coordinator</td>
+</tr>
+<tr>
+<td><code>POST /admin/drain</code></td>
+<td>Stop taking new requests and wait for those in flight to finish</td>
+</tr>
+<tr>
+<td><code>POST /admin/resume</code></td>
+<td>Take requests again</td>
+</tr>
+</tbody>
+</table>
+<p>The metrics and admin paths need the same client authentication as business calls (mutual TLS and a bearer token). The <code>qsvc-admin</code> command calls them. A planned restart of one coordinator process looks like this:</p>
+<pre><code class="language-text">qsvc-admin --url https://qsvc-1:8443 &lt;tls and token options&gt; drain --timeout 60
+# restart or upgrade the process
+qsvc-admin --url https://qsvc-1:8443 &lt;tls and token options&gt; health
+qsvc-admin --url https://qsvc-1:8443 &lt;tls and token options&gt; resume
+</code></pre>
+<p><code>drain</code> returns once nothing is in flight; if the timeout passes first, it reports how many requests remain and the command exits with status 1. <code>health</code> exits with 0 only when the coordinator is ready.</p>
+<p>Changes to the space group, such as adding a space, removing one or rejoining a dead space, use a separate admin port with its own page (<code>qservice.admin.port</code>, bound to the local address by default). It is never the business port. A membership change also needs the administrator's signature, which no coordinator can produce on its own (Chapter 20). The space topology is QService's own deployment configuration; an S++ application's PHY only says how to reach QService.</p>
 <h2 id="conversion-and-environment-adaptation">Conversion and Environment Adaptation<a class="headerlink" href="#conversion-and-environment-adaptation" title="Permanent link">¶</a></h2>
-<p>External systems name and format things their own way. Adapters translate their field names, date formats and number representations into the agreed facts. Example: a supplier's catalogue switches from XML with <code>prodNm</code> to JSON with <code>product_name</code>. Only the adapter changes; the Goods role still receives <code>name</code>. Date handling, serialization and compression can be shared by many adapters. Localized texts can come from constants and resources.</p>
+<p>External systems name and format things their own way. Adapters translate their field names, date formats and number representations into the agreed facts. Example: a supplier's catalogue switches from XML with <code>prodNm</code> to JSON with <code>product_name</code>. Only the adapter changes; the Goods role still receives <code>name</code>. Date handling, serialization and compression can be shared by many adapters. Localized text comes from resources (next section).</p>
 <p>Be careful with money. Currency conversion and rounding change business amounts; they are business rules in SPP, not formatting in an adapter.</p>
 <p>PHY supplies each environment's endpoints, storage, caches and keys. Operators configure capabilities that exist; writing the name of an unimplemented option in PHY does not make it work.</p>
+<h2 id="localized-text-identifiers-in-spp-words-in-resources">Localized Text: Identifiers in SPP, Words in Resources<a class="headerlink" href="#localized-text-identifiers-in-spp-words-in-resources" title="Permanent link">¶</a></h2>
+<p>Text shown to people is a technical concern. SPP produces facts and names; APP turns them into words in the reader's language after the scenario completes. A message is declared once with a name and placeholders, and the name is all the code refers to:</p>
+<pre><code class="language-app">i18n {
+    defaultLocale &quot;en-US&quot;;
+    supportedLocales &quot;en-US&quot;, &quot;zh-CN&quot;;
+    presentation &quot;zh-CN&quot; { number: &quot;0.00&quot;; date: &quot;yyyyMMdd&quot;; }
+}
+
+template LOAN_ISSUED = &quot;Loan {account} disbursed: {amount}&quot;;
+
+@parameter(path=&quot;loans&quot;, method=&quot;POST&quot;)
+@payload(response=&quot;text=receipt.text&quot;)
+{
+    issueLoan;
+    format receipt.text = LOAN_ISSUED(account: receipt.accountNumber, amount: receipt.amount);
+}
+</code></pre>
+<p>PHY names the directory of resource files, <code>i18n { resources: "i18n"; }</code>, and each non-default language has one file there. <code>zh-CN.properties</code> holds:</p>
+<pre><code class="language-text">LOAN_ISSUED=贷款 {account} 已发放 {amount} 元
+</code></pre>
+<p>A request with <code>Accept-Language: zh-CN</code> for account A-42 and 1250.00 gets "贷款 A-42 已发放 1250.00 元"; any other request gets "Loan A-42 disbursed: 1250.00". The text in the declaration is the default. Enum labels are localized the same way, keyed by the enum and value name, and a <code>String</code> constant can serve as a message without placeholders: <code>format receipt.text = FORM_TITLE();</code>.</p>
+<p>Every supported language must have every key with the same placeholders, or the build fails (<code>APP_I18N_MISSING_KEY</code> names the missing one). <code>spp-basic i18n extract --locale zh-CN --source src/main/spp</code> appends the missing keys, with the default text as a comment, and keeps existing translations. A test fixes the language with <code>locale "zh-CN";</code> before the request.</p>
+<p>Text built by concatenating strings in a calculation cannot be translated, and the lint rule <code>SPP_DISPLAY_CONCAT</code> reports it. Join words in a template, not in business code.</p>
 <h2 id="verify-evolution">Verify Evolution<a class="headerlink" href="#verify-evolution" title="Permanent link">¶</a></h2>
 <p>Every technical change needs a stated goal and tests that cover what it could break:</p>
 <table>
@@ -6219,6 +6510,10 @@ for suffix in (&quot;.spp&quot;, &quot;.enum&quot;, &quot;.app&quot;, &quot;.phy
 <td><code>quantum update move(Origin, Dest, Transfer) { origin.cash -&gt; dest.cash : transfer.amount; }</code></td>
 </tr>
 <tr>
+<td>Prefab function (a pure numeric rule for transfer amounts, Chapter 20)</td>
+<td><code>prefab decimal(18,2) feeWithMinimum(decimal amount, decimal rate, decimal minimum) { return max((amount * rate).roundHalfUp(2), minimum); }</code></td>
+</tr>
+<tr>
 <td>Scenario (front-end entry, orchestration only)</td>
 <td><code>Scenario pay(Account, Req) { findAccount by Req; identify(account); transaction { updateAccount; } }</code></td>
 </tr>
@@ -6509,7 +6804,9 @@ atomic calculate priceAll(Cart) {
 <li><code>-&gt;</code> is legal only inside a <code>quantum update</code>: not in a calculate (<code>QUANTUM_TRANSFER_IN_CALCULATE</code>) and not in a scenario. A calculate computes the amounts into facts, the quantum update moves them and the scenario calls the update inside <code>transaction { }</code>.</li>
 <li>A multi-leg movement is several transfers, one per line. There is no multi-leg syntax.</li>
 <li>One update is one command and every read sees the positions as they were when it started. The amount <code>dest.cash</code> in <code>dest.cash -&gt; origin.hold : dest.cash;</code> is the value the position held when the update began, whatever the statement order. To act on the result of a transfer, read it after the update.</li>
+<li>An amount that reads a quantum field is evaluated by the store inside the locked step, in every mode. It may use exact arithmetic, rounding, <code>min</code>, <code>max</code>, comparisons, a conditional and prefab calls; anything else is <code>SPP_QUANTUM_AMOUNT_UNSUPPORTED</code> (Chapter 20).</li>
 <li>Every debited position needs a call-site bound, <code>bounds { origin.cash: [0, null]; }</code>, where <code>[null, null]</code> means unlimited. Without it the compiler reports <code>SPP_QUANTUM_BOUND_REQUIRED</code>.</li>
+<li>Inside <code>transaction { }</code> nothing is calculated before a quantum update. Reads and calculations that prepare its inputs run before the boundary (Chapter 19).</li>
 <li>Two positions of one entity are two Roles of it. The same endpoint on both sides is an error; different fields of one object are fine (<code>origin.cash -&gt; origin.hold</code>).</li>
 <li>Across domains the provider domain owns the position. The consumer declares a field-less role and plays it in APP, so one update moves both domains' quanta and is checked as a whole.</li>
 <li>Rollback is the reverse of the executed transfers: there is no undo log of values and no two-phase protocol. A business reversal (冲正) is its own quantum update with the arrows flipped.</li>
