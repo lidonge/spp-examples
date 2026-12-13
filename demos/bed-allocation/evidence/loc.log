@@ -1,0 +1,11 @@
+   38 logic use-cases/bed-allocation/src/main/java/org/acme/bedallocation/solver/BedAllocationConstraintProvider.java:37-57,59-64,70-76,82-88,94-106,113-122,128-137,143-151,157-163,169-176,182-187,193-198,204-213,219
+   27 logic use-cases/bed-allocation/src/main/java/org/acme/bedallocation/domain/Stay.java:56-102
+   17 decl  use-cases/bed-allocation/src/main/java/org/acme/bedallocation/domain/Stay.java:14-33
+    1 decl  use-cases/bed-allocation/src/main/java/org/acme/bedallocation/domain/Bed.java:7-9
+    1 decl  use-cases/bed-allocation/src/main/java/org/acme/bedallocation/domain/Room.java:6-12
+    1 decl  use-cases/bed-allocation/src/main/java/org/acme/bedallocation/domain/Department.java:6-11
+    3 decl  use-cases/bed-allocation/src/main/java/org/acme/bedallocation/domain/Gender.java:3-5
+    5 decl  use-cases/bed-allocation/src/main/java/org/acme/bedallocation/domain/GenderLimitation.java:3-7
+   28 decl    65 logic    93 TOTAL
+   18 decl    47 logic  spp/bedplan.spp
+   18 decl    47 logic    65 TOTAL

@@ -1,0 +1,95 @@
+domain bedplan;
+
+// Hospital bed plan: the hard / medium / soft score of a plan that assigns patient stays to beds.
+Enum Gender { MALE, FEMALE }
+Enum Limit { ANY_GENDER, MALE_ONLY, FEMALE_ONLY, SAME_GENDER }
+
+Role Dept { String code; int minAge; boolean hasMin; int maxAge; boolean hasMax; }
+Role Skill { String dept; String name; int priority; }
+Role Room { String code; String dept; int capacity; Limit limit; }
+Role Fitting { String room; String name; }
+Role Bed { String code; String room; }
+Role Need { String stay; String name; boolean required; }
+Role Stay {
+    String code; Gender gender; int age; int preferredCapacity; boolean hasPreferred; Date arrival; Date departure;
+    String specialty; String bed;
+    int nights; boolean placed; String room; String dept; Limit limit; int capacity; int missingRequired; int missingPreferred;
+}
+
+Contract Plan {
+    Dept[] depts; Skill[] skills; Room[] rooms; Fitting[] fittings; Bed[] beds; Need[] needs; Stay[] stays;
+    long sameBed; long femaleInMaleRoom; long maleInFemaleRoom; long differentGender; long minimumAge; long maximumAge;
+    long requiredEquipment; long unassigned; long preferredCapacity; long specialty; long specialtyPriority; long preferredEquipment;
+    long hard; long medium; long soft;
+}
+
+// Where each stay lies (bed, room, department) and which of its equipment needs the room does not meet.
+atomic calculate place(Plan) {
+    for (Stay s : plan.stays) {
+        s.nights = (s.departure - s.arrival) / 1 day + 1;
+        s.placed = s.bed != null;
+        if (s.placed) {
+            Bed bed = plan.beds[code == s.bed].first;
+            Room home = plan.rooms[code == bed.room].first;
+            s.room = home.code; s.dept = home.dept; s.limit = home.limit; s.capacity = home.capacity;
+            for (Need n : plan.needs) {
+                if (n.stay == s.code && !plan.fittings[room == s.room && name == n.name].exists) {
+                    s.missingRequired += n.required ? 1 : 0;
+                    s.missingPreferred += n.required ? 0 : 1;
+                }
+            }
+        }
+    }
+}
+
+// Two stays on the same bed, or of different genders in one same-gender room, on the same nights.
+atomic calculate sharing(Plan) {
+    for (int i = 0; i < plan.stays.length; i += 1) {
+        for (int j = i + 1; j < plan.stays.length; j += 1) {
+            Stay a = plan.stays[i]; Stay b = plan.stays[j];
+            Date from = a.arrival > b.arrival ? a.arrival : b.arrival;
+            Date to = a.departure < b.departure ? a.departure : b.departure;
+            int same = max(0, (to - from) / 1 day + 1);
+            if (a.placed && b.placed && a.bed == b.bed) { plan.sameBed += 1000 * same; }
+            if (a.placed && b.placed && a.limit == Limit.SAME_GENDER && b.limit == Limit.SAME_GENDER && a.room == b.room
+                    && a.gender != b.gender) {
+                plan.differentGender += 1000 * same;
+            }
+        }
+    }
+}
+
+// Penalties per placed stay: room gender limit, department age range, equipment, preferred capacity and specialty.
+atomic calculate perStay(Plan) {
+    for (Stay s : plan.stays) {
+        if (!s.placed) {
+            plan.unassigned += s.nights;
+        } else {
+            Dept d = plan.depts[code == s.dept].first;
+            Skill skill = plan.skills[dept == s.dept && name == s.specialty].first;
+            plan.femaleInMaleRoom += s.gender == Gender.FEMALE && s.limit == Limit.MALE_ONLY ? 50 * s.nights : 0;
+            plan.maleInFemaleRoom += s.gender == Gender.MALE && s.limit == Limit.FEMALE_ONLY ? 50 * s.nights : 0;
+            plan.minimumAge += d.hasMin && d.minAge > s.age ? 100 * s.nights : 0;
+            plan.maximumAge += d.hasMax && d.maxAge < s.age ? 100 * s.nights : 0;
+            plan.requiredEquipment += 50 * s.nights * s.missingRequired;
+            plan.preferredEquipment += 50 * s.nights * s.missingPreferred;
+            plan.preferredCapacity += s.hasPreferred && s.preferredCapacity < s.capacity ? 8 * s.nights : 0;
+            plan.specialty += skill == null ? 10 * s.nights : 0;
+            plan.specialtyPriority += skill != null && skill.priority > 1 ? 10 * (skill.priority - 1) * s.nights : 0;
+        }
+    }
+}
+
+atomic calculate totals(Plan) {
+    plan.hard = plan.sameBed + plan.femaleInMaleRoom + plan.maleInFemaleRoom + plan.differentGender + plan.minimumAge
+        + plan.maximumAge + plan.requiredEquipment;
+    plan.medium = plan.unassigned;
+    plan.soft = plan.preferredCapacity + plan.specialty + plan.specialtyPriority + plan.preferredEquipment;
+}
+
+readonly Scenario scoreBeds(Plan) {
+    place;
+    sharing;
+    perStay;
+    totals;
+}
