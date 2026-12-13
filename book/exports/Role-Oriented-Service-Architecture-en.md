@@ -2304,8 +2304,6 @@ Only the arbitration step, the choice of which result counts, differs between th
 |Vote mode|The majority of spaces|Treated as a fault and corrected: it rolls back its own execution and applies the accepted result|Quantum services in general, including push groups other than order books|
 |Primary-space mode|The primary space, called space A; there is no vote|Expected now and then; it is corrected to the result of space A|Order books (order entry and matching), where spaces would often conflict|
 
-**Vote mode example.** Three spaces S1, S2 and S3 each execute "pay 30 from a wallet at 100". S1 and S2 answer 70. S3, after a fault, answers 75. The coordinator accepts 70, the majority result. S3 rolls back its own execution of this command and applies the accepted result, so it is correct again for the next command. Nothing else is copied.
-
 ![Figure 20.3 — Vote mode: spaces check and apply, the space coordinator votes](../en/figures/part-04-consistency-and-execution/20-vote-mode.svg)
 
 *Figure 20.3 — Vote mode: spaces check and apply, the space coordinator votes.*
@@ -2313,6 +2311,8 @@ Only the arbitration step, the choice of which result counts, differs between th
 ![Figure 20.4 — Primary-space mode for order books: space A decides, the others replay](../en/figures/part-04-consistency-and-execution/20-primary-space.svg)
 
 *Figure 20.4 — Primary-space mode for order books: space A decides, the others replay.*
+
+**Vote mode example.** Three spaces S1, S2 and S3 each execute "pay 30 from a wallet at 100". S1 and S2 answer 70. S3, after a fault, answers 75. The coordinator accepts 70, the majority result. S3 rolls back its own execution of this command and applies the accepted result, so it is correct again for the next command. Nothing else is copied.
 
 **Why a primary for order books.** When many orders arrive at the same moment, two spaces that match them on their own could take them in a different order and produce different fills. Both results would be valid, and a vote would only show that they disagree. So for an order book one space decides and the others follow. Space A enters the orders and matches them. Its decided round is sent to the other spaces, which replay it and return their own results. The coordinator compares those results with the result of space A off the caller's path: the caller gets the answer of space A at once. A space whose result differs is corrected to the result of space A. The PHY keys `hosted.replication` and `hosted.spaces` select the replication mode and the number of spaces of a push group.
 
