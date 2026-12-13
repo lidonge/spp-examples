@@ -14,7 +14,8 @@ Counting rule (layout-neutral, identical on both sides and in every language: S+
      line starts with a dot-chain (`.call`, `&.call`) or a leading operator (&& || + ? : =>). A line that ends by opening a
      block (`{`, Ruby `do |x|`) is never joined with the following lines, so statements inside a lambda or block count separately.
   3. Blank and comment-only lines stay excluded (Ruby # and =begin/=end; Go, C#, Java, Rust and S++ // and /* */).
-  4. The decl/logic split is kept: a counted line belongs to the kind of the top-level declaration it starts in.
+  4. An S++ `Enum` declaration is ONE line whether its members are inline or one per line (members never count separately).
+  5. The decl/logic split is kept: a counted line belongs to the kind of the top-level declaration it starts in.
 Python (.py): a counted line is the first line of a statement (a wrapped statement counts once), of an `else:` or `finally:` clause and of an
 except clause; docstrings, imports and calls on `_LOGGER` (logging) are not counted.
 Layout (line breaks, brace placement, wrapping) therefore does not change the count.
@@ -138,11 +139,16 @@ def count(path, ranges=None):
 
 SERVICE = re.compile(r"^\s*(prefab\b|(readonly\s+)?Scenario\b|(quantum\s+)?(atomic\s+)?(check|calculate|query|update|insert|delete)\b)")
 
+ENUM = re.compile(r"^\s*Enum\b")
+
 def spp_split(path):
-    decl = logic = 0; kind = None
+    decl = logic = 0; kind = None; enum = False
     for l, d in logical(read(path), False):
         if d == 0:
             kind = 'logic' if SERVICE.match(l) else 'decl'
+            enum = bool(ENUM.match(l))
+        elif enum:
+            continue                               # members of an Enum count with their header: one line, however it is laid out
         if kind == 'logic': logic += 1
         else: decl += 1
     return decl, logic

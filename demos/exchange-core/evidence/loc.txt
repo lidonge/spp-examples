@@ -12,5 +12,5 @@
   123 logic processors/RiskEngine.java:533-610,844-1007
    24 logic utils/CoreArithmeticUtils.java:22-69
    48 decl   446 logic   494 TOTAL
-   82 decl   201 logic  spp/xcore.spp
-   82 decl   201 logic   283 TOTAL
+   80 decl   201 logic  spp/xcore.spp
+   80 decl   201 logic   281 TOTAL

@@ -13,6 +13,6 @@ LAYOUT-NEUTRAL COUNT (tools/loc.py): original = the Groovy definitions and files
    20 decl  src/main/groovy/org/pih/warehouse/inventory/TransferStockCommand.groovy
    78 decl   356 logic   434 TOTAL
 ---
-   49 decl    29 logic  spp/availability.spp
-   26 decl    50 logic  spp/stock.spp
-   75 decl    79 logic   154 TOTAL
+   39 decl    29 logic  spp/availability.spp
+   18 decl    50 logic  spp/stock.spp
+   57 decl    79 logic   136 TOTAL
