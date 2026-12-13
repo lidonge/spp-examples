@@ -276,9 +276,9 @@
     "basis": "layout-neutral"
    },
    "spp": {
-    "declarations": 44,
+    "declarations": 46,
     "logic": 102,
-    "total": 146
+    "total": 148
    },
    "ratio": 0.41,
    "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once.",
