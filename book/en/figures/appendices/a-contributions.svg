@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 280" role="img" aria-labelledby="t d">
+  <title id="t">Figure A.1 — Contributions add up to one transfer; one contribution alone breaks conservation</title>
+  <desc id="d">A transfer of 100 from A to B contributes −100 to A and +100 to B. Added together they move the state (1000, 200) to (900, 300) and the total stays 1200. Completing only A's contribution would give (900, 200): 100 would vanish, so commit must honour the whole.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <rect x="20" y="90" width="150" height="70" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="95" y="111.68" font-size="14" text-anchor="middle" font-weight="bold">x</text>
+    <text x="95" y="129.68" font-size="15" text-anchor="middle" font-weight="bold">(1000, 200)</text>
+    <text x="95" y="147.68" font-size="12" text-anchor="middle" fill="#6b7280">total 1200</text>
+    <rect x="220" y="40" width="160" height="50" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="300" y="69.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">δ_A = (−100, 0)</text>
+    <rect x="220" y="104" width="160" height="50" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="300" y="133.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">δ_B = (0, +100)</text>
+    <text x="300" y="182" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">δ = δ_A + δ_B = (−100, +100)</text>
+    <rect x="470" y="40" width="230" height="70" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="585" y="61.68" font-size="14" text-anchor="middle" font-weight="bold">whole δ applied</text>
+    <text x="585" y="79.68" font-size="15" text-anchor="middle" font-weight="bold">(900, 300)</text>
+    <text x="585" y="97.68" font-size="12" text-anchor="middle" fill="#059669">total 1200: conserved</text>
+    <rect x="470" y="150" width="230" height="70" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="585" y="171.68" font-size="14" text-anchor="middle" font-weight="bold">only δ_A applied</text>
+    <text x="585" y="189.68" font-size="15" text-anchor="middle" font-weight="bold">(900, 200)</text>
+    <text x="585" y="207.68" font-size="12" text-anchor="middle" fill="#dc2626">total 1100: 100 vanished</text>
+    <path d="M380,92 L468,75" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <path d="M380,120 L468,185" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#a-red)"/>
+    <path d="M170,125 L218,70" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <path d="M170,125 L218,129" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <text x="360" y="262" font-size="12" text-anchor="middle" fill="#4b5563" font-style="italic">Each term is this behavior's effect on one party, not an independent complete transfer.</text>
+  </g>
+</svg>

@@ -1,4 +1,12 @@
-# S++ — Book and Business Demos
+# S++: the language of value
+
+S++ is a language for business software in any industry: you write the business rules, and the compiler generates the rest. The rules are short enough for people to review line by line again, balances change only by arrow transfers that debit and credit together or not at all, and converted legacy programs are checked against the original running as the answer key.
+
+- **Concise:** AWS CardDemo bill payment (`COBIL00C`) is 572 COBOL lines and 74 lines of S++ (the book's counting rule); redundancy is treated as a defect and the compiler reports it.
+- **Transfers only:** `a.balance -> b.clearing : amount;` is the only way to change a balance.
+- **Checked against the original:** AWS CardDemo, 44 programs, 3,558 comparison cases, 0 differences; IBM GENAPP, 31 programs, 746 operations, 0 differences. The tests cover the generated cases, not all possible inputs.
+
+**[Live demos](https://servpp.com/demos/)** (no sign-in) · **[Get started](https://servpp.com/get-started/)** · **[Read the book](https://servpp.com/book/)** · **[S++ Community (spp-basic)](https://github.com/lidonge/spp-basic)**
 
 S++ describes business systems through participants, roles, atomic services, scenarios and explicit consistency boundaries. APP and PHY select how those business descriptions run.
 

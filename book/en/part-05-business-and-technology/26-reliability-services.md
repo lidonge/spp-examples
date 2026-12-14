@@ -22,6 +22,10 @@ The current remote-update protocol identifies a request by three things: the cal
 3. A request with S-501 but a different amount or payee is a conflict and is rejected (Chapter 25 explains content fingerprints, one way to make this comparison).
 4. A request whose outcome is not yet clear is registered as *recovery needed*, not simply as "seen".
 
+![Figure 26.1 — One request identity, four outcomes](../figures/part-05-business-and-technology/26-idempotency-outcomes.svg)
+
+*Figure 26.1 — One request identity, four outcomes.*
+
 The serial number is not the order number. One order goes through many activities, such as payment, shipping and refund, and each call has its own serial. A retry must reuse the serial of the original call. A client that creates a new serial on every retry makes the same payment impossible to recognize.
 
 ## Duplicate Guards Identify Repeated Operations

@@ -61,6 +61,10 @@ quantum update payOrderFunds(Buyer, Merchant, PaymentAgreement) {
 
 The lookups become `findBuyer` and `findShopOrder`, which every entity has. The ownership check becomes `checkOrderOwner`. The two `set` calls on balances become one transfer with a bound (`buyer.wallet: [0, null]`), which is checked when the transfer runs, so the race is gone. The scenario then lists these steps in order, and a reviewer can read the whole activity in one short file.
 
+![Figure 34.1 — One Java method, split into visible services](../figures/part-07-advanced-cases/34-java-to-services.svg)
+
+*Figure 34.1 — One Java method, split into visible services.*
+
 Migrate pure calculations first, such as pricing or interest. Compare old and new on the same inputs. Then migrate facts and identities, and finally settlement. Use expected results from an independent source or from history. If you copy the same formula into both systems, they will agree even when the formula is wrong, so agreement proves nothing.
 
 ## Control the Deployment
@@ -79,6 +83,10 @@ COBOL, RPG and C systems have no class model to start from. The method above is 
 4. **Gates.** First the compiler must accept the draft. Then the difftest runs the original and the generated S++ service on the same inputs and compares, byte by byte: output records, file or table contents after the run, communication areas, exit status and abend class (the category of an abnormal end).
 5. **Review.** The lead corrects drafts and classifies every remaining difference as intentional, converter defect, approved, or environment limit. Defects in the original source are kept unless a decision says otherwise, because the goal is the same behavior.
 6. **Hand-over.** Accepted difftest cases are exported as `.spptest` suites. The delivered S++ can then be tested without the old system.
+
+![Figure 34.2 — The legacy-language route: the original program is the answer key](../figures/part-07-advanced-cases/34-legacy-route.svg)
+
+*Figure 34.2 — The legacy-language route: the original program is the answer key.*
 
 Migration adapters, such as record codecs and file and screen boundaries, are counted as scaffolding. They are counted separately from both the legacy source and the S++ business code. Chapters 36 and 37 apply this route to two public COBOL samples. At the time of writing, no RPG or C case is published.
 

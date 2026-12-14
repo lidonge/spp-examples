@@ -1,0 +1,58 @@
+domain timetable;
+
+// School timetable: the hard and soft score of a plan that puts lessons into timeslots and rooms.
+// A lesson row carries the columns of its timeslot; times are minutes since midnight.
+const int MAX_BREAK = 30;
+
+Role Lesson {
+    String code;
+    String subject;
+    String teacher;
+    String group;
+    String slot;
+    String day;
+    int start;
+    int end;
+    String room;
+}
+
+Contract Plan {
+    Lesson[] lessons;
+    long roomConflict;
+    long teacherConflict;
+    long studentGroupConflict;
+    long teacherRoomStability;
+    long teacherTimeEfficiency;
+    long studentGroupSubjectVariety;
+    long hard;
+    long soft;
+}
+
+// A pair of lessons is seen from its first lesson (the larger code). "Directly followed by" is a start no earlier than the end
+// of the lesson and at most MAX_BREAK minutes later; it is a one-way relation, so a lesson can follow itself when its slot is empty.
+
+atomic calculate score(Plan) {
+    for (Lesson l : plan.lessons) {
+        plan.roomConflict += plan.lessons[code > l.code && slot == l.slot && room == l.room].length;
+        plan.teacherConflict += plan.lessons[code > l.code && slot == l.slot && teacher == l.teacher].length;
+        plan.studentGroupConflict += plan.lessons[code > l.code && slot == l.slot && group == l.group].length;
+        plan.teacherRoomStability += plan.lessons[code > l.code
+            && teacher == l.teacher
+            && room != l.room].length;
+        plan.teacherTimeEfficiency += plan.lessons[teacher == l.teacher
+            && day == l.day
+            && start >= l.end
+            && start <= l.end
+            + MAX_BREAK].length;
+        plan.studentGroupSubjectVariety += plan.lessons[subject == l.subject
+            && group == l.group
+            && day == l.day
+            && start >= l.end
+            && start <= l.end
+            + MAX_BREAK].length;
+    }
+    plan.hard = plan.roomConflict + plan.teacherConflict + plan.studentGroupConflict;
+    plan.soft = plan.teacherTimeEfficiency - plan.teacherRoomStability - plan.studentGroupSubjectVariety;
+}
+
+readonly Scenario scoreTimetable = score;

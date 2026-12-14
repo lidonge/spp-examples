@@ -66,6 +66,10 @@ take A, B as R;
 
 The valid combinations are `{R1, R2, A}`, `{R1, R2, B}` and `{R1, R2, A, B}`. R1 and R2 are always present. When a role has no `take` at all, its intrinsic members alone are the only combination. To store an R, one complete declared combination must be present.
 
+![Figure 14.1 — Separate take lines are alternatives, commas mean together, and intrinsic members join every alternative](../figures/part-03-the-spp-language/14-take-combinations.svg)
+
+*Figure 14.1 — Separate take lines are alternatives, commas mean together, and intrinsic members join every alternative.*
+
 At run time, the request decides which combination applies. If a request supplies the participants of several `take` lines together, they are joint; if it supplies only one line's participants, that line is chosen. A role that is never found or filled stays blank and unidentified. It is not created implicitly just because other roles share its players, and a lookup of a sibling role keeps its own key. In storage, the identities of players that are not active are null (inline layout) or absent (separate layout); see the last section.
 
 The chain of identities stays visible. If Person plays Buyer and Product plays Goods, a cart line can be traced back to that person and that product, while Buyer and Goods remain distinct business identities in between.
@@ -124,6 +128,40 @@ A role carries all the facts of one player: the player named in the APP `play` i
 
 One entity can play two roles. In a transfer between two accounts, Origin and Dest are both played by Account (Chapter 12). Both roles then address the same stored facts under different business names. When a quantum update moves `origin.cash -> dest.cash`, it books the change on the stored Account rows behind each role: one conserved attribute moves between two positions.
 
+### Updating a role played in the same domain
+
+A role played by an entity of the same domain can be saved with its built-in update. In this stock count, the role Slot is played by the entity Item:
+
+```spp
+Entity Item { business("Item id") String id; long qty; String note; }
+Role Slot { String id; long qty; }
+Contract Count { long counted; }
+
+atomic calculate recount(Slot, Count) { slot.qty = count.counted; }
+
+Scenario recountSlot(Item, Slot, Count) {
+    findItem;
+    identify(item);
+    findSlot by item;
+    recount;
+    transaction { updateSlot; }
+}
+```
+
+```app
+play Slot by shop.Item { id = id; qty = qty; }
+```
+
+`updateSlot` writes the facts the play maps back to the Item row, in the same transaction and against the revision the scenario read. If item I-7 has quantity 12 and the note "top shelf", and the count says 10, the row ends with quantity 10 and the note unchanged. The player still does the storing; the role has no table of its own.
+
+The compiler guards this write:
+
+- Only `update` is allowed. `insertSlot` and `deleteSlot` are refused: a role cannot create or remove its player.
+- The play must map the player's primary key (`id = id` here), so the write finds exactly one row.
+- One scenario may not write the same row twice. `updateSlot` together with `updateItem` is refused, because one write would silently undo the other.
+
+A role played by an entity of another domain stays read-only. A change goes through a service of the domain that owns the entity.
+
 ## Stable Role Identity and APP Storage
 
 A role that is stored (such as a cart line) needs its own identity, and that identity must not change when the role later gains a new kind of player. APP handles this.
@@ -148,6 +186,10 @@ The links from a role to its players (its *performers*) can be stored in two lay
 - `performers in TABLE;` stores them in a separate association table, joined through the role's stable identity. The current JDBC implementation uses the columns role_type, role_id, performer_type and performer_key.
 
 Both layouts store identities only, not copies of the players' facts.
+
+![Figure 14.2 — A stored role has its own stable key; its players are linked inline or through an association table](../figures/part-03-the-spp-language/14-role-storage.svg)
+
+*Figure 14.2 — A stored role has its own stable key; its players are linked inline or through an association table.*
 
 Role rows and association rows are written in the same local transaction and roll back together. Nested participants carry their technical identity in private persistence metadata, not in business properties. Whether ordinary facts are stored as current values or as snapshots is a separate policy; agreed order prices, for example, still belong in the role's snapshot storage.
 

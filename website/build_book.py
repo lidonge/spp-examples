@@ -21,6 +21,8 @@ from markdown.treeprocessors import Treeprocessor
 
 BASE = Path(__file__).resolve().parent
 BOOK_COPYRIGHT_URL = 'https://github.com/lidonge/spp-examples/blob/main/book/COPYRIGHT.md'
+FIGURES = BASE.parent / 'book/en/figures'
+FIGURE_URL = '/book/figures/'
 POLICY_PAGES = {
     'pricing': ('Pricing', 'Compare ServPP plans, monthly prices and conversion allowances.'),
     'terms': ('Terms of Service', 'Read the terms for using the ServPP platform and SDK.'),
@@ -40,6 +42,7 @@ def page_url(relative):
 
 class PublicLinks(Treeprocessor):
     def run(self, root):
+        self.figures(root)
         for node in root.iter('a'):
             href = node.get('href', '')
             if href == BOOK_COPYRIGHT_URL:
@@ -59,6 +62,42 @@ class PublicLinks(Treeprocessor):
                 node.set('class', 'repository-reference')
                 node.set('title', f'Repository reference (not published here): {unquote(href)}')
         return root
+
+
+    def figures(self, root):
+        """Serve book figures from /book/figures/ and render image + caption paragraphs as <figure>."""
+        for node in root.iter('img'):
+            src = node.get('src', '')
+            parsed = urlsplit(src)
+            if parsed.scheme or parsed.netloc or src.startswith('/'):
+                continue
+            target = (self.md.source.parent / unquote(parsed.path)).resolve()
+            if not target.is_relative_to(FIGURES.resolve()):
+                continue  # only book figures are rewritten; tools/book_figures.py rejects other book images
+            if not target.is_file():
+                raise SystemExit(f'{self.md.source}: missing figure {src}')
+            node.set('src', FIGURE_URL + target.relative_to(FIGURES.resolve()).as_posix())
+        children = list(root)
+        for i, node in enumerate(children):
+            if node.tag != 'p' or len(node) != 1 or node[0].tag != 'img' or (node.text or '').strip() or (node[0].tail or '').strip():
+                continue
+            image = node[0]
+            node.tag = 'figure'
+            node.set('class', 'book-figure')
+            following = children[i + 1] if i + 1 < len(children) else None
+            if (following is not None and following.tag == 'p' and len(following) == 1 and following[0].tag == 'em'
+                    and not (following.text or '').strip() and not (following[0].tail or '').strip()
+                    and (following[0].text or '').startswith('Figure ')):
+                following.tag = 'figcaption'
+                following.text = None
+                caption = following[0]
+                following.remove(caption)
+                following.text = caption.text
+                for child in list(caption):
+                    following.append(child)
+                root.remove(following)
+                node.append(following)
+            image.tail = None
 
 
 class PublicLinksExtension(Extension):
@@ -220,8 +259,12 @@ def source_page(output, url, title, body, sidebar):
 def build(source, output):
     subprocess.run([sys.executable, str(BASE.parent / 'tools/check_english_demo_docs.py')], check=True)
     source = source.resolve()
+    subprocess.run([sys.executable, str(BASE.parent / 'tools/book_figures.py')], check=True)
     shutil.copytree(BASE / 'static', output, dirs_exist_ok=True)
-    files = sorted(source.rglob('*.md'))
+    if FIGURES.is_dir():
+        shutil.copytree(FIGURES, output / FIGURE_URL.strip('/'), dirs_exist_ok=True, ignore=shutil.ignore_patterns('*.md'))
+    # figures/README.md is the illustrators' style guide, not a book page.
+    files = sorted(p for p in source.rglob('*.md') if not p.is_relative_to(source / 'figures'))
     pages = {path: page_url(path.relative_to(source)) for path in files}
     copyright_page = BASE.parent / 'book/COPYRIGHT.md'
     files.append(copyright_page.resolve())
@@ -263,6 +306,9 @@ def build(source, output):
     build_policy_pages(output)
     build_site_pages(output)
     build_search_assets(output)
+
+
+LIVE_DEMO_PATHS = ('/demo/carddemo/', '/demo/genapp/', '/demo/exchange/')
 
 
 def build_search_assets(output):
@@ -325,6 +371,10 @@ def build_search_assets(output):
         path.write_text(text)
         node = ET.SubElement(sitemap, f'{{{namespace}}}url')
         ET.SubElement(node, f'{{{namespace}}}loc').text = canonical
+    # Live demos are served by their own apps behind the same domain, not by this static build.
+    for relative in LIVE_DEMO_PATHS:
+        node = ET.SubElement(sitemap, f'{{{namespace}}}url')
+        ET.SubElement(node, f'{{{namespace}}}loc').text = origin + relative
     ET.indent(sitemap, space='  ')
     ET.ElementTree(sitemap).write(output / 'sitemap.xml', encoding='utf-8', xml_declaration=True)
     (output / 'robots.txt').write_text(f'User-agent: *\nAllow: /\nDisallow: /sources/downloads/\n\nSitemap: {origin}/sitemap.xml\n')

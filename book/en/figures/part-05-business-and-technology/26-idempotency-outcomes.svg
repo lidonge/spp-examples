@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="t d">
+  <title id="t">Figure 26.1 — One request identity, four outcomes</title>
+  <desc id="d">A remote update is identified by the caller, the caller's serial number for the request and the target service. The first request is registered as running and then completed with its result. A retry with the same identity and content gets the original result; the same identity with different content is a conflict; an unclear outcome is registered as recovery needed.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <rect x="20" y="110" width="190" height="76" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="115" y="128.32" font-size="13" text-anchor="middle" font-weight="bold">Request identity</text>
+    <text x="115" y="144.32" font-size="12" text-anchor="middle">caller</text>
+    <text x="115" y="160.32" font-size="12" text-anchor="middle">serial S-501</text>
+    <text x="115" y="176.32" font-size="12" text-anchor="middle">target service</text>
+    <rect x="260" y="40" width="160" height="56" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="340" y="64.32" font-size="13" text-anchor="middle" font-weight="bold">running</text>
+    <text x="340" y="80.32" font-size="12" text-anchor="middle">executes</text>
+    <rect x="470" y="40" width="230" height="56" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="585" y="64.32" font-size="13" text-anchor="middle" font-weight="bold">completed</text>
+    <text x="585" y="80.32" font-size="12" text-anchor="middle">result stored with the identity</text>
+    <path d="M210,130 L258,74" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <path d="M420,68 L468,68" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <rect x="260" y="128" width="440" height="40" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="480" y="152.32" font-size="12" text-anchor="middle">same identity and content → original result, nothing runs again</text>
+    <rect x="260" y="180" width="440" height="40" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="480" y="204.32" font-size="12" text-anchor="middle">same identity, different amount or payee → conflict, rejected</text>
+    <rect x="260" y="232" width="440" height="40" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="480" y="256.32" font-size="12" text-anchor="middle">outcome unclear → recovery needed, never a new request</text>
+    <path d="M210,148 L258,148" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <path d="M210,166 L258,200" fill="none" stroke="#dc2626" stroke-width="1.5" marker-end="url(#a-red)"/>
+    <path d="M210,180 L258,252" fill="none" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a-gray)"/>
+    <text x="20" y="230" font-size="12" text-anchor="start" fill="#4b5563" font-style="italic">A retry must reuse the</text>
+    <text x="20" y="246" font-size="12" text-anchor="start" fill="#4b5563" font-style="italic">serial of the original call.</text>
+  </g>
+</svg>

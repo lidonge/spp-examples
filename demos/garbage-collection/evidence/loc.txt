@@ -6,5 +6,5 @@ Original side (tools/loc-slice.txt):
     0 decl   169 logic   169 TOTAL
 
 S++ side:
-   40 decl   103 logic  spp/collection.spp
-   40 decl   103 logic   143 TOTAL
+   39 decl   103 logic  spp/collection.spp
+   39 decl   103 logic   142 TOTAL

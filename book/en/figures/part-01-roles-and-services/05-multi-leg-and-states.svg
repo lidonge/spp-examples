@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 250" width="720" height="250" role="img" aria-labelledby="t d">
+<title id="t">Several legs are several transfers; stock moves between states</title>
+<desc id="d">Left: paying 100 to a merchant plus a fee of 2 to the platform is written as two transfers from the same wallet, one per line, in one quantum update. Each line is one conserved pair. Right: reserving stock moves units from available to reserved on the same stock line; the total number of units on the line does not change.</desc>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:14px;fill:#1f2937}
+.s{font-size:12px;fill:#6b7280}.b{font-weight:600}.c{text-anchor:middle}.r{text-anchor:end}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.box{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}.pl{fill:#fff;stroke:#6b7280;stroke-width:1.2}
+.q{fill:#fff;stroke:#059669;stroke-width:2}.qt{fill:#059669}.et{fill:#dc2626}.pt{fill:#2563eb}
+.ln{stroke:#1f2937;stroke-width:1.4;fill:none}.lq{stroke:#059669;stroke-width:2;fill:none}.le{stroke:#dc2626;stroke-width:1.6;fill:none}
+.dash{stroke-dasharray:5 4}.panel{fill:#fff;stroke:#6b7280;stroke-width:1.2;stroke-dasharray:6 4}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f2937"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#059669"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#dc2626"/></marker>
+</defs>
+<rect width="720" height="250" fill="#fff"/>
+<rect x="10" y="10" width="340" height="230" rx="10" class="panel"/>
+<text x="26" y="34" class="b">Several legs = several transfers</text>
+<rect x="30" y="94" width="110" height="52" rx="8" class="q"/><text x="85" y="116" class="c s">Buyer</text><text x="85" y="134" class="c m">wallet</text>
+<rect x="222" y="54" width="110" height="52" rx="8" class="q"/><text x="277" y="76" class="c s">Merchant</text><text x="277" y="94" class="c m">cash</text>
+<rect x="222" y="138" width="110" height="52" rx="8" class="q"/><text x="277" y="160" class="c s">Platform</text><text x="277" y="178" class="c m">fees</text>
+<path d="M140,112 L218,82" class="lq" marker-end="url(#ag)"/><path d="M140,128 L218,162" class="lq" marker-end="url(#ag)"/>
+<text x="176" y="86" class="c m">100</text><text x="176" y="166" class="c m">2</text>
+<text x="180" y="212" class="c s">two lines, each conserved,</text><text x="180" y="230" class="c s">settled as one update</text>
+<rect x="370" y="10" width="340" height="230" rx="10" class="panel"/>
+<text x="386" y="34" class="b">Units move between states</text>
+<rect x="400" y="52" width="280" height="132" rx="10" class="box"/>
+<text x="540" y="74" class="c s">one StockLine (one SKU)</text>
+<rect x="416" y="88" width="104" height="52" rx="8" class="q"/><text x="468" y="110" class="c m">available</text><text x="468" y="130" class="c b et">−2</text>
+<rect x="560" y="88" width="104" height="52" rx="8" class="q"/><text x="612" y="110" class="c m">reserved</text><text x="612" y="130" class="c b qt">+2</text>
+<path d="M520,114 L556,114" class="lq" marker-end="url(#ag)"/>
+<text x="540" y="170" class="c m" style="font-size:12px">stock.available -&gt; stock.reserved</text>
+<text x="540" y="212" class="c s">the line's total units stay the same</text>
+</svg>

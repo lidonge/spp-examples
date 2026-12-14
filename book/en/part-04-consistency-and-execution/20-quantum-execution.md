@@ -43,6 +43,43 @@ The arrow appears only in a `quantum update`. A calculate computes amounts and a
 
 A quantum update may use locals, `if`, bounded `for`-each loops, `break` and `continue`. `while` is not allowed, so every service ends. Control flow may depend on quantum values read at execution time. So an amount that depends on the current balance is evaluated where the balance is held, instead of being read first and transferred later. A service may create array elements with `new`, add them to a participant array and transfer into them in the same command. Non-quantum outputs, such as a match report, are ordinary participants. The S++ Exchange (rebuilt from the open-source OPEX exchange) order book in Chapter 38 uses these forms: one reconcile round is one quantum update with many transfers.
 
+## Amounts That Depend on a Balance
+
+Sometimes the amount itself depends on a balance: sweep half of a wallet into savings, or move whatever lies above a reserve. If the application read the balance first and sent a fixed amount afterwards, two requests could both read 100 and both move 50. The wallet would end at 0, while two sweeps one after the other must leave 25.
+
+So an amount that reads a quantum field is computed by the store that holds the position, inside the locked step, in every mode: the central store does it after locking the positions, and QService after excluding every other writer of them. Both use the same evaluator, so both give the same scale, rounding and rejection codes.
+
+```spp
+quantum update sweepHalf(Wallet, Savings) {
+    wallet.cash -> savings.cash : (wallet.cash / 2).roundDown(2);
+}
+```
+
+With the wallet at 100.00, the first sweep moves 50.00. The second finds 50.00 and moves 25.00. As in every update, the amount reads the value the position held when the command started.
+
+Such an amount may use exact decimal arithmetic, the rounding methods, `min`, `max`, the numeric properties, comparisons and a conditional `c ? x : y`. Its operands are quantum fields of positions in the same command and values of the request. Anything else, such as text, an enum or a call of a calculate service, is the compile error `SPP_QUANTUM_AMOUNT_UNSUPPORTED`. At run time a negative amount is rejected with `QUANTUM_TRANSFER_INVALID_AMOUNT`. An amount with more decimals than the position stores is rejected with `QUANTUM_AMOUNT_SCALE`, so write the rounding explicitly, as above. A rejection fails the whole command.
+
+### Prefab functions for longer rules
+
+A rule that is too long for one amount, such as a fee with a minimum, is declared once as a *prefab function*, a pure function in SPP:
+
+```spp
+prefab decimal(18,2) feeWithMinimum(decimal amount, decimal rate, decimal minimum) {
+    return max((amount * rate).roundHalfUp(2), minimum);
+}
+
+quantum update payWithFee(Origin, Dest, Bank, Payment) {
+    origin.cash -> dest.cash : payment.amount;
+    origin.cash -> bank.cash : feeWithMinimum(payment.amount, payment.rate, payment.minimum);
+}
+```
+
+A payment of 1,000.00 at a rate of 0.002 with a minimum of 5.00 computes a fee of 2.00 and is charged the minimum, 5.00. A payment of 10,000.00 is charged 20.00.
+
+The compiler holds a prefab to strict rules. The body is one `return`. It reads only its parameters: no field, constant or other function. Parameters and result are numeric. A prefab can be called only in a transfer amount or to initialize a numeric local. Reference data, such as the limits of a tier table, is passed in as arguments.
+
+Each version of a prefab is identified by a hash of its text. QService must have it deployed before use (`spp-basic prefab deploy`). Both stores refuse a call of a name they do not know (`QUANTUM_FUNCTION_UNKNOWN`) and a call of another version (`QUANTUM_FUNCTION_HASH_MISMATCH`). A prefab is business logic, so it is declared in SPP; APP and PHY only deliver it to the store.
+
 ## Bounds: Limits Stated at the Call
 
 A *bound* is the allowed range of a position after the command, written `[lower, upper]`. `null` means "no limit on this side". The scenario writes the bounds where it calls the quantum update. Petstore's wallet funding:
@@ -78,6 +115,10 @@ A limit is a settlement rule. A balance shown on a page is only for display or a
 ## Bounds Are Checked at Settlement
 
 Two requests both see a balance of 100, and each pays 80. Both early checks can pass, but at most one payment can settle without going below zero. So the bound is checked when the value actually moves, against the authoritative current value, inside the locked step. The second payment is rejected at that point, however fresh its earlier reading was.
+
+![Figure 20.1 — Both early checks pass; the bound decides at settlement](../figures/part-04-consistency-and-execution/20-bound-at-settlement.svg)
+
+*Figure 20.1 — Both early checks pass; the bound decides at settlement.*
 
 The check uses the *net* change of the whole command. For each bounded position q, let x(q) be its authoritative value and Δ(q) the sum of incoming amounts minus outgoing amounts in the command. The command is admitted only if L(q) ≤ x(q) + Δ(q) ≤ U(q), leaving out a side that has no limit.
 
@@ -147,6 +188,10 @@ The same quantum services can run in three ways. They exclude each other, and th
 |QService|A separate conservation executor receives each transaction's transfers as one command|Inside the service: request identity, audit evidence and reversal by negated deltas|
 |TCC (S++ Enterprise)|Try/confirm/cancel branches on each domain's own tables: APP names the reserved columns, the compiler generates the three phases and the open-source DTM server coordinates|DTM sub-transaction barrier in each domain database; reversal as the saga's compensating branch|
 
+![Figure 20.2 — Three ways to execute the same quantum services, selected in PHY](../figures/part-04-consistency-and-execution/20-execution-modes.svg)
+
+*Figure 20.2 — Three ways to execute the same quantum services, selected in PHY.*
+
 *Idempotency* means that a request sent twice has its effect once; the second attempt gets the first result. *TCC* (try, confirm, cancel) is a distributed-transaction pattern: each participant first reserves the change (try), then makes it final (confirm) or releases it (cancel).
 
 Switching mode replaces only the PHY profile (TCC also names its reserved columns in the APP tables). The SPP models and the APP conservation declarations stay the same, and the same tests must agree on every mode. A distributed transaction coordinator, open source where possible, is likewise a PHY choice. S++ Community, the open-source edition, runs an application in one process with the standard central quantum store in the application database. QService, the high-performance central quantum store, multi-process deployment and the distributed transaction engines are S++ Enterprise modules.
@@ -159,16 +204,65 @@ QService keeps the positions in memory, in several copies called *spaces*. Each 
 
 Why copies? Quantum durability comes from this in-memory replication, not from writing every transaction to disk. A value survives as long as the spaces do not all fail together, so spaces belong in independent failure domains. A read answers only when a majority of spaces hold the same value. A single-node deployment without replicas needs a local durable store instead. Spaces keep no journal and no file of their own. The public exchange demo currently uses an interim memory-mapped request log, replayed at start (Chapter 38).
 
+### Fault tolerance needs two failure domains
+
+A *failure domain* is everything that fails together: a process, a machine, a power supply. What QService guarantees after a crash depends on how the spaces are spread over failure domains, not on how many spaces there are.
+
+|Deployment|After a crash|
+|---|---|
+|At least two spaces in separate failure domains, which never fail at the same time|An acknowledged command is never lost. The surviving spaces keep serving. The failed space comes back empty and joins block by block (below).|
+|One space, or several spaces in one process or on one machine|Conservation still holds: every command is applied completely or not at all, and a restart opens at the latest consistent state. But the most recent acknowledged commands may be lost. This deployment is not fault tolerant.|
+
+Example: three spaces inside the application's process look redundant, but one `kill -9` of that process stops all three. They are one failure domain. Two spaces are enough if they are apart: space A inside the application's process and space B in another process. When the application process dies, B still holds every acknowledged command, and A rejoins from B when the application restarts. QService's own crash test works the same way: every space runs in its own process, and the test kills them one at a time, never all together.
+
+### What a space does, and what it does not do
+
+A space does three things with each command: it checks the bounds, applies the transfers and returns its result. Everything else is left out on purpose:
+
+- **No sequencer.** Commands are not put into one global order before they reach the spaces. Each space applies them as they arrive and changes each position with an atomic compare-and-set. Two spaces can therefore apply two commands on the same account in different orders. Additions commute, so both spaces end with the same balance. Only a bound decision can come out differently, and that is corrected per transaction (below).
+- **No disk.** A space keeps its positions in memory and writes no journal and no file. Durability comes from the other spaces, so no transaction waits for a disk. The public demo's memory-mapped request log (above) is an interim exception for a single-space deployment.
+- **No vote.** Spaces do not talk to each other. The space coordinator compares their results.
+- **No reservation.** A space has no reserve, freeze or escrow state. Reserving a change and confirming it later is the TCC pattern, which belongs to a transaction coordinator such as Seata or DTM.
+
+Three kinds of record are kept, each in one place:
+
+|Who|What it records|What for|
+|---|---|---|
+|Space|Nothing durable; in memory, a short window of recent results|Answering a resent command without applying it twice|
+|Space coordinator|The technical log: each command's identity and result|Answering retries and recovering after a restart (below)|
+|Application|The business log: receipts, movements and audit records, written by APP as business data|People, audits and business queries|
+
+Take a wallet payment. The application stores the payment receipt in its own table. The space coordinator logs that the command with this identity was applied. The spaces hold only the new balances. The coordinator log is a technical record of commands; the business history is what the application writes.
+
 ### Arbitration modes
 
 Only the arbitration step, the choice of which result counts, differs between the two modes.
 
+![Figure 20.3 — Vote mode: spaces check and apply, the space coordinator votes](../figures/part-04-consistency-and-execution/20-vote-mode.svg)
+
+*Figure 20.3 — Vote mode: spaces check and apply, the space coordinator votes.*
+
+![Figure 20.4 — Primary-space mode for order books: space A decides, the others replay](../figures/part-04-consistency-and-execution/20-primary-space.svg)
+
+*Figure 20.4 — Primary-space mode for order books: space A decides, the others replay.*
+
 |Mode|Which result wins|A space that differs|Used for|
 |---|---|---|---|
-|Vote mode|The majority of spaces|Treated as a fault and corrected: it rolls back its own execution and applies the accepted result|Quantum services in general, including push groups other than order books|
+|Vote mode|The majority of spaces|Corrected per transaction: the transfer is reversed or redone in that space to match the majority (below)|Quantum services in general, including push groups other than order books|
 |Primary-space mode|The primary space, called space A; there is no vote|Expected now and then; it is corrected to the result of space A|Order books (order entry and matching), where spaces would often conflict|
 
-**Vote mode example.** Three spaces S1, S2 and S3 each execute "pay 30 from a wallet at 100". S1 and S2 answer 70. S3, after a fault, answers 75. The coordinator accepts 70, the majority result. S3 rolls back its own execution of this command and applies the accepted result, so it is correct again for the next command. Nothing else is copied.
+**What the vote compares.** For every leg of a command, the vote compares its outcome in each space: applied, or refused by a bound. It does not compare the balances after the transfer, because those can differ legitimately. With several callers at once, each space applies the commands in its own order. Example: a wallet holds 100, and payment P takes 30 while payment Q takes 10. Space S1 applies P first and reports 70 after P. Space S2 applies Q first and reports 60 after P. Both applied P, so they agree, and both end at 60. The caller gets the balance reported by the winning space.
+
+**Vote mode example.** Three spaces S1, S2 and S3 execute "pay 30 from a wallet". S1 and S2 apply it; S3 refuses it on its bound. The majority outcome is "applied", so S3 is the minority. The coordinator corrects this one transaction in S3, as described next. Nothing else is copied.
+
+**Correcting a minority: reverse first, then redo.** A minority space is never repaired by copying a whole space. Only the transaction it decided differently is fixed. If it refused a transfer that the majority applied, it redoes the transfer. If it applied a transfer that the majority refused, it applies the reverse transfer. With no sequencer, such a difference comes from order, not from damage, and so it comes in pairs. Example: wallet W holds 100 with a lower bound of 0, and T1 pays 80 while T2 pays 50.
+
+|Space|Order|T1|T2|W after both|
+|---|---|---|---|---|
+|S1, S2|T1, then T2|applied|refused (20 − 50 < 0)|20|
+|S3|T2, then T1|refused (50 − 80 < 0)|applied|50|
+
+The majority applied T1 and refused T2, so S3 decided both differently. S3 first reverses T2, which gives the 50 back (W = 100), and then redoes T1 (W = 20). The order matters: redoing T1 first would be refused again, because T2 still holds the money. With several competing transfers, all reverses run first, then all redos. Each step is an ordinary conserved transfer with its bound checked, so the total never changes. A space that still differs after its correction shows a program defect and raises an alert. A space is marked dead, and later rejoins block by block, only when it stops answering or its correction fails.
 
 **Why a primary for order books.** When many orders arrive at the same moment, two spaces that match them on their own could take them in a different order and produce different fills. Both results would be valid, and a vote would only show that they disagree. So for an order book one space decides and the others follow. Space A enters the orders and matches them. Its decided round is sent to the other spaces, which replay it and return their own results. The coordinator compares those results with the result of space A, and the caller gets the answer of space A once the other live spaces have returned theirs. A space whose result differs is corrected to the result of space A. The PHY keys `hosted.replication` and `hosted.spaces` select the replication mode and the number of spaces of a push group.
 
@@ -183,6 +277,10 @@ A new or recovered space joins by a block-by-block rolling snapshot. The positio
 3. It unfreezes the block. All other blocks keep working the whole time.
 
 The joining space overwrites the block, applies the forwarded operations and answers for that block from then on. So it comes online partly before it is complete. Until all its blocks are synced it returns results only for synced blocks, and the coordinator corrects any early result per transaction. If the source space dies, the join continues from another normal space.
+
+![Figure 20.5 — A space joins block by block while the other blocks keep working](../figures/part-04-consistency-and-execution/20-block-join.svg)
+
+*Figure 20.5 — A space joins block by block while the other blocks keep working.*
 
 The coordinator keeps the only record of the flow: a log of every command, written before the command is sent and completed when the results return, and shipped to a hot-standby coordinator. With no standby, the coordinator writes the log itself. There is no coordinator election and no lease between coordinators; a deployment gives the application one address by ordinary hot-standby means. Spaces hold no log and no file of their own.
 
@@ -231,7 +329,9 @@ Each space coordinator decides only the commands it sent. It numbers them itself
 
 The vote rule is the same everywhere: with an odd number of spaces the majority wins; with an even number the space that returns last does not vote. Two space coordinators that send commands touching the same positions do not need to agree on an order: each command takes the position's lock in every space, and each space coordinator judges its own results. If two spaces apply them in a different order and one result differs, that space is corrected like any other minority.
 
-When a space joins, every space coordinator that wrote to it confirms that all its earlier commands are decided, by sending a *drained* marker. The space comes online only after it has a marker from each of them. Today this check covers the space coordinators in the process that drives the join; confirmation from other processes is planned.
+One rule decides when a space is dead. A space that misses the time limit sits out that command, and a late result is checked afterwards. After a number of consecutive timeouts, set by `qservice.spaces.deadAfterTimeouts` (default 3), the space is dead; any command that completes in time resets the count. The same key serves ordinary remote spaces and push groups. A broken link, a failed correction or a death reported by the shared liveness service also marks a space dead. Each remote space can be reached over several links: `qservice.spaces.connections` takes 1 to 64 (default 1). Link 0 carries control, ordered and non-dispatch calls and the other commands rotate over all links. A lost link closes all links to that space, and after it reconnects the space is first dead and rejoins by the block join.
+
+When a space joins, every space coordinator that wrote to it confirms that all its earlier commands are decided, by sending a *drained* marker. The space comes online only after it has a marker from each of them. This also works across processes, which then run with `qservice.coordinator.alwaysOrdered=true`. Once all blocks are ready, the space coordinators in the other processes poll for the join (every `qservice.join.drainPollMillis`, default 100 ms), seed their recent entries and send their markers. The process that drives the join waits at most `qservice.join.drainWaitMillis` (default 30 seconds) and the join fails if a marker is missing. Space coordinators whose identity was removed from the membership table are not waited for. A deployment can supply a liveness function with `QServiceRuntimeProfile.setCoordinatorLiveness`, so the join marks a space coordinator that is confirmed dead as drained on its behalf. By default no death is inferred, and space coordinators do not yet register themselves with the liveness service, so a join with a dead space coordinator that nobody confirms waits until the timeout.
 
 ### When a space coordinator process dies
 
@@ -241,7 +341,7 @@ Before it sends a command, a space coordinator writes an entry marker to its log
 2. It resends every command that has a marker but no decision, with the same conservation ID.
 3. A space that already applied that command finds it in its window for this space coordinator and answers without applying it again. The others apply it.
 
-Bringing the standby up is a deployment step; QService does not elect it. Without a standby, the space coordinator restarts from its log directory, as described in the previous section. The other space coordinators are not involved, because they never shared numbers with it. Planned: the log stream sent to a standby in another process, and space coordinators registered with the liveness service so that a join stops waiting for one that is dead.
+Bringing the standby up is a deployment step; QService does not elect it. Without a standby, the space coordinator restarts from its log directory, as described in the previous section. The other space coordinators are not involved, because they never shared numbers with it. Limitation: the log is replicated to a standby in the same process, or kept in a local directory. Sending the log stream to a standby in another process is not part of this release.
 
 ### Order books: one primary, a successor order and generations
 
@@ -250,12 +350,16 @@ An order-book push group is different. It runs in primary-space mode: one space,
 The primary is chosen without an election:
 
 - The deployment fixes a successor order, for example S1, S2, S3. Every process reads the same order.
-- A pluggable liveness service decides whether a space is dead. That is a shared fact, not a guess by each space coordinator. The service can be an in-process timeout for a single host, or an etcd lease for production. Vote mode needs no liveness service.
+- A pluggable liveness service decides whether a space is dead. That is a shared fact, not a guess by each space coordinator. The service is chosen with `qservice.liveness`: `none` (the default), `inprocess` for a single host, or `etcd:<endpoints>` for production (an optional module). Vote mode needs no liveness service.
 - The primary is the first live space in the order. When it dies, the next one takes over and the *generation* goes up by one. When a follower dies, nothing moves.
 - A space that comes back joins at the end of the order. It never takes primacy back.
 - A space coordinator serves only its own generation. Once the generation moves, it is fenced for good: its callers get `HOSTED_STALE_GENERATION` and retry the same key at the new primary, and it stops sending to other spaces.
 
-The primary's space coordinator answers a caller only after every live space has returned that item. So an answered order is held by every live space, and the new primary already has it. A space that does not return in time sits out that item and is corrected when it answers. After three timeouts in a row (`qservice.hosted.deadAfterTimeouts`) it is dead and later rejoins by the block join. Starting the successor's space coordinator is deployment wiring; doing it automatically is planned.
+The primary's space coordinator answers a caller only after every live space has returned that item. So an answered order is held by every live space, and the new primary already has it. A space that does not return in time sits out that item and is corrected when it answers. After three timeouts in a row (`qservice.spaces.deadAfterTimeouts`) it is dead and later rejoins by the block join. Because it sat out the item, it may not hold that result when the caller is answered. Starting the successor's space coordinator is deployment wiring; QService does not start it.
+
+The fence also lives in the spaces. Every command from the space coordinator to a space of a push group carries the generation. A space, local or remote, refuses a command with a generation older than the newest it has accepted, or older than the one in its membership table. The refusal is `HOSTED_STALE_GENERATION`; it changes nothing and is not a death. The old primary, even one cut off from the table, stops serving at the first refusal.
+
+With a successor order configured, each follower keeps the answer it received for each request key, with the command or the decided round. After a failover, a retry with the same key finds the answer at the new primary and returns it without dispatching again. Two limits apply. With three or more spaces in vote mode, the winner is not known when a follower is dispatched, so followers do not keep the answer. A hosted space that rejoins does not receive the old key window with its copy.
 
 ### Worked example
 
@@ -269,7 +373,7 @@ Two markets, East and West, each have an application process with its own space 
 The East order book is a push group with its own three spaces, B1, B2 and B3, in that successor order. Its space coordinator runs in B1's process:
 
 5. **A slow space.** B3 does not return one item in time. The caller is answered once B1 and B2 have returned, and B3 is corrected when it answers. When this happens three times in a row, B3 is dead and later block-joins.
-6. **The primary dies.** The liveness service declares B1 dead. B2 becomes the primary at generation 2, and a space coordinator starts in B2's process. The old space coordinator is fenced, and callers retry at the new one; B2 already holds every answered order. When B1 returns, it joins at the end: B2, B3, B1.
+6. **The primary dies.** The liveness service declares B1 dead. B2 becomes the primary at generation 2, and the deployment starts a space coordinator in B2's process. The old space coordinator is fenced, by the generation in every command and by the spaces themselves, and callers retry the same key at the new one; B2 holds every answered order it did not sit out, and answers a retry from the answer it kept. When B1 returns, it joins at the end: B2, B3, B1.
 
 ### Who decides what
 
@@ -282,7 +386,7 @@ The East order book is a push group with its own three spaces, B1, B2 and B3, in
 |Whether a command was already applied|The sending space coordinator's log, and each space's window for that space coordinator|
 |Which space is the primary of an order book, and its generation|The liveness service, by the fixed successor order|
 |Whether a space is dead in primary-space mode|The liveness service, as one shared fact|
-|Whether a space is late for one item|The space coordinator that sent it; three timeouts in a row make the space dead|
+|Whether a space is late for one item|The space coordinator that sent it; three timeouts in a row (`qservice.spaces.deadAfterTimeouts`) make the space dead|
 
 ---
 

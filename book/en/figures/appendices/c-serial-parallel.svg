@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 250" role="img" aria-labelledby="t d">
+  <title id="t">Figure C.1 — Serial calls add up; independent parallel branches finish with the slowest</title>
+  <desc id="d">Serially, preparation h, branch times l1 and l2 and postprocessing u follow one another. In parallel, both branches start after h, the join adds overhead j, and the total depends on the longer branch. The bars are schematic, not measurements.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <text x="20" y="40" font-size="13" text-anchor="start" font-weight="bold">serial</text>
+    <rect x="110" y="24" width="30" height="30" rx="4" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="125" y="43.68" font-size="13" text-anchor="middle">h</text>
+    <rect x="140" y="24" width="130" height="30" rx="4" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="205" y="43.68" font-size="13" text-anchor="middle">l₁</text>
+    <rect x="270" y="24" width="210" height="30" rx="4" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="375" y="43.68" font-size="13" text-anchor="middle">l₂</text>
+    <rect x="480" y="24" width="50" height="30" rx="4" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="505" y="43.68" font-size="13" text-anchor="middle">u</text>
+    <text x="538" y="44" font-size="12" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, monospace">h + l₁ + l₂ + u</text>
+    <text x="20" y="112" font-size="13" text-anchor="start" font-weight="bold">parallel</text>
+    <rect x="110" y="96" width="30" height="30" rx="4" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="125" y="115.68" font-size="13" text-anchor="middle">h</text>
+    <rect x="140" y="80" width="130" height="30" rx="4" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="205" y="99.68" font-size="13" text-anchor="middle">l₁</text>
+    <rect x="140" y="114" width="210" height="30" rx="4" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="245" y="133.68" font-size="13" text-anchor="middle">l₂</text>
+    <rect x="350" y="96" width="24" height="30" rx="4" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="362" y="115.32" font-size="12" text-anchor="middle">j</text>
+    <rect x="374" y="96" width="50" height="30" rx="4" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="399" y="115.68" font-size="13" text-anchor="middle">u</text>
+    <text x="432" y="116" font-size="12" text-anchor="start" font-family="ui-monospace, Menlo, Consolas, monospace">h + max(l₁, l₂) + j + u</text>
+    <text x="360" y="222" font-size="12" text-anchor="middle" fill="#4b5563" font-style="italic">Parallel pays off only if j &lt; Σ l − max l. With contention, a branch can slow down and the gain can vanish.</text>
+  </g>
+</svg>

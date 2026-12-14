@@ -18,6 +18,10 @@ After opening but before funding, the buyer exists with a zero balance. That is 
 
 Funding 500 USD increases `buyer.wallet` by 500 and decreases `settlementAccount.balance` by 500. Both start at zero, so the results are 500 and −500. The sum is still zero. This is conservation: money moved, nothing was created.
 
+![Figure 29.1 — Funding and stock receipt each move a conserved pair](../figures/part-06-petstore/29-conserved-pairs.svg)
+
+*Figure 29.1 — Funding and stock receipt each move a conserved pair.*
+
 Why may the settlement source go negative? Inside the demo, it stands for “money that came from outside the shop”, such as a card payment. A negative balance there means “the shop owes this amount to the outside world”, which is exactly what happened. In a real integration, the funding source, the incoming payment and the settlement must be confirmed before this transfer. The negative source does not allow anyone to create wallet money for free.
 
 The [funding source](../../../demos/petstore/src/main/spp/petshop/payment/petshop-scene-fundShopWallet.spp) contains the transfer:

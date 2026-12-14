@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="t d">
+  <title id="t">Figure 30.1 — Placing an order: four phases, each waiting for the one before</title>
+  <desc id="d">Phase 1 prepares the selection and loads the buyer and the catalog in parallel. Phase 2 finds the cart, checks it and calculates the quotation. Phase 3 works out the stock lines the order needs, loads and checks them. Phase 4 runs one transaction: the stock reservation first, the receipt calculation before its save, and the ordinary saves.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <rect x="20" y="40" width="150" height="70" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="95" y="63.32" font-size="13" text-anchor="middle" font-weight="bold">Phase 1</text>
+    <text x="95" y="79.32" font-size="12" text-anchor="middle">buyer ‖ catalog</text>
+    <text x="95" y="95.32" font-size="12" text-anchor="middle">(parallel finds)</text>
+    <path d="M170,75 L193,75" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <rect x="195" y="40" width="150" height="70" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="270" y="63.32" font-size="13" text-anchor="middle" font-weight="bold">Phase 2</text>
+    <text x="270" y="79.32" font-size="12" text-anchor="middle">cart, check,</text>
+    <text x="270" y="95.32" font-size="12" text-anchor="middle">quotation 108</text>
+    <path d="M345,75 L368,75" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <rect x="370" y="40" width="150" height="70" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="445" y="63.32" font-size="13" text-anchor="middle" font-weight="bold">Phase 3</text>
+    <text x="445" y="79.32" font-size="12" text-anchor="middle">stock lines needed,</text>
+    <text x="445" y="95.32" font-size="12" text-anchor="middle">load and check</text>
+    <path d="M520,75 L543,75" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <rect x="545" y="40" width="150" height="70" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="620" y="71.32" font-size="13" text-anchor="middle" font-weight="bold">Phase 4</text>
+    <text x="620" y="87.32" font-size="12" text-anchor="middle">one transaction</text>
+    <text x="300" y="136" font-size="12" text-anchor="middle" fill="#6b7280">Phase 3 needs the quotation's goods, so the stock lookup cannot join phase 1.</text>
+    <rect x="150" y="160" width="550" height="120" rx="8" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="162" y="178" font-size="12" text-anchor="start" fill="#6b7280">inside phase 4</text>
+    <rect x="170" y="190" width="170" height="70" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="255" y="213.32" font-size="13" text-anchor="middle" font-weight="bold">reserve stock</text>
+    <text x="255" y="229.32" font-size="12" text-anchor="middle">available -&gt; reserved</text>
+    <text x="255" y="245.32" font-size="12" text-anchor="middle">bound available: [0, null]</text>
+    <rect x="370" y="190" width="140" height="70" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="440" y="213.32" font-size="13" text-anchor="middle" font-weight="bold">calculate</text>
+    <text x="440" y="229.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">preparePurchase-</text>
+    <text x="440" y="245.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">Receipt</text>
+    <rect x="540" y="190" width="145" height="70" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="612.5" y="213.32" font-size="13" text-anchor="middle" font-weight="bold">saves</text>
+    <text x="612.5" y="229.32" font-size="12" text-anchor="middle">order lines, order,</text>
+    <text x="612.5" y="245.32" font-size="12" text-anchor="middle">cart, receipt</text>
+    <path d="M340,225 L368,225" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <path d="M510,225 L538,225" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <path d="M633,110 L633,150 L255,150 L255,188" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+  </g>
+</svg>

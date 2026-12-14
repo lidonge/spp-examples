@@ -28,6 +28,7 @@ ALLOWED_GITHUB_PATHS = {
     '/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md',
     '/lidonge/spp-examples',
     '/lidonge/spp-credit-card',
+    '/lidonge/spp-exchange',
     '/lidonge/spp-examples/tree/main/demos/carddemo',
     '/lidonge/spp-examples/tree/main/demos/genapp',
     '/lidonge/spp-examples/tree/main/demos/opex-exchange',

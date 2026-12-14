@@ -41,6 +41,10 @@ The Buyer's facts now have three owners:
 
 Borrowed facts are read-only for the borrower. When the shop saves a Buyer, the insert, update or delete writes only the Buyer's own table. It does not cascade to the Person. In the same way, saving goods in the shop does not edit the product catalogue, and saving a cart does not quietly change the buyer. When shop registration must create the person as well, the scenario says so by calling the customer domain's `insertPerson` next to `insertBuyer`. Every change has one visible entry point.
 
+![Figure 18.1 — One Buyer, three owners of its facts](../figures/part-04-consistency-and-execution/18-three-owners.svg)
+
+*Figure 18.1 — One Buyer, three owners of its facts.*
+
 ## Contracts Keep the Facts of the Agreement
 
 An order for "Kitten Food 1kg" must keep that name after the merchant renames the product "Kitten Formula Food 1kg". The product page shows the new name. The old order must still say what the buyer actually bought, at the price agreed on that day.
@@ -82,6 +86,10 @@ Petstore registers a customer with ordinary inserts inside one transaction: `ins
 
 - **One database.** The Buyer row and the zero wallet position are written in one local transaction. They commit or roll back together.
 - **Split storage** (the quantum store is a separate resource). The runtime commits the Buyer row together with a durable technical *recovery task* in the local database. After that commit it creates the zero position in the remote quantum store. If the local transaction rolls back, both the row and the task disappear. If the remote store is unavailable, or its answer is lost, the task stays and is retried. A retry creates only the missing zero positions. It never overwrites a value that transfers have already changed, and it writes no quantum journal entry, because no value moved.
+
+![Figure 18.2 — Opening an account: one database versus split storage](../figures/part-04-consistency-and-execution/18-opening-at-zero.svg)
+
+*Figure 18.2 — Opening an account: one database versus split storage.*
 
 In both cases the scenario only calls the role insert. It does not split the opening into steps and does not write compensation. Opening counts as complete only when the zero positions exist. The current mechanism covers the built-in JDBC ordinary and quantum repositories; see [split zero-record recovery](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/petstore/docs/quantum-opening-recovery.md).
 

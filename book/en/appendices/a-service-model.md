@@ -89,6 +89,10 @@ Each right-hand term is this behavior's effect on its party, not an independent 
 
 Contributions can be analyzed separately while commit honors the whole. A-only completion (900, 200) violates conservation. Vector addition does not replace a joint-settlement protocol.
 
+![Figure A.1 — Contributions add up to one transfer; one contribution alone breaks conservation](../figures/appendices/a-contributions.svg)
+
+*Figure A.1 — Contributions add up to one transfer; one contribution alone breaks conservation.*
+
 Joint eligibility also limits distribution: two jointly qualified applicants need not each qualify alone. Distinguish local contributions from whole-only rules before decomposition.
 
 ## A6 Quantum Commutativity

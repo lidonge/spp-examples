@@ -28,6 +28,10 @@ Either final state = (700, 100, 200)
 
 Each delta and their joint result conserve. Intermediate states can differ, but settled totals cannot. Using intermediate values to recalculate amounts changes the delta set being compared.
 
+![Figure B.1 — Fixed deltas commute: two orders, same final state](../figures/appendices/b-commuting-deltas.svg)
+
+*Figure B.1 — Fixed deltas commute: two orders, same final state.*
+
 For n changes and any permutation π:
 
 ```text
@@ -119,6 +123,10 @@ A adds ten and B twenty to 100. Mathematics gives 130 in either order; read-then
 |2||Read 100|100|
 |3|Write 110||110|
 |4||Write 120|120|
+
+![Figure B.2 — Commutative mathematics, lost update in a read-then-write implementation](../figures/appendices/b-lost-update.svg)
+
+*Figure B.2 — Commutative mathematics, lost update in a read-then-write implementation.*
 
 A's ten is overwritten. Atomic deltas, exclusion or appropriate isolation prevent this only when implemented. Shared writes do not satisfy B3; other safe concurrency needs another proof.
 

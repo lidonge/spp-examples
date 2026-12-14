@@ -79,6 +79,10 @@ The same structure integrates metrics, traces and alerts; identity-based control
 
 **Scope.** `intercept services` matches only the services of the domain that declares it. When the shop calls the product domain, the shop's proxy call and the product provider's own service are two separate calls; to observe the provider's internals, configure interception in the product domain. Observers run in the order of the declarations and of the stage lists. The same service, stage and technical service matched twice is a compile error.
 
+![Figure 27.1 — Interception is per domain: a cross-domain call is two calls](../figures/part-05-business-and-technology/27-interception-scope.svg)
+
+*Figure 27.1 — Interception is per domain: a cross-domain call is two calls.*
+
 **What a fault in an observer means.**
 
 |Stage|If the technical service fails|
@@ -109,13 +113,72 @@ Unavailable price sources cannot silently cause old-price settlement, nor paymen
 
 Async notification is similar. Queues may carry notices, but an order-success promise cannot silently precede confirmed stock and funds. If business accepts now and processes later, SPP explicitly defines phases and contract states.
 
+## Operating QService (S++ Enterprise)
+
+A QService space coordinator offers a small operations surface next to its business endpoint:
+
+|Path|Use|
+|---|---|
+|`GET /health/live`|The process is up|
+|`GET /health/ready`|Enough spaces are serving to reach a decision; answers 503 otherwise, with the reason|
+|`GET /metrics`|Prometheus metrics: space states, requests in flight, votes, log progress|
+|`GET /admin/status`|The state of each space (normal, adjusting, dead) and of the coordinator|
+|`POST /admin/drain`|Stop taking new requests and wait for those in flight to finish|
+|`POST /admin/resume`|Take requests again|
+
+The metrics and admin paths need the same client authentication as business calls (mutual TLS and a bearer token). The `qsvc-admin` command calls them. A planned restart of one coordinator process looks like this:
+
+```text
+qsvc-admin --url https://qsvc-1:8443 <tls and token options> drain --timeout 60
+# restart or upgrade the process
+qsvc-admin --url https://qsvc-1:8443 <tls and token options> health
+qsvc-admin --url https://qsvc-1:8443 <tls and token options> resume
+```
+
+`drain` returns once nothing is in flight; if the timeout passes first, it reports how many requests remain and the command exits with status 1. `health` exits with 0 only when the coordinator is ready.
+
+Changes to the space group, such as adding a space, removing one or rejoining a dead space, use a separate admin port with its own page (`qservice.admin.port`, bound to the local address by default). It is never the business port. A membership change also needs the administrator's signature, which no coordinator can produce on its own (Chapter 20). The space topology is QService's own deployment configuration; an S++ application's PHY only says how to reach QService.
+
 ## Conversion and Environment Adaptation
 
-External systems name and format things their own way. Adapters translate their field names, date formats and number representations into the agreed facts. Example: a supplier's catalogue switches from XML with `prodNm` to JSON with `product_name`. Only the adapter changes; the Goods role still receives `name`. Date handling, serialization and compression can be shared by many adapters. Localized texts can come from constants and resources.
+External systems name and format things their own way. Adapters translate their field names, date formats and number representations into the agreed facts. Example: a supplier's catalogue switches from XML with `prodNm` to JSON with `product_name`. Only the adapter changes; the Goods role still receives `name`. Date handling, serialization and compression can be shared by many adapters. Localized text comes from resources (next section).
 
 Be careful with money. Currency conversion and rounding change business amounts; they are business rules in SPP, not formatting in an adapter.
 
 PHY supplies each environment's endpoints, storage, caches and keys. Operators configure capabilities that exist; writing the name of an unimplemented option in PHY does not make it work.
+
+## Localized Text: Identifiers in SPP, Words in Resources
+
+Text shown to people is a technical concern. SPP produces facts and names; APP turns them into words in the reader's language after the scenario completes. A message is declared once with a name and placeholders, and the name is all the code refers to:
+
+```app
+i18n {
+    defaultLocale "en-US";
+    supportedLocales "en-US", "zh-CN";
+    presentation "zh-CN" { number: "0.00"; date: "yyyyMMdd"; }
+}
+
+template LOAN_ISSUED = "Loan {account} disbursed: {amount}";
+
+@parameter(path="loans", method="POST")
+@payload(response="text=receipt.text")
+{
+    issueLoan;
+    format receipt.text = LOAN_ISSUED(account: receipt.accountNumber, amount: receipt.amount);
+}
+```
+
+PHY names the directory of resource files, `i18n { resources: "i18n"; }`, and each non-default language has one file there. `zh-CN.properties` holds:
+
+```text
+LOAN_ISSUED=贷款 {account} 已发放 {amount} 元
+```
+
+A request with `Accept-Language: zh-CN` for account A-42 and 1250.00 gets "贷款 A-42 已发放 1250.00 元"; any other request gets "Loan A-42 disbursed: 1250.00". The text in the declaration is the default. Enum labels are localized the same way, keyed by the enum and value name, and a `String` constant can serve as a message without placeholders: `format receipt.text = FORM_TITLE();`.
+
+Every supported language must have every key with the same placeholders, or the build fails (`APP_I18N_MISSING_KEY` names the missing one). `spp-basic i18n extract --locale zh-CN --source src/main/spp` appends the missing keys, with the default text as a comment, and keeps existing translations. A test fixes the language with `locale "zh-CN";` before the request.
+
+Text built by concatenating strings in a calculation cannot be translated, and the lint rule `SPP_DISPLAY_CONCAT` reports it. Join words in a template, not in business code.
 
 ## Verify Evolution
 

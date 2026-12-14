@@ -30,6 +30,10 @@ Three rules keep a cache honest:
 - **Freshness follows purpose.** A product name shown on a page may be a few minutes old. A price used to settle an order must come from an authoritative source.
 - **Balances are never settled from a cache.** A cached balance may be shown, or used to prepare a request, but the settlement checks the real value (Chapter 20).
 
+![Figure 24.1 — Three cache scopes around an unchanged role query](../figures/part-05-business-and-technology/24-cache-scopes.svg)
+
+*Figure 24.1 — Three cache scopes around an unchanged role query.*
+
 ## On-Demand Queries Reduce Read Sets
 
 A role can expose many facts while one service needs only a few. Because the compiler sees every service that uses a role, it can work out which facts are actually needed, and the query can fetch only those. This is a design (Appendix C13), not a finished feature.
@@ -56,6 +60,21 @@ Calculations and checks normally run in the scenario's own process, so small wor
 
 Measure the whole request: total time, how much is read and returned, cache hits and calls to the source domain. A list that becomes faster by returning less may cause many detail reads later, and then the data sets need adjusting. Appendix C describes experiments.
 
+## What Limits Throughput
+
+Most of a business system can be scaled out by adding machines. Queries can run on read replicas or a distributed database. Ordinary writes, such as orders, authorization records and logs, are partitioned by key. One part cannot be split this way: the conserved update of a quantum group. Bounded transfers on a shared position must be decided against its one current value.
+
+Take a card authorization:
+
+1. Read the card and its limits (a read replica can answer).
+2. Check the rules (any instance can do it).
+3. Move the amount from available credit to a hold (a quantum update).
+4. Store the authorization record (a partitioned table).
+
+Steps 1, 2 and 4 grow with more instances and more partitions. Step 3 sets the ceiling for the whole system. The authorization record stays an ordinary business entity; it is not folded into the quantum log, so it can be partitioned like any other table.
+
+Two consequences follow. A single-node benchmark of one business service does not measure the system's throughput, because its scalable parts were not scaled. And performance work belongs first to the quantum core, the central store or QService, while the rest is a deployment choice made in APP and PHY: partitions, replicas and instance counts.
+
 ## Optimisation Layers
 
 Performance work never edits business source. It happens in three places:
@@ -65,6 +84,10 @@ Performance work never edits business source. It happens in three places:
 |Compiler, general|Lowerings that S++ semantics already grant to every program|Decimals by declared precision: up to 18 digits as a scaled `long`, up to 38 as an exact 128-bit value, wider as BigDecimal; overflow is an error, never a wrap|
 |APP selection|Representation and structure choices for one application|`decimal default (32,14) as long128;`, `bind BookQueue.items : ring;`, a push group (Chapter 22)|
 |Platform library referenced from APP|A general structure supplied by the platform (QService platform libraries are S++ Enterprise components), loaded by a versioned identifier|`sink orderPool using "qservice.order-book/1" { ... }`, an order-book index for an ordered row pool|
+
+![Figure 24.2 — Where an optimisation may live; the business source never changes](../figures/part-05-business-and-technology/24-optimisation-layers.svg)
+
+*Figure 24.2 — Where an optimisation may live; the business source never changes.*
 
 The compiler applies only what the language grants. A field that is too wide for a fast path is reported, not narrowed: precision is a business or APP decision. A structure the language does not imply, such as a columnar layout, is not introduced by the compiler; it must be selected in APP or supplied by a platform library. A platform library is general: the order-book sink serves any pool whose named queries read an ordered collection by partition, side, status and price, and the same checked queries run on the general index when the library is absent.
 

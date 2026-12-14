@@ -82,6 +82,10 @@ transactions {
 
 The **testing** environment splits the system. Customer and product each run in their own process; inventory and shop share a third. Ordinary records and quantum balances are in separate databases. PHY supplies the network routes and timeouts. APP chooses one unified quantum store and the recovery method for ordinary records.
 
+![Figure 32.1 — The same Petstore SPP in two environments](../figures/part-06-petstore/32-develop-versus-testing.svg)
+
+*Figure 32.1 — The same Petstore SPP in two environments.*
+
 The domains are the same in both environments; only the paths and resources change. This has a consequence for failures. In develop, a failed save rolls back everything in the one database. In testing, a LOCAL rollback no longer covers both stores. If the quantum transfer commits first and an ordinary save then fails, the system must confirm each phase and recover. The answer is not to relax the consistency rules.
 
 Appendix F holds the evidence for web flows, restarts with conservation checks and failures. These recorded runs cover specific paths. They are not a proof against every fault and they are not a performance benchmark.

@@ -25,5 +25,5 @@ LAYOUT-NEUTRAL COUNT (tools/loc.py): original = the 24 PHP classes of the slice 
    42 logic src/Sylius/Component/Core/Distributor/MinimumPriceDistributor.php
     0 decl   521 logic   521 TOTAL
 ---
-  100 decl   140 logic  spp/sylius.spp
-  100 decl   140 logic   240 TOTAL
+   83 decl   140 logic  spp/sylius.spp
+   83 decl   140 logic   223 TOTAL

@@ -66,6 +66,10 @@ take Goods as OrderLine {
 
 This copy matters. Suppose the shop later renames “Pet Food A” to “Pet Food A — New Packaging” and raises the price. An old order must still show the name and price the buyer agreed to. So the current name and the agreed name are two different facts. The APP file states this with `current(Goods.name)` for the live product and `snapshot(OrderLine.name, OrderLine.unitPrice)` for the order line. Chapter 32 shows the APP lines and how to test them.
 
+![Figure 28.1 — Petstore: four domains, and the shop's roles played by other domains' entities](../figures/part-06-petstore/28-domains-and-roles.svg)
+
+*Figure 28.1 — Petstore: four domains, and the shop's roles played by other domains' entities.*
+
 Membership numbers and order numbers are business facts: customers see them and use them. The `business("...")` text in the model says why such a field exists. Technical keys, row versions and generated identifiers that no customer ever sees belong in APP, not in SPP (Part III, Chapters 13–14).
 
 ## Classify Scenario Responsibilities
@@ -79,6 +83,10 @@ A scenario is the entry point for one activity. It calls small services, each wi
 |Calculation|preparePayment, preparePaymentAgreementReceipt|Work out the amount, the new status and the receipt|
 |Quantum update|payOrderFunds|Move funds from the wallet to the merchant|
 |Ordinary update|updateShopOrder, insertReceipt|Save the prepared facts|
+
+![Figure 28.2 — The payment scenario, step by step and by kind of service](../figures/part-06-petstore/28-payment-steps.svg)
+
+*Figure 28.2 — The payment scenario, step by step and by kind of service.*
 
 Developers write the calculations, checks and scenarios. Queries such as `findBuyer` and ordinary saves such as `updateShopOrder` come with every entity; you do not write them. The quantum update is one line:
 

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" role="img" aria-labelledby="t d">
+  <title id="t">Figure 34.2 — The legacy-language route: the original program is the answer key</title>
+  <desc id="d">The pinned original runs as the oracle. Tools split each program into paragraphs and produce a rule card and an S++ skeleton; the lead designs the interface; an AI model drafts each fragment. Gates follow: the compiler must accept the draft and the difftest compares original and S++ on the same inputs. The lead reviews and classifies every difference, and accepted cases are exported as .spptest suites.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <rect x="10" y="40" width="104" height="76" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="62" y="66.32" font-size="13" text-anchor="middle" font-weight="bold">1 Oracle</text>
+    <text x="62" y="82.32" font-size="12" text-anchor="middle">run the pinned</text>
+    <text x="62" y="98.32" font-size="12" text-anchor="middle">original</text>
+    <path d="M114,78 L128,78" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <rect x="130" y="40" width="104" height="76" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="182" y="66.32" font-size="13" text-anchor="middle" font-weight="bold">2 Fragments</text>
+    <text x="182" y="82.32" font-size="12" text-anchor="middle">AST → rule card</text>
+    <text x="182" y="98.32" font-size="12" text-anchor="middle">+ S++ skeleton</text>
+    <path d="M234,78 L248,78" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <rect x="250" y="40" width="104" height="76" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="302" y="66.32" font-size="13" text-anchor="middle" font-weight="bold">3 Drafting</text>
+    <text x="302" y="82.32" font-size="12" text-anchor="middle">AI drafts each</text>
+    <text x="302" y="98.32" font-size="12" text-anchor="middle">fragment</text>
+    <path d="M354,78 L368,78" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <rect x="370" y="40" width="104" height="76" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="422" y="66.32" font-size="13" text-anchor="middle" font-weight="bold">4 Gates</text>
+    <text x="422" y="82.32" font-size="12" text-anchor="middle">compile, then</text>
+    <text x="422" y="98.32" font-size="12" text-anchor="middle">difftest</text>
+    <path d="M474,78 L488,78" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <rect x="490" y="40" width="104" height="76" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="542" y="66.32" font-size="13" text-anchor="middle" font-weight="bold">5 Review</text>
+    <text x="542" y="82.32" font-size="12" text-anchor="middle">lead classifies</text>
+    <text x="542" y="98.32" font-size="12" text-anchor="middle">differences</text>
+    <path d="M594,78 L608,78" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <rect x="610" y="40" width="104" height="76" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="662" y="66.32" font-size="13" text-anchor="middle" font-weight="bold">6 Hand-over</text>
+    <text x="662" y="82.32" font-size="12" text-anchor="middle">export</text>
+    <text x="662" y="98.32" font-size="12" text-anchor="middle">.spptest suites</text>
+    <path d="M472,116 L472,150 L432,150 L432,118" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#a-red)"/>
+    <text x="440" y="166" font-size="12" text-anchor="middle" fill="#dc2626">difference: fix or classify</text>
+    <text x="20" y="200" font-size="13" text-anchor="start" font-weight="bold">Difftest: same inputs to both sides, compared byte by byte</text>
+    <rect x="20" y="216" width="170" height="56" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="105" y="240.32" font-size="12" text-anchor="middle">original program</text>
+    <text x="105" y="256.32" font-size="12" text-anchor="middle" fill="#6b7280">oracle</text>
+    <rect x="20" y="280" width="170" height="40" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="105" y="304.32" font-size="12" text-anchor="middle">generated S++ service</text>
+    <rect x="250" y="240" width="450" height="64" rx="8" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="475" y="260.32" font-size="13" text-anchor="middle" font-weight="bold">compared</text>
+    <text x="475" y="276.32" font-size="12" text-anchor="middle">output records · files or tables after the run · communication</text>
+    <text x="475" y="292.32" font-size="12" text-anchor="middle">area · exit status · abend class</text>
+    <path d="M190,244 L248,262" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <path d="M190,300 L248,284" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+  </g>
+</svg>

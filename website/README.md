@@ -42,6 +42,7 @@ three are generated from `site_pages.py`.
 
 - `static/`: maintained HTML, CSS, JavaScript and icons for the public website.
 - `../book/en/`: the maintained English manuscript and translation order.
+- `../book/en/figures/`: hand-written SVG book figures, published at `/book/figures/`; conventions and the `tools/book_figures.py` check are in its `README.md`.
 - `articles/` and `articles.json`: original introductory articles and their titles, summaries, dates and URL slugs.
 - `../demos/petstore/` and `../demos/bank-deposit/`: current demo source-language files.
 - `dist/`: generated publication; ignored by Git and never maintained separately.

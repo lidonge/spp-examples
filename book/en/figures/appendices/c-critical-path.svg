@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 230" role="img" aria-labelledby="t d">
+  <title id="t">Figure C.2 — The critical path decides the ideal completion time</title>
+  <desc id="d">The buyer query and the goods query can run in parallel; the quotation waits for both and settlement waits for the quotation. The longest dependency path, through the slower goods query, sets the ideal completion time; shortening the buyer query does not help.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <rect x="20" y="30" width="160" height="50" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="100" y="51.32" font-size="12" text-anchor="middle">buyer query</text>
+    <text x="100" y="67.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">E = t(buyer)</text>
+    <rect x="20" y="120" width="160" height="50" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="100" y="141.32" font-size="12" text-anchor="middle">goods query (slower)</text>
+    <text x="100" y="157.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">E = t(goods)</text>
+    <rect x="270" y="75" width="190" height="50" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="365" y="96.32" font-size="12" text-anchor="middle">quotation</text>
+    <text x="365" y="112.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">max(E preds) + t</text>
+    <rect x="530" y="75" width="170" height="50" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="615" y="96.32" font-size="12" text-anchor="middle">settlement</text>
+    <text x="615" y="112.32" font-size="12" text-anchor="middle">end of critical path</text>
+    <path d="M180,55 L268,92" fill="none" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a-gray)"/>
+    <path d="M180,145 L268,108" fill="none" stroke="#dc2626" stroke-width="1.5" marker-end="url(#a-red)"/>
+    <path d="M460,100 L528,100" fill="none" stroke="#dc2626" stroke-width="1.5" marker-end="url(#a-red)"/>
+    <text x="360" y="206" font-size="12" text-anchor="middle" fill="#dc2626">critical path (red): goods query → quotation → settlement</text>
+  </g>
+</svg>

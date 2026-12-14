@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 318" width="720" height="318" role="img" aria-labelledby="t d">
+<title id="t">Object-oriented methods versus one business activity</title>
+<desc id="d">Left: an object-oriented design spreads a purchase over methods of Customer, Inventory and Order, called one by one by a controller. If adding the order line fails after stock was reserved, two units stay reserved for an order that does not exist, and no class owns the question whether the purchase succeeded. Right: a role-oriented design starts from the purchase. Buyer, Goods and Seller take part in one activity whose result is an agreed order with committed stock; the stock reservation and the order record succeed or fail together.</desc>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:14px;fill:#1f2937}
+.s{font-size:12px;fill:#6b7280}.b{font-weight:600}.c{text-anchor:middle}.r{text-anchor:end}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.box{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}.pl{fill:#fff;stroke:#6b7280;stroke-width:1.2}
+.q{fill:#fff;stroke:#059669;stroke-width:2}.qt{fill:#059669}.et{fill:#dc2626}.pt{fill:#2563eb}
+.ln{stroke:#1f2937;stroke-width:1.4;fill:none}.lq{stroke:#059669;stroke-width:2;fill:none}.le{stroke:#dc2626;stroke-width:1.6;fill:none}
+.dash{stroke-dasharray:5 4}.panel{fill:#fff;stroke:#6b7280;stroke-width:1.2;stroke-dasharray:6 4}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f2937"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#059669"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#dc2626"/></marker>
+</defs>
+<rect width="720" height="318" fill="#fff"/>
+<rect x="10" y="10" width="340" height="298" rx="10" class="panel"/>
+<text x="26" y="34" class="b">Starting from objects</text>
+<rect x="24" y="128" width="92" height="40" rx="6" class="pl"/><text x="70" y="153" class="c s">controller</text>
+<rect x="150" y="50" width="186" height="36" rx="6" class="box"/><text x="162" y="73" class="m" style="font-size:12px">customer.checkCredit()</text>
+<rect x="150" y="98" width="186" height="36" rx="6" class="box"/><text x="162" y="121" class="m" style="font-size:12px">inventory.reserve(…)</text>
+<rect x="150" y="146" width="186" height="36" rx="6" class="pl" style="stroke:#dc2626;stroke-width:2"/><text x="162" y="169" class="m" style="font-size:12px">order.addLine(…)</text>
+<path d="M310,156 L324,172 M324,156 L310,172" class="le"/>
+<rect x="150" y="194" width="186" height="36" rx="6" class="pl dash"/><text x="162" y="217" class="m" style="fill:#6b7280;font-size:12px">order.setStatus(…)</text>
+<path d="M116,140 L148,68" class="ln" marker-end="url(#a)"/><path d="M116,144 L148,116" class="ln" marker-end="url(#a)"/>
+<path d="M116,150 L148,164" class="ln" marker-end="url(#a)"/><path d="M116,156 L148,210" class="ln dash" marker-end="url(#a)"/>
+<text x="180" y="250" class="c s et">fails after the stock was reserved:</text>
+<text x="180" y="268" class="c s et">2 units held for an order that does not exist</text>
+<text x="180" y="296" class="c s">no class owns "did the purchase succeed?"</text>
+<rect x="370" y="10" width="340" height="298" rx="10" class="panel"/>
+<text x="386" y="34" class="b">Starting from the activity</text>
+<rect x="390" y="48" width="300" height="168" rx="10" class="box"/>
+<text x="540" y="70" class="c b">Purchase</text>
+<rect x="404" y="84" width="86" height="34" rx="17" class="pl"/><text x="447" y="106" class="c">Buyer</text>
+<rect x="497" y="84" width="86" height="34" rx="17" class="pl"/><text x="540" y="106" class="c">Goods</text>
+<rect x="590" y="84" width="86" height="34" rx="17" class="pl"/><text x="633" y="106" class="c">Seller</text>
+<text x="540" y="142" class="c s">roles: capacities in which participants take part</text>
+<rect x="404" y="154" width="272" height="48" rx="6" class="q"/>
+<text x="540" y="174" class="c s">must succeed together:</text>
+<text x="540" y="192" class="c s qt">stock reservation + order record</text>
+<path d="M540,216 L540,240" class="ln" marker-end="url(#a)"/>
+<rect x="404" y="242" width="272" height="44" rx="8" class="pl"/>
+<text x="540" y="261" class="c s b">Result</text><text x="540" y="278" class="c s">agreed order, stock committed</text>
+</svg>

@@ -15,7 +15,7 @@
 
 <!-- facts:end -->
 
-S++ Exchange (rebuilt from the open-source [OPEX](https://github.com/opexdev/core) exchange) is a small spot exchange whose complete trading logic (admission checks, price-time matching, fills, fee settlement, balance holds and releases) is written in S++ and runs on a single laptop JVM with an embedded H2 database. This directory holds the S++ source, a browser demo that lets you place orders against it, and the evidence that the logic reproduces the behaviour of the original OPEX engine.
+S++ Exchange (rebuilt from the open-source [OPEX](https://github.com/opexdev/core) exchange) is a small spot exchange whose complete trading logic (admission checks, price-time matching, fills, fee settlement, balance holds and releases) is written in S++ and runs on a single laptop JVM with an embedded H2 database. This directory holds the S++ source, a browser demo that lets you place orders against it, and the evidence that the logic reproduces the behaviour of the original OPEX engine. The business layer is open source: [spp-exchange](https://github.com/lidonge/spp-exchange) (Apache-2.0).
 
 | What | Where |
 | --- | --- |
@@ -28,7 +28,7 @@ S++ Exchange (rebuilt from the open-source [OPEX](https://github.com/opexdev/cor
 
 ## Release 26.12
 
-The full S++ Exchange translation (release 26.12, tag `opex2spp-26.12`, 2026-12-09) is verified against the pinned OPEX at commit `c246a3cf`. Of the 401 business REST endpoints, 373 (93.0%) are verified directly; counting REST endpoints, Kafka handlers and jobs together, 396 of 424 (93.4%). The full regression ran 82 comparer runs: 2,783 checkpoints, 2,728 exact, 55 classified departures, 0 differ. The 28 REST endpoints that are not translated proxy to opex-config, opex-support and opex-storage, which are absent from the pinned open-source tree, plus `/v1/rate/{base}/EXTERNAL`. The full-stack Docker Compose comparison was not part of this run. Measured on 2× AMD EPYC 7571 (Zen 1, 2.2 GHz).
+The full S++ Exchange translation (release 26.12, tag `opex2spp-26.12`, 2026-12-09) is verified against the pinned OPEX at commit `c246a3cf`. Of the 401 business REST endpoints, 373 (93.0%) are verified directly; counting REST endpoints, Kafka handlers and jobs together, 396 of 424 (93.4%). The full regression ran 82 comparer runs: 2,783 checkpoints, 2,728 exact, 55 classified departures, 0 differ. The 28 REST endpoints that are not translated proxy to opex-config, opex-support and opex-storage, which are absent from the pinned open-source tree, plus `/v1/rate/{base}/EXTERNAL`. The full-stack Docker Compose comparison was not part of this run.
 
 ## The OPEX web client as front end
 

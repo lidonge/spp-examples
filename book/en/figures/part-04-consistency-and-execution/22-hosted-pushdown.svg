@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="t d">
+  <title id="t">Figure 22.2 — Normal execution versus a push group hosted in QService</title>
+  <desc id="d">Normally the application runs a quantum service and sends only the resulting transfers to QService. For a push group, such as an order book, the application sends one command per request and the group services run inside QService next to the book and the balances, returning a report or ticket.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <text x="180" y="28" font-size="14" text-anchor="middle" font-weight="bold">Normal</text>
+    <text x="540" y="28" font-size="14" text-anchor="middle" font-weight="bold">Push group (S++ Enterprise)</text>
+    <rect x="30" y="46" width="300" height="70" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="180" y="69.32" font-size="13" text-anchor="middle" font-weight="bold">Application</text>
+    <text x="180" y="85.32" font-size="12" text-anchor="middle">runs the quantum service</text>
+    <text x="180" y="101.32" font-size="12" text-anchor="middle">reads what it needs</text>
+    <rect x="30" y="190" width="300" height="70" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="180" y="213.32" font-size="13" text-anchor="middle" font-weight="bold">QService</text>
+    <text x="180" y="229.32" font-size="12" text-anchor="middle">applies the transfers</text>
+    <text x="180" y="245.32" font-size="12" text-anchor="middle">checks the bounds</text>
+    <path d="M180,116 L180,188" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <text x="190" y="158" font-size="12" text-anchor="start" fill="#059669">transfers</text>
+    <rect x="390" y="46" width="300" height="70" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="540" y="69.32" font-size="13" text-anchor="middle" font-weight="bold">Application</text>
+    <text x="540" y="85.32" font-size="12" text-anchor="middle">sends parameters, one command</text>
+    <text x="540" y="101.32" font-size="12" text-anchor="middle">keeps configuration, logs, history</text>
+    <rect x="390" y="170" width="300" height="110" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="540" y="192" font-size="13" text-anchor="middle" font-weight="bold">QService</text>
+    <rect x="405" y="204" width="130" height="64" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="470" y="224.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">recordBuy</text>
+    <text x="470" y="240.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">recordSell</text>
+    <text x="470" y="256.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">reconcile ...</text>
+    <rect x="545" y="204" width="130" height="64" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="610" y="232.32" font-size="12" text-anchor="middle">order book</text>
+    <text x="610" y="248.32" font-size="12" text-anchor="middle">and balances</text>
+    <path d="M535,236 L543,236" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)" marker-start="url(#a-dark)"/>
+    <path d="M500,116 L500,168" fill="none" stroke="#1f2937" stroke-width="1.5" marker-end="url(#a-dark)"/>
+    <path d="M580,168 L580,118" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <text x="492" y="146" font-size="12" text-anchor="end">command</text>
+    <text x="590" y="146" font-size="12" text-anchor="start" fill="#059669">report / ticket</text>
+  </g>
+</svg>

@@ -17,14 +17,15 @@ for p in files:
   errors.append(f'Excluded file type: {rel}')
  if p.name in {'.env','.git-credentials'}:
   errors.append(f'Local credential file: {rel}')
- if p.suffix in {'.md','.py','.sh','.json','.yml','.yaml','.properties','.xml','.spp','.app','.phy','.enum','.js','.html','.css'}:
+ if p.suffix in {'.md','.py','.sh','.json','.yml','.yaml','.properties','.xml','.spp','.app','.phy','.enum','.js','.html','.css','.svg'}:
   text=p.read_text()
   if re.search(r'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----',text):
    errors.append(f'Private key material: {rel}')
   if re.search(r'gh[pousr]_[A-Za-z0-9]{30,}',text):
    errors.append(f'GitHub credential material: {rel}')
  if p.suffix=='.md':
-  for href in re.findall(r'\]\(([^)]+)\)',p.read_text()):
+  # Fenced code blocks show Markdown examples, not links.
+  for href in re.findall(r'\]\(([^)]+)\)',re.sub(r'^ *```.*?^ *```',' ',p.read_text(),flags=re.S|re.M)):
    parsed=urlsplit(href)
    if parsed.scheme or parsed.netloc or not parsed.path:continue
    path=unquote(parsed.path.split(' "',1)[0])

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" role="img" aria-labelledby="t d">
+  <title id="t">Figure 38.1 — The market as an account: entry legs of a buy and a sell order</title>
+  <desc id="d">recordBuy moves the buyer's money to market.cash and lends the goods to the new bid item (item.qty to item.claim). recordSell moves the seller's goods into the new ask item (to item.qty) and has market.cash owe the money to it (to item.claim). The market keeps two books, bids and asks, each a sorted array of price levels with queues of items.</desc>
+  <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
+    <rect x="20" y="30" width="150" height="56" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="95" y="54.32" font-size="12" text-anchor="middle">buyer money</text>
+    <text x="95" y="70.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">pay.balance</text>
+    <rect x="20" y="230" width="150" height="56" rx="8" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+    <text x="95" y="254.32" font-size="12" text-anchor="middle">seller goods</text>
+    <text x="95" y="270.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">pay.balance</text>
+    <rect x="270" y="130" width="160" height="56" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+    <text x="350" y="154.32" font-size="13" text-anchor="middle" font-weight="bold">market account</text>
+    <text x="350" y="170.32" font-size="12" text-anchor="middle">market.cash</text>
+    <rect x="490" y="20" width="222" height="120" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="600" y="40" font-size="13" text-anchor="middle" font-weight="bold">bids (by price)</text>
+    <rect x="500" y="52" width="202" height="76" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="601" y="78.32" font-size="13" text-anchor="middle" font-weight="bold">new bid item</text>
+    <text x="601" y="94.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">item.qty → item.claim</text>
+    <text x="601" y="110.32" font-size="12" text-anchor="middle" fill="#6b7280">market lends the goods</text>
+    <rect x="490" y="200" width="222" height="120" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="600" y="220" font-size="13" text-anchor="middle" font-weight="bold">asks (by price)</text>
+    <rect x="500" y="232" width="202" height="76" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1.5"/>
+    <text x="601" y="258.32" font-size="13" text-anchor="middle" font-weight="bold">new ask item</text>
+    <text x="601" y="274.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">→ item.qty</text>
+    <text x="601" y="290.32" font-size="12" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace">market.cash → item.claim</text>
+    <path d="M170,58 L330,58 L330,128" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <text x="240" y="50" font-size="12" text-anchor="middle" fill="#059669">quantity × price</text>
+    <path d="M170,258 L498,258" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <text x="330" y="250" font-size="12" text-anchor="middle" fill="#059669">quantity (goods)</text>
+    <path d="M400,186 L400,290 L498,290" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#a-green)"/>
+    <text x="410" y="214" font-size="12" text-anchor="start" fill="#059669">owes</text>
+    <text x="360" y="334" font-size="12" text-anchor="middle" fill="#4b5563" font-style="italic">Each entry is one conserved quantum transaction of two legs; a cancellation moves both legs back.</text>
+  </g>
+</svg>

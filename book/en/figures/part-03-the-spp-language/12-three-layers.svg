@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" width="720" height="330" role="img" aria-labelledby="t d">
+<title id="t">SPP, APP and PHY for the ledger domain</title>
+<desc id="d">Three files of one domain, linked by names. SPP, owned by business developers, declares Account, the roles Origin and Dest, the quantum update move and the scenario transferCash. APP, owned by technical developers, maps Account to table ACCOUNT, binds Origin and Dest with play ... by ledger.Account, and puts the domain&#x27;s transactions on the logical resource ledgerResource. PHY, owned by operators, says that in environment develop ledgerResource is an H2 database reached through JDBC, with quantum store q. Moving to PostgreSQL means another PHY environment; SPP does not change.</desc>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:14px;fill:#1f2937}
+.s{font-size:12px;fill:#6b7280}.b{font-weight:600}.c{text-anchor:middle}.r{text-anchor:end}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.box{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}.pl{fill:#fff;stroke:#6b7280;stroke-width:1.2}
+.q{fill:#fff;stroke:#059669;stroke-width:2}.qt{fill:#059669}.et{fill:#dc2626}.pt{fill:#2563eb}
+.ln{stroke:#1f2937;stroke-width:1.4;fill:none}.lq{stroke:#059669;stroke-width:2;fill:none}.le{stroke:#dc2626;stroke-width:1.6;fill:none}
+.dash{stroke-dasharray:5 4}.panel{fill:#fff;stroke:#6b7280;stroke-width:1.2;stroke-dasharray:6 4}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f2937"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#059669"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#dc2626"/></marker>
+</defs>
+<rect width="720" height="330" fill="#fff"/>
+<rect x="10" y="12" width="150" height="88" rx="8" class="box"/><text x="85" y="40" class="c b">SPP</text><text x="85" y="60" class="c s">business</text><text x="85" y="80" class="c s">business developers</text>
+<rect x="170" y="12" width="540" height="88" rx="8" class="pl"/>
+<text x="184" y="36" class="m" style="font-size:12px">Entity Account { … quantum long cash; quantum long hold; }</text>
+<text x="184" y="58" class="m" style="font-size:12px">Role <tspan class="pt">Origin</tspan> …   Role <tspan class="pt">Dest</tspan> …   take Account as Origin; …</text>
+<text x="184" y="80" class="m" style="font-size:12px">quantum update move(…)   Scenario transferCash(…) { transaction { … } }</text>
+<path d="M300,100 L300,124" class="ln" marker-end="url(#a)"/><text x="310" y="117" class="s">roles and entities by name</text>
+<rect x="10" y="126" width="150" height="88" rx="8" class="box"/><text x="85" y="154" class="c b">APP</text><text x="85" y="174" class="c s">technical contracts</text><text x="85" y="194" class="c s">technical developers</text>
+<rect x="170" y="126" width="540" height="88" rx="8" class="pl"/>
+<text x="184" y="150" class="m" style="font-size:12px">table ACCOUNT(Account) { primarykey(Account.code); … }</text>
+<text x="184" y="172" class="m" style="font-size:12px">play <tspan class="pt">Origin</tspan> by ledger.Account { … }   play <tspan class="pt">Dest</tspan> by ledger.Account { … }</text>
+<text x="184" y="194" class="m" style="font-size:12px">transactions { mode: LOCAL; resource: <tspan class="qt">ledgerResource</tspan>; }</text>
+<path d="M300,214 L300,238" class="ln" marker-end="url(#a)"/><text x="310" y="231" class="s">a logical resource by name</text>
+<rect x="10" y="240" width="150" height="88" rx="8" class="box"/><text x="85" y="268" class="c b">PHY</text><text x="85" y="288" class="c s">physical resources</text><text x="85" y="308" class="c s">operators</text>
+<rect x="170" y="240" width="540" height="88" rx="8" class="pl"/>
+<text x="184" y="264" class="m" style="font-size:12px">environment develop {</text>
+<text x="208" y="286" class="m" style="font-size:12px">backend ledgerDb { at <tspan class="qt">ledgerResource</tspan>; quantumStore q; … }</text>
+<text x="208" y="308" class="m" style="font-size:12px">config datasourceUrl = "jdbc:h2:mem:…"; …  }</text>
+</svg>

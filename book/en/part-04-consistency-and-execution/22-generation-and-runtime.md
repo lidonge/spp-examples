@@ -14,6 +14,10 @@ The compiler reads the models, the service calls, the role relationships and the
 - an OpenAPI description of the scenarios that the front end may call;
 - runtime catalogs that list the resources, plays and quantum attributes the process needs at startup.
 
+![Figure 22.1 — From SPP, APP and PHY to running artifacts](../figures/part-04-consistency-and-execution/22-compiler-pipeline.svg)
+
+*Figure 22.1 — From SPP, APP and PHY to running artifacts.*
+
 The same input always gives the same output. Chapter 12 explains why that helps review.
 
 Change rules in the source files and configuration, never in the generated Java under `target`: the next build overwrites direct edits.
@@ -53,6 +57,43 @@ Interface technology never appears in SPP. A scenario is business behavior; its 
 
 `@parameter` selects the method (GET, POST, PUT, PATCH or DELETE; PUT without it), `@payload` maps path, query and body names to participant fields and back, and `@rejectionStatus` maps the rejection codes of a domain to statuses, with technical failures always 500. Names are checked at compile time. The generated OpenAPI carries the declared methods, query parameters and statuses, and a runtime dispatcher serves them. For the other direction, a PHY `remote` declaration with `adapter openApiClient` calls another REST service while the remote atomic stays unchanged in SPP and APP; business outcomes such as an absent party are mapped from status codes. Money travels as a plain decimal with its scale preserved (120.00 stays 120.00) in requests, responses and path or query values.
 
+## Sharing PHY Settings Across Domains
+
+An application of several domains usually runs them on the same facilities: one database, one quantum store, one transaction engine. Instead of repeating those settings in every domain's PHY, declare them once in a *shared environment* and let each domain inherit it:
+
+```phy
+phy {
+    shared environment bank {
+        repository records { adapter jdbcObjectRepository; config default = true; config table = "records";
+            config datasourceUrl = "jdbc:h2:mem:bank;DB_CLOSE_DELAY=-1"; config driverClassName = "org.h2.Driver"; }
+        backend database { adapter localJdbc; at bankRes; repository records; quantumStore ledger;
+            config datasourceUrl = "jdbc:h2:mem:bank;DB_CLOSE_DELAY=-1"; config driverClassName = "org.h2.Driver"; }
+        quantumStore ledger { adapter jdbcQuantum; config journalTable = "journal"; config valueTable = "vals";
+            config datasourceUrl = "jdbc:h2:mem:bank;DB_CLOSE_DELAY=-1"; config driverClassName = "org.h2.Driver";
+            config journalStore = "com.servpp.service.transaction.JdbcQuantumJournalStore"; }
+    }
+}
+```
+
+Each domain's PHY then needs one line, `environment develop inherits bank;`, plus whatever is really its own. The payments domain keeps its records in its own table:
+
+```phy
+phy {
+    environment develop inherits bank {
+        repository records { config table = "payments"; }
+    }
+}
+```
+
+The domain gets everything from `bank`, but its repository uses the table `payments`. A restated block replaces only the items it restates; the other inherited items stay. The generated configuration is the same as if every item had been written out in the domain.
+
+The rules are deliberately strict:
+
+- Nothing is inherited unless the environment says `inherits`. A shared environment is never selected by itself.
+- An item is identified by its kind and name, for example `backend database` or `quantumStore ledger`, and inside a block by its own key, such as `config datasourceUrl`. Everything a PHY environment can hold can be shared: datasources, quantum stores, transaction engines, remote endpoints and their defaults, technical services.
+- If two parents define the same key, the build fails and names both places. The inheriting environment resolves it by declaring that key itself; nothing else does.
+- A cycle, an unknown parent and a duplicate shared name are build errors.
+
 ## Hosted Pushdown into QService
 
 Normally the application process runs a service and sends only the resulting transfers to QService. Some quantum services, however, read and change a structure that lives next to the balances, such as an exchange order book. Each new order must look at the resting orders, match, and move money and goods. Doing that from the application would cost a network round trip for every look at the book. APP can therefore declare such services a *push group*: they execute inside QService (an S++ Enterprise module), next to the data, and the application sends one command per request. From the S++ Exchange (rebuilt from the open-source OPEX exchange) case:
@@ -65,6 +106,10 @@ schedule reconcile(config, market, report) after recordBuy, recordSell;
 ```
 
 Services that share a non-quantum structure move together; the compiler warns when a group is incomplete and `check pushdown strict` makes that an error. The scenario sends parameters in one command and receives the report or ticket in the reply; configuration, logs and history stay in the application. `schedule` declares that a reconcile round follows each entry; S++ source itself contains no endless loop.
+
+![Figure 22.2 — Normal execution versus a push group hosted in QService](../figures/part-04-consistency-and-execution/22-hosted-pushdown.svg)
+
+*Figure 22.2 — Normal execution versus a push group hosted in QService.*
 
 The publish build reads the checked S++ bodies and generates the group's Java methods. The hosted loader verifies the signed archive, links the group and runs signed smoke vectors before registering it. No server code is written by hand for the group, and without QService the same services run through S++ Community's general translation with the same semantics, though without the same efficiency. Chapter 38 reports the parity checks and measurements.
 
@@ -99,6 +144,10 @@ Two decisions are kept apart, and the book's two coordinators map onto them.
 |Seata TCC and AT; DTM TCC (S++ Enterprise)|Implemented for the Petstore slice; reverse-transfer TCC planned|Seata has no Node client and is not offered; DTM is in development|
 |QService, topology T2 (S++ Enterprise)|Planned generated wiring|Planned generated wiring: a Java space-coordinator sidecar on the application host plus the thin TypeScript client|
 |Central quantum store, SAGA, Temporal|Planned|Planned|
+
+![Figure 22.3 — Where the space coordinator runs: inside the application or as a sidecar (T2)](../figures/part-04-consistency-and-execution/22-coordinator-topologies.svg)
+
+*Figure 22.3 — Where the space coordinator runs: inside the application or as a sidecar (T2).*
 
 Topology T2 has three process roles: the application, the Java space-coordinator sidecar and the independent space servers. The two hops are mutually authenticated TLS 1.3. Durability comes from replicated in-memory spaces, not from a disk write per transaction, so the spaces belong in independent failure domains. A focused proof ran the Petstore payment and refund through a Java client and through a generated-style TypeScript client against the same sidecar and two space servers. Both clients, each with an identically seeded wallet, saw the same steps:
 

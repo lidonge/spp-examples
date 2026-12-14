@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 260" width="720" height="260" role="img" aria-labelledby="t d">
+<title id="t">Writing a stale value loses a refund; applying a change does not</title>
+<desc id="d">Both rows start with a wallet of 500. A refund of 20 arrives from another request after the payment read the wallet. Top: the payment writes back its computed value 500 minus 100 = 400, and the refund is lost. Bottom: the quantum service applies take 100 to the current balance at settlement, 520 minus 100 = 420, which is correct.</desc>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:14px;fill:#1f2937}
+.s{font-size:12px;fill:#6b7280}.b{font-weight:600}.c{text-anchor:middle}.r{text-anchor:end}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.box{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}.pl{fill:#fff;stroke:#6b7280;stroke-width:1.2}
+.q{fill:#fff;stroke:#059669;stroke-width:2}.qt{fill:#059669}.et{fill:#dc2626}.pt{fill:#2563eb}
+.ln{stroke:#1f2937;stroke-width:1.4;fill:none}.lq{stroke:#059669;stroke-width:2;fill:none}.le{stroke:#dc2626;stroke-width:1.6;fill:none}
+.dash{stroke-dasharray:5 4}.panel{fill:#fff;stroke:#6b7280;stroke-width:1.2;stroke-dasharray:6 4}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f2937"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#059669"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#dc2626"/></marker>
+</defs>
+<rect width="720" height="260" fill="#fff"/>
+<text x="150" y="24" class="c s">1 · payment reads</text><text x="370" y="24" class="c s">2 · refund +20 settles</text><text x="590" y="24" class="c s">3 · payment settles</text>
+<text x="10" y="56" class="s b">write the value</text>
+<rect x="90" y="66" width="120" height="44" rx="8" class="pl"/><text x="150" y="94" class="c m">500</text>
+<rect x="310" y="66" width="120" height="44" rx="8" class="pl"/><text x="370" y="94" class="c m">520</text>
+<rect x="530" y="66" width="120" height="44" rx="8" class="pl" style="stroke:#dc2626;stroke-width:2"/><text x="590" y="94" class="c m et">400</text>
+<path d="M210,88 L306,88" class="ln" marker-end="url(#a)"/><path d="M430,88 L526,88" class="ln" marker-end="url(#a)"/>
+<text x="478" y="80" class="c m" style="font-size:12px">= 500 − 100</text>
+<text x="590" y="130" class="c s et">the refund of 20 is lost</text>
+<line x1="10" y1="146" x2="710" y2="146" stroke="#6b7280" stroke-dasharray="3 3"/>
+<text x="10" y="176" class="s b">apply the change</text>
+<rect x="90" y="186" width="120" height="44" rx="8" class="q"/><text x="150" y="214" class="c m">500</text>
+<rect x="310" y="186" width="120" height="44" rx="8" class="q"/><text x="370" y="214" class="c m">520</text>
+<rect x="530" y="186" width="120" height="44" rx="8" class="q"/><text x="590" y="214" class="c m qt">420</text>
+<path d="M210,208 L306,208" class="ln" marker-end="url(#a)"/><path d="M430,208 L526,208" class="lq" marker-end="url(#ag)"/>
+<text x="478" y="200" class="c m" style="font-size:12px">take 100</text>
+<text x="590" y="250" class="c s qt">checked and applied to the current state</text>
+</svg>

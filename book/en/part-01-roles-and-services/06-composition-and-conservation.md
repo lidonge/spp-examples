@@ -56,6 +56,10 @@ quantum update topUpAndPay(Wallet, TopUpSource, Shop, Payment) {
 
 Called with `bounds { wallet.balance: [0, null]; topUpSource.balance: [0, null]; }`, this succeeds in the example above, because the net change to `wallet.balance` is +80 − 150 = −70, and 100 − 70 = 30 stays above 0. Two separate updates would depend on which one happened to settle first. [Chapter 20](../part-04-consistency-and-execution/20-quantum-execution.md) gives the exact runtime rules.
 
+![Figure 6.1 — Separate commands are checked along the way; one quantum update is netted and checked once](../figures/part-01-roles-and-services/06-net-bounds.svg)
+
+*Figure 6.1 — Separate commands are checked along the way; one quantum update is netted and checked once.*
+
 Commutativity applies only to quantum changes. It does not allow reordering of reads, checks, ordinary saves or any business decision that depends on a result. Appendix B states the conditions under which those can be reordered.
 
 ## Entanglement: Conservation Couples Changes
@@ -79,6 +83,10 @@ A: −300, B: +100, C: +200
 ```
 
 The executor can treat these as one group: one check that A stays within its bound after −300, one atomic decision for all three accounts. Fewer requests travel to the store, and the decision is made once. In S++ this is simply one quantum update with two transfers.
+
+![Figure 6.2 — Two transfers in one quantum update become one group of changes per account, decided once](../figures/part-01-roles-and-services/06-combined-command.svg)
+
+*Figure 6.2 — Two transfers in one quantum update become one group of changes per account, decided once.*
 
 Combining has limits. The identity of each transfer, the bounds, conservation in each dimension, which changes form one atomic group and what happens on failure must all be kept. Two transactions that happen to produce the same totals cannot be merged if they have different contracts or if each result matters on its own (for example, two payments for two different orders, where one may be refunded later). Appendix D develops the execution mechanisms.
 

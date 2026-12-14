@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 572" width="720" height="572" role="img" aria-labelledby="t d">
+<title id="t">The S++ system at a glance</title>
+<desc id="d">One domain is written as three source files: SPP for business, APP for technical contracts and PHY for physical resources. The S++ compiler turns them into one of three targets: native generated Java, a Spring Boot and MyBatis project, or a NestJS and Kysely project. APP and PHY then choose the deployment without changing the business source. S++ Community runs all domains in one process with one database and local transactions. S++ Enterprise runs several applications with their own databases, a transaction coordinator such as Seata or DTM for ordinary rows, and a space coordinator inside each application process (or a sidecar) that sends each quantum command to the replicated in-memory spaces of QService and compares their results.</desc>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:14px;fill:#1f2937}
+.s{font-size:12px;fill:#6b7280}.b{font-weight:600}.c{text-anchor:middle}
+.box{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}.pl{fill:#fff;stroke:#6b7280;stroke-width:1.2}
+.q{fill:#fff;stroke:#059669;stroke-width:2}.qt{fill:#059669}
+.ln{stroke:#1f2937;stroke-width:1.4;fill:none}.dash{stroke-dasharray:5 4}
+.panel{fill:#fff;stroke:#6b7280;stroke-width:1.2;stroke-dasharray:6 4}
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f2937"/></marker></defs>
+<rect width="720" height="572" fill="#fff"/>
+<text x="20" y="20" class="s">SOURCE — one domain, three files</text>
+<rect x="20" y="30" width="210" height="64" rx="8" class="box"/>
+<text x="125" y="56" class="c b">SPP · business</text><text x="125" y="78" class="c s">roles, contracts, services, scenarios</text>
+<rect x="255" y="30" width="210" height="64" rx="8" class="pl"/>
+<text x="360" y="56" class="c b">APP · technical contracts</text><text x="360" y="78" class="c s">tables, play, deploy, transactions</text>
+<rect x="490" y="30" width="210" height="64" rx="8" class="pl"/>
+<text x="595" y="56" class="c b">PHY · physical resources</text><text x="595" y="78" class="c s">databases, quantum store, adapters</text>
+<path d="M125,94 L250,126" class="ln" marker-end="url(#a)"/><path d="M360,94 L360,126" class="ln" marker-end="url(#a)"/><path d="M595,94 L470,126" class="ln" marker-end="url(#a)"/>
+<rect x="160" y="128" width="400" height="50" rx="8" class="box"/>
+<text x="360" y="150" class="c b">S++ compiler</text><text x="360" y="168" class="c s">same source and configuration give the same output</text>
+<path d="M250,178 L125,206" class="ln" marker-end="url(#a)"/><path d="M360,178 L360,206" class="ln" marker-end="url(#a)"/><path d="M470,178 L595,206" class="ln" marker-end="url(#a)"/>
+<text x="20" y="202" class="s">TARGETS</text>
+<rect x="20" y="208" width="210" height="58" rx="8" class="pl"/>
+<text x="125" y="232" class="c b">native Java</text><text x="125" y="252" class="c s">generated Java, every APP feature</text>
+<rect x="255" y="208" width="210" height="58" rx="8" class="pl"/>
+<text x="360" y="232" class="c b">spring-mybatis</text><text x="360" y="252" class="c s">Spring Boot + MyBatis project</text>
+<rect x="490" y="208" width="210" height="58" rx="8" class="pl"/>
+<text x="595" y="232" class="c b">ts-nest</text><text x="595" y="252" class="c s">NestJS + Kysely project on Node</text>
+<line x1="20" y1="290" x2="700" y2="290" stroke="#6b7280" stroke-width="1"/>
+<text x="360" y="284" class="c s">DEPLOYMENT — chosen in APP and PHY; the business source does not change</text>
+<!-- Community -->
+<rect x="20" y="302" width="320" height="262" rx="10" class="panel"/>
+<text x="36" y="326" class="b">S++ Community</text>
+<rect x="40" y="338" width="280" height="102" rx="8" class="box"/>
+<text x="180" y="358" class="c s">one process</text>
+<rect x="50" y="368" width="62" height="28" rx="6" class="pl"/><text x="81" y="387" class="c s">customer</text>
+<rect x="118" y="368" width="62" height="28" rx="6" class="pl"/><text x="149" y="387" class="c s">product</text>
+<rect x="186" y="368" width="62" height="28" rx="6" class="pl"/><text x="217" y="387" class="c s">inventory</text>
+<rect x="254" y="368" width="58" height="28" rx="6" class="pl"/><text x="283" y="387" class="c s">shop</text>
+<text x="180" y="424" class="c s">cross-domain calls stay in-process</text>
+<path d="M180,440 L180,470" class="ln" marker-end="url(#a)"/>
+<path d="M96,480 a84,10 0 0 0 168,0 a84,10 0 0 0 -168,0 v54 a84,10 0 0 0 168,0 v-54" class="pl"/>
+<text x="180" y="508" class="c">one database</text><text x="180" y="526" class="c s qt">quantum + ordinary rows</text>
+<text x="180" y="556" class="c s">LOCAL transaction: one commit</text>
+<!-- Enterprise -->
+<rect x="360" y="302" width="340" height="262" rx="10" class="panel"/>
+<text x="376" y="326" class="b">S++ Enterprise</text>
+<rect x="524" y="314" width="160" height="36" rx="8" class="pl"/><text x="604" y="329" class="c s">transaction coordinator</text><text x="604" y="344" class="c s">Seata · DTM</text>
+<rect x="375" y="370" width="140" height="62" rx="8" class="box"/><text x="445" y="386" class="c s">application A, own DB</text>
+<rect x="387" y="394" width="116" height="28" rx="6" class="pl"/><text x="445" y="412" class="c s">space coordinator</text>
+<rect x="545" y="370" width="140" height="62" rx="8" class="box"/><text x="615" y="386" class="c s">application B, own DB</text>
+<rect x="557" y="394" width="116" height="28" rx="6" class="pl"/><text x="615" y="412" class="c s">space coordinator</text>
+<path d="M490,370 L540,352" class="ln dash"/><path d="M615,370 L615,352" class="ln dash"/>
+<rect x="375" y="446" width="310" height="110" rx="8" class="q"/>
+<path d="M430,422 L436,482" class="ln" marker-end="url(#a)"/><path d="M450,422 L524,482" class="ln" marker-end="url(#a)"/><path d="M470,422 L612,482" class="ln" marker-end="url(#a)"/>
+<path d="M590,422 L448,482" class="ln" marker-end="url(#a)"/><path d="M610,422 L536,482" class="ln" marker-end="url(#a)"/><path d="M630,422 L624,482" class="ln" marker-end="url(#a)"/>
+<rect x="392" y="484" width="88" height="28" rx="6" class="q"/><text x="436" y="503" class="c s">space 1</text>
+<rect x="486" y="484" width="88" height="28" rx="6" class="q"/><text x="530" y="503" class="c s">space 2</text>
+<rect x="580" y="484" width="88" height="28" rx="6" class="q"/><text x="624" y="503" class="c s">space 3</text>
+<text x="530" y="534" class="c s b qt">QService</text><text x="530" y="549" class="c s">replicated in-memory spaces</text>
+</svg>

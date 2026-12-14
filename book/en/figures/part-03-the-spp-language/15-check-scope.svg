@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" width="720" height="320" role="img" aria-labelledby="t d">
+<title id="t">A failing check ends its enclosing bare block</title>
+<desc id="d">Scenario transferWithFee. If positiveAmount, outside the transaction, fails, the scenario stops before anything changes. If withinDailyLimit, directly in the transaction, fails, the whole transaction rolls back and no money moves. If feeApplies, inside a nested serial block, fails, only that block ends: no fee is charged but the transfer commits. Writing feeApplies, breakTransaction makes it roll back the whole transaction from any depth.</desc>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:14px;fill:#1f2937}
+.s{font-size:12px;fill:#6b7280}.b{font-weight:600}.c{text-anchor:middle}.r{text-anchor:end}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.box{fill:#eff6ff;stroke:#2563eb;stroke-width:1.5}.pl{fill:#fff;stroke:#6b7280;stroke-width:1.2}
+.q{fill:#fff;stroke:#059669;stroke-width:2}.qt{fill:#059669}.et{fill:#dc2626}.pt{fill:#2563eb}
+.ln{stroke:#1f2937;stroke-width:1.4;fill:none}.lq{stroke:#059669;stroke-width:2;fill:none}.le{stroke:#dc2626;stroke-width:1.6;fill:none}
+.dash{stroke-dasharray:5 4}.panel{fill:#fff;stroke:#6b7280;stroke-width:1.2;stroke-dasharray:6 4}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#1f2937"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#059669"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#dc2626"/></marker>
+</defs>
+<rect width="720" height="320" fill="#fff"/>
+<rect x="10" y="10" width="380" height="300" rx="10" class="pl"/>
+<text x="24" y="32" class="m" style="font-size:12px">Scenario transferWithFee(Origin, Dest, Transfer)</text>
+<rect x="24" y="44" width="352" height="30" rx="6" class="pl"/><text x="36" y="64" class="m" style="font-size:12px">positiveAmount;</text>
+<rect x="24" y="84" width="352" height="196" rx="8" class="box"/><text x="36" y="104" class="m" style="font-size:12px">transaction {</text>
+<rect x="40" y="114" width="320" height="30" rx="6" class="pl"/><text x="52" y="134" class="m" style="font-size:12px">withinDailyLimit;</text>
+<rect x="40" y="152" width="320" height="30" rx="6" class="q"/><text x="52" y="172" class="m" style="font-size:12px">move bounds { origin.cash: [0, null]; };</text>
+<rect x="40" y="190" width="320" height="80" rx="8" class="panel"/><text x="52" y="208" class="m" style="font-size:12px">serial {</text>
+<rect x="56" y="216" width="288" height="22" rx="5" class="pl"/><text x="66" y="232" class="m" style="font-size:12px">feeApplies;</text>
+<rect x="56" y="242" width="288" height="22" rx="5" class="q"/><text x="66" y="258" class="m" style="font-size:12px">chargeFee bounds { … };</text>
+<path d="M376,59 L430,59" class="le dash"/><path d="M360,129 L430,129" class="le dash"/><path d="M344,227 L430,227" class="le dash"/>
+<rect x="432" y="36" width="278" height="46" rx="8" class="pl"/><text x="444" y="55" class="s b et">positiveAmount fails</text><text x="444" y="73" class="s">scenario stops; nothing changed</text>
+<rect x="432" y="106" width="278" height="46" rx="8" class="pl"/><text x="444" y="125" class="s b et">withinDailyLimit fails</text><text x="444" y="143" class="s">whole transaction rolls back</text>
+<rect x="432" y="196" width="278" height="62" rx="8" class="pl"/><text x="444" y="215" class="s b et">feeApplies fails</text><text x="444" y="233" class="s">only the serial block ends: no fee,</text><text x="444" y="250" class="s">the transfer still commits</text>
+<text x="571" y="284" class="c m" style="font-size:12px">feeApplies, breakTransaction;</text><text x="571" y="304" class="c s">rolls back the whole transaction from any depth</text>
+</svg>

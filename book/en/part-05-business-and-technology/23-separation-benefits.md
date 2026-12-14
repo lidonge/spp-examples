@@ -50,7 +50,47 @@ The basic CLI accepts this declaration and reports when the optional trace imple
 
 `after` means normal method return, not validation acceptance or outer transaction commit. A reservation rejected and handled by fail can return normally and trigger after. Recording after alone cannot certify successful payment.
 
+![Figure 23.1 — The stages of a service hook](../figures/part-05-business-and-technology/23-hook-stages.svg)
+
+*Figure 23.1 — The stages of a service hook.*
+
 The event a technical service receives exposes the service name and kind, trusted headers, duration, validation result and technical error. Through `event.call()` it can also read copies of the participant facts, and in `before` it can answer the call with a saved response (below). It never receives the mutable participants themselves. So it directly supports observation, identity-based control and answering from a cache. Rewriting data or changing a response needs suitable adapters. Java capability can evolve while business ownership stays explicit. See the [interception protocol](../../references/app-technical-services.md).
+
+## Serial Numbers Are a Technical Service
+
+A transaction serial number, a log number or a generated reference is a technical value. SPP never allocates it and never mentions the field that holds it. APP declares the rule and the field; PHY chooses the generator. A number with business meaning, such as a voucher number the customer quotes, stays in SPP.
+
+```app
+technical services { movementSerialEngine; }
+
+serial movementSerial using movementSerialEngine {
+    scope branch, businessDate;
+    range 1..9999 wrap;
+    format "{branch}{businessDate:yyyyMMdd}-{seq:4}";
+    gapless;
+}
+
+tables contracts {
+    table MOVEMENTS(CashMovement) {
+        primarykey(CashMovement.movementCode);
+        auto CashMovement.serialNumber serial movementSerial;
+    }
+}
+```
+
+There is one counter per value of the scope, and a date in the scope counts as its calendar day, so the numbers start again every business day. The 42nd movement of branch B01 on December 12, 2026 gets `B0120261212-0042`. The field is filled on insert. An SPP assignment to it is a compile error, but SPP may read it afterwards.
+
+The engine that produces the raw numbers is an ordinary technical service, bound in PHY:
+
+```phy
+phy {
+    technical service movementSerialEngine {
+        implementation: "com.servpp.service.serial.GaplessCounterEngine";
+    }
+}
+```
+
+Every engine is bound the same way; none has its own keyword. The SDK ships a database-sequence engine, the gapless counter used here, which allocates inside the business transaction so that a rollback leaves no gap (the rule says `gapless`), an in-memory engine for tests and an optional engine based on the open-source CosId library. A team can implement the `SerialEngine` interface instead; S++ still applies the range, wrap and format. To replace the whole value, attach any technical service that produces a field value to the insert with `intercept CashMovement { insert: bankSerial -> serialNumber; }`. The built-in serial uses this same mechanism, so a replacement takes the same path.
 
 ## Two Ways to Separate Business from Technology
 
@@ -128,6 +168,10 @@ mvn -pl appframe -am -Dtest=SppLibCollectionsTest -Dsurefire.failIfNoSpecifiedTe
 | Adds behaviour | Yes, a technical b*p | No |
 | Quantum path | Explicit opt-in planned for the general wrapper | Allowed |
 | Correctness shown by | The technical b*p leaves the business result unchanged | Same business tests pass on default and bound implementation |
+
+![Figure 23.2 — Interceptor above the service, implementer below the declaration](../figures/part-05-business-and-technology/23-interceptor-and-implementer.svg)
+
+*Figure 23.2 — Interceptor above the service, implementer below the declaration.*
 
 Use an interceptor when a technical concern must be added around a service; use an implementer when the declared semantics are right but the default representation is not the fastest for your workload.
 

@@ -108,9 +108,9 @@
     "basis": "layout-neutral"
    },
    "spp": {
-    "declarations": 82,
+    "declarations": 80,
     "logic": 201,
-    "total": 283
+    "total": 281
    },
    "ratio": 0.57,
    "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once.",
@@ -192,11 +192,11 @@
     "basis": "layout-neutral"
    },
    "spp": {
-    "declarations": 40,
+    "declarations": 39,
     "logic": 103,
-    "total": 143
+    "total": 142
    },
-   "ratio": 0.85,
+   "ratio": 0.84,
    "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once.",
    "equivalence": "2,560 cases, 22,681 compared fields, 0 differences against the original Python",
    "quantum": false,
@@ -444,11 +444,11 @@
     "basis": "layout-neutral"
    },
    "spp": {
-    "declarations": 21,
+    "declarations": 16,
     "logic": 74,
-    "total": 95
+    "total": 90
    },
-   "ratio": 0.2,
+   "ratio": 0.19,
    "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once.",
    "equivalence": "5,000 operation sequences (23,003 steps), 0 differences against the unmodified Go aggregate",
    "quantum": true,
@@ -752,11 +752,11 @@
     "basis": "layout-neutral"
    },
    "spp": {
-    "declarations": 100,
+    "declarations": 83,
     "logic": 140,
-    "total": 240
+    "total": 223
    },
-   "ratio": 0.46,
+   "ratio": 0.43,
    "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once. The original side is logic only, its data declarations are not counted, while the S++ total includes declarations.",
    "equivalence": "6,012 cases, 198,242 compared fields, 0 differences against the original PHP classes",
    "quantum": false,
@@ -780,14 +780,70 @@
     "basis": "layout-neutral"
    },
    "spp": {
-    "declarations": 75,
+    "declarations": 57,
     "logic": 79,
-    "total": 154
+    "total": 136
    },
-   "ratio": 0.35,
+   "ratio": 0.31,
    "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once.",
    "equivalence": "4,800 cases, 59,430 compared fields, 0 differences against the original Groovy",
    "quantum": true,
+   "performance": null,
+   "video": {
+    "youtube": "",
+    "mp4": "",
+    "poster": ""
+   }
+  },
+  "school-timetabling": {
+   "title": "School timetable score",
+   "original": {
+    "system": "Timefold quickstarts school-timetabling",
+    "language": "Java",
+    "licence": "Apache-2.0",
+    "scope": null,
+    "lines": 37,
+    "declarations": 14,
+    "logic": 23,
+    "basis": "layout-neutral"
+   },
+   "spp": {
+    "declarations": 22,
+    "logic": 11,
+    "total": 33
+   },
+   "ratio": 0.89,
+   "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once.",
+   "equivalence": "1,280 timetables (16,743 lessons), 8,960 compared scores, 0 differences against the unmodified Java constraint provider",
+   "quantum": false,
+   "performance": null,
+   "video": {
+    "youtube": "",
+    "mp4": "",
+    "poster": ""
+   }
+  },
+  "flight-crew-scheduling": {
+   "title": "Flight crew roster score",
+   "original": {
+    "system": "Timefold quickstarts flight-crew-scheduling",
+    "language": "Java",
+    "licence": "Apache-2.0",
+    "scope": null,
+    "lines": 52,
+    "declarations": 12,
+    "logic": 40,
+    "basis": "layout-neutral"
+   },
+   "spp": {
+    "declarations": 30,
+    "logic": 14,
+    "total": 44
+   },
+   "ratio": 0.85,
+   "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once.",
+   "equivalence": "1,280 rosters (11,409 seat assignments), 8,960 compared scores, 0 differences against the unmodified Java constraint provider",
+   "quantum": false,
    "performance": null,
    "video": {
     "youtube": "",
