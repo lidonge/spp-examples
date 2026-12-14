@@ -8,6 +8,7 @@ import com.servpp.service.runtime.BusinessChecks;
 import com.servpp.service.server.DefaultServiceContainer;
 import com.servpp.service.runtime.GeneratedServiceEntry;
 import com.servpp.service.runtime.ScheduledServices;
+import com.servpp.service.ngr.QuantumStores;
 import com.servpp.service.transaction.*;
 import com.servpp.service.Service;
 
@@ -135,16 +136,20 @@ public final class StageA {
         base = "http://127.0.0.1:" + host.port();
         int n = Integer.parseInt(args[1]);
         journal = new InMemoryQuantumJournalStore();
-        DefaultTransactionManager.getInstance().setQuantumJournalStore(journal);
-        for (String name : List.of("checkOrderMarket", "checkBuyFunding", "checkSellFunding", "checkOrderTicks", "marketBuyLimit",
+        QuantumStores.process().setQuantumJournalStore(journal);
+        // NGR: the generated application constructs every service with its callees; register the ones this driver calls.
+        var registered = List.of("checkOrderMarket", "checkBuyFunding", "checkSellFunding", "checkOrderTicks", "marketBuyLimit",
                 "marketSellLimit", "checkTimeInForce", "checkMarketBuyLimit", "checkCanceled", "checkMarketPrecision", "openMarket",
-                "reconcile", "recordBuy", "recordSell", "cancelOrder", "submitBuy", "submitSell", "submitCancel")) {
-            var service = (Service) Class.forName(PKG + "service.Simple" + Character.toUpperCase(name.charAt(0)) + name.substring(1))
-                    .getDeclaredConstructor().newInstance();
-            DefaultServiceContainer.getInstance().registerService("opexv11." + name, service);
-            DefaultServiceContainer.getInstance().registerService(name, service);
-        }
-        HostedPushBinding.install(StageA.class.getClassLoader(), "opexv11", "OrderBook", URI.create(base), host.release,
+                "reconcile", "recordBuy", "recordSell", "cancelOrder", "submitBuy", "submitSell", "submitCancel");
+        new com.servpp.generated.Opexv11AppApplication(new com.servpp.generated.Opexv11AppApplication.DataSources(), service -> {
+            String name = service.getName().substring(service.getName().indexOf('.') + 1);
+            if (registered.contains(name)) {
+                DefaultServiceContainer.getInstance().registerService("opexv11." + name, service);
+                DefaultServiceContainer.getInstance().registerService(name, service);
+            }
+            return service;
+        });
+        QServiceHostedPush.install(StageA.class.getClassLoader(), "opexv11", "OrderBook", URI.create(base), host.release,
                 Duration.ofSeconds(10), QServiceClientSecurity.insecure());
         var cfgMap = new HashMap<String, Object>(Map.of("available", true, "baseScale", 14, "quoteScale", 14, "priceTick", new BigDecimal("0.01"),
                 "quantityTick", new BigDecimal("0.01"), "minOrder", BigDecimal.ONE, "maxOrder", new BigDecimal("999999999999.999999"),

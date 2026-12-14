@@ -248,7 +248,7 @@ public final class OpexServer {
         if (name.equals("info") && method.equals("GET")) {
             ObjectNode r = MAPPER.createObjectNode().put("ok", true).put("pair", "CREDIT/JOY").put("priceTick", "0.01").put("quantityTick", "0.01");
             r.put("loadTest", !"off".equals(System.getenv("LOAD_TEST")));
-            r.put("limits", "5 requests/s per address (burst 30); sign-in sessions expire after 30 min idle; accounts, balances and open orders persist across restarts; fills and closed-order history shown in the UI are kept in memory and are lost on restart");
+            r.put("limits", "5 requests/s per address (burst 30); sign-in sessions expire after 30 min idle; accounts, balances, open orders, fills and closed-order history are kept in memory and are reset on restart");
             json(ex, 200, r);
             return;
         }

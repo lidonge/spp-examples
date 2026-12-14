@@ -637,7 +637,7 @@ final class WebApp {
                 ObjectNode t = list.get(i);
                 boolean taker = t.path("taker").asText().equals(trader);
                 Exchange.OrderMeta maker = x.meta.get(t.path("makerOrder").asText());
-                boolean makerMine = maker != null && maker.owner().equals(trader);
+                boolean makerMine = maker != null && maker.owner().equals(x.trader(trader));
                 if (!taker && !makerMine) continue;
                 boolean buyer = taker ? t.path("takerSide").asText().equals("BUY") : t.path("takerSide").asText().equals("SELL");
                 String order = taker ? t.path("takerOrder").asText() : t.path("makerOrder").asText();

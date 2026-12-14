@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Build the OPEX exchange web demo on QService from the S++ sources.
 # Usage: demos/opex-exchange/web/build-demo.sh OUT_DIR
-# Environment: BASIC_CLI_JAR (Basic CLI jar), SDK_M2 (Maven repository holding the installed Basic and QService jars and the small
+# Environment: BASIC_CLI_JAR (Basic CLI jar), SDK_M2 (Maven repository holding the installed Basic and QService jars, the QService
+#              client and tools (com.servpp.distributed qservice-client, qservice-tools) and the small
 #              dependency cache), JAVA_HOME (JDK 25), WEBAPP_DIST (optional, output of build-webapp.sh)
 # Steps: generate the S++ (r2 exchange core + demo layer) with the push group sources, compile and sign the hosted group release
 # (smoke vectors recorded from scripted calls), compile the generated application and the adapter, package everything.
@@ -17,11 +18,17 @@ work="$(mktemp -d)"
 trap 'rm -rf -- "$work"' EXIT
 V=1.0-SNAPSHOT
 platform=()
-for a in core qsvc-hosted-spi calc-engine amount-expr pushdown-check; do
+for a in core qsvc-hosted-spi qsvc-order-book calc-engine amount-expr pushdown-check; do
     f="$m2/com/servpp/$a/$V/$a-$V.jar"; [[ -r "$f" ]] || { echo "missing $f" >&2; exit 2; }; platform+=("$f")
 done
+client="$m2/com/servpp/distributed/qservice-client/$V/qservice-client-$V.jar"   # QServiceHostedPush (hosted push binding)
+[[ -r "$client" ]] || { echo "missing $client" >&2; exit 2; }; platform+=("$client")
+tools="$m2/com/servpp/distributed/qservice-tools/$V/qservice-tools-$V.jar"   # hosted push sources (generator hook) + publisher
+[[ -r "$tools" ]] || { echo "missing $tools" >&2; exit 2; }
 for f in $(find "$m2/com/fasterxml/jackson" -name "*.jar" | grep -E "jackson-(core|databind|annotations)/" | grep -v sources); do platform+=("$f"); done
 platform+=("$m2/org/slf4j/slf4j-api/2.0.9/slf4j-api-2.0.9.jar")
+platform+=("$m2/org/jctools/jctools-core/4.0.7/jctools-core-4.0.7.jar")
+platform+=("$m2/org/agrona/agrona/2.7.2/agrona-2.7.2.jar")
 deps=(com/h2database/h2/2.2.224/h2-2.2.224.jar jakarta/annotation/jakarta.annotation-api/2.1.1/jakarta.annotation-api-2.1.1.jar
       jakarta/validation/jakarta.validation-api/3.0.2/jakarta.validation-api-3.0.2.jar
       io/swagger/core/v3/swagger-annotations/2.2.17/swagger-annotations-2.2.17.jar
@@ -35,7 +42,7 @@ for f in "${platform[@]}"; do cp_arg="$cp_arg:$f"; done
 mkdir -p "$work/source"
 cp "$root"/qsvc/r2-core/opexv11.spp "$root"/qsvc/r2-core/opexv11.phy "$work/source/"
 cp "$root"/qsvc/demo-layer/* "$work/source/"
-JAVA_TOOL_OPTIONS="-Dspp.hostedPush.sources=$work/push-src" "$J/java" -Djava.io.tmpdir="$work" -jar "$cli" generate --source "$work/source" \
+JAVA_TOOL_OPTIONS="-Dspp.hostedPush.sources=$work/push-src" "$J/java" -Djava.io.tmpdir="$work" -cp "$cli:$tools:$client" com.servpp.sdk.basic.Main generate --source "$work/source" \
     --output "$work/gen" --package demo.opex > "$work/generate.log"
 push="$work/push-src/opexv11"
 
@@ -47,7 +54,7 @@ mkdir -p "$work/push-classes" "$work/keys"
     "$push/group-entrypoints.json" "$root/qsvc/smoke-spec.json" "$work/smoke.json" > "$work/smoke.log"
 "$J/java" "$root/qsvc/Keys.java" "$work/keys"
 mkdir -p "$out/qsvc"
-"$J/java" -cp "$cli" com.servpp.generator.hosted.HostedPushPublisher opexv11 r2 "$push/push-groups.json" "$work/push-classes" \
+"$J/java" -cp "$cli:$tools:$client" com.servpp.generator.hosted.HostedPushPublisher opexv11 r2 "$push/push-groups.json" "$work/push-classes" \
     "$push/group-entrypoints.json" "$work/smoke.json" "$work/keys/private.der" "$work/group.jar" > "$work/publish.log"
 
 # 3. the generated application and the adapter
