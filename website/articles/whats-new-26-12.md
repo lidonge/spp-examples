@@ -1,6 +1,6 @@
 # What's New in S++ 26.12 "Altair"
 
-S++ 26.12 is the first named release, the first long-term support (LTS) release and the first to implement a versioned language, S++ Language 1.0. This note lists what a developer will notice. Every item below is merged and documented in the [tutorial](/tutorial/), the [SDK user guide](/sdk/user-guide/) or the [book](/book/). The full list, with editions and versioning, is in the [release notes](/releases/26.12/).
+S++ 26.12 was released on 2026-12-14. It is the first named release, the first long-term support (LTS) release and the first to implement a versioned language, S++ Language 1.0. This note lists what a developer will notice. Every item below is merged and documented in the [tutorial](/tutorial/), the [SDK user guide](/sdk/user-guide/) or the [book](/book/). The full list, with editions and versioning, is in the [release notes](/releases/26.12/).
 
 ## S++ is the source; Spring Boot and TypeScript are targets
 
@@ -35,6 +35,27 @@ Keywords are contextual. Words such as `transaction`, `check`, `update`, `defaul
 ## Transactions and clients
 
 With APP `ordinaryUpdates: PARALLEL`, S++ Community runs updates on disjoint participants concurrently, and the compiler warns when a check or calculation splits an update run. Clients retry on `503 SPP_INFRA_UNAVAILABLE` and `503 SPP_OUTCOME_UNKNOWN` with the same request key, while business rejections keep their 4xx status.
+
+## All logic generated from S++
+
+The S++ Community runtime no longer has a generic interpreting layer. Every check, calculation, update and transfer of an application is generated from its S++ source, and there is no fallback path that interprets the model at run time.
+
+## Mixed transaction blocks in Community
+
+One transaction can now combine quantum transfers, ordinary database updates (AT) and saga steps in one process. The compiler generates the compensation for each stage. There is no two-phase commit across databases. [Chapter 19](/book/part-04-consistency-and-execution/19-transactions/) of the book explains the stages and the recovery.
+
+## QService (S++ Enterprise)
+
+- **Primary/follower for order books.** Followers apply the transfer groups shipped by the primary and never match orders themselves. A success reply needs at least one follower that is live and caught up to hold the round; otherwise the answer is "in doubt" and the caller retries with the same request key. On takeover, the successor seals the old generation from the most advanced verified copy, and a confirmed round is never left out.
+- **Vote mode when spaces disagree.** A majority per transaction can no longer add up to a set of transactions that no space could legally apply. When spaces disagree, the reply waits for the correction, and a transaction whose corrected final state would break a bound is rejected. Transactions on which all spaces agree pay nothing extra. A fenced space coordinator, one that was declared dead or replaced, is refused on every operation that changes a space, and its open transactions can only end as unknown.
+- **Memory-mapped primary/follower ×2.** A new deployment mode for two machines. Both write a memory-mapped log, and every transaction is answered only after the flush that covers it has completed on both (group commit, 1 ms batch window by default), so even a simultaneous power loss on both machines loses no confirmed transaction. It is recommended for small and mid-size companies; enterprise SSDs with power-loss protection lower the latency.
+- **TypeScript on QService.** A NestJS application built with `--target ts-nest` can settle through QService via a Java space-coordinator sidecar on the same host, over loopback TLS 1.3. This release supports one application and memory-mode spaces.
+
+The three deployment tiers are S++ Community with PostgreSQL, QService memory mode on at least three machines across availability zones, and the memory-mapped primary/follower pair. See [Deployment options](/product/qservice/#deployment) and [Chapter 20](/book/part-04-consistency-and-execution/20-quantum-execution/).
+
+## Upgrade notes
+
+QService recovery images and probes use a new format (QSR v4), and the space protocol has new messages. Upgrade the primary and its followers, and each space coordinator with its spaces, together; mixed versions are not supported.
 
 ## Editions
 

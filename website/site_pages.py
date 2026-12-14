@@ -369,7 +369,7 @@ def qservice():
 <div class="card"><h3>No double debit</h3><p>Retries return the first result by request key. Balance-dependent amounts are evaluated server-side at transfer time, which removes read-then-transfer races.</p></div>
 <div class="card"><h3>Deployment does not change semantics</h3><p>A local transaction (S++ Community), a distributed transaction and QService parallel spaces (S++ Enterprise) give identical results.</p></div>
 <div class="card"><h3>Parallel-friendly</h3><p>Different accounts commit simultaneously in parallel spaces. Conflicts on one account are handled locally.</p></div>
-<div class="card"><h3>Two arbitration modes</h3><p>Vote mode: the majority of spaces wins and a divergent space is corrected per transaction. Primary-space mode, used for order books (order entry and matching), where spaces would often conflict: space A enters and matches, the other spaces replay its decided round and are compared, and a space that differs is corrected to the result of space A. If the primary dies, the next space in a fixed successor order takes over, as decided by a pluggable liveness service.</p></div>
+<div class="card"><h3>Two arbitration modes</h3><p>Vote mode: the majority of spaces wins and a divergent space is corrected per transaction. Primary-space mode, used for order books (order entry and matching), where spaces would often conflict: space A enters and matches, and the other spaces apply the transfer groups it decided without matching again. A success reply needs at least one live, caught-up follower to hold the round; otherwise the answer is in doubt. If the primary dies, the next space in a fixed successor order takes over, as decided by a pluggable liveness service.</p></div>
 <div class="card"><h3>Joining without stopping</h3><p>A new space joins block by block from a running space while the rest keep serving; the coordinator log is shipped to a hot standby.</p></div>
 </div></div></section>
 
@@ -384,6 +384,15 @@ def qservice():
 <section class="band" id="measured"><div class="wrap"><p class="kicker">Measured throughput</p><h2>QService order matching, measured.</h2>
 {metrics_table()}
 <p class="table-note">Order-book matching generated from S++, with its method and limits: <a class="link-arrow" href="/performance/">Performance and test data</a>.</p></div></section>
+
+<section class="band band-white" id="deployment"><div class="wrap"><p class="kicker">Deployment options</p><h2>Three tiers, one business model.</h2>
+<p class="section-intro">The S++ source is the same in every tier; only the deployment changes.</p>
+<div class="grid grid-3">
+<div class="card"><h3>S++ Community with PostgreSQL</h3><p>One application process; transfers settle in the application database. Free and open source. The right start for most applications.</p></div>
+<div class="card"><h3>QService memory mode</h3><p>At least three machines, one space each, across availability zones where possible. Nothing is written to disk; no confirmed transaction is lost unless all spaces fail together.</p></div>
+<div class="card"><h3>QService memory-mapped primary/follower &times;2</h3><p>Two machines, each writing a memory-mapped log. Every reply waits until the transaction is flushed on both, so even a simultaneous power loss on both machines loses no confirmed transaction. Recommended for small and mid-size companies; enterprise SSDs with power-loss protection lower the latency.</p></div>
+</div>
+<p class="table-note">Details and Kubernetes guidance: <a class="link-arrow" href="/book/part-04-consistency-and-execution/20-quantum-execution/">Chapter 20</a> of the book.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">See it</p><h2>Run it on one desktop.</h2><p class="section-intro">The S++ Exchange demo (rebuilt from the open-source OPEX exchange) runs a working exchange on QService on a single desktop machine. The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p><div class="btn-row"><a class="btn btn-dark" href="/demos/#exchange">Exchange demo</a><a class="btn btn-outline" href="/product/">Back to product</a></div></div></section>
 {banking_band()}
@@ -845,8 +854,28 @@ def release_2612():
 <li><strong>Retry semantics.</strong> Business rejections keep their 4xx status and code. <code>503 SPP_INFRA_UNAVAILABLE</code> (nothing took effect) and <code>503 SPP_OUTCOME_UNKNOWN</code> (the attempt may still complete) both mean: retry with the same request key.</li>
 <li><strong>No silent quantum fallback.</strong> A quantum store that only an Enterprise module implements never settles in the same-process journal; without the module, quantum operations fail with a clear message.</li>
 <li><strong>TCC settlement (Enterprise).</strong> Cross-domain transfers as Try/Confirm/Cancel on the open-source DTM server: APP names the reserved columns and the compiler generates the three phases.</li>
+<li><strong>All logic generated from S++.</strong> The Community runtime no longer has a generic interpreting layer: every check, calculation, update and transfer of an application is generated code from its S++ source, with no fallback path.</li>
+<li><strong>Mixed transaction blocks in Community.</strong> One transaction can combine quantum transfers, ordinary database updates (AT) and saga steps in one process. The compiler generates the compensation for each stage; there is no two-phase commit across databases. See <a class="link-arrow" href="/book/part-04-consistency-and-execution/19-transactions/">Chapter 19</a>.</li>
+<li><strong>Extension points for the TypeScript target.</strong> Two public extension points, off by default, let an Enterprise module plug a quantum store into the <code>ts-nest</code> target. Community output is unchanged.</li>
+<li><strong>Deployment review fixes.</strong> Fixes from the pre-release review of generated deployments.</li>
 </ul>
 <p class="table-note">Details: <a class="link-arrow" href="/sdk/user-guide/">SDK user guide</a> &middot; <a class="link-arrow" href="/sdk/technical-services/">Technical services</a></p></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">QService (S++ Enterprise)</p><h2>Reliability and a new deployment mode.</h2>
+<ul>
+<li><strong>Primary/follower for order books.</strong> Followers apply the transfer groups shipped by the primary and never match orders themselves. A success reply needs at least one follower that is live and caught up to hold the round; otherwise the answer is <em>in doubt</em> and the caller retries with the same request key. On takeover, the successor seals the old generation from the most advanced verified copy, and a confirmed round is never left out.</li>
+<li><strong>Vote mode: safe when spaces disagree.</strong> A majority per transaction can no longer combine into a set of transactions that no space could legally apply. When spaces disagree, the reply waits for the correction, and a transaction whose corrected final state would break a bound is rejected. Transactions on which all spaces agree pay nothing extra. A space coordinator that is fenced, because it was declared dead or replaced, is refused on every operation that changes a space; its open transactions can only end as unknown and are settled from the spaces&rsquo; evidence.</li>
+<li><strong>New deployment mode: memory-mapped primary/follower &times;2.</strong> Two machines each write a memory-mapped log, and every transaction is answered only after the flush that covers it has completed on both (group commit, 1 ms batch window by default). Even a simultaneous power loss on both machines loses no confirmed transaction. Recommended for small and mid-size companies; enterprise SSDs with power-loss protection lower the latency. See <a class="link-arrow" href="/product/qservice/#deployment">Deployment options</a>.</li>
+<li><strong>TypeScript applications on QService.</strong> A NestJS application generated with <code>--target ts-nest</code> can settle through QService via a Java space-coordinator sidecar on the same host (loopback TLS 1.3). This release supports one application and memory-mode spaces.</li>
+</ul>
+<p class="table-note">How it works: <a class="link-arrow" href="/book/part-04-consistency-and-execution/20-quantum-execution/">Chapter 20</a> of the book.</p></div></section>
+
+<section class="band band-white"><div class="wrap"><p class="kicker">Upgrade notes</p><h2>Upgrade the primary and its followers together.</h2>
+<ul>
+<li>QService recovery images and probes use a new format (QSR v4), and the space protocol (SpaceWire) has new messages. Upgrade the primary and all followers, and every space coordinator with its spaces, at the same time; mixing versions is not supported.</li>
+<li>The memory-mapped mode only replies after the flush. There is no asynchronous flush option.</li>
+<li>Kubernetes: guidance for running spaces as a StatefulSet is in Chapter 20; a packaged chart is not part of this release.</li>
+</ul></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Versioning</p><h2>How releases are named.</h2>
 <ul>
@@ -858,7 +887,7 @@ def release_2612():
 </ul></div></section>
 {cta_band('Questions about 26.12?', 'Write to us about the editions, upgrades or support.')}'''
     title = 'S++ 26.12 "Altair" release notes' + (f' (released {date})' if released else ' (upcoming)') + ' | S++ (ServPP)'
-    desc = ('Release notes' if released else 'Upcoming release notes') + ' for S++ 26.12 "Altair", the first LTS release: S++ Community and S++ Enterprise editions, the new text operators, parallel updates in Community and retry semantics.'
+    desc = ('Release notes' if released else 'Upcoming release notes') + ' for S++ 26.12 "Altair", the first LTS release: S++ Community and S++ Enterprise editions, the new text operators, all logic generated from S++, mixed transaction blocks in Community, QService primary/follower and vote-mode reliability, the memory-mapped primary/follower deployment mode and TypeScript on QService.'
     return document(title, desc, body, 'resources')
 
 

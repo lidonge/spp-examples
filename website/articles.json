@@ -2,8 +2,8 @@
   {
     "slug": "whats-new-26-12",
     "title": "What’s New in S++ 26.12 “Altair”",
-    "description": "Spring Boot and TypeScript targets, one spelling per construct, set and filter operators, text, numeric and date operators, contextual keywords, parallel updates and the two editions.",
-    "date": "2026-12-12",
+    "description": "Released 2026-12-14: Spring Boot and TypeScript targets, one spelling per construct, set and filter operators, text, numeric and date operators, all logic generated from S++, mixed transaction blocks, QService reliability, the memory-mapped primary/follower mode and the two editions.",
+    "date": "2026-12-14",
     "file": "whats-new-26-12.md"
   },
   {
