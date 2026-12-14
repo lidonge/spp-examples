@@ -7069,6 +7069,16 @@ quantum update payBack(Origin, Dest, Transfer) {
 <td><code>concurrency: snapshot;</code> inside the table</td>
 </tr>
 <tr>
+<td>PostgreSQL storage parameters of a table</td>
+<td>APP</td>
+<td><code>storage: fillfactor=70, autovacuum_vacuum_threshold=200;</code> inside the table</td>
+</tr>
+<tr>
+<td>Which indexes a table has</td>
+<td>APP</td>
+<td><code>index name(a, b);</code> : exactly the declared indexes, none derived</td>
+</tr>
+<tr>
 <td>Scenario code path</td>
 <td>APP</td>
 <td><code>scenarioPath: straight;</code> or <code>scenarioPath: direct;</code></td>
@@ -7220,6 +7230,56 @@ bind Position rows implementation &quot;spp.lib.LongColumnStore&quot; { columns:
 </code></pre>
 <p>By default every APP-mapped table carries a version column <code>spp_version</code> and a write is one versioned <code>UPDATE</code>; zero rows gives <code>PERSISTENCE_VERSION_CONFLICT</code>. <code>concurrency: snapshot</code> compares a snapshot image of the row instead, so a write by another system that does not touch a version column is still detected. Use it only for tables that other systems also write; it costs four more statements per written row. Spring keeps its revision column and TypeScript uses <code>spp_version</code> (or PostgreSQL's <code>xmin</code> for snapshot tables).</p>
 <p><code>scenarioPath: straight;</code> at domain level (default <code>generic</code>, which is also the way to switch it off) generates a straight-line path for declared LOCAL transactions whose steps are lock reads of typed tables, plain calculates and versioned upserts. <code>scenarioPath: direct;</code> adds a direct body for a whole scenario made of checks, calculates, key reads, <code>if</code> and serial blocks, and a LOCAL transaction of inserts with at most one fixed-amount quantum update. Anything that does not qualify runs the generic body of the same transaction, with the same failure codes and the same rollback.</p>
+<h3 id="indexes-and-storage-parameters">Indexes and storage parameters<a class="headerlink" href="#indexes-and-storage-parameters" title="Permanent link">¶</a></h3>
+<p>The compiler creates exactly the indexes the APP declares, plus the primary key and the unique indexes you declare. It never adds an index per column of a composite index: <code>index bookPrice(Order.side, Order.live, Order.price);</code> is one three-column index. An anonymous <code>index(Order.price);</code> is one index named from its columns. If a query needs an index, declare it; a column that is not the leading column of any declared index is not indexed.</p>
+<p><code>storage:</code> sets PostgreSQL table storage parameters; the compiler emits one <code>ALTER TABLE ... SET (...)</code> after the table is created. Other databases ignore the key, and the compiler notes this (<code>APP_TABLE_STORAGE_POSTGRES_ONLY</code>).</p>
+<pre><code class="language-app">table BOOK_ORDERS(Order) {
+    primarykey(Order.seq);
+    index bookPrice(Order.side, Order.live, Order.price);
+    storage: fillfactor=70, autovacuum_vacuum_scale_factor=0, autovacuum_vacuum_threshold=200,
+        autovacuum_analyze_scale_factor=0, autovacuum_analyze_threshold=200;
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fillfactor</code></td>
+<td>integer 10 to 100 (leave room on a page so that updates stay on it)</td>
+</tr>
+<tr>
+<td><code>autovacuum_enabled</code></td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+<tr>
+<td><code>autovacuum_vacuum_threshold</code>, <code>autovacuum_analyze_threshold</code></td>
+<td>integer, 0 or more</td>
+</tr>
+<tr>
+<td><code>autovacuum_vacuum_insert_threshold</code></td>
+<td>integer, -1 or more</td>
+</tr>
+<tr>
+<td><code>autovacuum_vacuum_scale_factor</code>, <code>autovacuum_vacuum_insert_scale_factor</code>, <code>autovacuum_analyze_scale_factor</code></td>
+<td>decimal, 0 to 100</td>
+</tr>
+<tr>
+<td><code>autovacuum_vacuum_cost_delay</code></td>
+<td>decimal, -1 to 100</td>
+</tr>
+<tr>
+<td><code>autovacuum_vacuum_cost_limit</code></td>
+<td>integer, -1 to 10000</td>
+</tr>
+</tbody>
+</table>
+<p>Any other name, a value outside its range, or a second <code>storage:</code> in one table is a compile error (<code>APP_TABLE_STORAGE_UNKNOWN</code>, <code>APP_TABLE_STORAGE_VALUE</code>, <code>APP_TABLE_STORAGE_DUPLICATE</code>). A table that is updated at a high rate (an order book, a quantum value table) benefits from a lower <code>fillfactor</code> and from autovacuum and autoanalyze thresholds that do not grow with the table: with the default scale factors a small, hot table is vacuumed and analysed late, and the planner works from stale statistics in the meantime.</p>
+<p>The quantum store tables are named in the PHY, so their parameters are PHY keys of the <code>quantumStore</code> block, with the same names and checks: <code>config journalTableStorage = "autovacuum_vacuum_scale_factor=0,autovacuum_vacuum_threshold=200";</code> and <code>config valueTableStorage = "fillfactor=70,autovacuum_vacuum_threshold=200";</code> (a comma-separated <code>name=value</code> list; PostgreSQL only; an invalid entry is the compile error <code>PHY_QUANTUM_STORAGE_INVALID</code>).</p>
 <h2 id="h7-compiler-properties">H7 Compiler Properties<a class="headerlink" href="#h7-compiler-properties" title="Permanent link">¶</a></h2>
 <p>The compiler reads a <code>spp.*</code> system property only if it is listed here.</p>
 <table>
