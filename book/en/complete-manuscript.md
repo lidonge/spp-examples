@@ -2523,7 +2523,7 @@ Example: three spaces inside the application's process look redundant, but one `
 
 A space does three things with each command: it checks the bounds, applies the transfers and returns its result. Everything else is left out on purpose:
 
-- **No sequencer.** Commands are not put into one global order before they reach the spaces. Each space applies them as they arrive and changes each position with an atomic compare-and-set. Two spaces can therefore apply two commands on the same account in different orders. Additions commute, so both spaces end with the same balance. Only a bound decision can come out differently, and that is corrected per transaction (below).
+- **No sequencer.** Commands are not put into one global order before they reach the spaces. Each space applies them as they arrive and changes each position with an atomic compare-and-set. Two spaces can therefore apply two commands on the same account in different orders. Additions commute, so both spaces end with the same balance. Only a bound decision can come out differently, and that is corrected afterwards (below).
 - **No disk.** A space keeps its positions in memory and writes no journal and no file. Durability comes from the other spaces, so no transaction waits for a disk. The public demo's memory-mapped request log (above) is an interim exception for a single-space deployment.
 - **No vote.** Spaces do not talk to each other. The space coordinator compares their results.
 - **No reservation.** A space has no reserve, freeze or escrow state. Reserving a change and confirming it later is the TCC pattern, which belongs to a transaction coordinator such as Seata or DTM.
@@ -2546,31 +2546,31 @@ Only the arbitration step, the choice of which result counts, differs between th
 
 *Figure 20.3 — Vote mode: spaces check and apply, the space coordinator votes.*
 
-![Figure 20.4 — Primary-space mode for order books: space A decides, the others replay](figures/part-04-consistency-and-execution/20-primary-space.svg)
+![Figure 20.4 — Primary-space mode for order books: space A decides, the others apply its transfer groups](figures/part-04-consistency-and-execution/20-primary-space.svg)
 
-*Figure 20.4 — Primary-space mode for order books: space A decides, the others replay.*
+*Figure 20.4 — Primary-space mode for order books: space A decides, the others apply its transfer groups.*
 
 |Mode|Which result wins|A space that differs|Used for|
 |---|---|---|---|
-|Vote mode|The majority of spaces|Corrected per transaction: the transfer is reversed or redone in that space to match the majority (below)|Quantum services in general, including push groups other than order books|
-|Primary-space mode|The primary space, called space A; there is no vote|Expected now and then; it is corrected to the result of space A|Order books (order entry and matching), where spaces would often conflict|
+|Vote mode|The majority of spaces|Corrected as a whole transfer group: reversed or redone in that space to match the authoritative result (below)|Quantum services in general, including push groups other than order books|
+|Primary-space mode|The primary space, called space A; there is no vote|Does not arise: the others apply what space A decided|Order books (order entry and matching), where spaces would often conflict|
 
 **What the vote compares.** For every leg of a command, the vote compares its outcome in each space: applied, or refused by a bound. It does not compare the balances after the transfer, because those can differ legitimately. With several callers at once, each space applies the commands in its own order. Example: a wallet holds 100, and payment P takes 30 while payment Q takes 10. Space S1 applies P first and reports 70 after P. Space S2 applies Q first and reports 60 after P. Both applied P, so they agree, and both end at 60. The caller gets the balance reported by the winning space.
 
-**Vote mode example.** Three spaces S1, S2 and S3 execute "pay 30 from a wallet". S1 and S2 apply it; S3 refuses it on its bound. The majority outcome is "applied", so S3 is the minority. The coordinator corrects this one transaction in S3, as described next. Nothing else is copied.
+**Vote mode example.** Three spaces S1, S2 and S3 execute "pay 30 from a wallet". S1 and S2 apply it; S3 refuses it on its bound. The majority outcome is "applied", so S3 is the minority. The space coordinator corrects this one transaction in S3, as described next. Nothing else is copied.
 
-**Correcting a minority: reverse first, then redo.** A minority space is never repaired by copying a whole space. Only the transaction it decided differently is fixed. If it refused a transfer that the majority applied, it redoes the transfer. If it applied a transfer that the majority refused, it applies the reverse transfer. With no sequencer, such a difference comes from order, not from damage, and so it comes in pairs. Example: wallet W holds 100 with a lower bound of 0, and T1 pays 80 while T2 pays 50.
+**Correcting a minority: redo or reverse the whole group.** A minority space is never repaired by copying a whole space. With no sequencer, a difference comes from order, not from damage, and the fix is by whole transfer groups. Example: wallet W holds 100 with a lower bound of 0, and T1 pays 80 while T2 pays 50.
 
 |Space|Order|T1|T2|W after both|
 |---|---|---|---|---|
 |S1, S2|T1, then T2|applied|refused (20 − 50 < 0)|20|
 |S3|T2, then T1|refused (50 − 80 < 0)|applied|50|
 
-The majority applied T1 and refused T2, so S3 decided both differently. S3 first reverses T2, which gives the 50 back (W = 100), and then redoes T1 (W = 20). The order matters: redoing T1 first would be refused again, because T2 still holds the money. With several competing transfers, all reverses run first, then all redos. Each step is an ordinary conserved transfer with its bound checked, so the total never changes. A space that still differs after its correction shows a program defect and raises an alert. A space is marked dead, and later rejoins block by block, only when it stops answering or its correction fails.
+The balance depends only on which groups were applied, not on their order. So S3 reverses the group of T2 and redoes the group of T1, in any order and with no bound checks in between. It ends with the same set as the majority, hence the same value, and that value is within the bounds because the majority reached it through legal steps. Every quantum value travels with its authoritative result; a position that does not match stays locked until a later result matches. A space that still differs shows a program defect and raises an alert.
 
-**Why a primary for order books.** When many orders arrive at the same moment, two spaces that match them on their own could take them in a different order and produce different fills. Both results would be valid, and a vote would only show that they disagree. So for an order book one space decides and the others follow. Space A enters the orders and matches them. Its decided round is sent to the other spaces, which replay it and return their own results. The coordinator compares those results with the result of space A, and the caller gets the answer of space A once the other live spaces have returned theirs. A space whose result differs is corrected to the result of space A. The PHY keys `hosted.replication` and `hosted.spaces` select the replication mode and the number of spaces of a push group.
+**Why the reply waits.** A majority per transaction alone is unsafe. Wallet X holds 2 with a lower bound of 0, and three transactions each take 1. Each of three spaces happens to refuse a different one, so every transaction is applied by a majority and all three would succeed, yet X would reach -1. No space produced that set. So when spaces disagree, the reply waits for the correction, and if the corrected final state would break a bound, the transaction is rejected and decided again by dependency voting. Transactions on which all spaces agree wait for nothing extra.
 
-If the primary space dies, the next space in a successor order fixed in advance takes over, as decided by a pluggable liveness service (see "Several Space Coordinators" below).
+**Why a primary for order books.** When many orders arrive at the same moment, two spaces that match them on their own could take them in a different order and produce different fills. Both results would be valid, and a vote would only show that they disagree. So for an order book one space decides and the others follow. Space A matches the orders and returns, with each round, the transfer groups it decided. The others apply them as they are and do not match, so corrections work as in vote mode. The order within one price level is not reconciled between spaces. A success reply needs at least one other space to hold the round; otherwise the answer is "in doubt". A round answered as success is therefore held in memory by at least one space other than the primary. Losing the primary together with its space coordinator does not lose it: on takeover, the successor catches up from that space before it serves. The PHY keys `hosted.replication` and `hosted.spaces` select the replication mode and the number of spaces of a push group.
 
 ### Joining a space and the coordinator log
 
@@ -2580,7 +2580,7 @@ A new or recovered space joins by a block-by-block rolling snapshot. The positio
 2. It forwards the operations it holds for that block and sends the block's contents.
 3. It unfreezes the block. All other blocks keep working the whole time.
 
-The joining space overwrites the block, applies the forwarded operations and answers for that block from then on. So it comes online partly before it is complete. Until all its blocks are synced it returns results only for synced blocks, and the coordinator corrects any early result per transaction. If the source space dies, the join continues from another normal space.
+The joining space overwrites the block, applies the forwarded operations and answers for that block from then on. So it comes online partly before it is complete. Until all its blocks are synced it returns results only for synced blocks, and the space coordinator corrects any early result. If the source space dies, the join continues from another normal space.
 
 ![Figure 20.5 — A space joins block by block while the other blocks keep working](figures/part-04-consistency-and-execution/20-block-join.svg)
 
@@ -2659,7 +2659,7 @@ The primary is chosen without an election:
 - A space that comes back joins at the end of the order. It never takes primacy back.
 - A space coordinator serves only its own generation. Once the generation moves, it is fenced for good: its callers get `HOSTED_STALE_GENERATION` and retry the same key at the new primary, and it stops sending to other spaces.
 
-The primary's space coordinator answers a caller only after every live space has returned that item. So an answered order is held by every live space, and the new primary already has it. A space that does not return in time sits out that item and is corrected when it answers. After three timeouts in a row (`qservice.spaces.deadAfterTimeouts`) it is dead and later rejoins by the block join. Because it sat out the item, it may not hold that result when the caller is answered. Starting the successor's space coordinator is deployment wiring; QService does not start it.
+The primary's space coordinator answers a caller with success only when at least one other space holds the round; otherwise the answer is "in doubt". So an answered order is held by at least one space besides the primary, and the successor catches up from that space before it serves. A space that does not return in time sits out that item and is corrected when it answers. After three timeouts in a row (`qservice.spaces.deadAfterTimeouts`) it is dead and later rejoins by the block join. Because it sat out the item, it may not hold that result when the caller is answered. Starting the successor's space coordinator is deployment wiring; QService does not start it.
 
 The fence also lives in the spaces. Every command from the space coordinator to a space of a push group carries the generation. A space, local or remote, refuses a command with a generation older than the newest it has accepted, or older than the one in its membership table. The refusal is `HOSTED_STALE_GENERATION`; it changes nothing and is not a death. The old primary, even one cut off from the table, stops serving at the first refusal.
 
@@ -2677,7 +2677,7 @@ Two markets, East and West, each have an application process with its own space 
 The East order book is a push group with its own three spaces, B1, B2 and B3, in that successor order. Its space coordinator runs in B1's process:
 
 5. **A slow space.** B3 does not return one item in time. The caller is answered once B1 and B2 have returned, and B3 is corrected when it answers. When this happens three times in a row, B3 is dead and later block-joins.
-6. **The primary dies.** The liveness service declares B1 dead. B2 becomes the primary at generation 2, and the deployment starts a space coordinator in B2's process. The old space coordinator is fenced, by the generation in every command and by the spaces themselves, and callers retry the same key at the new one; B2 holds every answered order it did not sit out, and answers a retry from the answer it kept. When B1 returns, it joins at the end: B2, B3, B1.
+6. **The primary dies.** The liveness service declares B1 dead. B2 becomes the primary at generation 2, and the deployment starts a space coordinator in B2's process. The old space coordinator is fenced, by the generation in every command and by the spaces themselves, and callers retry the same key at the new one; B2 first catches up from a space that holds every answered order, then serves, and answers a retry from the answer it kept. When B1 returns, it joins at the end: B2, B3, B1.
 
 ### Who decides what
 

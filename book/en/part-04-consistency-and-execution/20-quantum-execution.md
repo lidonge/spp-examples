@@ -242,7 +242,7 @@ Only the arbitration step, the choice of which result counts, differs between th
 
 *Figure 20.3 — Vote mode: spaces check and apply, the space coordinator votes.*
 
-![Figure 20.4 — Primary-space mode for order books: space A decides, the others replay](../figures/part-04-consistency-and-execution/20-primary-space.svg)
+![Figure 20.4 — Primary-space mode for order books: space A decides, the others apply its transfer groups](../figures/part-04-consistency-and-execution/20-primary-space.svg)
 
 *Figure 20.4 — Primary-space mode for order books: space A decides, the others apply its transfer groups.*
 
@@ -276,7 +276,7 @@ A new or recovered space joins by a block-by-block rolling snapshot. The positio
 2. It forwards the operations it holds for that block and sends the block's contents.
 3. It unfreezes the block. All other blocks keep working the whole time.
 
-The joining space overwrites the block, applies the forwarded operations and answers for that block from then on. So it comes online partly before it is complete. Until all its blocks are synced it returns results only for synced blocks, and the coordinator corrects any early result per transaction. If the source space dies, the join continues from another normal space.
+The joining space overwrites the block, applies the forwarded operations and answers for that block from then on. So it comes online partly before it is complete. Until all its blocks are synced it returns results only for synced blocks, and the space coordinator corrects any early result. If the source space dies, the join continues from another normal space.
 
 ![Figure 20.5 — A space joins block by block while the other blocks keep working](../figures/part-04-consistency-and-execution/20-block-join.svg)
 
@@ -355,7 +355,7 @@ The primary is chosen without an election:
 - A space that comes back joins at the end of the order. It never takes primacy back.
 - A space coordinator serves only its own generation. Once the generation moves, it is fenced for good: its callers get `HOSTED_STALE_GENERATION` and retry the same key at the new primary, and it stops sending to other spaces.
 
-The primary's space coordinator answers a caller only after every live space has returned that item. So an answered order is held by every live space, and the new primary already has it. A space that does not return in time sits out that item and is corrected when it answers. After three timeouts in a row (`qservice.spaces.deadAfterTimeouts`) it is dead and later rejoins by the block join. Because it sat out the item, it may not hold that result when the caller is answered. Starting the successor's space coordinator is deployment wiring; QService does not start it.
+The primary's space coordinator answers a caller with success only when at least one other space holds the round; otherwise the answer is "in doubt". So an answered order is held by at least one space besides the primary, and the successor catches up from that space before it serves. A space that does not return in time sits out that item and is corrected when it answers. After three timeouts in a row (`qservice.spaces.deadAfterTimeouts`) it is dead and later rejoins by the block join. Because it sat out the item, it may not hold that result when the caller is answered. Starting the successor's space coordinator is deployment wiring; QService does not start it.
 
 The fence also lives in the spaces. Every command from the space coordinator to a space of a push group carries the generation. A space, local or remote, refuses a command with a generation older than the newest it has accepted, or older than the one in its membership table. The refusal is `HOSTED_STALE_GENERATION`; it changes nothing and is not a death. The old primary, even one cut off from the table, stops serving at the first refusal.
 
@@ -373,7 +373,7 @@ Two markets, East and West, each have an application process with its own space 
 The East order book is a push group with its own three spaces, B1, B2 and B3, in that successor order. Its space coordinator runs in B1's process:
 
 5. **A slow space.** B3 does not return one item in time. The caller is answered once B1 and B2 have returned, and B3 is corrected when it answers. When this happens three times in a row, B3 is dead and later block-joins.
-6. **The primary dies.** The liveness service declares B1 dead. B2 becomes the primary at generation 2, and the deployment starts a space coordinator in B2's process. The old space coordinator is fenced, by the generation in every command and by the spaces themselves, and callers retry the same key at the new one; B2 holds every answered order it did not sit out, and answers a retry from the answer it kept. When B1 returns, it joins at the end: B2, B3, B1.
+6. **The primary dies.** The liveness service declares B1 dead. B2 becomes the primary at generation 2, and the deployment starts a space coordinator in B2's process. The old space coordinator is fenced, by the generation in every command and by the spaces themselves, and callers retry the same key at the new one; B2 first catches up from a space that holds every answered order, then serves, and answers a retry from the answer it kept. When B1 returns, it joins at the end: B2, B3, B1.
 
 ### Who decides what
 
