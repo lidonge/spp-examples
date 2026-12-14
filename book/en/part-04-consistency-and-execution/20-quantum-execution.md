@@ -283,7 +283,7 @@ Every quantum value travels with the result of its transfer. After a correction,
 3. If the successor itself is behind, it first catches up from the most advanced replica. A lagging space never overwrites a more advanced one.
 4. The idempotency receipts travel with the snapshots, so a resent command gets its saved answer, not a second execution.
 
-An acknowledged round is therefore in every live space, or it is in the space coordinator's queue and will be applied by the successor. Only a failure of the space coordinator itself at the same moment, together with the primary, can lose the tail (see the coordinator log below).
+A round answered as success is therefore held in memory by at least one space other than the primary. Losing the primary together with its space coordinator does not lose it: the successor catches up from that space before it serves.
 
 ### Joining a space and the coordinator log
 
