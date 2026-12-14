@@ -26,6 +26,8 @@ public final class DemoBench {
         /** Build n operations; building must not be part of the timing. */
         Op[] prepare(int n) throws Exception;
         /** Business conservation / sanity check after all passes, returns null when fine, else a message. */
+        /** Called before each timed pass, outside the timer (state maintenance, diagnostics). */
+        default void beforePass(int pass) throws Exception { }
         default String verify() throws Exception { return null; }
         @Override default void close() throws Exception { }
     }
@@ -53,14 +55,18 @@ public final class DemoBench {
         System.err.printf(Locale.ROOT, "calibrated %s/%s: warm-up rate %.1f ops/s, pass size %d ops%n", w.demo(), w.scenario(), rate, n);
         long warmFailures = failures;
         for (int p = 1; p <= passes; p++) {
+            w.beforePass(p);
             Op[] ops = w.prepare(n);
             System.gc();
             long pf = 0;
-            long s = System.nanoTime();
-            for (Op op : ops) { try { op.run(); } catch (Throwable e) { pf++; firstFailure(e); } }
-            long dt = System.nanoTime() - s;
+            long[] lat = new long[ops.length];
+            long wall0 = System.currentTimeMillis(); long s = System.nanoTime();
+            for (int i = 0; i < ops.length; i++) { long o0 = System.nanoTime(); try { ops[i].run(); } catch (Throwable e) { pf++; firstFailure(e); } lat[i] = System.nanoTime() - o0; }
+            long dt = System.nanoTime() - s; long wall1 = System.currentTimeMillis();
+            java.util.Arrays.sort(lat);
             failures += pf;
             System.out.printf(Locale.ROOT, "RESULT\t%s\t%s\t%d\t%d\t%.3f\t%.1f\t%d%n", w.demo(), w.scenario(), p, n, dt / 1e9, n * 1e9 / dt, pf);
+            System.out.printf(Locale.ROOT, "LAT\t%s\t%d\t%.1f\t%.1f\t%.1f\t%d\t%d%n", w.demo(), p, lat[lat.length / 2] / 1e3, lat[(int) Math.min(lat.length - 1, Math.ceil(lat.length * 0.99) - 1)] / 1e3, lat[lat.length - 1] / 1e3, wall0, wall1);
             System.out.flush();
         }
         String v = w.verify();

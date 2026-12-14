@@ -29,6 +29,8 @@ sizes the passes) and then `PASSES` (default 5) timed passes of about `PASS_SECS
 | formance | `postTransaction`: one Numscript transaction of the recorded session grid | journal tables and quantum store |
 | killbill, medusa, hyperswitch, solidus, fineract, eshop, ofbiz-bom | one scenario call on the next case of the demo's recorded case grid | no table: pure calculation (the PostgreSQL data source is configured but idle) |
 
+Diagnostics (all off by default; the published numbers use none of them): a `LAT` line per pass gives p50/p99/max operation latency in microseconds and the pass start/end in epoch milliseconds. For exchange-core, `PERF_STMTS=1` prints the per-statement mean of the previous pass from `pg_stat_statements` (create the extension in `template1` first), `PERF_VACUUM=1` runs `VACUUM (ANALYZE)` before each pass outside the timer (this hides what autovacuum timing does to a real deployment: use it to tell database maintenance from other causes), and `PERF_DB_TUNE=dropidx,av,fill` applies, after the generated schema is created, what the APP cannot express today: drop the single-column BOOK_ORDERS indexes the compiler derives from the composite ones, per-table autovacuum/analyze thresholds, fillfactor 70.
+
 genapp is not covered: its persistence is hand-written H2-specific Java adapters (`runner/`, Db2 schema in `oracle/schema.sql`), there is no PHY to point at PostgreSQL.
 
 How the database is chosen: the maven demos (bank-deposit, petstore) read their JDBC URL from the system properties their PHY already
