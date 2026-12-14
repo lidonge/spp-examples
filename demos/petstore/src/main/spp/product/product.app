@@ -45,6 +45,7 @@ template PRODUCT_REVISED = "Updated {name}. Price: USD {price}.";
 
 tables entities {
     table PRODUCT_FACTS(Product) {
+        readCache: invocation;
         primarykey(Product.productCode);
     }
 }

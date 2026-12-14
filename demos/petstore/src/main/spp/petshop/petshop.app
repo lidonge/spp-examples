@@ -98,6 +98,7 @@ tables roles {
         primarykey(SettlementAccount.accountNumber);
     }
     table SHOP_GOODS(Goods) {
+        readCache: invocation;
         primarykey(Goods.sku);
         current(Goods.name);
         index goodsActive(Goods.active);
