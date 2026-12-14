@@ -20,6 +20,8 @@ tables entities {
         index orderById(Order.orderId, Order.live);
         foreignkey(Order.pay) references Position;
         foreignkey(Order.receive) references Position;
+        storage: fillfactor=70, autovacuum_vacuum_scale_factor=0, autovacuum_vacuum_threshold=200,
+            autovacuum_analyze_scale_factor=0, autovacuum_analyze_threshold=200;
     }
 }
 primary {

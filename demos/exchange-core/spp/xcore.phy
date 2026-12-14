@@ -24,6 +24,8 @@ phy {
         config driverClassName = "org.h2.Driver";
         config journalTable = "xcore_journal";
         config valueTable = "xcore_value";
+        config journalTableStorage = "autovacuum_vacuum_scale_factor=0,autovacuum_vacuum_threshold=200,autovacuum_analyze_scale_factor=0,autovacuum_analyze_threshold=200";
+        config valueTableStorage = "fillfactor=70,autovacuum_vacuum_scale_factor=0,autovacuum_vacuum_threshold=200,autovacuum_analyze_scale_factor=0,autovacuum_analyze_threshold=200";
         config journalStore = "com.servpp.service.transaction.JdbcQuantumJournalStore";
     }
 }

@@ -33,6 +33,8 @@ Build the compiler on JDK 25. The Spring target emits Java 21 bytecode by defaul
 |How a decimal is stored|APP|`decimal Type.field as long(P,S);`|
 |Hosted (QService) optimisation|APP|`hosted.<name> = <value>;`|
 |Concurrency control of a table|APP|`concurrency: snapshot;` inside the table|
+|PostgreSQL storage parameters of a table|APP|`storage: fillfactor=70, autovacuum_vacuum_threshold=200;` inside the table|
+|Which indexes a table has|APP|`index name(a, b);` : exactly the declared indexes, none derived|
 |Scenario code path|APP|`scenarioPath: straight;` or `scenarioPath: direct;`|
 |Which environment is built|Command line or property|`--environment name`, or `-Dspp.environment=name`|
 |Pooling and statement caches of a JDBC resource|PHY|`config connectionPool = "true";` and similar keys on the backend or repository|
@@ -134,6 +136,35 @@ tables entities {
 By default every APP-mapped table carries a version column `spp_version` and a write is one versioned `UPDATE`; zero rows gives `PERSISTENCE_VERSION_CONFLICT`. `concurrency: snapshot` compares a snapshot image of the row instead, so a write by another system that does not touch a version column is still detected. Use it only for tables that other systems also write; it costs four more statements per written row. Spring keeps its revision column and TypeScript uses `spp_version` (or PostgreSQL's `xmin` for snapshot tables).
 
 `scenarioPath: straight;` at domain level (default `generic`, which is also the way to switch it off) generates a straight-line path for declared LOCAL transactions whose steps are lock reads of typed tables, plain calculates and versioned upserts. `scenarioPath: direct;` adds a direct body for a whole scenario made of checks, calculates, key reads, `if` and serial blocks, and a LOCAL transaction of inserts with at most one fixed-amount quantum update. Anything that does not qualify runs the generic body of the same transaction, with the same failure codes and the same rollback.
+
+### Indexes and storage parameters
+
+The compiler creates exactly the indexes the APP declares, plus the primary key and the unique indexes you declare. It never adds an index per column of a composite index: `index bookPrice(Order.side, Order.live, Order.price);` is one three-column index. An anonymous `index(Order.price);` is one index named from its columns. If a query needs an index, declare it; a column that is not the leading column of any declared index is not indexed.
+
+`storage:` sets PostgreSQL table storage parameters; the compiler emits one `ALTER TABLE ... SET (...)` after the table is created. Other databases ignore the key, and the compiler notes this (`APP_TABLE_STORAGE_POSTGRES_ONLY`).
+
+```app
+table BOOK_ORDERS(Order) {
+    primarykey(Order.seq);
+    index bookPrice(Order.side, Order.live, Order.price);
+    storage: fillfactor=70, autovacuum_vacuum_scale_factor=0, autovacuum_vacuum_threshold=200,
+        autovacuum_analyze_scale_factor=0, autovacuum_analyze_threshold=200;
+}
+```
+
+|Parameter|Value|
+|---|---|
+|`fillfactor`|integer 10 to 100 (leave room on a page so that updates stay on it)|
+|`autovacuum_enabled`|`true` or `false`|
+|`autovacuum_vacuum_threshold`, `autovacuum_analyze_threshold`|integer, 0 or more|
+|`autovacuum_vacuum_insert_threshold`|integer, -1 or more|
+|`autovacuum_vacuum_scale_factor`, `autovacuum_vacuum_insert_scale_factor`, `autovacuum_analyze_scale_factor`|decimal, 0 to 100|
+|`autovacuum_vacuum_cost_delay`|decimal, -1 to 100|
+|`autovacuum_vacuum_cost_limit`|integer, -1 to 10000|
+
+Any other name, a value outside its range, or a second `storage:` in one table is a compile error (`APP_TABLE_STORAGE_UNKNOWN`, `APP_TABLE_STORAGE_VALUE`, `APP_TABLE_STORAGE_DUPLICATE`). A table that is updated at a high rate (an order book, a quantum value table) benefits from a lower `fillfactor` and from autovacuum and autoanalyze thresholds that do not grow with the table: with the default scale factors a small, hot table is vacuumed and analysed late, and the planner works from stale statistics in the meantime.
+
+The quantum store tables are named in the PHY, so their parameters are PHY keys of the `quantumStore` block, with the same names and checks: `config journalTableStorage = "autovacuum_vacuum_scale_factor=0,autovacuum_vacuum_threshold=200";` and `config valueTableStorage = "fillfactor=70,autovacuum_vacuum_threshold=200";` (a comma-separated `name=value` list; PostgreSQL only; an invalid entry is the compile error `PHY_QUANTUM_STORAGE_INVALID`).
 
 ## H7 Compiler Properties
 
