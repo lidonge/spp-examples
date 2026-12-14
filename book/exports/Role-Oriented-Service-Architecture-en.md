@@ -1226,6 +1226,20 @@ Entity Receipt {
 
 In review, ask: who uses this number, in which activity, and how does it help them process or verify something? The `business` text records that answer. It explains a purpose; it does not merely claim that the value is unique.
 
+## Missing numbers and enum codes
+
+A discount of zero can mean a price was checked and no discount applies. A missing discount can mean the price has yet to be checked. Declare that distinction on the field.
+
+```spp
+Enum Reason { REVIEW, OTHER: "Other" }
+Enum Outcome { APPROVED, UNKNOWN: other, MISSING: null }
+Contract Offer { long quantity; decimal(15,2)? discount; Reason reason; Outcome outcome; }
+```
+
+An omitted `quantity` reads as zero. An omitted `discount` stays null in a request, a stored row or a list element made with `+= {...}`. A supplied zero passes `offer.discount != null`. The suffix follows the complete type, as in `int?`, `long?` or `decimal(15,2,HALF_UP)?`. For a model supplied by another team, APP can declare the same policy with `nullable Offer.discount;`.
+
+The wire code `"Other"` selects `Reason.OTHER`. A missing reason stays null and an unknown code fails decoding. Only `: other` declares a fallback. It preserves the original unknown code for output. The optional `: null` member takes precedence for null input. If only `: other` is declared, it also handles null.
+
 ## Names and Keywords
 
 Keywords are contextual. A word that starts a declaration or a statement (`transaction`, `check`, `query`, `update`, `default`, `domain`, `quantum`, `other` and the type names) is also a legal name for a field, a local variable, a member (`order.update`), an enum value or an argument. A business term never has to be bent to avoid the language:
@@ -1704,7 +1718,7 @@ These replace the `||` chains and search loops that a membership test or a total
 
 ## Absent Values and Nested Lists
 
-A bare name inside a filter may be compared with `null`, so a filter can ask which elements have no text, no date or no enum value. A numeric field is never null (an unset number reads `0`), so `xs[amount != null]` is always true.
+A bare name inside a filter may be compared with `null`, so a filter can ask which elements have no text, no date or no enum value. For `decimal(12,2)? amount;`, `xs[amount != null]` selects every supplied amount, including zero. If the declaration omits `?`, a missing amount defaults to zero.
 
 ```spp
 atomic calculate markGaps(Cart) {
@@ -2305,7 +2319,7 @@ quantum update transferWalletFunds(
 }
 ```
 
-The arrow moves one amount from the first position to the second. Whatever leaves one position arrives at the other, so the total is *conserved*.
+The arrow moves one amount from the first position to the second. Whatever leaves one position arrives at the other, so the total is *conserved*. The compiler checks that both ends of a transfer belong to the service's conserved group. It does not compare currency or physical units, so keeping different dimensions apart is a modelling responsibility.
 
 - The amount is evaluated once. A negative or null amount is rejected, and zero has no effect.
 - The compiler rejects `=`, `+=` or any other direct change of a quantum field. A transfer is the only way to change one.
@@ -2337,7 +2351,7 @@ A quantum update may use locals, `if`, bounded `for`-each loops, `break` and `co
 
 Sometimes the amount itself depends on a balance: sweep half of a wallet into savings, or move whatever lies above a reserve. If the application read the balance first and sent a fixed amount afterwards, two requests could both read 100 and both move 50. The wallet would end at 0, while two sweeps one after the other must leave 25.
 
-So an amount that reads a quantum field is computed by the store that holds the position, inside the locked step, in every mode: the central store does it after locking the positions, and QService after excluding every other writer of them. Both use the same evaluator, so both give the same scale, rounding and rejection codes.
+How this is carried out depends on the mode. In the central store the amount is evaluated by the store that holds the position, inside the locked step, after it has locked the positions. In QService the typed and logical vote commands carry fixed deltas. Apply, correction and retry all reuse the same delta vector, and that path has no server-side amount evaluation: an executor that has not declared the capability rejects any request that would need it. A hosted vote group instead evaluates its expressions in each space separately and compares the result codes and result bytes. An amount that depends on a balance can therefore differ between spaces, and a difference goes through correction.
 
 ```spp
 quantum update sweepHalf(Wallet, Savings) {
@@ -2492,7 +2506,7 @@ With S++ Enterprise, several domains can share one QService. The application bin
 
 QService keeps the positions in memory, in several copies called *spaces*. Each space runs on its own process, ideally on a separate machine. A *space coordinator* sends every command to all spaces of a set and collects their results.
 
-Why copies? Quantum durability comes from this in-memory replication, not from writing every transaction to disk. A value survives as long as the spaces do not all fail together, so spaces belong in independent failure domains. A read answers only when a majority of spaces hold the same value. A single-node deployment without replicas needs a local durable store instead. Spaces keep no journal and no file of their own. The public exchange demo currently uses an interim memory-mapped request log, replayed at start (Chapter 38).
+Why copies? In the memory mode, quantum durability comes from this in-memory replication, not from writing every transaction to disk. A value survives as long as the spaces do not all fail together, so spaces belong in independent failure domains. A read answers only when a majority of spaces hold the same value. A memory-mode space keeps no journal and no file of its own. A deployment with only two machines uses the memory-mapped primary/follower mode instead, which writes every confirmed transaction to disk on both machines (see the three deployment tiers below). A single-node deployment without replicas needs a local durable store. The public exchange demo uses an interim memory-mapped request log, replayed at start (Chapter 38).
 
 ### Fault tolerance needs two failure domains
 
@@ -2505,12 +2519,33 @@ A *failure domain* is everything that fails together: a process, a machine, a po
 
 Example: three spaces inside the application's process look redundant, but one `kill -9` of that process stops all three. They are one failure domain. Two spaces are enough if they are apart: space A inside the application's process and space B in another process. When the application process dies, B still holds every acknowledged command, and A rejoins from B when the application restarts. QService's own crash test works the same way: every space runs in its own process, and the test kills them one at a time, never all together.
 
+### Three deployment tiers
+
+Many applications do not need QService at all. The tier depends on how much traffic must settle and what must survive a failure. The business model is the same in all three:
+
+|Tier|What runs|What survives|
+|---|---|---|
+|S++ Community with PostgreSQL|One application process; quantum transfers settle in the application database through the standard central quantum store|What the database survives: its own commit, replication and backup|
+|QService memory mode (S++ Enterprise)|At least three machines, one space each, spread over availability zones where possible|No confirmed transaction is lost unless all spaces fail together. Nothing is written to disk|
+|QService memory-mapped primary/follower ×2 (S++ Enterprise)|Two machines, a primary and a follower, each writing a memory-mapped log|No confirmed transaction is lost, even if both machines lose power at the same moment|
+
+Two spaces in separate failure domains already survive the loss of either one (above). The memory tier still asks for three machines, because two machines can fail together, and in-memory spaces that fail together lose everything. A third space still holds a copy while a failed one is being replaced. A deployment with only two machines uses the memory-mapped mode, where the disk is the backstop.
+
+**The memory-mapped primary/follower mode.** It is the primary-space scheme described below, with a disk under each space. The primary decides and ships the decided transfer groups to the follower, which applies them and never decides on its own. Both machines append every round to a memory-mapped log file. Rounds are flushed in small batches (group commit): a batch closes after a short window, 1 millisecond by default, or when it is full, and is then flushed to disk on both machines. A transaction is answered as success only after the flush that covers it has completed on the primary and the follower has confirmed its own. Every confirmed transaction is therefore on two disks, and even a simultaneous power loss on both machines loses none, provided each disk completes the flushes it reports. There is no option to reply before the flush.
+
+- If the follower is unavailable, the primary cannot confirm. New transactions are answered "in doubt", and an alert reports that only one copy exists. The caller retries with the same request key once the follower has caught up; the retry returns the first result and never applies twice.
+- On restart each machine checks the chain of digests over its own log, then the two compare and copy only the missing records. A damaged flushed region or two different histories stop the recovery instead of guessing.
+- The cost is latency: every reply waits for a flush on two machines, so the disk sets the pace. Enterprise SSDs with power-loss protection flush much faster than consumer drives and lower it. Throughput grows with concurrency, because more transactions share each flush.
+- This tier suits small and mid-size companies: two ordinary machines and durable replies.
+
+**Running on Kubernetes (guidance).** This is deployment guidance, not a packaged chart in this release. Run the spaces as a StatefulSet with pod anti-affinity, so no two spaces share a node and, where possible, a zone. Allow only one disruption at a time. Mark a space ready only after it has caught up: a space that is still joining takes no traffic and does not count as a confirmation. Kubernetes only restarts processes; it does not choose the primary. QService decides that from its own membership table and generation, so a process that Kubernetes believes dead but that is still running is fenced by QService, not trusted.
+
 ### What a space does, and what it does not do
 
 A space does three things with each command: it checks the bounds, applies the transfers and returns its result. Everything else is left out on purpose:
 
-- **No sequencer.** Commands are not put into one global order before they reach the spaces. Each space applies them as they arrive and changes each position with an atomic compare-and-set. Two spaces can therefore apply two commands on the same account in different orders. Additions commute, so both spaces end with the same balance. Only a bound decision can come out differently, and that is corrected per transaction (below).
-- **No disk.** A space keeps its positions in memory and writes no journal and no file. Durability comes from the other spaces, so no transaction waits for a disk. The public demo's memory-mapped request log (above) is an interim exception for a single-space deployment.
+- **No sequencer.** Commands are not put into one global order before they reach the spaces. Each space applies them as they arrive and changes each position with an atomic compare-and-set. Two spaces can therefore apply two commands on the same account in different orders. Additions commute, so both spaces end with the same balance. Only a bound decision can come out differently, and that is corrected afterwards (below).
+- **No disk in the memory mode.** A space keeps its positions in memory and writes no journal and no file. Durability comes from the other spaces, so no transaction waits for a disk. The memory-mapped primary/follower mode (above) is the one mode that writes to disk, and it pays for that in latency.
 - **No vote.** Spaces do not talk to each other. The space coordinator compares their results.
 - **No reservation.** A space has no reserve, freeze or escrow state. Reserving a change and confirming it later is the TCC pattern, which belongs to a transaction coordinator such as Seata or DTM.
 
@@ -2532,31 +2567,31 @@ Only the arbitration step, the choice of which result counts, differs between th
 
 *Figure 20.3 — Vote mode: spaces check and apply, the space coordinator votes.*
 
-![Figure 20.4 — Primary-space mode for order books: space A decides, the others replay](../en/figures/part-04-consistency-and-execution/20-primary-space.svg)
+![Figure 20.4 — Primary-space mode for order books: space A decides, the others apply its transfer groups](../en/figures/part-04-consistency-and-execution/20-primary-space.svg)
 
-*Figure 20.4 — Primary-space mode for order books: space A decides, the others replay.*
+*Figure 20.4 — Primary-space mode for order books: space A decides, the others apply its transfer groups.*
 
 |Mode|Which result wins|A space that differs|Used for|
 |---|---|---|---|
-|Vote mode|The majority of spaces|Corrected per transaction: the transfer is reversed or redone in that space to match the majority (below)|Quantum services in general, including push groups other than order books|
-|Primary-space mode|The primary space, called space A; there is no vote|Expected now and then; it is corrected to the result of space A|Order books (order entry and matching), where spaces would often conflict|
+|Vote mode|The majority of spaces|Corrected as a whole transfer group: reversed or redone in that space to match the authoritative result (below)|Quantum services in general, including push groups other than order books|
+|Primary-space mode|The primary space, called space A; there is no vote|Does not arise: the others apply what space A decided|Order books (order entry and matching), where spaces would often conflict|
 
 **What the vote compares.** For every leg of a command, the vote compares its outcome in each space: applied, or refused by a bound. It does not compare the balances after the transfer, because those can differ legitimately. With several callers at once, each space applies the commands in its own order. Example: a wallet holds 100, and payment P takes 30 while payment Q takes 10. Space S1 applies P first and reports 70 after P. Space S2 applies Q first and reports 60 after P. Both applied P, so they agree, and both end at 60. The caller gets the balance reported by the winning space.
 
-**Vote mode example.** Three spaces S1, S2 and S3 execute "pay 30 from a wallet". S1 and S2 apply it; S3 refuses it on its bound. The majority outcome is "applied", so S3 is the minority. The coordinator corrects this one transaction in S3, as described next. Nothing else is copied.
+**Vote mode example.** Three spaces S1, S2 and S3 execute "pay 30 from a wallet". S1 and S2 apply it; S3 refuses it on its bound. The majority outcome is "applied", so S3 is the minority. The space coordinator corrects this one transaction in S3, as described next. Nothing else is copied.
 
-**Correcting a minority: reverse first, then redo.** A minority space is never repaired by copying a whole space. Only the transaction it decided differently is fixed. If it refused a transfer that the majority applied, it redoes the transfer. If it applied a transfer that the majority refused, it applies the reverse transfer. With no sequencer, such a difference comes from order, not from damage, and so it comes in pairs. Example: wallet W holds 100 with a lower bound of 0, and T1 pays 80 while T2 pays 50.
+**Correcting a minority: redo or reverse the whole group.** A minority space is never repaired by copying a whole space. With no sequencer, a difference comes from order, not from damage, and the fix is by whole transfer groups. Example: wallet W holds 100 with a lower bound of 0, and T1 pays 80 while T2 pays 50.
 
 |Space|Order|T1|T2|W after both|
 |---|---|---|---|---|
 |S1, S2|T1, then T2|applied|refused (20 − 50 < 0)|20|
 |S3|T2, then T1|refused (50 − 80 < 0)|applied|50|
 
-The majority applied T1 and refused T2, so S3 decided both differently. S3 first reverses T2, which gives the 50 back (W = 100), and then redoes T1 (W = 20). The order matters: redoing T1 first would be refused again, because T2 still holds the money. With several competing transfers, all reverses run first, then all redos. Each step is an ordinary conserved transfer with its bound checked, so the total never changes. A space that still differs after its correction shows a program defect and raises an alert. A space is marked dead, and later rejoins block by block, only when it stops answering or its correction fails.
+The balance depends only on which groups were applied, not on their order. So S3 reverses the group of T2 and redoes the group of T1, in any order and with no bound checks in between. It ends with the same set as the majority, hence the same value, and that value is within the bounds because the majority reached it through legal steps. Every quantum value travels with its authoritative result; a position that does not match stays locked until a later result matches. A space that still differs shows a program defect and raises an alert.
 
-**Why a primary for order books.** When many orders arrive at the same moment, two spaces that match them on their own could take them in a different order and produce different fills. Both results would be valid, and a vote would only show that they disagree. So for an order book one space decides and the others follow. Space A enters the orders and matches them. Its decided round is sent to the other spaces, which replay it and return their own results. The coordinator compares those results with the result of space A, and the caller gets the answer of space A once the other live spaces have returned theirs. A space whose result differs is corrected to the result of space A. The PHY keys `hosted.replication` and `hosted.spaces` select the replication mode and the number of spaces of a push group.
+**Why the reply waits.** A majority per transaction alone is unsafe. Wallet X holds 2 with a lower bound of 0, and three transactions each take 1. Each of three spaces happens to refuse a different one, so every transaction is applied by a majority and all three would succeed, yet X would reach -1. No space produced that set. So when spaces disagree, the reply waits for the correction, and if the corrected final state would break a bound, the transaction is rejected and decided again by dependency voting. Transactions on which all spaces agree wait for nothing extra.
 
-If the primary space dies, the next space in a successor order fixed in advance takes over, as decided by a pluggable liveness service (see "Several Space Coordinators" below).
+**Why a primary for order books.** When many orders arrive at the same moment, two spaces that match them on their own could take them in a different order and produce different fills. Both results would be valid, and a vote would only show that they disagree. So for an order book one space decides and the others follow. Space A matches the orders and returns, with each round, the transfer groups it decided. The others apply them as they are and do not match, so corrections work as in vote mode. The order within one price level is not reconciled between spaces. A success reply needs at least one other space to hold the round: a follower that is live, has applied the round and is not still joining. Otherwise the answer is "in doubt". A round answered as success is therefore held by at least one space other than the primary. Losing the primary together with its space coordinator does not lose it: on takeover, the successor catches up from that space before it serves. The takeover seals the old generation at the end of the most advanced copy whose history it can verify, and a confirmed round is never left outside the seal. If no surviving space can prove where the old generation ended, the successor refuses to serve rather than guess. The PHY keys `hosted.replication` and `hosted.spaces` select the replication mode and the number of spaces of a push group.
 
 ### Joining a space and the coordinator log
 
@@ -2566,13 +2601,13 @@ A new or recovered space joins by a block-by-block rolling snapshot. The positio
 2. It forwards the operations it holds for that block and sends the block's contents.
 3. It unfreezes the block. All other blocks keep working the whole time.
 
-The joining space overwrites the block, applies the forwarded operations and answers for that block from then on. So it comes online partly before it is complete. Until all its blocks are synced it returns results only for synced blocks, and the coordinator corrects any early result per transaction. If the source space dies, the join continues from another normal space.
+The joining space overwrites the block, applies the forwarded operations and answers for that block from then on. So it comes online partly before it is complete. Until all its blocks are synced it returns results only for synced blocks, and the space coordinator corrects any early result. If the source space dies, the join continues from another normal space.
 
 ![Figure 20.5 — A space joins block by block while the other blocks keep working](../en/figures/part-04-consistency-and-execution/20-block-join.svg)
 
 *Figure 20.5 — A space joins block by block while the other blocks keep working.*
 
-The coordinator keeps the only record of the flow: a log of every command, written before the command is sent and completed when the results return, and shipped to a hot-standby coordinator. With no standby, the coordinator writes the log itself. There is no coordinator election and no lease between coordinators; a deployment gives the application one address by ordinary hot-standby means. Spaces hold no log and no file of their own.
+The coordinator keeps the only record of the flow: a log of every command, written before the command is sent and completed when the results return, and shipped to a hot-standby coordinator. With no standby, the coordinator writes the log itself. There is no coordinator election and no lease between coordinators; a deployment gives the application one address by ordinary hot-standby means. In the memory mode, spaces hold no log and no file of their own.
 
 ## Coordinator Log and Restart Recovery (S++ Enterprise)
 
@@ -2631,6 +2666,8 @@ Before it sends a command, a space coordinator writes an entry marker to its log
 2. It resends every command that has a marker but no decision, with the same conservation ID.
 3. A space that already applied that command finds it in its window for this space coordinator and answers without applying it again. The others apply it.
 
+A space coordinator that the liveness service has declared dead, or whose identity was removed from the membership table, is fenced. Every space refuses each operation from it that would change anything, so it cannot finish a transaction it started; for that coordinator such a transaction can only end UNKNOWN. The next space coordinator that meets the transaction's claim on a position settles it from the spaces' own evidence: applied in every space, it stands; applied only in some, it is reversed. A restarted space coordinator always uses a new generation, never the fenced one.
+
 Bringing the standby up is a deployment step; QService does not elect it. Without a standby, the space coordinator restarts from its log directory, as described in the previous section. The other space coordinators are not involved, because they never shared numbers with it. Limitation: the log is replicated to a standby in the same process, or kept in a local directory. Sending the log stream to a standby in another process is not part of this release.
 
 ### Order books: one primary, a successor order and generations
@@ -2645,11 +2682,11 @@ The primary is chosen without an election:
 - A space that comes back joins at the end of the order. It never takes primacy back.
 - A space coordinator serves only its own generation. Once the generation moves, it is fenced for good: its callers get `HOSTED_STALE_GENERATION` and retry the same key at the new primary, and it stops sending to other spaces.
 
-The primary's space coordinator answers a caller only after every live space has returned that item. So an answered order is held by every live space, and the new primary already has it. A space that does not return in time sits out that item and is corrected when it answers. After three timeouts in a row (`qservice.spaces.deadAfterTimeouts`) it is dead and later rejoins by the block join. Because it sat out the item, it may not hold that result when the caller is answered. Starting the successor's space coordinator is deployment wiring; QService does not start it.
+The primary's space coordinator answers a caller after every live space has returned that item. A space that does not return in time sits out that item and is corrected when it answers, but a success answer still needs at least one other space to hold the round; otherwise the answer is "in doubt". Only a follower that the membership table shows as live, that has applied the round and that is not still joining counts. So an answered order is held by at least one space besides the primary, and the successor catches up from that space before it serves. After three timeouts in a row (`qservice.spaces.deadAfterTimeouts`) it is dead and later rejoins by the block join. Because it sat out the item, it may not hold that result when the caller is answered. Starting the successor's space coordinator is deployment wiring; QService does not start it.
 
 The fence also lives in the spaces. Every command from the space coordinator to a space of a push group carries the generation. A space, local or remote, refuses a command with a generation older than the newest it has accepted, or older than the one in its membership table. The refusal is `HOSTED_STALE_GENERATION`; it changes nothing and is not a death. The old primary, even one cut off from the table, stops serving at the first refusal.
 
-With a successor order configured, each follower keeps the answer it received for each request key, with the command or the decided round. After a failover, a retry with the same key finds the answer at the new primary and returns it without dispatching again. Two limits apply. With three or more spaces in vote mode, the winner is not known when a follower is dispatched, so followers do not keep the answer. A hosted space that rejoins does not receive the old key window with its copy.
+With a successor order configured, each follower keeps the answer it received for each request key, with the command or the decided round. After a failover, a retry with the same key finds the answer at the new primary and returns it without dispatching again. The recovery image that a rejoining space receives carries the kept answers too, rejections included, so a retry still finds its first answer after a second failover. An answer that the new primary inherited is returned only once another space holds the same state; until then the retry is answered "in doubt". One limit applies: with three or more spaces in vote mode, the winner is not known when a follower is dispatched, so followers do not keep the answer.
 
 ### Worked example
 
@@ -2663,7 +2700,7 @@ Two markets, East and West, each have an application process with its own space 
 The East order book is a push group with its own three spaces, B1, B2 and B3, in that successor order. Its space coordinator runs in B1's process:
 
 5. **A slow space.** B3 does not return one item in time. The caller is answered once B1 and B2 have returned, and B3 is corrected when it answers. When this happens three times in a row, B3 is dead and later block-joins.
-6. **The primary dies.** The liveness service declares B1 dead. B2 becomes the primary at generation 2, and the deployment starts a space coordinator in B2's process. The old space coordinator is fenced, by the generation in every command and by the spaces themselves, and callers retry the same key at the new one; B2 holds every answered order it did not sit out, and answers a retry from the answer it kept. When B1 returns, it joins at the end: B2, B3, B1.
+6. **The primary dies.** The liveness service declares B1 dead. B2 becomes the primary at generation 2, and the deployment starts a space coordinator in B2's process. The old space coordinator is fenced, by the generation in every command and by the spaces themselves, and callers retry the same key at the new one; B2 first seals generation 1 at the end of the most advanced copy it can verify, which holds every answered order, then serves, and answers a retry from the answer it kept. When B1 returns, it joins at the end: B2, B3, B1.
 
 ### Who decides what
 
@@ -2998,7 +3035,7 @@ Two decisions are kept apart, and the book's two coordinators map onto them.
 |---|---|---|
 |LOCAL (S++ Community)|Supported source shapes|Supported source shapes|
 |Seata TCC and AT; DTM TCC (S++ Enterprise)|Implemented for the Petstore slice; reverse-transfer TCC planned|Seata has no Node client and is not offered; DTM is in development|
-|QService, topology T2 (S++ Enterprise)|Planned generated wiring|Planned generated wiring: a Java space-coordinator sidecar on the application host plus the thin TypeScript client|
+|QService, topology T2 (S++ Enterprise)|Planned generated wiring|Available in 26.12: the target emits the Nest client and the sidecar configuration from PHY; a Java space-coordinator sidecar runs on the same host over loopback TLS 1.3. One application and memory spaces in this release|
 |Central quantum store, SAGA, Temporal|Planned|Planned|
 
 ![Figure 22.3 — Where the space coordinator runs: inside the application or as a sidecar (T2)](../en/figures/part-04-consistency-and-execution/22-coordinator-topologies.svg)
@@ -4996,7 +5033,7 @@ Known limits, a CPU ladder (estimated, not measured), correctness counts and dat
 
 ## Demo
 
-The public demo uses the official OPEX web client (MIT) as front end and S++ Exchange behind it, on one market between two demo assets. Since 2026-12-06 the public demo runs on the QService-hosted path (memory-mapped request log): it runs the trading core unchanged in an embedded QService host and adds a small S++ demo layer for credit custody: idempotent moves in and out by transfer id, a one-time grant and a net-out limit. After `kill -9` and restart, balances, open orders and order ids are identical. Fills shown in the page history are still kept in adapter memory and are lost on restart.
+The public demo uses the official OPEX web client (MIT) as front end and S++ Exchange behind it, on one market between two demo assets. Since 2026-12-06 the public demo runs on the QService-hosted path: it runs the trading core unchanged in an embedded QService host and adds a small S++ demo layer for credit custody: idempotent moves in and out by transfer id, a one-time grant and a net-out limit. The demo runs one space in memory mode. Balances and open orders are kept in that host and are reset when the process restarts, and the fills shown in the page history are kept in adapter memory and are lost with them. The demo does not use the memory-mapped primary/follower mode of Chapter 20.
 
 
 ---
@@ -5065,7 +5102,7 @@ An S++ Exchange cancellation moves the two entry legs back: the remaining goods 
 
 S++ Exchange slices 4 and 13 (Chapter 38) stop the writer JVM abruptly after committed trades. On reopening, the live book, order holds, wallet balances and retry markers are compared with the committed flow; a two-market test restores a common checkpoint and continues with cancellations. Slice 5 deletes the derived trade rows and rebuilds them from the reopened flow, comparing every field. In the hosted exchange demo, `kill -9` and restart leave balances, open orders and order ids identical.
 
-**Does not cover:** multi-space replica failure in these cases; the demo runs one space with an interim memory-mapped request log (Chapter 20).
+**Does not cover:** multi-space replica failure in these cases; the demo runs one space in memory mode and does not use the memory-mapped primary/follower mode (Chapter 20).
 
 ## Scenario 7 — The Old System as the Answer Key
 
@@ -6351,7 +6388,8 @@ phy { environment develop {
 |`Date`, `DateTime`|Dates use operators (G3). Literals `Date("2026-12-10")` and `Date(2026, 12, 10)`; `isDate(y, m, d)` tests parts without rejecting|
 |`quantum long x`, `quantum decimal(16,0) x`|Changed only by `->`|
 |`T[]`|Arrays of participants, numbers, Strings and enums|
-|Enum member|`Rej.BAD`; `Rej(text)` maps a raw code to a member (an unknown code gives the `other` member)|
+|Nullable numeric field|`int? count;`, `long? quota;`, `decimal(15,2)? amount;`. APP may also declare `nullable Rate.amount, Rate.quota;`.|
+|Enum member|`Rej.BAD` and `Rej(text)`. In `Enum Rej { BAD, UNKNOWN: other, MISSING: null }`, unknown codes keep their wire value and null selects `MISSING`. With only `: other`, null selects that member too. A member named `OTHER` alone has no fallback effect.|
 |Enum with values|`Enum Period(int months, int days) { MONTHLY(1, 0), WEEKLY(0, 7) }`; `p.months` reads that member's value from a compile-time table|
 
 These forms were removed in 26.12 and the compiler reports `SPP_LEGACY_SYNTAX` for them: the types `short float double char BigInteger BigDecimal`; hexadecimal, octal and binary literals, the `L` suffix, `1e3`, `.5` and `'a'`; bit operators and `++`/`--` (write `x += 1`); 8-digit integers as dates and the helpers `isGregorianDate dateYear dateMonth dateDay dateEpochDay addUtcMonths` (keep a `Date` field and write `d.year`, `d.month`, `d.day`, `d + n months`); `isAsciiDigits` and `parseUnsignedInteger` (write `s.isDigital`, `#s`); `pick`, `copy(x)`, `append(xs, x)`, `abs(x)`, `floor(x)`, `x.round(n)` and `|x|` (use the member forms in G3); `TypeName.field` for a participant (use the short name); and the filter `[a = b]` (write `==`). The migration tool `spp-migrate` reports these calls.
@@ -6406,7 +6444,7 @@ atomic calculate sample(Doc) {
 
 `s<i>` and `s<i:j>` are String operators (zero-based code points; out of range rejects `SPP_TEXT_RANGE`); arrays have no slice. Write a space in `s<i> == t`. `#s` rejects `SPP_TEXT_NOT_NUMBER` unless guarded by `s.isDigital`. A date needs a unit: `d + 5`, `5 days + d` and `d += 5 days` are errors, and string and date operators are compile errors in quantum amounts. The brackets of `xs[...]` hold a filter when the expression is boolean and a position when it is a number; a position outside the array rejects `SPP_ARRAY_RANGE`, so test `xs.length` first. `xs[i] = v` is not supported.
 
-Absent values: `d == null` and `x != null` work, also inside a filter (`xs[note != null]`); dates accept only `==` and `!=`; an unset `boolean` is `false`; an unset number is `0`, so a field added later reads 0 in old data; a list left out of a request is an empty list, never null.
+Absent values: `d == null` and `x != null` work, also inside a filter (`xs[note != null]`); dates accept only `==` and `!=`; an unset `boolean` is `false`; a missing number defaults to `0` unless its field has `?`, which preserves null for requests, stored rows and list literals; a list left out of a request is an empty list, never null.
 
 ## G4 Data Idioms
 
@@ -6603,8 +6641,10 @@ A hosted setting is one line in APP: `hosted.` followed by a dotted name, `=`, a
 |`hosted.matcher.idle`|`spinThenPark`, `spin`|Matcher thread idling; scheduling only|
 |`hosted.rollback`|`journal`, `reverse`|Rollback by reverse transfer on the typed matching path|
 |`hosted.reconcile.fresh`|`array`, `single`|One hidden slot instead of the unordered fresh array|
+|`hosted.atomic.typedTransfers`|`false`, `true`|Typed code for 64-bit quantum moves on the matching thread|
+|`hosted.atomic.coalesceCredits`|`false`, `true`|Sums the deferred credits of one command per row and field; needs `typedTransfers`|
 
-Each key has preconditions (for example, lanes need the typed static book) and a semantic guarantee: the same results, replies and committed state as without the key. Some keys measured no gain on the measured hardware and are kept off by default. Experimental keys (`hosted.atomic.typedTransfers`, `hosted.atomic.coalesceCredits`) are not part of the supported set. The former `hosted.book.*` and `hosted.rows.*` keys no longer exist; the geometry now comes from the bindings in H3 and an explicit old key is a compile error.
+Each key has preconditions (for example, lanes need the typed static book) and a semantic guarantee: the same results, replies and committed state as without the key. Some keys measured no gain on the measured hardware and are kept off by default. The former `hosted.book.*` and `hosted.rows.*` keys no longer exist; the geometry now comes from the bindings in H3 and an explicit old key is a compile error.
 
 Hosted pushdown is a QService (S++ Enterprise) feature. S++ Community runs the same services through its general translation with the same semantics.
 
@@ -6777,9 +6817,23 @@ The generated code asks `spp.lib.CollectionBinding.of("pkg.Class;k=v;...").creat
 |Path|Where the collection is stored|What your class does|
 |---|---|---|
 |Ordinary generated path (the S++ Community runtime)|In **your class**|Every insert, lookup, retirement, rollback and copy calls it|
-|QService hosted push path (S++ Enterprise)|In the host's own arrays, or in the static order book (`spp.lib.RecordLadder` with one `spp.lib.RecordRing` per price level)|See the limitation below|
+|QService hosted push path (S++ Enterprise)|In the static order book (`spp.lib.RecordLadder` with one `spp.lib.RecordRing` per price level) for hot-book classes; in **your class** for any other bound `SppCollection`; otherwise in the host's own arrays|See the hosted path rules below|
 
-**Current limitation on the hosted path.** On the hosted path, custom collection bindings are not yet honoured; row-store bindings are. A class bound to a collection field is used by the ordinary path, but the hosted push unit does not use it as the storage. For a hosted domain the class only influences the layout through the capability markers `spp.lib.HotBookCapability.Ladder` and `spp.lib.HotBookCapability.Queue` (the system-library classes `SteppedOrderedMap` and `MonotonicFifoRing` carry them), and the storage is the system library's. If you need a different structure on the hosted path today, ask for a system-library class; do not rely on a custom class being called there. This section will be updated when the change that lets the hosted unit use a bound custom collection is released.
+**The hosted path.** A collection bound with `bind X.f implementation "Class"` takes effect on the hosted push path. The capability markers `spp.lib.HotBookCapability.Ladder` and `spp.lib.HotBookCapability.Queue` (carried by the system-library classes `SteppedOrderedMap` and `MonotonicFifoRing`) still select the static order book. A collection bound to any other class (a class that implements `spp.lib.SppCollection` and has no hot-book marker) is stored in an instance of that class:
+
+- The generated hosted unit names the binding and the host builds the array from it, exactly as the ordinary path does.
+- Members are ordered by the declared key, first in first out among equal keys. One checkpoint per command makes a failed command roll the collection back.
+- A bound array serves no key lookup, so generated range reads fall back to their filter. This costs speed, never results. A class that wants the speed of the static book implements the capability markers.
+- A unit with such a binding runs on the host's generic engine, not the fast engine.
+
+The compiler fails with `PUSH_COLLECTION_BINDING_UNSUPPORTED`, never a silent default, when:
+
+- the class is not on the compiler classpath;
+- the class does not implement `SppCollection`;
+- the class has no public no-argument constructor, or rejects its parameters;
+- the group also needs the host's fast engine: a static book, `hosted.atomic.typedTransfers`, `hosted.lanes.fused`, `hosted.rollback = reverse`, `hosted.reports = tuples` or a bound row store.
+
+With no such binding the generated unit is byte-identical to the unit without it.
 
 ## I4 Writing a Collection Class
 
@@ -6965,8 +7019,8 @@ group value OrderBook Market on MarketAccount.symbol;
 schedule reconcile(config, market, report) after recordBuy, recordSell;
 /* quantumStore localValues { ... } and primary { ... } declare local quantum attributes and primary keys; they are not performance keys */
 hosted.reconcile.fresh = single;
-hosted.atomic.typedTransfers = true;     // Experimental
-hosted.atomic.coalesceCredits = true;    // Experimental
+hosted.atomic.typedTransfers = true;
+hosted.atomic.coalesceCredits = true;
 bind Position rows implementation "spp.lib.LongColumnStore" { columns: "balance"; capacity: "1048576"; };
 bind MarketAccount rows implementation "spp.lib.LongColumnStore" { columns: "cash"; capacity: "4096"; };
 hosted.reports = tuples;
@@ -6984,13 +7038,13 @@ Everything from `push group` onward is the S++ Enterprise hosted path (QService)
 |`bind BookQueue.items implementation "spp.lib.MonotonicFifoRing" {capacity, layoutCold, layoutColdArrays}`|One FIFO ring per price level; an insert is an append|`ordered by acceptNo` must only grow; a smaller key fails with `SPP_COLLECTION_NOT_MONOTONIC`. `layoutCold` keeps a field on the stable row; `layoutColdArrays` keeps the column positions of the cold references in arrays parallel to the ring|
 |`hosted.reconcile.fresh = single`|The unordered `fresh` array becomes one hidden slot|At most one append between clears; a second one fails with `PUSH_FRESH_NOT_SINGLE`|
 |`bind Position rows` and `bind MarketAccount rows` with `spp.lib.LongColumnStore`|Balances live in preallocated `long[]` columns; the row keeps only a position|Each column is a scalar quantum field declared `as long(...)`. A full store fails closed with `PUSH_ROW_COLUMNS_FULL`; it never grows silently|
-|`hosted.atomic.typedTransfers = true`|Typed code for 64-bit quantum transfers on the matching thread|**Experimental.** On a measurement of its own it was neutral; `layoutColdArrays` and `hosted.rollback = reverse` depend on it|
-|`hosted.atomic.coalesceCredits = true`|Sums the deferred credits of one command per row and field and settles each sum with one compare-and-set|**Experimental.** Needs `typedTransfers`. Credits stay invisible until commit and each one is precision-checked|
+|`hosted.atomic.typedTransfers = true`|Typed code for 64-bit quantum transfers on the matching thread|Documented APP key. Matching thread only. On a measurement of its own it was neutral end to end (memory-bound): use it for the shorter matching-thread path, not as a speed claim. `layoutColdArrays` and `hosted.rollback = reverse` depend on it|
+|`hosted.atomic.coalesceCredits = true`|Sums the deferred credits of one command per row and field and settles each sum with one compare-and-set|Documented APP key. Needs `typedTransfers`, otherwise a generation error. Credits stay invisible until commit; each one is precision-checked and the sum is checked at settle|
 |`hosted.reports = tuples`|Report rows are written as fixed-size tuples, with no array of report objects|Report element types are String and 64-bit decimals only (at most four words and two strings); otherwise generation refuses. Same reply bytes and snapshot as `rows`|
 |`hosted.lanes.fused = true`|Each lane service converts only the participants it reads|Needs typed lane rounds. Same order of rounds, results, replies and snapshot|
 |`hosted.rollback = reverse`|Rollback is a reverse transfer, newest first, in one pass|Records (slot, signed amount) instead of old values; needs `typedTransfers`|
 
-The keys `hosted.atomic.typedTransfers` and `hosted.atomic.coalesceCredits` are Experimental: they are not in the supported key set of Appendix H, may change or be removed, and the configuration above depends on the first of them. Do not use them in production APP without that in mind.
+The keys `hosted.atomic.typedTransfers` and `hosted.atomic.coalesceCredits` are documented APP keys (Appendix H). With both off the generated output is byte-identical to the output without them; with them on, the committed state and replies are the same (checked by replaying the OPEX regression cases with both keys on).
 
 ## I9 Measured Result
 
@@ -6998,7 +7052,6 @@ The APP above was run on the unchanged S++ Exchange business source. The numbers
 
 ## I10 Limits of This Appendix
 
-- Hosted custom collections: see the limitation in I3.
-- `hosted.atomic.typedTransfers` and `hosted.atomic.coalesceCredits` are Experimental (I8).
+- A custom collection bound on the hosted path runs on the generic engine and serves no key lookup (I3).
 - The conformance test is source only; there is no ready-made test jar (I4).
-- Today a custom collection class cannot provide its own hosted storage. Row stores do not have this restriction.
+- A custom collection cannot be combined, in one hosted group, with the static book, typed transfers, fused lanes, reverse rollback, tuple reports or a bound row store (`PUSH_COLLECTION_BINDING_UNSUPPORTED`).
