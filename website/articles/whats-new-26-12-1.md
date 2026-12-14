@@ -1,6 +1,6 @@
 # What's New in S++ 26.12.1
 
-S++ 26.12.1 is the first patch release of 26.12 "Altair", released on 2026-12-15. It contains fixes and no new language features. The full list, per component, is in the [release notes](/releases/26.12/#26-12-1).
+S++ 26.12.1 is the first patch release of 26.12 "Altair", released on 2026-12-14. It contains fixes and no new language features. The full list, per component, is in the [release notes](/releases/26.12/#26-12-1).
 
 ## QService (S++ Enterprise)
 
@@ -18,4 +18,4 @@ S++ 26.12.1 is the first patch release of 26.12 "Altair", released on 2026-12-15
 - The bank-deposit and petstore demos build on S++ Community without `allowQuantumIntercept`, because they no longer intercept quantum services. Their tests use a single-caller harness, the APP files no longer use `concurrency: snapshot`, and the petstore APP uses `readCache`.
 - Book: Appendix I covers hosted collection bindings; Chapter 20 states how vote-mode amounts are defined; Chapters 38 and 39 and the exchange demo guide state that the public exchange demo runs in memory mode and does not recover after a restart.
 
-S++ Enterprise modules have no code changes in this release.
+The distributed module (spp-distributed) has no code changes; its 26.12.1 tag marks the same code as 26.12.0.
