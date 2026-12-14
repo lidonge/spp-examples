@@ -24,12 +24,30 @@ public final class XPerf implements DemoBench.Workload {
         BigDecimal big = new BigDecimal("1000000000000000");
         for (long uid = 1; uid <= 2; uid++) { XRunner.open(uid, "BASE", big); XRunner.open(uid, "QUOTE", big); }
         XRunner.next = 0;
+        tune(ds);
     }
-    // beforePass: VACUUM (ANALYZE) of the user tables before each pass, outside the timer, unless PERF_VACUUM=0 (without it autovacuum timing moves the result between passes: stale statistics and dead index entries on BOOK_ORDERS / xcore_value);
-    // PERF_STMTS=1 prints the per-statement mean of the previous pass (pg_stat_statements) and resets it.
+    /** Diagnostics: PERF_DB_TUNE=dropidx,av,fill experiments with what the APP cannot express today (see tools/perf/README.md). */
+    private static void tune(javax.sql.DataSource ds) throws Exception {
+        String t = System.getenv("PERF_DB_TUNE");
+        if (t == null || t.isBlank()) return;
+        try (var c = ds.getConnection(); var s = c.createStatement()) {
+            c.setAutoCommit(true);
+            for (String k : t.split(",")) switch (k.trim()) {
+                case "dropidx" -> { for (String i : new String[] {"book_orders_idx_live", "book_orders_idx_side", "book_orders_idx_price", "book_orders_idx_orderid"}) s.execute("drop index if exists " + i); }
+                case "av" -> { for (String n : new String[] {"book_orders", "xcore_value", "xcore_journal"})
+                    s.execute("alter table " + n + " set (autovacuum_vacuum_scale_factor=0, autovacuum_vacuum_threshold=200, autovacuum_analyze_scale_factor=0, autovacuum_analyze_threshold=200)"); }
+                case "fill" -> { for (String n : new String[] {"book_orders", "xcore_value"}) s.execute("alter table " + n + " set (fillfactor=70)"); }
+                default -> throw new IllegalArgumentException("PERF_DB_TUNE " + k);
+            }
+        }
+    }
+    // beforePass (diagnostics only, all off by default): PERF_VACUUM=1 runs VACUUM (ANALYZE) of the user tables before each pass, outside the timer
+    // (hides what autovacuum timing does to a real deployment); PERF_STMTS=1 prints the per-statement mean of the previous pass
+    // (pg_stat_statements) and resets it.
+
     @Override public void beforePass(int pass) throws Exception {
         boolean once = "1".equals(System.getenv("PERF_ANALYZE_ONCE")) && pass == 1;
-        boolean vac = !"0".equals(System.getenv("PERF_VACUUM")) || once, st = "1".equals(System.getenv("PERF_STMTS"));
+        boolean vac = "1".equals(System.getenv("PERF_VACUUM")) || once, st = "1".equals(System.getenv("PERF_STMTS"));
         if (!vac && !st) return;
         try (var c = java.sql.DriverManager.getConnection(System.getenv("PG_URL")); var s = c.createStatement()) {
             c.setAutoCommit(true);
