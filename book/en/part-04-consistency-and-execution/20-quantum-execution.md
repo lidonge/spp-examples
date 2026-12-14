@@ -15,7 +15,7 @@ quantum update transferWalletFunds(
 }
 ```
 
-The arrow moves one amount from the first position to the second. Whatever leaves one position arrives at the other, so the total is *conserved*.
+The arrow moves one amount from the first position to the second. Whatever leaves one position arrives at the other, so the total is *conserved*. The compiler checks that both ends of a transfer belong to the service's conserved group. It does not compare currency or physical units, so keeping different dimensions apart is a modelling responsibility.
 
 - The amount is evaluated once. A negative or null amount is rejected, and zero has no effect.
 - The compiler rejects `=`, `+=` or any other direct change of a quantum field. A transfer is the only way to change one.
@@ -47,7 +47,7 @@ A quantum update may use locals, `if`, bounded `for`-each loops, `break` and `co
 
 Sometimes the amount itself depends on a balance: sweep half of a wallet into savings, or move whatever lies above a reserve. If the application read the balance first and sent a fixed amount afterwards, two requests could both read 100 and both move 50. The wallet would end at 0, while two sweeps one after the other must leave 25.
 
-So an amount that reads a quantum field is computed by the store that holds the position, inside the locked step, in every mode: the central store does it after locking the positions, and QService after excluding every other writer of them. Both use the same evaluator, so both give the same scale, rounding and rejection codes.
+How this is carried out depends on the mode. In the central store the amount is evaluated by the store that holds the position, inside the locked step, after it has locked the positions. In QService the typed and logical vote commands carry fixed deltas. Apply, correction and retry all reuse the same delta vector, and that path has no server-side amount evaluation: an executor that has not declared the capability rejects any request that would need it. A hosted vote group instead evaluates its expressions in each space separately and compares the result codes and result bytes. An amount that depends on a balance can therefore differ between spaces, and a difference goes through correction.
 
 ```spp
 quantum update sweepHalf(Wallet, Savings) {
