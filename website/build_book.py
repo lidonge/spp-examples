@@ -308,6 +308,9 @@ def build(source, output):
     build_search_assets(output)
 
 
+LIVE_DEMO_PATHS = ('/demo/carddemo/', '/demo/genapp/', '/demo/exchange/')
+
+
 def build_search_assets(output):
     """Add shared footer links, canonical URLs and search metadata to public pages."""
     origin = 'https://servpp.com'
@@ -368,6 +371,10 @@ def build_search_assets(output):
         path.write_text(text)
         node = ET.SubElement(sitemap, f'{{{namespace}}}url')
         ET.SubElement(node, f'{{{namespace}}}loc').text = canonical
+    # Live demos are served by their own apps behind the same domain, not by this static build.
+    for relative in LIVE_DEMO_PATHS:
+        node = ET.SubElement(sitemap, f'{{{namespace}}}url')
+        ET.SubElement(node, f'{{{namespace}}}loc').text = origin + relative
     ET.indent(sitemap, space='  ')
     ET.ElementTree(sitemap).write(output / 'sitemap.xml', encoding='utf-8', xml_declaration=True)
     (output / 'robots.txt').write_text(f'User-agent: *\nAllow: /\nDisallow: /sources/downloads/\n\nSitemap: {origin}/sitemap.xml\n')
