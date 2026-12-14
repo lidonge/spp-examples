@@ -165,7 +165,7 @@ ledger.allowance -> gateway.mirror : move.amount;
   <h3>What the original did</h3>
   <p>OPEX's recovery was checked by halting the writer process abruptly after committed trades and comparing the reopened book, holds, wallet balances and retry markers with the committed flow (verification slices 4 and 13).</p>
   <h3>How the demo does it</h3>
-  <p>The exchange runs the S++ trading core unchanged in an embedded QService host. Requests are kept in a memory-mapped request log and the host recovers from it on restart. Nothing in the S++ is written for recovery.</p>
+  <p>The exchange runs the S++ trading core unchanged in an embedded QService host. The demo runs one space in memory mode: balances and open orders reset when the process restarts.</p>
   <h3>What you should see</h3>
   <p>After <code>kill -9</code> of the exchange process and a restart, balances, open orders and order ids are identical (checked on a staging copy on 2026-12-06: balances, one resting order each for two traders, and their order ids were compared before and after). <b>Limit:</b> the trade history shown in the client's Recent Trades is kept in the adapter's memory and is lost on restart. The balances and orders are not.</p>
   <h3>What to try</h3>
