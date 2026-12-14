@@ -90,6 +90,16 @@
           <configuration><includeScope>runtime</includeScope><outputFile>${project.build.directory}/demo-runtime-classpath.txt</outputFile></configuration>
         </execution></executions>
       </plugin>
+      <plugin>
+        <!-- test-jar: spp-distributed distributed-tests runs the petstore demo multi-process and depends on petstore-demo:tests -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <executions>
+          <execution>
+            <goals><goal>test-jar</goal></goals>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>
