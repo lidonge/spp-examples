@@ -122,6 +122,10 @@ Suppose step 2 fails: the order database rejects `insertReceipt`. The transfer o
 
 *Figure 19.1 — One boundary, two deployments: LOCAL commit versus phases with a reverse transfer.*
 
+If several ordinary phases commit one after another, each in its own local transaction, the plan is a *saga*: a sequence of local transactions in which every committed step has a compensating step that undoes it. On failure the compensations run in reverse order. Chapter 21 shows how APP declares them.
+
+A plan must state which recovery each phase has. A combination that has no recovery should be rejected at build or startup, not patched with invented compensation. Joint success across phases is weaker than an atomic commit in one resource, and the result reports which phases committed.
+
 ### Mixed transactions in S++ Community
 
 In a single process, the generated plan settles quantum transfers first. A calculation such as `confirmPetReservation` can then prepare the next ordinary write. LOCAL and XA stages on the same JDBC data source share one local transaction that commits last. AT writes on that resource join it. Community rejects a LOCAL or XA group that would need a second data source. It offers no two-phase commit across databases.
