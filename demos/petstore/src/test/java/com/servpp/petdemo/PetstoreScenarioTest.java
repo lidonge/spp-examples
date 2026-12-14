@@ -600,26 +600,28 @@ public class PetstoreScenarioTest {
             }
     }
 
-    @Test public void quantumPaymentDoesNotChangeBuyersOrdinaryRevision() throws Exception {
+    @Test public void quantumPaymentDoesNotChangeBuyersOrdinaryRow() throws Exception {
         Session session = order("SEPARATE-FACTS", "2", false);
-        String before = ordinaryRevision("Buyer", session.customerId);
+        String before = ordinaryRow(session.customerId);
         pay(session);
-        assertEquals(before, ordinaryRevision("Buyer", session.customerId));
+        assertEquals(before, ordinaryRow(session.customerId));
         amount(shop.customer(session).path("wallet"), "4932.20");
-        try (var connection = DriverManager.getConnection(shop.jdbcUrl);
-             var statement = connection.prepareStatement("select payload_json from petstore_records where object_type=? and object_id=?")) {
-            statement.setString(1, "Buyer"); statement.setString(2, session.customerId);
-            try (var rows = statement.executeQuery()) {
-                assertTrue(rows.next()); assertFalse(shop.mapper.readTree(rows.getString(1)).has("wallet"));
-            }
-        }
     }
 
-    private String ordinaryRevision(String type, String id) throws Exception {
+    /** The buyer's ordinary row in SHOP_BUYERS, every column. The wallet is a quantum fact and has no column here. */
+    private String ordinaryRow(String id) throws Exception {
         try (var connection = DriverManager.getConnection(shop.jdbcUrl);
-             var statement = connection.prepareStatement("select revision_token from petstore_records where object_type=? and object_id=?")) {
-            statement.setString(1, type); statement.setString(2, id);
-            try (var rows = statement.executeQuery()) { assertTrue(rows.next()); return rows.getString(1); }
+             var statement = connection.prepareStatement("select * from SHOP_BUYERS where membershipNumber=?")) {
+            statement.setString(1, id);
+            try (var rows = statement.executeQuery()) {
+                assertTrue(rows.next());
+                var columns = rows.getMetaData(); var row = new StringBuilder();
+                for (int i = 1; i <= columns.getColumnCount(); i++) {
+                    assertFalse(columns.getColumnName(i).equalsIgnoreCase("wallet"));
+                    row.append(columns.getColumnName(i)).append('=').append(rows.getString(i)).append(';');
+                }
+                return row.toString();
+            }
         }
     }
 

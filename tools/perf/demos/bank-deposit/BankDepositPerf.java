@@ -19,7 +19,7 @@ public final class BankDepositPerf implements DemoBench.Workload {
     }
     @Override public DemoBench.Op[] prepare(int n) throws Exception {
         DemoBench.Op[] ops = new DemoBench.Op[n];
-        for (int i = 0; i < n; i++) { Object r = demo.request("depositCash", BankDepositTransactionTest.deposit(1)); ops[i] = () -> demo.execute("depositCash", r); }
+        for (int i = 0; i < n; i++) { Object r = demo.request("depositCash", BankDepositTransactionTest.deposit(1)); ops[i] = () -> demo.run("depositCash", r); }
         return ops;
     }
     @Override public void close() { demo.close(); }

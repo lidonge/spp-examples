@@ -37,11 +37,29 @@ final class PetstoreTestSupport implements AutoCloseable {
         } catch (ClassNotFoundException failure) { throw new IllegalStateException(failure); }
     }
 
+    private JsonNode participantNameFixture;
+    private final Map<String, Map<String, Boolean>> collectionParticipants = new java.util.concurrent.ConcurrentHashMap<>();
+
     private JsonNode participantNames(String service) {
-        try (var input = getClass().getResourceAsStream("/participant-names.json")) {
-            if (input == null) throw new IllegalStateException("Missing participant name fixture");
-            return mapper.readTree(input).path(service);
-        } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+        if (participantNameFixture == null) {
+            try (var input = getClass().getResourceAsStream("/participant-names.json")) {
+                if (input == null) throw new IllegalStateException("Missing participant name fixture");
+                participantNameFixture = mapper.readTree(input);
+            } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+        }
+        return participantNameFixture.path(service);
+    }
+
+    /** Participant property name -> whether the generated request property is a list; reflected once per service. */
+    private Map<String, Boolean> collectionParticipants(String service, Class<?> type) {
+        return collectionParticipants.computeIfAbsent(service, key -> {
+            Map<String, Boolean> flags = new LinkedHashMap<>();
+            // Metadata names are the generated request properties.
+            for (String name : GeneratedApp.participantNames("petshop", service))
+                flags.put(name, java.util.Arrays.stream(type.getMethods()).anyMatch(method -> method.getName().equalsIgnoreCase("get" + name)
+                        && java.util.List.class.isAssignableFrom(method.getReturnType())));
+            return flags;
+        });
     }
 
     private Map<String, Object> requestParticipants(String service, Map<String, ?> participants) {
@@ -56,19 +74,15 @@ final class PetstoreTestSupport implements AutoCloseable {
             Class<?> type = Class.forName(MODELS + Character.toUpperCase(service.charAt(0)) + service.substring(1) + "Request");
             Map<String, Object> arguments = requestParticipants(service, participants);
             arguments.putIfAbsent("AppHeader", Map.of("globalSerialNumber", UUID.randomUUID().toString()));
-            // Metadata names are the generated request properties.
-            for (String name : GeneratedApp.participantNames("petshop", service)) {
-                boolean collection = java.util.Arrays.stream(type.getMethods()).anyMatch(method -> method.getName().equalsIgnoreCase("get" + name)
-                        && java.util.List.class.isAssignableFrom(method.getReturnType()));
-                arguments.putIfAbsent(name, collection ? List.of() : Map.of());
-            }
+            collectionParticipants(service, type).forEach((name, collection) -> arguments.putIfAbsent(name, collection ? List.of() : Map.of()));
             return mapper.convertValue(arguments, type);
         } catch (ClassNotFoundException failure) {
             throw new IllegalStateException("Missing generated request for " + service, failure);
         }
     }
 
-    JsonNode execute(String service, Object request) {
+    /** Runs the service and checks the scenario result; no result JSON (the throughput harness times only this). */
+    void run(String service, Object request) {
         com.servpp.service.runtime.BusinessChecks.restoreScenarioResult(null);
         String serial = com.servpp.service.idempotency.BusinessIdempotencyManager.businessTraceId(request).orElse("");
         if (com.servpp.service.runtime.InvocationContext.current().mode() == com.servpp.service.runtime.InvocationContext.Mode.REMOTE) {
@@ -79,6 +93,10 @@ final class PetstoreTestSupport implements AutoCloseable {
         }
         var checked = com.servpp.service.runtime.BusinessChecks.scenarioResult();
         if (!checked.passed()) throw new IllegalStateException(checked.code());
+    }
+
+    JsonNode execute(String service, Object request) {
+        run(service, request);
         var facts = (com.fasterxml.jackson.databind.node.ObjectNode) mapper.valueToTree(request);
         var result = facts.deepCopy();
         participantNames(service).fields().forEachRemaining(entry -> {
@@ -91,7 +109,10 @@ final class PetstoreTestSupport implements AutoCloseable {
         return execute(service, request(service, participants));
     }
 
-    JsonNode command(String service, Map<String, ?> command) {
+    JsonNode command(String service, Map<String, ?> command) { return execute(service, commandRequest(service, command)); }
+
+    /** The generated request of a fixture command (no execution). */
+    Object commandRequest(String service, Map<String, ?> command) {
         if (java.util.Set.of("registerShopCustomer", "updateShopCustomer", "addCartItem", "setCartQuantity", "removeCartItem", "clearShopCart").contains(service)) {
             Map<String, Object> participants = new LinkedHashMap<>();
             participants.put("AppHeader", Map.of("globalSerialNumber", command.get("requestId")));
@@ -108,7 +129,7 @@ final class PetstoreTestSupport implements AutoCloseable {
             if (java.util.Set.of("addCartItem", "setCartQuantity").contains(service)) agreement.put("quantity", command.get("quantity"));
             participants.put(service.equals("clearShopCart") ? "buyer" : "customer", buyer);
             participants.put(service.equals("clearShopCart") ? "cartClearingAgreement" : "agreement", agreement);
-            return call(service, participants);
+            return request(service, participants);
         }
         if (java.util.Set.of("payShopOrder", "shipShopOrder", "deliverShopOrder", "cancelUnpaidShopOrder", "cancelPaidShopOrder", "approveShopReturn").contains(service)) {
             Map<String, Object> participants = new LinkedHashMap<>();
@@ -119,16 +140,16 @@ final class PetstoreTestSupport implements AutoCloseable {
             if (service.equals("shipShopOrder")) agreement.put("tracking", command.get("tracking"));
             if (service.startsWith("cancel")) agreement.put("reason", command.get("reason"));
             participants.put("agreement", agreement);
-            return call(service, participants);
+            return request(service, participants);
         }
         if (service.equals("requestShopReturn")) {
-            return call(service, Map.of(
+            return request(service, Map.of(
                     "AppHeader", Map.of("globalSerialNumber", command.get("requestId")),
                     "buyer", Map.of("membershipNumber", command.get("customerId")),
                     "shopOrder", Map.of("orderNumber", command.get("orderId")),
                     "returnRequestAgreement", Map.of("reason", command.get("reason"))));
         }
-        if (java.util.Set.of("placeShopOrder", "previewShopOrder").contains(service)) return execute(service, purchaseRequest(service, command));
+        if (java.util.Set.of("placeShopOrder", "previewShopOrder").contains(service)) return purchaseRequest(service, command);
         throw new IllegalArgumentException("No participant fixture mapping for " + service);
     }
 

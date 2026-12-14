@@ -8,7 +8,8 @@ export JAVA_HOME=/path/to/jdk-25
 export BASIC_DIR=/path/to/spp-basic            # built:  mvn -Pbasic install -DskipTests   (installs the SDK into M2)
 export M2=$HOME/.m2/repository                 # holds the SDK and org.postgresql:postgresql
 export PG_HOST=127.0.0.1 PG_PORT=5432 PG_USER=perf PG_PASSWORD=perf   # a role that may create databases
-# or: export PG_DOCKER=<postgres container>  (administration through docker exec psql)
+# or: export PG_DOCKER=<postgres container>  (administration through docker exec psql; with PG_HOST unset the run then connects to the
+#     container's own address on Linux, skipping the docker port proxy; set PG_HOST=127.0.0.1 to force the published port)
 tools/perf/run-demo-pg.sh list
 tools/perf/run-demo-pg.sh carddemo
 tools/perf/summarize.py                        # table over perf-results/*
@@ -37,5 +38,7 @@ their `enableExampleFaults()` call (fault injection is not wanted in a throughpu
 
 Formance needs the pinned Go Numscript parser to read the recorded sessions: set `NS_ORACLE` to a built `oracle/ns-oracle` (Linux x86-64) or have Go
 available for `demos/formance/tools/build-oracle.sh`.
+
+Fixture work is outside the timed region: requests are built in `prepare`, and a timed operation only runs the generated service calls and the scenario-result check (no result JSON, no fixture parsing).
 
 Published numbers must carry the hardware line of `demos/facts.json` (`performance_hardware`) and name the PostgreSQL settings.
