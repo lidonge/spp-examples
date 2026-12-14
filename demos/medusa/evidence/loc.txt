@@ -18,5 +18,5 @@ LAYOUT-NEUTRAL COUNT (2026-12-13, tools/loc.py; rule in its header, same on both
    17 logic packages/modules/promotion/src/utils/compute-actions/usage.ts:30-81
    82 decl   593 logic   675 TOTAL
 --- S++
-  139 decl   185 logic  spp/medusa.spp
-  139 decl   185 logic   324 TOTAL
+  136 decl   188 logic  spp/medusa.spp
+  136 decl   188 logic   324 TOTAL
