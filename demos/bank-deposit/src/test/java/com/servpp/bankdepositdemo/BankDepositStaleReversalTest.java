@@ -60,18 +60,7 @@ public class BankDepositStaleReversalTest {
     }
     private void changeStoredReceiptFee(BankDepositTestSupport demo,String number,int fee) throws Exception {
         String url=System.getProperty("spp.bankdeposit.datasource-url");
-        var store=new com.servpp.service.repository.JdbcObjectSnapshotStore(
-            new com.servpp.service.jdbc.DriverManagerJdbcDataSource("org.h2.Driver",url,null,null),
-            value->demo.mapper.valueToTree(value).toString(),"bankdeposit_cash_record");
-        int changed=0;
-        for (var row:store.findAll()) {
-            if (!row.objectType().equals("CashDepositAgreement")) continue;
-            var payload=(com.fasterxml.jackson.databind.node.ObjectNode)demo.mapper.readTree(row.payloadJson());
-            if (!number.equals(payload.path("depositNumber").asText())) continue;
-            payload.put("fee",fee);store.save(row.objectType(),row.objectId(),payload);changed++;
-        }
-        assertEquals(1,changed);
-        try(var connection=java.sql.DriverManager.getConnection(url);var statement=connection.prepareStatement("UPDATE CASH_DEPOSITS SET fee=? WHERE depositNumber=?")) {
+        try(var connection=java.sql.DriverManager.getConnection(url);var statement=connection.prepareStatement("UPDATE CASH_DEPOSITS SET fee=?, spp_version=spp_version+1 WHERE depositNumber=?")) {
             statement.setInt(1,fee);statement.setString(2,number);assertEquals(1,statement.executeUpdate());
         }
     }

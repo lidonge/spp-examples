@@ -98,12 +98,12 @@ tables roles {
         primarykey(SettlementAccount.accountNumber);
     }
     table SHOP_GOODS(Goods) {
+        readCache: invocation;
         primarykey(Goods.sku);
         current(Goods.name);
         index goodsActive(Goods.active);
     }
     table SHOP_BUYERS(Buyer) {
-        concurrency: snapshot; // tests inspect the snapshot representation
         primarykey(Buyer.membershipNumber);
     }
 

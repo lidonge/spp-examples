@@ -11,6 +11,7 @@
 # Optional
 #   M2          maven repository holding the installed SDK and the PostgreSQL JDBC driver (default ~/.m2/repository)
 #   PG_HOST PG_PORT PG_USER PG_PASSWORD   (default 127.0.0.1 5432 perf perf); the user must be allowed to create databases
+#               With PG_DOCKER set and PG_HOST unset the container's own address is used when reachable (no docker proxy); PG_HOST=127.0.0.1 forces the proxy
 #   PG_DOCKER   name of a postgres docker container: administration (drop/create database) runs through docker exec psql
 #               instead of a local psql
 #   NS_ORACLE   formance only: path of a built demos/formance oracle/ns-oracle (Go numscript parser, Linux x86-64)
@@ -35,7 +36,14 @@ CLI=$BASIC_DIR/sdk-tools/basic-cli/target/spp-basic-cli-1.0-SNAPSHOT.jar
 PGJAR=$(ls "$M2"/org/postgresql/postgresql/*/postgresql-*.jar 2>/dev/null | grep -v sources | sort -V | tail -1 || true)
 [[ -n $PGJAR ]] || { echo "no PostgreSQL JDBC driver under $M2/org/postgresql/postgresql" >&2; exit 2; }
 export PATH=$JAVA_HOME/bin:$PATH
-PG_HOST=${PG_HOST:-127.0.0.1}; PG_PORT=${PG_PORT:-5432}; PG_USER=${PG_USER:-perf}; PG_PASSWORD=${PG_PASSWORD:-perf}
+PG_USER=${PG_USER:-perf}; PG_PASSWORD=${PG_PASSWORD:-perf}
+# PG_HOST unset and PG_DOCKER set: connect to the container's own address (port PG_CONTAINER_PORT, default 5432) when it is reachable from here
+# (Linux). That skips the docker port proxy on 127.0.0.1, which adds a hop to every statement. Otherwise (or when PG_HOST is set) PG_HOST:PG_PORT.
+if [[ -z ${PG_HOST:-} && -n ${PG_DOCKER:-} ]]; then
+  cip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' "$PG_DOCKER" 2>/dev/null | awk '{print $1}' || true)
+  if [[ -n $cip ]] && timeout 2 bash -c "exec 3<>/dev/tcp/$cip/${PG_CONTAINER_PORT:-5432}" 2>/dev/null; then PG_HOST=$cip; PG_PORT=${PG_CONTAINER_PORT:-5432}; echo "# PG_HOST: container address $PG_HOST:$PG_PORT (no docker proxy)" >&2; fi
+fi
+PG_HOST=${PG_HOST:-127.0.0.1}; PG_PORT=${PG_PORT:-5432}
 LABEL=${LABEL:-$(git -C "$BASIC_DIR" rev-parse --short=8 HEAD)}
 WORK=${WORK:-$REPO/.perf-work}/$LABEL/$DEMO; RESULTS=${RESULTS:-$REPO/perf-results}/$LABEL
 JVM_OPTS=${JVM_OPTS:--Xms2g -Xmx2g}
