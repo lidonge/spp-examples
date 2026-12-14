@@ -803,7 +803,7 @@ def editions():
 </div></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Versions</p><h2>One release train, calendar versions.</h2>
-<p class="section-intro">Both editions share one version number in the form YY.MM.patch, for example 26.12.0. Patch releases contain fixes only. The December release of each year is a long-term support (LTS) release. Each feature release also has a codename, a bright star in alphabetical order; the first is <strong>S++ 26.12 &ldquo;Altair&rdquo;</strong>. The language specification is versioned separately as S++ Language 1.x, and each release states the language version it implements: 26.12 implements S++ Language 1.0, the first versioned language release. Enterprise support for an LTS release lasts 24 months.</p>
+<p class="section-intro">Both editions share one version number in the form YY.MM.patch, for example 26.12.1. Patch releases contain fixes only. The December release of each year is a long-term support (LTS) release. Each feature release also has a codename, a bright star in alphabetical order; the first is <strong>S++ 26.12 &ldquo;Altair&rdquo;</strong>. The language specification is versioned separately as S++ Language 1.x, and each release states the language version it implements: 26.12 implements S++ Language 1.0, the first versioned language release. Enterprise support for an LTS release lasts 24 months.</p>
 <div class="btn-row"><a class="btn btn-dark" href="/releases/26.12/">Release notes: S++ 26.12</a><a class="btn btn-outline" href="/pricing/">Pricing</a></div></div></section>
 {cta_band('Need distributed deployment or QService?', 'Tell us about your workload and topology, and we will explain what S++ Enterprise adds.')}'''
     return document('Editions: S++ Community and S++ Enterprise | S++ (ServPP)', 'S++ Community is the open-source edition with the full compiler and the single-process runtime; S++ Enterprise adds distributed deployment and transaction coordination (built on open-source Seata and DTM); QService is a separate product with CPU and GPU editions.', body, 'product')
@@ -815,6 +815,35 @@ def release_status():
     if date:
         return True, date
     return False, None
+
+
+def patch_2612_1():
+    """Section for the 26.12.1 patch release; empty until site_config.json sets release_2612_1_date."""
+    date = CONFIG.get('release_2612_1_date')
+    if not date:
+        return ''
+    return f'''<section class="band band-white" id="26-12-1"><div class="wrap"><p class="kicker">Patch release &middot; <span class="badge badge-live">Released {date}</span></p><h2>26.12.1: fixes.</h2>
+<p class="section-intro">26.12.1 is the first patch release of 26.12 &ldquo;Altair&rdquo;. It contains fixes and no new language features.</p>
+<h3>QService (S++ Enterprise)</h3>
+<ul>
+<li><strong>Vote mode: bounds that differ between binding registries.</strong> If two binding registries address the same physical position with different limits, for example several space coordinators sharing one space group, a later transfer with a looser limit could publish ahead of an undecided one, in an order that is not a legal serial order. Such transfers now wait for each other. This affects only deployments in which two registries define the same position; hosted vote was not affected.</li>
+<li><strong>Vote mode: committed value outside the shared bounds.</strong> Transfers on the same position may overlap only while the committed value is inside the shared bounds; otherwise they wait. This affects the same deployments as the previous item.</li>
+<li><strong>Hosted bound collections.</strong> A collection that APP binds to an implementation class with <code>bind X.f implementation</code> is now stored in that class on the hosted path. In 26.12.0 the binding was accepted and ignored there, and the default ring was used. If the class cannot be used on the hosted path, the build fails with <code>PUSH_COLLECTION_BINDING_UNSUPPORTED</code>. This affects applications that bind such a collection on a hosted unit.</li>
+<li><strong>License soft limit.</strong> QService reads a signed license file that carries a transaction-rate limit and an expiry date. Going over the limit or past the expiry only logs, shows in the status JSON and the Prometheus gauges, and sends a report; nothing is ever blocked. Without a valid license QService runs in an evaluation state and logs a warning. The <code>qservice.license.*</code> keys are documented in the QService runtime keys reference.</li>
+<li><strong>Tests.</strong> New tests cover vote serializability for empty cycles and for a vetoed funding credit.</li>
+</ul>
+<h3>S++ Community</h3>
+<ul>
+<li><strong>Hosted generator and bound collections.</strong> The compiler fix for the item above. The generated hosted unit now names the collection binding. The APP keys <code>hosted.atomic.typedTransfers</code> and <code>hosted.atomic.coalesceCredits</code> are now documented keys rather than experimental ones.</li>
+</ul>
+<h3>S++ Enterprise modules</h3>
+<ul><li>No code changes since 26.12.0. The 26.12.1 tag marks the same code, so that all components share one version number.</li></ul>
+<h3>Demos and book</h3>
+<ul>
+<li><strong>Demos.</strong> The bank-deposit and petstore demos no longer intercept quantum services, so they build on S++ Community without <code>allowQuantumIntercept</code>. Their tests use a single-caller harness, the demo APP files no longer use <code>concurrency: snapshot</code> (the version column is the default concurrency check), and the petstore APP uses <code>readCache</code> on its Person, Goods and Product tables.</li>
+<li><strong>Book.</strong> Appendix I now describes hosted collection bindings. Chapter 20 states that vote-mode amounts are fixed deltas or per-space evaluation, and that the compiler checks the conserved group only. Chapters 38 and 39 and the exchange demo guide state that the public exchange demo runs in memory mode and does not recover after a restart.</li>
+</ul>
+</div></section>'''
 
 
 def release_2612():
@@ -831,6 +860,8 @@ def release_2612():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Release notes &middot; {badge}</p><h1>S++ 26.12 &ldquo;Altair&rdquo;</h1>
 <p class="lead">{intro}</p></div></section>
+
+{patch_2612_1()}
 
 <section class="band"><div class="wrap"><p class="kicker">Editions</p><h2>Two editions, one release.</h2>
 <p class="section-intro">26.12 is the first release with the two edition names: <strong>S++ Community</strong> (open source, formerly called the basic SDK) and <strong>S++ Enterprise</strong> (commercial). Distributed deployment, QService and the high-performance central quantum store move to Enterprise. The compiler stays whole and fully optimised in Community.</p>
@@ -879,7 +910,7 @@ def release_2612():
 
 <section class="band"><div class="wrap"><p class="kicker">Versioning</p><h2>How releases are named.</h2>
 <ul>
-<li>Version numbers are YY.MM.patch and shared by the compiler, both runtimes, the Enterprise modules and the website. Artifacts and tags use numbers only, for example 26.12.0.</li>
+<li>Version numbers are YY.MM.patch and shared by the compiler, both runtimes, the Enterprise modules and the website. Artifacts and tags use numbers only, for example 26.12.0 and 26.12.1.</li>
 <li>Patch releases contain fixes only and keep the codename.</li>
 <li>The .12 release each year is LTS. Enterprise LTS support: 24 months. Other releases are supported until the next release.</li>
 <li>Codenames are bright stars in alphabetical order: Altair, then Bellatrix, Capella and so on.</li>
@@ -894,12 +925,14 @@ def release_2612():
 def releases_index():
     released, date = release_status()
     badge = f'<span class="badge badge-live">Released {date}</span>' if released else '<span class="badge">Upcoming</span>'
+    patch_date = CONFIG.get('release_2612_1_date')
+    patch_row = (f'<tr><th scope="row"><a class="link-arrow" href="/releases/26.12/#26-12-1">26.12.1</a></th><td>Altair (patch)</td><td><span class="badge badge-live">Released {patch_date}</span></td></tr>' if patch_date else '')
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Releases</p><h1>S++ releases.</h1>
 <p class="lead">Versions are YY.MM.patch and shared by both editions. Each feature release has a star codename; the December release is LTS.</p></div></section>
 <section class="band"><div class="wrap"><div class="table-wrap" role="region" aria-label="Releases" tabindex="0"><table>
 <thead><tr><th scope="col">Version</th><th scope="col">Codename</th><th scope="col">Status</th></tr></thead>
-<tbody><tr><th scope="row"><a class="link-arrow" href="/releases/26.12/">26.12</a></th><td>Altair (LTS)</td><td>{badge}</td></tr></tbody></table></div>
+<tbody>{patch_row}<tr><th scope="row"><a class="link-arrow" href="/releases/26.12/">26.12</a></th><td>Altair (LTS)</td><td>{badge}</td></tr></tbody></table></div>
 <div class="btn-row"><a class="btn btn-dark" href="/releases/26.12/">Release notes: S++ 26.12</a><a class="btn btn-outline" href="/get-started/">Get started</a></div></div></section>'''
     return document('Releases | S++ (ServPP)', 'Release list for S++ (ServPP): versions, codenames and status.', body, 'resources')
 
