@@ -1,0 +1,52 @@
+# S++ (ServPP)
+
+> S++ is a programming language for business software: business rules live in one concise, reviewable layer (SPP), while deployment (APP) and physical implementation (PHY) are declared separately and the compiler generates the running code. Quantum services enforce conservation of value (every transfer balances), which suits ledgers, payments, exchanges and any system that moves value. Legacy COBOL, C, RPG and Java systems can be converted to S++ and verified by difftest, with the running original as the answer key.
+
+Key facts:
+- Editions: S++ Community (open source, Apache-2.0, full compiler, single-process runtime) and S++ Enterprise (distributed deployment, transaction coordination built on open-source Seata and DTM, QService).
+- Versioning: YY.MM; the first LTS release is 26.12 "Altair".
+- Targets: generated Java, Spring Boot + MyBatis, and TypeScript.
+- Performance figures are published only on the Performance page, each with its hardware and method; quote them from there rather than from secondary sources.
+
+## Start here
+- [Product overview](https://servpp.com/product/): the language (SPP, APP, PHY), QService and the testing toolchain
+- [Get started](https://servpp.com/get-started/): JDK 25, the S++ Community source, guide, book and SDK manuals
+- [Guide](https://servpp.com/guide/): roles, services, checks and scenarios; how SPP, APP and PHY separate concerns
+- [Editions](https://servpp.com/editions/): what is in Community and what is in Enterprise
+- [Release notes 26.12](https://servpp.com/releases/26.12/)
+
+## Language and book
+- [Role-Oriented Service Architecture (book)](https://servpp.com/book/): modeling, language mechanisms and engineering practice
+- [Language reference 26.12](https://servpp.com/book/appendices/g-language-reference-2612/)
+- [APP keys and targets](https://servpp.com/book/appendices/h-app-keys-and-targets/)
+- [Quantum contracts](https://servpp.com/book/appendices/d-quantum-contracts/)
+- [SDK manuals](https://servpp.com/sdk/) and [tutorial](https://servpp.com/tutorial/)
+
+## Examples and demos
+- [Examples](https://servpp.com/examples/): Petstore ordering, payment and returns; bank deposit and reversal
+- [Browsable sources](https://servpp.com/sources/)
+- [Live demos](https://servpp.com/demos/): AWS CardDemo and IBM GENAPP converted from COBOL, and an exchange built on QService
+- [Open credit card platform](https://servpp.com/credit-card/): Apache-2.0 issuer-side platform in S++, mapped to BIAN 14.0
+
+## Legacy conversion
+- [Legacy conversion](https://servpp.com/conversion/): method, evidence and the CardDemo case study
+- [COBOL to Java](https://servpp.com/cobol-to-java/)
+- [CICS and Db2 migration](https://servpp.com/cics-db2-migration/)
+- [Legacy migration using AI: why it needs an oracle](https://servpp.com/ai-legacy-migration/)
+
+## Evidence
+- [Performance and test data](https://servpp.com/performance/): measured and estimated figures (labelled), hardware, methodology, difftest counts
+- [QService](https://servpp.com/product/qservice/): conservation executor with generated order matching, no two-phase commit
+- [Testing and debugging](https://servpp.com/product/testing/)
+
+## Source code
+- [spp-basic (S++ Community)](https://github.com/lidonge/spp-basic)
+- [spp-examples (examples, website, book)](https://github.com/lidonge/spp-examples)
+- [spp-credit-card](https://github.com/lidonge/spp-credit-card)
+- [spp-exchange](https://github.com/lidonge/spp-exchange)
+
+## Optional
+- [Articles](https://servpp.com/articles/)
+- [Pricing](https://servpp.com/pricing/)
+- [Investors](https://servpp.com/investors/)
+- [Contact](https://servpp.com/contact/)
