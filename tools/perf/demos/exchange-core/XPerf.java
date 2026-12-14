@@ -25,6 +25,28 @@ public final class XPerf implements DemoBench.Workload {
         for (long uid = 1; uid <= 2; uid++) { XRunner.open(uid, "BASE", big); XRunner.open(uid, "QUOTE", big); }
         XRunner.next = 0;
     }
+    // beforePass: VACUUM (ANALYZE) of the user tables before each pass, outside the timer, unless PERF_VACUUM=0 (without it autovacuum timing moves the result between passes: stale statistics and dead index entries on BOOK_ORDERS / xcore_value);
+    // PERF_STMTS=1 prints the per-statement mean of the previous pass (pg_stat_statements) and resets it.
+    @Override public void beforePass(int pass) throws Exception {
+        boolean once = "1".equals(System.getenv("PERF_ANALYZE_ONCE")) && pass == 1;
+        boolean vac = !"0".equals(System.getenv("PERF_VACUUM")) || once, st = "1".equals(System.getenv("PERF_STMTS"));
+        if (!vac && !st) return;
+        try (var c = java.sql.DriverManager.getConnection(System.getenv("PG_URL")); var s = c.createStatement()) {
+            c.setAutoCommit(true);
+            if (st) {
+                try (var rs = s.executeQuery("select calls, round(total_exec_time::numeric,0), round((total_exec_time/calls)::numeric,4), left(regexp_replace(query,'\\s+',' ','g'),90) from pg_stat_statements where calls>100 order by total_exec_time desc limit 7")) {
+                    while (rs.next()) System.err.println("STMT pass" + (pass - 1) + " calls=" + rs.getLong(1) + " tot_ms=" + rs.getString(2) + " mean_ms=" + rs.getString(3) + " " + rs.getString(4));
+                }
+                s.execute("select pg_stat_statements_reset()");
+            }
+            if (vac) {
+                try (var rs = s.executeQuery("select relname from pg_stat_user_tables where schemaname='public'")) {
+                    java.util.List<String> t = new java.util.ArrayList<>(); while (rs.next()) t.add(rs.getString(1));
+                    for (String n : t) s.execute((once ? "analyze \"" : "vacuum (analyze) \"") + n + "\"");
+                }
+            }
+        }
+    }
     @Override public DemoBench.Op[] prepare(int n) {
         DemoBench.Op[] ops = new DemoBench.Op[n];
         for (int i = 0; i < n; i++) {

@@ -170,8 +170,8 @@ set +e
 "${PIN[@]}" java $JVM_OPTS -Djava.io.tmpdir="$WORK" "${JARGS[@]}" -cp "$CP" "$MAIN" "${PROG_ARGS[@]:-}" > "$WORK/run.out" 2> "$WORK/run.err"
 rc=$?
 set -e
-grep -E '^(RESULT|VERIFY|NOTE)' "$WORK/run.out" >> "$OUT" || true
-grep -E 'FIRST_FAILURE|CAUSE|calibrated' "$WORK/run.err" | head -8 | sed 's/^/# /' >> "$OUT" || true
+grep -E '^(RESULT|VERIFY|NOTE|LAT)' "$WORK/run.out" >> "$OUT" || true
+grep -E "FIRST_FAILURE|CAUSE|calibrated" "$WORK/run.err" | head -8 | sed 's/^/# /' >> "$OUT" || true
 echo "# exit=$rc" >> "$OUT"
 cat "$OUT" | grep -v '^#' || true
 [[ $rc == 0 ]] || { echo "run failed or flagged (exit $rc); see $WORK/run.err and $OUT" >&2; exit $rc; }
