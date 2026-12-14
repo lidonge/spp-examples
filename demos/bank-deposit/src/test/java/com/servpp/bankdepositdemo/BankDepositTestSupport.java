@@ -55,11 +55,15 @@ final class BankDepositTestSupport implements AutoCloseable {
             if (initial != null) setter.invoke(value, initial);
         }
     }
-    JsonNode execute(String service, Object request) {
+    /** Runs the service and checks the scenario result; no result JSON (the throughput harness times only this). */
+    void run(String service, Object request) {
         com.servpp.service.runtime.BusinessChecks.restoreScenarioResult(null);
         runtime.execute("bankdeposit." + service, request);
         var checked = com.servpp.service.runtime.BusinessChecks.scenarioResult();
         if (!checked.passed()) throw new IllegalStateException(checked.code());
+    }
+    JsonNode execute(String service, Object request) {
+        run(service, request);
         return mapper.valueToTree(request);
     }
     JsonNode call(String service, Map<String, ?> input) throws Exception { return execute(service, request(service, input)); }
