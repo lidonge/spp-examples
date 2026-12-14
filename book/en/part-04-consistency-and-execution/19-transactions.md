@@ -122,9 +122,13 @@ Suppose step 2 fails: the order database rejects `insertReceipt`. The transfer o
 
 *Figure 19.1 — One boundary, two deployments: LOCAL commit versus phases with a reverse transfer.*
 
-If several ordinary phases commit one after another, each in its own local transaction, the plan is a *saga*: a sequence of local transactions in which every committed step has a compensating step that undoes it. On failure the compensations run in reverse order. Chapter 21 shows how APP declares them.
+### Mixed transactions in S++ Community
 
-A plan must state which recovery each phase has. A combination that has no recovery should be rejected at build or startup, not patched with invented compensation. Joint success across phases is weaker than an atomic commit in one resource, and the result reports which phases committed.
+In a single process, the generated plan settles quantum transfers first. A calculation such as `confirmPetReservation` can then prepare the next ordinary write. LOCAL and XA stages on the same JDBC data source share one local transaction that commits last. AT writes on that resource join it. Community rejects a LOCAL or XA group that would need a second data source. It offers no two-phase commit across databases.
+
+For each independently committed AT or SAGA stage, generated writes capture the stored row under lock before its first change and read it again just before commit. These images live only in the request. On a definite failure, the plan rolls back open work, restores committed stages and rows in reverse order, and reverses the quantum transfers. It leaves irreversible writes to business failure handling.
+
+If another writer has changed a row since commit, recovery preserves that change and reports `AT_COMPENSATION_CONFLICT` or `SAGA_COMPENSATION_CONFLICT` with outcome `UNKNOWN`. An uncertain commit also requires reconciliation. Request-local images cannot recover a process crash. Chapter 21 describes the separate Enterprise compensation rules.
 
 Where the quantum group itself runs, a central store in the application database or the QService conservation executor, is chosen in PHY. Chapter 20 describes those execution modes.
 
