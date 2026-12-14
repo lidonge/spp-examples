@@ -202,7 +202,7 @@ With S++ Enterprise, several domains can share one QService. The application bin
 
 QService keeps the positions in memory, in several copies called *spaces*. Each space runs on its own process, ideally on a separate machine. A *space coordinator* sends every command to all spaces of a set and collects their results.
 
-Why copies? Quantum durability comes from this in-memory replication, not from writing every transaction to disk. A value survives as long as the spaces do not all fail together, so spaces belong in independent failure domains. A read answers only when a majority of spaces hold the same value. A single-node deployment without replicas needs a local durable store instead. Spaces keep no journal and no file of their own. The public exchange demo currently uses an interim memory-mapped request log, replayed at start (Chapter 38).
+Why copies? In the memory mode, quantum durability comes from this in-memory replication, not from writing every transaction to disk. A value survives as long as the spaces do not all fail together, so spaces belong in independent failure domains. A read answers only when a majority of spaces hold the same value. A memory-mode space keeps no journal and no file of its own. A deployment with only two machines uses the memory-mapped primary/follower mode instead, which writes every confirmed transaction to disk on both machines (see the three deployment tiers below). A single-node deployment without replicas needs a local durable store. The public exchange demo uses an interim memory-mapped request log, replayed at start (Chapter 38).
 
 ### Fault tolerance needs two failure domains
 
@@ -215,12 +215,33 @@ A *failure domain* is everything that fails together: a process, a machine, a po
 
 Example: three spaces inside the application's process look redundant, but one `kill -9` of that process stops all three. They are one failure domain. Two spaces are enough if they are apart: space A inside the application's process and space B in another process. When the application process dies, B still holds every acknowledged command, and A rejoins from B when the application restarts. QService's own crash test works the same way: every space runs in its own process, and the test kills them one at a time, never all together.
 
+### Three deployment tiers
+
+Many applications do not need QService at all. The tier depends on how much traffic must settle and what must survive a failure. The business model is the same in all three:
+
+|Tier|What runs|What survives|
+|---|---|---|
+|S++ Community with PostgreSQL|One application process; quantum transfers settle in the application database through the standard central quantum store|What the database survives: its own commit, replication and backup|
+|QService memory mode (S++ Enterprise)|At least three machines, one space each, spread over availability zones where possible|No confirmed transaction is lost unless all spaces fail together. Nothing is written to disk|
+|QService memory-mapped primary/follower ×2 (S++ Enterprise)|Two machines, a primary and a follower, each writing a memory-mapped log|No confirmed transaction is lost, even if both machines lose power at the same moment|
+
+Two spaces in separate failure domains already survive the loss of either one (above). The memory tier still asks for three machines, because two machines can fail together, and in-memory spaces that fail together lose everything. A third space still holds a copy while a failed one is being replaced. A deployment with only two machines uses the memory-mapped mode, where the disk is the backstop.
+
+**The memory-mapped primary/follower mode.** It is the primary-space scheme described below, with a disk under each space. The primary decides and ships the decided transfer groups to the follower, which applies them and never decides on its own. Both machines append every round to a memory-mapped log file. Rounds are flushed in small batches (group commit): a batch closes after a short window, 1 millisecond by default, or when it is full, and is then flushed to disk on both machines. A transaction is answered as success only after the flush that covers it has completed on the primary and the follower has confirmed its own. Every confirmed transaction is therefore on two disks, and even a simultaneous power loss on both machines loses none, provided each disk completes the flushes it reports. There is no option to reply before the flush.
+
+- If the follower is unavailable, the primary cannot confirm. New transactions are answered "in doubt", and an alert reports that only one copy exists. The caller retries with the same request key once the follower has caught up; the retry returns the first result and never applies twice.
+- On restart each machine checks the chain of digests over its own log, then the two compare and copy only the missing records. A damaged flushed region or two different histories stop the recovery instead of guessing.
+- The cost is latency: every reply waits for a flush on two machines, so the disk sets the pace. Enterprise SSDs with power-loss protection flush much faster than consumer drives and lower it. Throughput grows with concurrency, because more transactions share each flush.
+- This tier suits small and mid-size companies: two ordinary machines and durable replies.
+
+**Running on Kubernetes (guidance).** This is deployment guidance, not a packaged chart in this release. Run the spaces as a StatefulSet with pod anti-affinity, so no two spaces share a node and, where possible, a zone. Allow only one disruption at a time. Mark a space ready only after it has caught up: a space that is still joining takes no traffic and does not count as a confirmation. Kubernetes only restarts processes; it does not choose the primary. QService decides that from its own membership table and generation, so a process that Kubernetes believes dead but that is still running is fenced by QService, not trusted.
+
 ### What a space does, and what it does not do
 
 A space does three things with each command: it checks the bounds, applies the transfers and returns its result. Everything else is left out on purpose:
 
 - **No sequencer.** Commands are not put into one global order before they reach the spaces. Each space applies them as they arrive and changes each position with an atomic compare-and-set. Two spaces can therefore apply two commands on the same account in different orders. Additions commute, so both spaces end with the same balance. Only a bound decision can come out differently, and that is corrected afterwards (below).
-- **No disk.** A space keeps its positions in memory and writes no journal and no file. Durability comes from the other spaces, so no transaction waits for a disk. The public demo's memory-mapped request log (above) is an interim exception for a single-space deployment.
+- **No disk in the memory mode.** A space keeps its positions in memory and writes no journal and no file. Durability comes from the other spaces, so no transaction waits for a disk. The memory-mapped primary/follower mode (above) is the one mode that writes to disk, and it pays for that in latency.
 - **No vote.** Spaces do not talk to each other. The space coordinator compares their results.
 - **No reservation.** A space has no reserve, freeze or escrow state. Reserving a change and confirming it later is the TCC pattern, which belongs to a transaction coordinator such as Seata or DTM.
 
@@ -266,7 +287,7 @@ The balance depends only on which groups were applied, not on their order. So S3
 
 **Why the reply waits.** A majority per transaction alone is unsafe. Wallet X holds 2 with a lower bound of 0, and three transactions each take 1. Each of three spaces happens to refuse a different one, so every transaction is applied by a majority and all three would succeed, yet X would reach -1. No space produced that set. So when spaces disagree, the reply waits for the correction, and if the corrected final state would break a bound, the transaction is rejected and decided again by dependency voting. Transactions on which all spaces agree wait for nothing extra.
 
-**Why a primary for order books.** When many orders arrive at the same moment, two spaces that match them on their own could take them in a different order and produce different fills. Both results would be valid, and a vote would only show that they disagree. So for an order book one space decides and the others follow. Space A matches the orders and returns, with each round, the transfer groups it decided. The others apply them as they are and do not match, so corrections work as in vote mode. The order within one price level is not reconciled between spaces. A success reply needs at least one other space to hold the round; otherwise the answer is "in doubt". A round answered as success is therefore held in memory by at least one space other than the primary. Losing the primary together with its space coordinator does not lose it: on takeover, the successor catches up from that space before it serves. The PHY keys `hosted.replication` and `hosted.spaces` select the replication mode and the number of spaces of a push group.
+**Why a primary for order books.** When many orders arrive at the same moment, two spaces that match them on their own could take them in a different order and produce different fills. Both results would be valid, and a vote would only show that they disagree. So for an order book one space decides and the others follow. Space A matches the orders and returns, with each round, the transfer groups it decided. The others apply them as they are and do not match, so corrections work as in vote mode. The order within one price level is not reconciled between spaces. A success reply needs at least one other space to hold the round: a follower that is live, has applied the round and is not still joining. Otherwise the answer is "in doubt". A round answered as success is therefore held by at least one space other than the primary. Losing the primary together with its space coordinator does not lose it: on takeover, the successor catches up from that space before it serves. The takeover seals the old generation at the end of the most advanced copy whose history it can verify, and a confirmed round is never left outside the seal. If no surviving space can prove where the old generation ended, the successor refuses to serve rather than guess. The PHY keys `hosted.replication` and `hosted.spaces` select the replication mode and the number of spaces of a push group.
 
 ### Joining a space and the coordinator log
 
@@ -282,7 +303,7 @@ The joining space overwrites the block, applies the forwarded operations and ans
 
 *Figure 20.5 — A space joins block by block while the other blocks keep working.*
 
-The coordinator keeps the only record of the flow: a log of every command, written before the command is sent and completed when the results return, and shipped to a hot-standby coordinator. With no standby, the coordinator writes the log itself. There is no coordinator election and no lease between coordinators; a deployment gives the application one address by ordinary hot-standby means. Spaces hold no log and no file of their own.
+The coordinator keeps the only record of the flow: a log of every command, written before the command is sent and completed when the results return, and shipped to a hot-standby coordinator. With no standby, the coordinator writes the log itself. There is no coordinator election and no lease between coordinators; a deployment gives the application one address by ordinary hot-standby means. In the memory mode, spaces hold no log and no file of their own.
 
 ## Coordinator Log and Restart Recovery (S++ Enterprise)
 
@@ -341,6 +362,8 @@ Before it sends a command, a space coordinator writes an entry marker to its log
 2. It resends every command that has a marker but no decision, with the same conservation ID.
 3. A space that already applied that command finds it in its window for this space coordinator and answers without applying it again. The others apply it.
 
+A space coordinator that the liveness service has declared dead, or whose identity was removed from the membership table, is fenced. Every space refuses each operation from it that would change anything, so it cannot finish a transaction it started; for that coordinator such a transaction can only end UNKNOWN. The next space coordinator that meets the transaction's claim on a position settles it from the spaces' own evidence: applied in every space, it stands; applied only in some, it is reversed. A restarted space coordinator always uses a new generation, never the fenced one.
+
 Bringing the standby up is a deployment step; QService does not elect it. Without a standby, the space coordinator restarts from its log directory, as described in the previous section. The other space coordinators are not involved, because they never shared numbers with it. Limitation: the log is replicated to a standby in the same process, or kept in a local directory. Sending the log stream to a standby in another process is not part of this release.
 
 ### Order books: one primary, a successor order and generations
@@ -355,11 +378,11 @@ The primary is chosen without an election:
 - A space that comes back joins at the end of the order. It never takes primacy back.
 - A space coordinator serves only its own generation. Once the generation moves, it is fenced for good: its callers get `HOSTED_STALE_GENERATION` and retry the same key at the new primary, and it stops sending to other spaces.
 
-The primary's space coordinator answers a caller after every live space has returned that item. A space that does not return in time sits out that item and is corrected when it answers, but a success answer still needs at least one other space to hold the round; otherwise the answer is "in doubt". So an answered order is held by at least one space besides the primary, and the successor catches up from that space before it serves. After three timeouts in a row (`qservice.spaces.deadAfterTimeouts`) it is dead and later rejoins by the block join. Because it sat out the item, it may not hold that result when the caller is answered. Starting the successor's space coordinator is deployment wiring; QService does not start it.
+The primary's space coordinator answers a caller after every live space has returned that item. A space that does not return in time sits out that item and is corrected when it answers, but a success answer still needs at least one other space to hold the round; otherwise the answer is "in doubt". Only a follower that the membership table shows as live, that has applied the round and that is not still joining counts. So an answered order is held by at least one space besides the primary, and the successor catches up from that space before it serves. After three timeouts in a row (`qservice.spaces.deadAfterTimeouts`) it is dead and later rejoins by the block join. Because it sat out the item, it may not hold that result when the caller is answered. Starting the successor's space coordinator is deployment wiring; QService does not start it.
 
 The fence also lives in the spaces. Every command from the space coordinator to a space of a push group carries the generation. A space, local or remote, refuses a command with a generation older than the newest it has accepted, or older than the one in its membership table. The refusal is `HOSTED_STALE_GENERATION`; it changes nothing and is not a death. The old primary, even one cut off from the table, stops serving at the first refusal.
 
-With a successor order configured, each follower keeps the answer it received for each request key, with the command or the decided round. After a failover, a retry with the same key finds the answer at the new primary and returns it without dispatching again. Two limits apply. With three or more spaces in vote mode, the winner is not known when a follower is dispatched, so followers do not keep the answer. A hosted space that rejoins does not receive the old key window with its copy.
+With a successor order configured, each follower keeps the answer it received for each request key, with the command or the decided round. After a failover, a retry with the same key finds the answer at the new primary and returns it without dispatching again. The recovery image that a rejoining space receives carries the kept answers too, rejections included, so a retry still finds its first answer after a second failover. An answer that the new primary inherited is returned only once another space holds the same state; until then the retry is answered "in doubt". One limit applies: with three or more spaces in vote mode, the winner is not known when a follower is dispatched, so followers do not keep the answer.
 
 ### Worked example
 
@@ -373,7 +396,7 @@ Two markets, East and West, each have an application process with its own space 
 The East order book is a push group with its own three spaces, B1, B2 and B3, in that successor order. Its space coordinator runs in B1's process:
 
 5. **A slow space.** B3 does not return one item in time. The caller is answered once B1 and B2 have returned, and B3 is corrected when it answers. When this happens three times in a row, B3 is dead and later block-joins.
-6. **The primary dies.** The liveness service declares B1 dead. B2 becomes the primary at generation 2, and the deployment starts a space coordinator in B2's process. The old space coordinator is fenced, by the generation in every command and by the spaces themselves, and callers retry the same key at the new one; B2 first catches up from a space that holds every answered order, then serves, and answers a retry from the answer it kept. When B1 returns, it joins at the end: B2, B3, B1.
+6. **The primary dies.** The liveness service declares B1 dead. B2 becomes the primary at generation 2, and the deployment starts a space coordinator in B2's process. The old space coordinator is fenced, by the generation in every command and by the spaces themselves, and callers retry the same key at the new one; B2 first seals generation 1 at the end of the most advanced copy it can verify, which holds every answered order, then serves, and answers a retry from the answer it kept. When B1 returns, it joins at the end: B2, B3, B1.
 
 ### Who decides what
 
