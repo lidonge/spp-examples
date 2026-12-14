@@ -102,8 +102,10 @@ A hosted setting is one line in APP: `hosted.` followed by a dotted name, `=`, a
 |`hosted.matcher.idle`|`spinThenPark`, `spin`|Matcher thread idling; scheduling only|
 |`hosted.rollback`|`journal`, `reverse`|Rollback by reverse transfer on the typed matching path|
 |`hosted.reconcile.fresh`|`array`, `single`|One hidden slot instead of the unordered fresh array|
+|`hosted.atomic.typedTransfers`|`false`, `true`|Typed code for 64-bit quantum moves on the matching thread|
+|`hosted.atomic.coalesceCredits`|`false`, `true`|Sums the deferred credits of one command per row and field; needs `typedTransfers`|
 
-Each key has preconditions (for example, lanes need the typed static book) and a semantic guarantee: the same results, replies and committed state as without the key. Some keys measured no gain on the measured hardware and are kept off by default. Experimental keys (`hosted.atomic.typedTransfers`, `hosted.atomic.coalesceCredits`) are not part of the supported set. The former `hosted.book.*` and `hosted.rows.*` keys no longer exist; the geometry now comes from the bindings in H3 and an explicit old key is a compile error.
+Each key has preconditions (for example, lanes need the typed static book) and a semantic guarantee: the same results, replies and committed state as without the key. Some keys measured no gain on the measured hardware and are kept off by default. The former `hosted.book.*` and `hosted.rows.*` keys no longer exist; the geometry now comes from the bindings in H3 and an explicit old key is a compile error.
 
 Hosted pushdown is a QService (S++ Enterprise) feature. S++ Community runs the same services through its general translation with the same semantics.
 

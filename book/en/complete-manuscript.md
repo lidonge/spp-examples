@@ -5033,7 +5033,7 @@ Known limits, a CPU ladder (estimated, not measured), correctness counts and dat
 
 ## Demo
 
-The public demo uses the official OPEX web client (MIT) as front end and S++ Exchange behind it, on one market between two demo assets. Since 2026-12-06 the public demo runs on the QService-hosted path (memory-mapped request log): it runs the trading core unchanged in an embedded QService host and adds a small S++ demo layer for credit custody: idempotent moves in and out by transfer id, a one-time grant and a net-out limit. After `kill -9` and restart, balances, open orders and order ids are identical. Fills shown in the page history are still kept in adapter memory and are lost on restart.
+The public demo uses the official OPEX web client (MIT) as front end and S++ Exchange behind it, on one market between two demo assets. Since 2026-12-06 the public demo runs on the QService-hosted path: it runs the trading core unchanged in an embedded QService host and adds a small S++ demo layer for credit custody: idempotent moves in and out by transfer id, a one-time grant and a net-out limit. The demo runs one space in memory mode. Balances and open orders are kept in that host and are reset when the process restarts, and the fills shown in the page history are kept in adapter memory and are lost with them. The demo does not use the memory-mapped primary/follower mode of Chapter 20.
 
 
 ---
@@ -5102,7 +5102,7 @@ An S++ Exchange cancellation moves the two entry legs back: the remaining goods 
 
 S++ Exchange slices 4 and 13 (Chapter 38) stop the writer JVM abruptly after committed trades. On reopening, the live book, order holds, wallet balances and retry markers are compared with the committed flow; a two-market test restores a common checkpoint and continues with cancellations. Slice 5 deletes the derived trade rows and rebuilds them from the reopened flow, comparing every field. In the hosted exchange demo, `kill -9` and restart leave balances, open orders and order ids identical.
 
-**Does not cover:** multi-space replica failure in these cases; the demo runs one space with an interim memory-mapped request log (Chapter 20).
+**Does not cover:** multi-space replica failure in these cases; the demo runs one space in memory mode and does not use the memory-mapped primary/follower mode (Chapter 20).
 
 ## Scenario 7 — The Old System as the Answer Key
 
@@ -6641,8 +6641,10 @@ A hosted setting is one line in APP: `hosted.` followed by a dotted name, `=`, a
 |`hosted.matcher.idle`|`spinThenPark`, `spin`|Matcher thread idling; scheduling only|
 |`hosted.rollback`|`journal`, `reverse`|Rollback by reverse transfer on the typed matching path|
 |`hosted.reconcile.fresh`|`array`, `single`|One hidden slot instead of the unordered fresh array|
+|`hosted.atomic.typedTransfers`|`false`, `true`|Typed code for 64-bit quantum moves on the matching thread|
+|`hosted.atomic.coalesceCredits`|`false`, `true`|Sums the deferred credits of one command per row and field; needs `typedTransfers`|
 
-Each key has preconditions (for example, lanes need the typed static book) and a semantic guarantee: the same results, replies and committed state as without the key. Some keys measured no gain on the measured hardware and are kept off by default. Experimental keys (`hosted.atomic.typedTransfers`, `hosted.atomic.coalesceCredits`) are not part of the supported set. The former `hosted.book.*` and `hosted.rows.*` keys no longer exist; the geometry now comes from the bindings in H3 and an explicit old key is a compile error.
+Each key has preconditions (for example, lanes need the typed static book) and a semantic guarantee: the same results, replies and committed state as without the key. Some keys measured no gain on the measured hardware and are kept off by default. The former `hosted.book.*` and `hosted.rows.*` keys no longer exist; the geometry now comes from the bindings in H3 and an explicit old key is a compile error.
 
 Hosted pushdown is a QService (S++ Enterprise) feature. S++ Community runs the same services through its general translation with the same semantics.
 
@@ -6815,9 +6817,23 @@ The generated code asks `spp.lib.CollectionBinding.of("pkg.Class;k=v;...").creat
 |Path|Where the collection is stored|What your class does|
 |---|---|---|
 |Ordinary generated path (the S++ Community runtime)|In **your class**|Every insert, lookup, retirement, rollback and copy calls it|
-|QService hosted push path (S++ Enterprise)|In the host's own arrays, or in the static order book (`spp.lib.RecordLadder` with one `spp.lib.RecordRing` per price level)|See the limitation below|
+|QService hosted push path (S++ Enterprise)|In the static order book (`spp.lib.RecordLadder` with one `spp.lib.RecordRing` per price level) for hot-book classes; in **your class** for any other bound `SppCollection`; otherwise in the host's own arrays|See the hosted path rules below|
 
-**Current limitation on the hosted path.** On the hosted path, custom collection bindings are not yet honoured; row-store bindings are. A class bound to a collection field is used by the ordinary path, but the hosted push unit does not use it as the storage. For a hosted domain the class only influences the layout through the capability markers `spp.lib.HotBookCapability.Ladder` and `spp.lib.HotBookCapability.Queue` (the system-library classes `SteppedOrderedMap` and `MonotonicFifoRing` carry them), and the storage is the system library's. If you need a different structure on the hosted path today, ask for a system-library class; do not rely on a custom class being called there. This section will be updated when the change that lets the hosted unit use a bound custom collection is released.
+**The hosted path.** A collection bound with `bind X.f implementation "Class"` takes effect on the hosted push path. The capability markers `spp.lib.HotBookCapability.Ladder` and `spp.lib.HotBookCapability.Queue` (carried by the system-library classes `SteppedOrderedMap` and `MonotonicFifoRing`) still select the static order book. A collection bound to any other class (a class that implements `spp.lib.SppCollection` and has no hot-book marker) is stored in an instance of that class:
+
+- The generated hosted unit names the binding and the host builds the array from it, exactly as the ordinary path does.
+- Members are ordered by the declared key, first in first out among equal keys. One checkpoint per command makes a failed command roll the collection back.
+- A bound array serves no key lookup, so generated range reads fall back to their filter. This costs speed, never results. A class that wants the speed of the static book implements the capability markers.
+- A unit with such a binding runs on the host's generic engine, not the fast engine.
+
+The compiler fails with `PUSH_COLLECTION_BINDING_UNSUPPORTED`, never a silent default, when:
+
+- the class is not on the compiler classpath;
+- the class does not implement `SppCollection`;
+- the class has no public no-argument constructor, or rejects its parameters;
+- the group also needs the host's fast engine: a static book, `hosted.atomic.typedTransfers`, `hosted.lanes.fused`, `hosted.rollback = reverse`, `hosted.reports = tuples` or a bound row store.
+
+With no such binding the generated unit is byte-identical to the unit without it.
 
 ## I4 Writing a Collection Class
 
@@ -7003,8 +7019,8 @@ group value OrderBook Market on MarketAccount.symbol;
 schedule reconcile(config, market, report) after recordBuy, recordSell;
 /* quantumStore localValues { ... } and primary { ... } declare local quantum attributes and primary keys; they are not performance keys */
 hosted.reconcile.fresh = single;
-hosted.atomic.typedTransfers = true;     // Experimental
-hosted.atomic.coalesceCredits = true;    // Experimental
+hosted.atomic.typedTransfers = true;
+hosted.atomic.coalesceCredits = true;
 bind Position rows implementation "spp.lib.LongColumnStore" { columns: "balance"; capacity: "1048576"; };
 bind MarketAccount rows implementation "spp.lib.LongColumnStore" { columns: "cash"; capacity: "4096"; };
 hosted.reports = tuples;
@@ -7022,13 +7038,13 @@ Everything from `push group` onward is the S++ Enterprise hosted path (QService)
 |`bind BookQueue.items implementation "spp.lib.MonotonicFifoRing" {capacity, layoutCold, layoutColdArrays}`|One FIFO ring per price level; an insert is an append|`ordered by acceptNo` must only grow; a smaller key fails with `SPP_COLLECTION_NOT_MONOTONIC`. `layoutCold` keeps a field on the stable row; `layoutColdArrays` keeps the column positions of the cold references in arrays parallel to the ring|
 |`hosted.reconcile.fresh = single`|The unordered `fresh` array becomes one hidden slot|At most one append between clears; a second one fails with `PUSH_FRESH_NOT_SINGLE`|
 |`bind Position rows` and `bind MarketAccount rows` with `spp.lib.LongColumnStore`|Balances live in preallocated `long[]` columns; the row keeps only a position|Each column is a scalar quantum field declared `as long(...)`. A full store fails closed with `PUSH_ROW_COLUMNS_FULL`; it never grows silently|
-|`hosted.atomic.typedTransfers = true`|Typed code for 64-bit quantum transfers on the matching thread|**Experimental.** On a measurement of its own it was neutral; `layoutColdArrays` and `hosted.rollback = reverse` depend on it|
-|`hosted.atomic.coalesceCredits = true`|Sums the deferred credits of one command per row and field and settles each sum with one compare-and-set|**Experimental.** Needs `typedTransfers`. Credits stay invisible until commit and each one is precision-checked|
+|`hosted.atomic.typedTransfers = true`|Typed code for 64-bit quantum transfers on the matching thread|Documented APP key. Matching thread only. On a measurement of its own it was neutral end to end (memory-bound): use it for the shorter matching-thread path, not as a speed claim. `layoutColdArrays` and `hosted.rollback = reverse` depend on it|
+|`hosted.atomic.coalesceCredits = true`|Sums the deferred credits of one command per row and field and settles each sum with one compare-and-set|Documented APP key. Needs `typedTransfers`, otherwise a generation error. Credits stay invisible until commit; each one is precision-checked and the sum is checked at settle|
 |`hosted.reports = tuples`|Report rows are written as fixed-size tuples, with no array of report objects|Report element types are String and 64-bit decimals only (at most four words and two strings); otherwise generation refuses. Same reply bytes and snapshot as `rows`|
 |`hosted.lanes.fused = true`|Each lane service converts only the participants it reads|Needs typed lane rounds. Same order of rounds, results, replies and snapshot|
 |`hosted.rollback = reverse`|Rollback is a reverse transfer, newest first, in one pass|Records (slot, signed amount) instead of old values; needs `typedTransfers`|
 
-The keys `hosted.atomic.typedTransfers` and `hosted.atomic.coalesceCredits` are Experimental: they are not in the supported key set of Appendix H, may change or be removed, and the configuration above depends on the first of them. Do not use them in production APP without that in mind.
+The keys `hosted.atomic.typedTransfers` and `hosted.atomic.coalesceCredits` are documented APP keys (Appendix H). With both off the generated output is byte-identical to the output without them; with them on, the committed state and replies are the same (checked by replaying the OPEX regression cases with both keys on).
 
 ## I9 Measured Result
 
@@ -7036,7 +7052,6 @@ The APP above was run on the unchanged S++ Exchange business source. The numbers
 
 ## I10 Limits of This Appendix
 
-- Hosted custom collections: see the limitation in I3.
-- `hosted.atomic.typedTransfers` and `hosted.atomic.coalesceCredits` are Experimental (I8).
+- A custom collection bound on the hosted path runs on the generic engine and serves no key lookup (I3).
 - The conformance test is source only; there is no ready-made test jar (I4).
-- Today a custom collection class cannot provide its own hosted storage. Row stores do not have this restriction.
+- A custom collection cannot be combined, in one hosted group, with the static book, typed transfers, fused lanes, reverse rollback, tuple reports or a bound row store (`PUSH_COLLECTION_BINDING_UNSUPPORTED`).
