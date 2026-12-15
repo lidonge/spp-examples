@@ -106,6 +106,7 @@ ALLOWED_GITHUB_PATHS |= {'/lidonge/spp-examples/tree/main/demos/' + _name
                          for _name in json.loads((Path(__file__).resolve().parent.parent / 'demos' / 'facts.json').read_text())['demos']}
 # Live demos are deployed separately from this build; their routes are not expected in dist.
 EXTERNAL_ROUTES = ('/demo/',)
+MEDIA_FILE = re.compile('/media/(?:' + '|'.join(re.escape(v['id']) for s in json.loads((Path(__file__).resolve().parent / 'videos.json').read_text()) for v in s['items']) + r')\.(?:mp4|jpg|vtt)')
 FORBIDDEN = re.compile(r'XBOD|CBOD', re.I)
 POLICY_ROUTES = ('/pricing/', '/terms/', '/privacy/', '/refund/')
 SUPPORT_LINK = 'mailto:support@servpp.com'
@@ -184,6 +185,8 @@ for page, parsed in pages.items():
         link = urlsplit(href)
         if link.path.startswith(EXTERNAL_ROUTES):
             continue
+        if MEDIA_FILE.fullmatch(link.path):
+            continue  # self-hosted videos are uploaded to the server's /media/ and are not in git
         if link.hostname and link.hostname.lower() in {'github.com', 'www.github.com', 'raw.githubusercontent.com'}:
             if link.hostname.lower() != 'github.com' or link.path.rstrip('/') not in ALLOWED_GITHUB_PATHS:
                 errors.append(f'{page.relative_to(root)}: unapproved GitHub repository link: {href}')
