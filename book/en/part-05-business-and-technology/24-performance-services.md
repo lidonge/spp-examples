@@ -73,7 +73,7 @@ Take a card authorization:
 
 Steps 1, 2 and 4 grow with more instances and more partitions. Step 3 sets the ceiling for the whole system. The authorization record stays an ordinary business entity; it is not folded into the quantum log, so it can be partitioned like any other table.
 
-Two consequences follow. A single-node benchmark of one business service does not measure the system's throughput, because its scalable parts were not scaled. And performance work belongs first to the quantum core, the central store or QService, while the rest is a deployment choice made in APP and PHY: partitions, replicas and instance counts.
+Two consequences follow. A single-node benchmark of one business service does not measure the system's throughput, because its scalable parts were not scaled. And performance work belongs first to the quantum core, such as the standard quantum store in the application database or QService, while the rest is a deployment choice made in APP and PHY: partitions, replicas and instance counts.
 
 ## Optimisation Layers
 

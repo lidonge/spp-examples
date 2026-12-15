@@ -143,7 +143,7 @@ Two decisions are kept apart, and the transaction coordinator and space coordina
 |LOCAL (S++ Community)|Supported source shapes|Supported source shapes|
 |Seata TCC and AT; DTM TCC (S++ Enterprise)|Implemented for the Petstore slice; reverse-transfer TCC planned|Seata has no Node client and is not offered; DTM is in development|
 |QService, topology T2 (S++ Enterprise)|Planned generated wiring|Available in 26.12: the target emits the Nest client and the sidecar configuration from PHY; a Java space-coordinator sidecar runs on the same host over loopback TLS 1.3. One application and memory spaces in this release|
-|Central quantum store, SAGA, Temporal|Planned|Planned|
+|SAGA, Temporal|Planned|Planned|
 
 ![Figure 22.3 — Where the space coordinator runs: inside the application or as a sidecar (T2)](../figures/part-04-consistency-and-execution/22-coordinator-topologies.svg)
 

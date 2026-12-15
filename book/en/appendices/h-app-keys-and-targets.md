@@ -190,7 +190,7 @@ Optimisations are never selected by a property. A guard test fails the build if 
 |Compiler, language, all three emit targets|Yes, unrestricted|Same compiler|
 |Process model|One process, LOCAL transactions, one database|Several processes and databases|
 |Distributed transactions (Seata AT and TCC, DTM TCC, Saga)|Not offered|Open-source engines with generated fences and compensation|
-|QService (space coordinator, central quantum store, hosted pushdown)|Not included|Yes|
+|QService (memory mode or Disk edition, with space coordinator and hosted pushdown)|Not included|Yes|
 |Hosted `hosted.*` keys and lane entry|The services run through general translation, same semantics|Yes|
 
 The compiler is never crippled in Community: limits apply only to the distributed and high-performance modules.

@@ -60,8 +60,16 @@ def build_manuals(base, output, header, links_extension):
         if path.suffix == '.md':
             md = markdown.Markdown(extensions=['tables', 'fenced_code', 'toc', links_extension()])
             md.source, md.pages, md.repository_references = path.resolve(), pages, 0
-            body = md.convert(path.read_text())
-            title = next(line[2:] for line in path.read_text().splitlines() if line.startswith('# '))
+            source = path.read_text()
+            if relative == 'sdk-tools/docs/builtin-technical-services.md':
+                # Apply the current edition wording after verifying the pinned upstream source.
+                source = source.replace(
+                    'client and QService publishing (`calc deploy`, `prefab deploy`) and the high-performance\n'
+                    'central quantum store are S++ Enterprise modules.',
+                    'client and QService publishing (`calc deploy`, `prefab deploy`) are S++ Enterprise modules.',
+                )
+            body = md.convert(source)
+            title = next(line[2:] for line in source.splitlines() if line.startswith('# '))
             assert md.repository_references == 0, f'Unpublished SDK reference: {relative}'
         else:
             lines = ''.join(f'<span class="source-line" id="L{i}"><a class="line-number" href="#L{i}">{i}</a><code>{html.escape(line)}</code></span>'

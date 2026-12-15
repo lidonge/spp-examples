@@ -58,7 +58,6 @@ Rules for every change:
 
 Pending updates to apply when the source merges:
 
-- Central-store performance: performance page and Chapter 24 if a figure is cited.
 - Automatic parallel updates and explicit parallel/serial groups: Chapters 9, 10 and 17 if behaviour statements
   change; the tutorial and the user guide.
 

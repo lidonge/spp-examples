@@ -2206,9 +2206,9 @@ A calculation followed by a quantum update on the same path within a transaction
 
 ## Split Storage: Phases and Reverse Transfers
 
-Outside LOCAL, the quantum positions and the ordinary tables may sit in different resources: for example a central quantum store and a separate order database. There is no single database transaction that covers both. The plan then runs in *phases*:
+When quantum positions are held in QService and ordinary tables are held in an application database, the two resources commit separately. The plan runs in *phases*:
 
-1. The quantum group settles and commits in the quantum store. The money has moved.
+1. The quantum group settles and commits in QService. The money has moved.
 2. The ordinary updates commit in their own database.
 
 Suppose step 2 fails: the order database rejects `insertReceipt`. The transfer of step 1 is already committed, and a later ordinary rollback cannot undo it. The runtime therefore *reverses* it: it applies the opposite transfer, `merchant.cash -> buyer.wallet` with the same amount, under the original request's identity, so the reversal happens once. The scenario contains no code for this. There is no undo log of old balances; the reversal is just another conserved transfer (Chapter 21 explains why this keeps later activity intact).
@@ -2221,8 +2221,6 @@ If several ordinary phases commit one after another, each in its own local trans
 
 A plan must state which recovery each phase has. A combination that has no recovery should be rejected at build or startup, not patched with invented compensation. Joint success across phases is weaker than an atomic commit in one resource, and the result reports which phases committed.
 
-Where the quantum group itself runs, a central store in the application database or the QService conservation executor, is chosen in PHY. Chapter 20 describes those execution modes.
-
 ### Mixed transactions in S++ Community
 
 In a single process, the generated plan settles quantum transfers first. A calculation such as `confirmPetReservation` can then prepare the next ordinary write. LOCAL and XA stages on the same JDBC data source share one local transaction that commits last. AT writes on that resource join it. Community rejects a LOCAL or XA group that would need a second data source. A single-resource AT or XA block uses a local JDBC transaction. If the AT or XA block requires writes through a second data source, the SDK reports `SPP_XA_MULTI_DATASOURCE`. This can surface during deployment validation when resources are known, or at the call that attempts the conflicting write. Use one data source for the block or configure an S++ Enterprise transaction coordinator such as Seata or DTM.
@@ -2231,7 +2229,7 @@ For each independently committed AT or SAGA stage, generated writes capture the 
 
 If another writer has changed a row since commit, recovery preserves that change and reports `AT_COMPENSATION_CONFLICT` or `SAGA_COMPENSATION_CONFLICT` with outcome `UNKNOWN`. An uncertain commit also requires reconciliation. Request-local images cannot recover a process crash. Chapter 21 describes the separate Enterprise compensation rules.
 
-Where the quantum group itself runs, a central store in the application database or the QService conservation executor, is chosen in PHY. Chapter 20 describes those execution modes.
+PHY selects the quantum execution mode. S++ Community runs in one process and keeps business data and quantum positions in the application database through the standard quantum store. Distributed deployments use QService in memory mode or Disk edition, or TCC when each domain must keep its own database. Chapter 20 describes these execution modes.
 
 ## Nested Boundaries
 
@@ -2320,7 +2318,7 @@ Explicit boundaries and checked deployment capabilities turn "these changes hold
 
 # Chapter 20 — Quantum Transfers, Bounds and Settlement Execution
 
-Balances and stock change under heavy competition. "There was enough when I looked" is not enough: the check must hold at the moment the value actually moves. Quantum properties and quantum services make this explicit. This chapter covers how a transfer is written, how its limits (bounds) are checked, what one command means, and where the transfers are executed: in a central store or in QService.
+Balances and stock change under heavy competition. "There was enough when I looked" is not enough: the check must hold at the moment the value actually moves. Quantum properties and quantum services make this explicit. This chapter covers how a transfer is written, how its limits (bounds) are checked, what one command means, and how the execution mode determines where transfers settle.
 
 ## Quantum Properties and Transfers
 
@@ -2365,7 +2363,7 @@ A quantum update may use locals, `if`, bounded `for`-each loops, `break` and `co
 
 Sometimes the amount itself depends on a balance: sweep half of a wallet into savings, or move whatever lies above a reserve. If the application read the balance first and sent a fixed amount afterwards, two requests could both read 100 and both move 50. The wallet would end at 0, while two sweeps one after the other must leave 25.
 
-How this is carried out depends on the mode. In the central store the amount is evaluated by the store that holds the position, inside the locked step, after it has locked the positions. In QService the typed and logical vote commands carry fixed deltas. Apply, correction and retry all reuse the same delta vector, and that path has no server-side amount evaluation: an executor that has not declared the capability rejects any request that would need it. A hosted vote group instead evaluates its expressions in each space separately and compares the result codes and result bytes. An amount that depends on a balance can therefore differ between spaces, and a difference goes through correction.
+How this is carried out depends on the mode. In the standard quantum store in the application database, the amount is evaluated by the store that holds the position, inside the locked step, after it has locked the positions. In QService the typed and logical vote commands carry fixed deltas. Apply, correction and retry all reuse the same delta vector, and that path has no server-side amount evaluation: an executor that has not declared the capability rejects any request that would need it. A hosted vote group instead evaluates its expressions in each space separately and compares the result codes and result bytes. An amount that depends on a balance can therefore differ between spaces, and a difference goes through correction.
 
 ```spp
 quantum update sweepHalf(Wallet, Savings) {
@@ -2498,21 +2496,21 @@ If a committed transfer has to be undone, for example because a later phase fail
 
 ## Where Transfers Are Executed
 
-The same quantum services can run in three ways. They exclude each other, and the PHY profile selects one:
+The PHY profile selects where the same quantum services settle. For distributed deployments, use QService in memory mode or Disk edition. Use TCC when each domain must keep its own database.
 
 |Mode|Who applies the transfers|Idempotency and reversal|
 |---|---|---|
-|Central quantum store|One store shared by all domains of the application; cross-domain transfers are local by design|Framework idempotency store|
-|QService|A separate conservation executor receives each transaction's transfers as one command|Inside the service: request identity, audit evidence and reversal by negated deltas|
-|TCC (S++ Enterprise)|Try/confirm/cancel branches on each domain's own tables: APP names the reserved columns, the compiler generates the three phases and the open-source DTM server coordinates|DTM sub-transaction barrier in each domain database; reversal as the saga's compensating branch|
+|Single process (S++ Community)|Business data and quantum positions share the application database through the standard quantum store|Framework idempotency store|
+|QService (memory mode or Disk edition)|A separate conservation executor receives each transaction's transfers as one command|Inside the service: request identity, audit evidence and reversal by negated deltas|
+|TCC (S++ Enterprise)|Each domain keeps its own database and runs try, confirm and cancel on its own tables. APP names the reserved columns, the compiler generates the three phases and the open-source DTM server coordinates|DTM sub-transaction barrier in each domain database; reversal as the saga's compensating branch|
 
-![Figure 20.2 — Three ways to execute the same quantum services, selected in PHY](../en/figures/part-04-consistency-and-execution/20-execution-modes.svg)
+![Figure 20.2 — Single-process settlement and two distributed execution modes](../en/figures/part-04-consistency-and-execution/20-execution-modes.svg)
 
-*Figure 20.2 — Three ways to execute the same quantum services, selected in PHY.*
+*Figure 20.2 — Single-process settlement and two distributed execution modes.*
 
 *Idempotency* means that a request sent twice has its effect once; the second attempt gets the first result. *TCC* (try, confirm, cancel) is a distributed-transaction pattern: each participant first reserves the change (try), then makes it final (confirm) or releases it (cancel).
 
-Switching mode replaces only the PHY profile (TCC also names its reserved columns in the APP tables). The SPP models and the APP conservation declarations stay the same, and the same tests must agree on every mode. A distributed transaction coordinator, open source where possible, is likewise a PHY choice. S++ Community, the open-source edition, runs an application in one process with the standard central quantum store in the application database. QService, the high-performance central quantum store, multi-process deployment and the distributed transaction engines are S++ Enterprise modules.
+Switching mode replaces only the PHY profile (TCC also names its reserved columns in the APP tables). The SPP models and the APP conservation declarations stay the same, and the same tests must agree on every mode. A distributed transaction coordinator, open source where possible, is likewise a PHY choice. S++ Community, the open-source edition, runs an application in one process with the standard central quantum store in the application database. Multi-process deployment and the distributed transaction engines are S++ Enterprise modules. Several application processes can use QService, each with a dedicated space coordinator or through a shared gateway.
 
 With S++ Enterprise, several domains can share one QService. The application binds every domain's quantum store to the same endpoint and namespace. A consumer domain whose quantum roles are all played by other domains declares no store of its own. One transaction then reaches the service as one command, covering every store it touches. Stores bound to a different service are still reported as a distributed transfer, which is not yet supported. Each domain contributes its own quantum definitions to the shared store; an attribute declared by several domains must be declared identically, or deployment fails with `QUANTUM_DEFINITION_CONFLICT`, naming both domains. A play that moves no quantum needs no transaction coordinator in any transaction mode, because the consumer only reads the provider's record. The service enforces call bounds itself, inside the command, so no leg is applied when a bound is violated. The committed value of a position can also be read from the service without a transaction. The client reads the quantum facts of repository objects through that committed read, so a scenario sees its own settled commands. A position is opened, idempotently, once its owner object has committed.
 
@@ -3060,7 +3058,7 @@ Two decisions are kept apart, and the transaction coordinator and space coordina
 |LOCAL (S++ Community)|Supported source shapes|Supported source shapes|
 |Seata TCC and AT; DTM TCC (S++ Enterprise)|Implemented for the Petstore slice; reverse-transfer TCC planned|Seata has no Node client and is not offered; DTM is in development|
 |QService, topology T2 (S++ Enterprise)|Planned generated wiring|Available in 26.12: the target emits the Nest client and the sidecar configuration from PHY; a Java space-coordinator sidecar runs on the same host over loopback TLS 1.3. One application and memory spaces in this release|
-|Central quantum store, SAGA, Temporal|Planned|Planned|
+|SAGA, Temporal|Planned|Planned|
 
 ![Figure 22.3 — Where the space coordinator runs: inside the application or as a sidecar (T2)](../en/figures/part-04-consistency-and-execution/22-coordinator-topologies.svg)
 
@@ -3391,7 +3389,7 @@ Take a card authorization:
 
 Steps 1, 2 and 4 grow with more instances and more partitions. Step 3 sets the ceiling for the whole system. The authorization record stays an ordinary business entity; it is not folded into the quantum log, so it can be partitioned like any other table.
 
-Two consequences follow. A single-node benchmark of one business service does not measure the system's throughput, because its scalable parts were not scaled. And performance work belongs first to the quantum core, the central store or QService, while the rest is a deployment choice made in APP and PHY: partitions, replicas and instance counts.
+Two consequences follow. A single-node benchmark of one business service does not measure the system's throughput, because its scalable parts were not scaled. And performance work belongs first to the quantum core, such as the standard quantum store in the application database or QService, while the rest is a deployment choice made in APP and PHY: partitions, replicas and instance counts.
 
 ## Optimisation Layers
 
@@ -6771,7 +6769,7 @@ Optimisations are never selected by a property. A guard test fails the build if 
 |Compiler, language, all three emit targets|Yes, unrestricted|Same compiler|
 |Process model|One process, LOCAL transactions, one database|Several processes and databases|
 |Distributed transactions (Seata AT and TCC, DTM TCC, Saga)|Not offered|Open-source engines with generated fences and compensation|
-|QService (space coordinator, central quantum store, hosted pushdown)|Not included|Yes|
+|QService (memory mode or Disk edition, with space coordinator and hosted pushdown)|Not included|Yes|
 |Hosted `hosted.*` keys and lane entry|The services run through general translation, same semantics|Yes|
 
 The compiler is never crippled in Community: limits apply only to the distributed and high-performance modules.

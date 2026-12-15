@@ -35,8 +35,7 @@ and the implementation's commercial terms. Update the digest whenever the review
 manual changes. Commercial documents are excluded from the Community sample download.
 
 `/editions/` states which features are in S++ Community and which in S++ Enterprise
-(distributed deployment, transaction engines, QService and the high-performance
-central quantum store). `/releases/26.12/` holds the S++ 26.12 "Altair" release notes
+(distributed deployment, transaction engines and QService). `/releases/26.12/` holds the S++ 26.12 "Altair" release notes
 (released 2026-12-14, with patches 26.12.1 on 2026-12-14 and 26.12.2 on 2026-12-15).
 `/reference/string-operators/` holds the text operator reference. These pages are generated from `site_pages.py`.
 
