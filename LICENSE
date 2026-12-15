@@ -1,6 +1,6 @@
 # License scope
 
-The MIT license below applies to `demos/`, `website/`, `tools/`, build configuration and associated code documentation, except material carrying its own notice.
+The MIT license below applies to `demos/`, `examples/`, `website/`, `tools/`, build configuration and associated code documentation, except material carrying its own notice.
 
 **It does not apply to `book/`.** The publicly readable book, its manuscripts, publications and companion references are all rights reserved under `book/COPYRIGHT.md`. No Creative Commons or open-source license is granted for the book.
 
