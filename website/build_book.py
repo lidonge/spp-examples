@@ -50,7 +50,7 @@ class PublicLinks(Treeprocessor):
                 node.set('href', '/book/copyright/')
                 continue
             parsed = urlsplit(href)
-            if parsed.scheme or parsed.netloc or not parsed.path:
+            if parsed.scheme or parsed.netloc or not parsed.path or parsed.path.startswith('/'):
                 continue
             target = (self.md.source.parent / unquote(parsed.path)).resolve()
             if target in self.md.pages:
