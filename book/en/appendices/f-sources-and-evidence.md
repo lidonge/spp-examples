@@ -159,7 +159,7 @@ The same `.spptest` suites can run against every emit target (Appendix H). The t
 |IBM GENAPP|842|842|842|842|
 |Bank deposit|90|90|90|90|
 |Petstore|42 (+1 skipped)|68|68|28|
-|Credit card platform|269|269|269|269|
+|Credit card platform|291|291|291|291|
 
 Petstore counts differ per runtime because each runtime's suite has its own test set; they are not meant to be equal. GENAPP's generated project uses no database tables, so the PostgreSQL run verifies datasource wiring, not DB-backed logic.
 

@@ -3290,7 +3290,7 @@ schedule reconcile(config, market, report) after recordBuy, recordSell;
 </table>
 <p>The NestJS target is newer: the acceptance gate defined for it is the same Invoicing and Wallet ledger cases on PostgreSQL 16, and the book gives no TypeScript count for those cases until that run is published; the credit card case below is the only TypeScript count reported. The Spring parity run covers one database per application; multiple databases, network failures and the distributed modes above are outside it.</p>
 <blockquote>
-<p><strong>Case: an open credit card platform.</strong> <a href="https://github.com/lidonge/spp-credit-card"><code>spp-credit-card</code></a> is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its sixteen domain packages hold 111 scenarios, and the S++ sources are the requirements: no separate rule catalogue exists. It has 269 native S++ tests, built and run in CI against the public S++ Community SDK. It runs on the native S++ Community runtime, and the same 269 tests pass on the TypeScript target (Node 22 with PostgreSQL 16) and on the Spring Boot with MyBatis target (H2 and PostgreSQL 16, none skipped). A cross-domain call that has neither a fake nor a locally deployed provider fails loudly instead of passing. The S++ Enterprise deployment is planned, not yet available.</p>
+<p><strong>Case: an open credit card platform.</strong> <a href="https://github.com/lidonge/spp-credit-card"><code>spp-credit-card</code></a> is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its fifteen Community domain packages hold 114 scenarios, and the S++ sources are the requirements: no separate rule catalogue exists. It has 291 native S++ test cases, built and run in CI against the public S++ Community SDK. It runs on the native S++ Community runtime, and the same 291 tests pass on the TypeScript target (Node 22 with PostgreSQL 16) and on the Spring Boot with MyBatis target (H2 and PostgreSQL 16, none skipped). A cross-domain call that has neither a fake nor a locally deployed provider fails loudly instead of passing. The S++ Enterprise deployment is planned, not yet available.</p>
 </blockquote>
 <h2 id="numbers-and-environments">Numbers and Environments<a class="headerlink" href="#numbers-and-environments" title="Permanent link">¶</a></h2>
 <p>SPP states the precision and rounding of a number, for example <code>decimal(15,2)</code>, or <code>decimal(15,0,DOWN)</code> with an explicit rounding mode. APP and PHY choose how it is stored and held in memory. An application may declare the in-memory decimal representation in APP, for example <code>decimal default (32,14) as long128;</code> (Chapter 24). If a representation cannot hold a value exactly, the conversion must fail with an error; it must never silently change the amount.</p>
@@ -6502,10 +6502,10 @@ for suffix in (&quot;.spp&quot;, &quot;.enum&quot;, &quot;.app&quot;, &quot;.phy
 </tr>
 <tr>
 <td>Credit card platform</td>
-<td>269</td>
-<td>269</td>
-<td>269</td>
-<td>269</td>
+<td>291</td>
+<td>291</td>
+<td>291</td>
+<td>291</td>
 </tr>
 </tbody>
 </table>
@@ -6667,11 +6667,11 @@ for suffix in (&quot;.spp&quot;, &quot;.enum&quot;, &quot;.app&quot;, &quot;.phy
 </tr>
 <tr>
 <td>Scenario (front-end entry, orchestration only)</td>
-<td><code>Scenario pay(Account, Req) { findAccount by Req; identify(account); transaction { updateAccount; } }</code></td>
+<td><code>Scenario pay(Account, Req) { findAccount by req; identify(account); transaction { updateAccount; } }</code></td>
 </tr>
 <tr>
 <td>Read-only scenario</td>
-<td><code>readonly Scenario showAccount(Account, Req) { findAccount by Req; identify(account); }</code></td>
+<td><code>readonly Scenario showAccount(Account, Req) { findAccount by req; identify(account); }</code></td>
 </tr>
 <tr>
 <td>Scenario alias</td>
@@ -6681,7 +6681,7 @@ for suffix in (&quot;.spp&quot;, &quot;.enum&quot;, &quot;.app&quot;, &quot;.phy
 </table>
 <p>Parameters are <strong>types only</strong>. <code>f(Account, Req)</code> is legal; the body uses the short name, which defaults to the lower-camel type name (arrays add <code>s</code>). <code>f(Account a)</code> and <code>f(Account, Account)</code> are errors: model a second participant of the same type as a Role (<code>take Account as Dest;</code>). A scenario that updates needs a <code>Contract</code> participant. A scenario cannot loop, and service and type names that differ only in the case of the first letter clash.</p>
 <p>Scenarios are serial by default; write <code>Scenario parallel name(...)</code> only for a parallel one. Control forms inside a scenario are <code>if ... else</code>, <code>serial { }</code>, <code>parallel { }</code>, <code>transaction { }</code>, <code>transaction REQUIRES_NEW { } fail { }</code> and the guarded call <code>present { updateAccount; };</code>. A failing plain check directly inside <code>transaction { }</code> rolls it back; <code>present, breakTransaction;</code> rolls back from any depth.</p>
-<p>Keyed reads:</p>
+<p>Keyed reads use participant short names:</p>
 <table>
 <thead>
 <tr>
@@ -6691,19 +6691,19 @@ for suffix in (&quot;.spp&quot;, &quot;.enum&quot;, &quot;.app&quot;, &quot;.phy
 </thead>
 <tbody>
 <tr>
-<td><code>findAccount by Req;</code></td>
+<td><code>findAccount by req;</code></td>
 <td>The key fields flow from the participant through <code>take</code>; APP declares the primary key</td>
 </tr>
 <tr>
-<td><code>findX by A, B.field = CONST;</code></td>
+<td><code>findX by a, b.field = CONST;</code></td>
 <td>Keys from several participants and a constant</td>
 </tr>
 <tr>
-<td><code>findAccount by Account.code = "X";</code></td>
+<td><code>findAccount by account.code = "X";</code></td>
 <td>A literal key</td>
 </tr>
 <tr>
-<td><code>unique findAccount by Req else Rej.BAD;</code></td>
+<td><code>unique findAccount by req else Rej.BAD;</code></td>
 <td>Exactly one row, otherwise the named rejection</td>
 </tr>
 </tbody>
@@ -6908,7 +6908,7 @@ atomic calculate sample(Doc) {
 </tr>
 <tr>
 <td>Keys from other participants</td>
-<td><code>findAccount by Selection, Pub;</code></td>
+<td><code>findAccount by selection, pub;</code></td>
 </tr>
 <tr>
 <td>Call a calculate per element</td>
