@@ -27,7 +27,7 @@ S++ Community is free and open source (single process). Subscriptions (PLUS, PRO
 
 <h3 id="qservice-disk">QService Disk edition</h3>
 
-QService Disk edition is for small and mid-sized businesses. It stores durable state in memory-mapped files across a primary space and a replica space. The space coordinator runs in the application.
+QService Disk edition is for small and mid-sized businesses. It stores durable state in memory-mapped files across a primary space and a replica space. The space coordinator runs in the application. Each transaction is acknowledged after its data is flushed to disk, so throughput grows with the number of concurrent callers and latency depends on the disk; for lower latency use an SSD with power-loss protection.
 
 | Plan | Licensed sustained throughput | Monthly list price (USD) |
 | --- | --- | --- |

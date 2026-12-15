@@ -307,7 +307,7 @@ def home():
 <section class="band"><div class="wrap"><div class="split">
 <div id="pricing"><p class="kicker">Pricing</p><h2>Free to write and run your own S++.</h2><p>Writing your own S++ is free: write, compile, generate, test and run in production with no metering. S++ Community, the open-source edition, is complete for single-process applications and uses the same fully optimised compiler as S++ Enterprise; Enterprise adds distributed deployment and transaction coordination (built on open-source Seata and DTM). The central database store has been removed from the Enterprise product plan.</p>
 <h3>QService Disk edition</h3>
-<p>For small and mid-sized businesses, Disk edition stores durable state in memory-mapped files across a primary space and a replica space. The space coordinator runs in the application.</p>
+<p>For small and mid-sized businesses, Disk edition stores durable state in memory-mapped files across a primary space and a replica space. The space coordinator runs in the application. Each transaction is acknowledged after its data is flushed to disk, so throughput grows with the number of concurrent callers and latency depends on the disk; for lower latency use an SSD with power-loss protection.</p>
 <ul>
 <li><strong>Starter</strong> covers up to 1,000 transactions per second (TPS) for USD 199/month.</li>
 <li><strong>Growth</strong> covers up to 5,000 TPS for USD 499/month.</li>
