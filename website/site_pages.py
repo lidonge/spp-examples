@@ -9,6 +9,8 @@ import json
 import re
 import sys
 
+import markdown
+
 BASE = Path(__file__).resolve().parent
 CONFIG = json.loads((BASE / 'site_config.json').read_text())
 SUPPORT_EMAIL = 'support@servpp.com'
@@ -29,6 +31,7 @@ EXCHANGE_SOURCE = GITHUB_EXAMPLES + '/tree/main/demos/opex-exchange'
 NAV = [
     ('product', '/product/', 'Product'),
     ('conversion', '/conversion/', 'Conversion'),
+    ('industries', '/industries/', 'Industries'),
     ('performance', '/performance/', 'Performance'),
     ('credit-card', '/credit-card/', 'Credit card'),
     ('demos', '/demos/', 'Live demos'),
@@ -61,7 +64,7 @@ def footer():
     return f'''<footer class="site-footer"><div class="footer-grid">
 <div><a href="/" class="footer-logo" aria-label="S++ home">S++</a><p>S++ makes core business systems readable and reviewable by humans again.</p><p>Sales: <a href="mailto:{SALES_EMAIL}">{SALES_EMAIL}</a><br>Support: <a href="mailto:{SUPPORT_EMAIL}">{SUPPORT_EMAIL}</a></p></div>
 <div><h2>Product</h2><ul><li><a href="/product/">Language: SPP, APP, PHY</a></li><li><a href="/product/qservice/">QService</a></li><li><a href="/product/testing/">Testing and debugging</a></li><li><a href="/conversion/">Legacy conversion</a></li><li><a href="/cobol-to-java/">COBOL to Java conversion tool</a></li><li><a href="/ai-legacy-migration/">Legacy code migration using AI</a></li><li><a href="/cics-db2-migration/">CICS to Java migration</a></li><li><a href="/performance/">Performance and test data</a></li><li><a href="/editions/">Community and Enterprise</a></li><li><a href="/credit-card/">Open credit card platform</a></li><li><a href="/releases/26.12/">Release notes: S++ 26.12</a></li></ul></div>
-<div><h2>Explore</h2><ul><li><a href="/demos/">Live demos</a></li><li><a href="/resources/">Documentation</a></li><li><a href="/book/">The book</a></li><li><a href="/articles/">Articles</a></li><li><a href="/pricing/">Pricing</a></li><li><a href="/get-started/">Get started</a></li><li><a href="/contact/">Contact</a></li></ul></div>
+<div><h2>Explore</h2><ul><li><a href="/industries/">Industries</a></li><li><a href="/demos/">Live demos</a></li><li><a href="/resources/">Documentation</a></li><li><a href="/book/">The book</a></li><li><a href="/articles/">Articles</a></li><li><a href="/pricing/">Pricing</a></li><li><a href="/get-started/">Get started</a></li><li><a href="/contact/">Contact</a></li></ul></div>
 <div><h2>Company</h2><ul><li><a href="/investors/">Investors</a></li><li><a href="{GITHUB_BASIC}">S++ Community (open source)</a></li><li><a href="{GITHUB_EXAMPLES}">Examples repository</a></li><li><a href="https://platform.servpp.top/login">ServPP Platform</a></li></ul></div>
 </div><div class="footer-bottom"><span>&copy; <span id="year">2026</span> ServPP, operated by AetherHome LLC</span><span>Demo and website code: MIT. The book: all rights reserved.</span></div></footer>'''
 
@@ -145,6 +148,10 @@ SNIPPET_QUERY = '''repository events
 
 persist balances insert keys (accountNumber, currencyCode) ...'''
 
+SNIPPET_CARDDEMO = '''quantum update applyBillPayment(BillPaymentAccount, BillPaymentLeg, BillPaymentPlan) {
+    billPaymentAccount.balance -> billPaymentLeg.clearing : billPaymentPlan.amount;
+}'''
+
 SNIPPET_ROLE = '''// SPP: business service
 atomic check checkOrderOwner(Buyer, ShopOrder) {
     require(shopOrder.buyer == buyer,
@@ -204,18 +211,17 @@ def banking_band():
     """Owner 12-13: banking promotion. Every claim links to measured evidence; hardware lines live on /performance/."""
     return '''<section class="band band-dark" id="core-banking"><div class="wrap"><p class="kicker">Core banking on QService</p>
 <h2>A core banking system that keeps growing. Performance, accuracy and reliability stop being the bottleneck.</h2>
-<p class="lead">Write the bank&#39;s rules once in S++. QService, part of S++ Enterprise, executes every money movement as a conserved transfer, and you add capacity by adding parallel work, not by rewriting the core.</p>
+<p class="lead">Write the bank&#39;s rules once in S++. QService executes every money movement as a conserved transfer, and capacity grows without rewriting the core: reads and ordinary writes scale out, and the quantum core scales up on bigger machines.</p>
 <div class="grid grid-3">
-<article class="card"><h3>Performance that scales out</h3><p>Throughput rises as more work runs in parallel: about 68 million balance transfers per second on one thread and about 1.69 billion on 32 threads; order matching from 1.6 to 11.8 million orders per second as markets go from 1 to 8. Measured on AWS c8a, fully generated code.</p><p><a class="link-arrow" href="/performance/">Measured numbers and hardware</a></p></article>
+<article class="card"><h3>Reads scale out, the core scales up</h3><p>Reads and ordinary writes scale out with replicated databases. The quantum core scales up with cores on one machine: about 68 million balance transfers per second on one thread and about 1.69 billion on 32 threads; order matching from 1.6 to 11.8 million orders per second as independent markets go from 1 to 8. Measured on AWS c8a.8xlarge with AMD EPYC 9R45 (Zen 5) and 32 vCPUs, using fully generated code.</p><p><a class="link-arrow" href="/performance/">Measured numbers and hardware</a></p></article>
 <article class="card"><h3>Accuracy by construction</h3><p>Money is never created or lost: every transfer debits and credits together or not at all, totals are checked at runtime and in every test, and retries return the first result instead of debiting twice.</p><p><a class="link-arrow" href="/product/qservice/">How conservation works</a></p></article>
-<article class="card"><h3>Reliability without a single point of failure</h3><p>Accounts commit in parallel spaces; a divergent space is outvoted and corrected per transaction, and a new space joins from a running one while the rest keep serving. The same S++ gives identical results locally, distributed, or on QService.</p><p><a class="link-arrow" href="/product/qservice/">QService reliability</a></p></article>
+<article class="card"><h3>Reliability without a single point of failure</h3><p>Every space is a replica holding all accounts; a divergent space is outvoted and corrected per transaction, and a new space joins from a running one while the rest keep serving. The same S++ gives identical results locally, distributed, or on QService.</p><p><a class="link-arrow" href="/product/qservice/">QService reliability</a></p></article>
 </div>
-<p class="table-note"><strong>For scale:</strong> Nasdaq lists a record of 581,696 orders per second for its INET platform, across the whole exchange (<a href="https://www.nasdaqtrader.com/snippets/inet2.html">nasdaqtrader.com</a>). Order matching generated from S++ ran at 1.56 million orders per second for one market on one thread, and 11.8 million with 8 markets in parallel, on one AWS c8a cloud host (hardware on the <a href="/performance/">performance page</a>).</p>
-<p class="table-note"><strong>Why this is not a like-for-like comparison.</strong> Every difference below favours Nasdaq:</p>
+<p class="table-note"><strong>Matching on AWS c8a.</strong> Generated S++ matching reached 1.56 million orders per second on one matcher thread on c8a.2xlarge and 11.8 million orders per second across eight independent markets on c8a.8xlarge. Both hosts used AMD EPYC 9R45 (Zen 5). <a href="/performance/#comparison">Benchmarks and exchange-wide reference points</a>.</p>
+<p class="table-note">Nasdaq reports whole-exchange traffic. The S++ benchmarks measure matching and settlement.</p>
 <ul class="table-note">
 <li><strong>A record, not a limit.</strong> Nasdaq's figure is the busiest traffic it has published, not the most INET can handle. The record is not dated, and Nasdaq's systems have been upgraded since.</li>
 <li><strong>The whole exchange, not the core.</strong> Nasdaq's number covers everything an order passes through: network gateways, the order-entry protocol, pre-trade risk checks, regulatory controls and routing, market-data feeds, sequencing, journaling and disaster-recovery copies. Ours measures the matching and settlement core only.</li>
-<li><strong>Response time.</strong> Nasdaq states over a million messages per second at under 40 microseconds each, so every order also gets a fast reply. Our benchmark measures throughput alone.</li>
 <li><strong>Real markets, not a test load.</strong> Nasdaq handles thousands of securities with uneven, bursty traffic. Our benchmark sends synthetic orders spread evenly across 8 markets.</li>
 <li><strong>Newer hardware.</strong> We measured on a current cloud processor. Nasdaq's record was set on the hardware of its day.</li>
 </ul>
@@ -224,9 +230,20 @@ def banking_band():
 </div></section>'''
 
 
-def cta_band(heading='Talk to us about your core systems.', text='Evaluate S++ on a real business flow, or ask how verifiable conversion would work for your legacy estate.'):
+def cta_band(heading='Talk to us about your core systems.', text='Evaluate S++ on a real business flow, or ask how verifiable conversion would work for your legacy estate.', subject=None):
+    subject = subject or 'Contact'
+    href = f'mailto:{SALES_EMAIL}?subject=' + subject.replace(' ', '%20')
     return f'''<section class="band band-dark"><div class="wrap"><h2>{heading}</h2><p class="section-intro">{text}</p>
-<div class="btn-row"><a class="btn btn-primary" href="mailto:{SALES_EMAIL}">Email {SALES_EMAIL}</a><a class="btn btn-secondary" href="/demos/">Try the live demos</a></div></section></div>'''.replace('</section></div>', '</div></section>')
+<div class="btn-row"><a class="btn btn-primary" href="{href}">Email {SALES_EMAIL}</a><a class="btn btn-secondary" href="/demos/">Try the live demos</a></div></section></div>'''.replace('</section></div>', '</div></section>')
+
+
+PILOT_TERMS = 'Free for qualified enquiries: write from a company address and tell us the system and the language. We take at most 3 programs a month, first come first served, and we do not promise a delivery date. Your source is processed only in a private environment and never goes into a public repository.'
+
+
+def pilot_band(page):
+    return cta_band('Send us one program. We\u2019ll show you the comparison.',
+                    'Pick a COBOL program you know well. We run it beside its S++ conversion on the same inputs and report every difference, with its reason. ' + PILOT_TERMS,
+                    f'Parity pilot ({page})')
 
 
 # ---------------------------------------------------------------- pages
@@ -235,10 +252,11 @@ def home():
     body = f'''
 <section class="hero"><div class="wrap">
 <div><p class="kicker">S++ &middot; ServPP</p>
-<h1>S++ makes core systems human-reviewable again.</h1>
-<p class="lead">Business rules live in one place, concise enough for people to review line by line. Machines verify that every unit of value is conserved. Generated order matching runs at <a href="#throughput">1.56 million orders per second</a> on one thread of an AWS c8a cloud host, and legacy COBOL moves over with every program checked against the original. Core systems for the AI era.</p>
-<div class="btn-row"><a class="btn btn-primary" href="/product/">Explore the product</a><a class="btn btn-secondary" href="/demos/">See live demos</a></div></div>
-<div>{code(SNIPPET_ROLE, 'Petstore: business services use roles', 'The service checks order ownership using the Buyer role. The APP binds Buyer to a Person entity in the customer domain, separately from the business rule.')}</div>
+<h1>572 lines of COBOL. 74 lines of S++. 0 differences.</h1>
+<p class="lead">The bill-payment program from AWS&rsquo;s public CardDemo, converted to S++ and compared case by case with the original COBOL. All 44 programs: 3,558 cases, 0 differences. S++ keeps business rules short enough for people to review, and balances can only move by transfer.</p>
+<div class="btn-row"><a class="btn btn-primary" href="/demo/carddemo/">Try CardDemo in your browser (no sign-in)</a><a class="btn btn-secondary" href="mailto:sales@servpp.com?subject=Parity%20pilot%20(home)">Send us one program to compare</a></div>
+<p class="table-note" style="margin-top:14px">Counts are physical lines of the whole COBOL program against the S++ file with its rules; agreement covers the generated cases, not all inputs. <a class="link-arrow" href="/performance/">Method and evidence</a></p></div>
+<div>{code(SNIPPET_CARDDEMO, 'From CardDemo COBIL00C.spp', 'The only line that moves money in the converted bill payment. A balance is never assigned, only transferred.')}</div>
 </div></section>
 
 <div class="strip"><div class="wrap"><ul><li>S++ Community: open source (Apache-2.0), full compiler</li><li>Write and run your own S++ for free</li><li>Legacy converted and compared case by case with the original</li></ul></div></div>
@@ -251,7 +269,7 @@ def home():
 <div class="grid grid-2">
 <article class="card"><span class="num">01</span><h3>A readable business layer</h3><p>Business is written once in SPP: scenarios, atomic services, rules and quantum conservation. Redundancy is treated as a defect that the compiler reports. Storage, interfaces and deployment live in APP and PHY.</p><p><a class="link-arrow" href="/product/">The language</a></p></article>
 <article class="card"><span class="num">02</span><h3>Conservation verified by machines</h3><p>Quantum conservation makes &ldquo;value is never created or lost&rdquo; a system guarantee that the compiler and runtime check on every transfer. Calculations run locally, queries run in parallel, and each scenario commits once. No two-phase commit, no cross-service locks.</p><p><a class="link-arrow" href="/product/">The language</a></p></article>
-<article class="card"><span class="num">03</span><h3>QService performance</h3><p>QService, part of S++ Enterprise, runs generated order matching at <a href="#throughput">1.56 million orders per second</a> on one thread of an AWS c8a cloud host (JVM default settings: 880,000). The table gives its hardware line.</p><p><a class="link-arrow" href="/product/qservice/">QService</a></p></article>
+<article class="card"><span class="num">03</span><h3>QService performance</h3><p>QService runs generated order matching at <a href="#throughput">1.56 million orders per second</a> on one thread of an AWS c8a cloud host (JVM default settings: 880,000). The table gives its hardware line.</p><p><a class="link-arrow" href="/product/qservice/">QService</a></p></article>
 <article class="card"><span class="num">04</span><h3>Verifiable legacy conversion</h3><p>The old system is the answer key. Every converted program is compared case by case with the original, differences are classified, and accepted comparisons become an independent S++ test suite. COBOL (with CICS, Db2 and JCL) is the proven path; RPG and C are assessed per codebase.</p><p><a class="link-arrow" href="/conversion/">The conversion method</a></p></article>
 </div></div></section>
 
@@ -276,7 +294,7 @@ def home():
 </div><p class="table-note"><a class="link-arrow" href="/conversion/">Method, evidence table and the CardDemo case study</a></p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Open source</p><h2>An open credit card platform, with S++ as the requirement.</h2>
-<p class="section-intro">An issuer-side credit card platform mapped to BIAN 14.0, Apache-2.0, on S++ Community: 15 domain packages, 114 scenarios, 291 S++ tests passing on the native runtime, on Spring Boot with MyBatis and on TypeScript.</p>
+<p class="section-intro">An issuer-side credit card platform mapped to BIAN 14.0, Apache-2.0, on S++ Community: 24 domain packages, 138 scenarios, 347 S++ tests passing on the native runtime, on Spring Boot with MyBatis and on TypeScript.</p>
 <div class="btn-row"><a class="btn btn-dark" href="/credit-card/">Open credit card platform</a><a class="btn btn-outline" href="/get-started/">Get started</a></div></div></section>
 
 <section class="band band-dark"><div class="wrap"><p class="kicker">Live demos</p><h2>Try it yourself.</h2>
@@ -287,21 +305,21 @@ def home():
 </div></div></section>
 
 <section class="band"><div class="wrap"><div class="split">
-<div id="pricing"><p class="kicker">Pricing</p><h2>Free to write and run your own S++.</h2><p>Writing your own S++ is free: write, compile, generate, test and run in production with no metering. S++ Community, the open-source edition, is complete for single-process applications and uses the same fully optimised compiler as S++ Enterprise; Enterprise adds distributed deployment and transaction coordination (built on open-source Seata and DTM) and the high-performance central quantum store; <a href="/product/qservice/">QService</a>, the high-performance conservation engine, is a separate product with CPU and GPU editions. Revenue comes mainly from conversion, then deployment entitlements and official services.</p><p>Platform registration is open; paid plans cannot be purchased yet. Open-source tools and documentation remain available without registration.</p><div class="btn-row"><a class="btn btn-dark" href="/pricing/">See pricing and plans</a></div></div>
+<div id="pricing"><p class="kicker">Pricing</p><h2>Free to write and run your own S++.</h2><p>Writing your own S++ is free: write, compile, generate, test and run in production with no metering. S++ Community, the open-source edition, is complete for single-process applications and uses the same fully optimised compiler as S++ Enterprise; Enterprise adds distributed deployment and transaction coordination (built on open-source Seata and DTM) and the high-performance central quantum store; <a href="/product/qservice/">QService</a>, the high-performance conservation engine, is part of S++ Enterprise, with CPU and GPU editions. Revenue comes mainly from conversion, then deployment entitlements and official services.</p><p>Platform registration is open; paid plans cannot be purchased yet. Conversion pilots are arranged by email today: <a href="mailto:sales@servpp.com?subject=Parity%20pilot%20(home)">sales@servpp.com</a>. Open-source tools and documentation remain available without registration.</p><div class="btn-row"><a class="btn btn-dark" href="/pricing/">See pricing and plans</a></div></div>
 <div id="investors"><p class="kicker">Investors</p><h2>Business software for the AI era.</h2><p>S++ is a programming language for business rules, designed to make business logic easier to express, review, test and change across industries. AI can assist with drafting; people remain responsible for approval. Conservation and QService provide distinctive capabilities for systems that move value, while open-source adoption, enterprise software and modernization offer three paths to commercialization.</p><div class="btn-row"><a class="btn btn-outline" href="/investors/">Investor information</a></div></div>
 </div></div></section>
 {banking_band()}
-{cta_band()}
+{pilot_band('home')}
 '''
     return document('S++ (ServPP): core systems that humans can review again',
-                    'S++ (ServPP) keeps business rules in one concise, reviewable layer, delivers ledger-grade performance with quantum conservation, and converts legacy COBOL, C, RPG and Java verifiably.',
+                    'S++: business rules people can review; value moves only by transfer. COBOL conversions checked against the original: 3,558 cases, 0 differences.',
                     body)
 
 
 def product():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Product</p><h1>One concise business language. Technology underneath.</h1>
-<p class="lead">S++ is made of three layers, a ledger-grade execution service called QService, and a test and debugging toolchain built around business language: code people can review, conservation machines verify, and throughput measured at over <a href="/#throughput">two million</a> conserving transactions per second at large batch sizes.</p>
+<p class="lead">S++ is made of three layers, a ledger-grade execution service called QService, and a test and debugging toolchain built around business language: code people can review, conservation machines verify, and measured throughput published with its hardware on the <a href="/performance/">performance page</a>.</p>
 <ul class="toc-list" style="margin-top:24px"><li><a href="#language">Language</a></li><li><a href="#redundancy">No redundancy</a></li><li><a href="#queries">Queries and writes</a></li><li><a href="#roles">Role play</a></li><li><a href="#quantum">Quantum conservation</a></li><li><a href="#i18n">i18n</a></li><li><a href="#targets">Emit targets</a></li><li><a href="#editions">Editions</a></li><li><a href="/product/qservice/">QService</a></li><li><a href="/product/testing/">Testing and debugging</a></li></ul></div></section>
 
 <section class="band" id="language"><div class="wrap"><p class="kicker">Language</p><h2>SPP, APP and PHY.</h2>
@@ -346,7 +364,7 @@ def product():
 <tr><th scope="row">Spring Boot and MyBatis</th><td><code>spp build --target spring-mybatis</code></td><td>Spring Boot 3.5, MyBatis and Java 21: controllers, services, mapper XML, schema, OpenAPI and JUnit tests translated from your <code>.spptest</code> files</td></tr>
 <tr><th scope="row">TypeScript on NestJS and Kysely</th><td><code>spp build --target ts-nest</code></td><td>Node 22 on PostgreSQL 16: Nest controllers and services, typed Kysely repositories, schema and Vitest tests</td></tr>
 </tbody></table></div>
-<p class="table-note">Both emit targets run in one process with LOCAL transactions on one database; a construct a target cannot express yet is a build error that names it. Distributed deployment is S++ Enterprise and is never a silent fallback. The open <a class="link-arrow" href="/credit-card/">credit card platform</a> compiles on all three targets and passes its 291 test cases on each (native, Spring Boot with MyBatis, TypeScript), with 0 failed and 0 skipped.</p>
+<p class="table-note">Both emit targets run in one process with LOCAL transactions on one database; a construct a target cannot express yet is a build error that names it. Distributed deployment is S++ Enterprise and is never a silent fallback. The open <a class="link-arrow" href="/credit-card/">credit card platform</a> compiles on all three targets and reports 347 passing test cases on each (native, Spring Boot with MyBatis, TypeScript), with 0 failed and 0 skipped.</p>
 <div class="btn-row"><a class="btn btn-outline" href="/book/">Read the book (Chapter 22, Appendix H)</a></div></div></section>
 
 <section class="band band-white" id="editions"><div class="wrap"><p class="kicker">Editions</p><h2>S++ Community and S++ Enterprise.</h2>
@@ -360,17 +378,17 @@ def product():
 def qservice():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Product / QService</p><h1>Ledger-grade performance and reliability, together.</h1>
-<p class="lead">QService is a business-agnostic conservation executor: atomic multi-leg conservation, key-ordered pools, hash-deployed prefabs, an asynchronous flow written by the coordinator (shipped to a standby coordinator) and recovery. QService is a separate product in two editions, CPU and GPU, priced by deployment size (contact <a href="mailto:{SALES_EMAIL}">{SALES_EMAIL}</a> until list prices are published); the GPU edition, GPU-accelerated matching, is coming in the next release. Generated order matching has been measured at <a href="#measured">1.56 million orders per second</a> on one matcher thread of an AWS c8a cloud host.</p></div></section>
+<p class="lead">QService is a business-agnostic conservation executor: atomic multi-leg conservation, key-ordered pools, hash-deployed prefabs, and an asynchronous command log for space-coordinator recovery. QService is a separate product with CPU and GPU editions. Contact <a href="mailto:{SALES_EMAIL}">{SALES_EMAIL}</a> for licensing. GPU-accelerated matching is on the roadmap. Generated order matching has been measured at <a href="#measured">1.56 million orders per second</a> on one matcher thread of an AWS c8a cloud host.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Reliability</p><h2>Conservation as a system guarantee.</h2>
 <p class="section-intro">Traditional ledgers choose between strong consistency (two-phase commit, long locks) and throughput (eventual consistency plus after-the-fact repair). Quantum conservation removes that choice.</p>
 <div class="grid grid-2">
 <div class="card"><h3>Money is never created or lost</h3><p>All legs of each commit conserve. Totals are checked at runtime and in every test.</p></div>
-<div class="card"><h3>No double debit</h3><p>Retries return the first result by request key. Balance-dependent amounts are evaluated server-side at transfer time, which removes read-then-transfer races.</p></div>
+<div class="card"><h3>No double debit</h3><p>The request key lets a retry recover an existing result. Hosted vote-mode services evaluate balance-dependent amounts in each space during execution. Typed voting commands carry fixed transfer amounts.</p></div>
 <div class="card"><h3>Deployment does not change semantics</h3><p>A local transaction (S++ Community), a distributed transaction and QService parallel spaces (S++ Enterprise) give identical results.</p></div>
-<div class="card"><h3>Parallel-friendly</h3><p>Different accounts commit simultaneously in parallel spaces. Conflicts on one account are handled locally.</p></div>
-<div class="card"><h3>Two arbitration modes</h3><p>Vote mode: the majority of spaces wins and a divergent space is corrected per transaction. Primary-space mode, used for order books (order entry and matching), where spaces would often conflict: space A enters and matches, and the other spaces apply the transfer groups it decided without matching again. A success reply needs at least one live, caught-up follower to hold the round; otherwise the answer is in doubt. If the primary dies, the next space in a fixed successor order takes over, as decided by a pluggable liveness service.</p></div>
-<div class="card"><h3>Joining without stopping</h3><p>A new space joins block by block from a running space while the rest keep serving; the coordinator log is shipped to a hot standby.</p></div>
+<div class="card"><h3>Parallel-friendly</h3><p>Different accounts commit simultaneously, and every space applies commands in parallel. Conflicts on one account are handled locally.</p></div>
+<div class="card"><h3>Two arbitration modes</h3><p>In vote mode the space coordinator waits for every live space to return or time out. With two spaces the first result wins, and the reply still waits for the other space. Divergent results are corrected per transaction. In primary-space mode for order books, the primary enters and matches orders. Followers apply its transfer groups. A replicated order-book group needs a receipt from at least one live, caught-up follower before it can report success. Without a receipt, the answer is in doubt. If the primary dies, the next space in a fixed successor order takes over, as decided by a pluggable liveness service.</p></div>
+<div class="card"><h3>Joining and replacing spaces</h3><p>Every space holds a full copy of its ledger’s accounts. QService never partitions those accounts across space groups. Additional spaces increase redundancy. To increase write capacity, add a space on a bigger machine and let it join block by block. Once it is serving, remove the old space. The administrator signs both membership changes.</p></div>
 </div></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Performance</p><h2>Many remote hops collapse into one commit.</h2>
@@ -389,8 +407,8 @@ def qservice():
 <p class="section-intro">The S++ source is the same in every tier; only the deployment changes.</p>
 <div class="grid grid-3">
 <div class="card"><h3>S++ Community with PostgreSQL</h3><p>One application process; transfers settle in the application database. Free and open source. The right start for most applications.</p></div>
-<div class="card"><h3>QService memory mode</h3><p>At least three machines, one space each, across availability zones where possible. Nothing is written to disk; no confirmed transaction is lost unless all spaces fail together.</p></div>
-<div class="card"><h3>QService memory-mapped primary/follower &times;2</h3><p>Two machines, each writing a memory-mapped log. Every reply waits until the transaction is flushed on both, so even a simultaneous power loss on both machines loses no confirmed transaction, provided each disk honours its flushes (use drives with power-loss protection). Recommended for small and mid-size companies; enterprise SSDs with power-loss protection lower the latency.</p></div>
+<div class="card"><h3>QService memory mode</h3><p>Two spaces in separate failure domains are the minimum for fault tolerance; this tier recommends three machines, one space each, across availability zones where possible, so a copy remains while a failed space is replaced. Nothing is written to disk; no confirmed transaction is lost unless all spaces fail together.</p></div>
+<div class="card"><h3>QService memory-mapped primary/follower &times;2</h3><p>Two machines, each writing a memory-mapped log. Every reply waits until the transaction is flushed on both, so even a simultaneous power loss on both machines loses no confirmed transaction, provided each disk honours its flushes (use drives with power-loss protection). Recommended for small and mid-size companies; throughput grows with concurrency as more transactions share each flush.</p></div>
 </div>
 <h3 id="space-coordinator">Space coordinator deployment</h3>
 <div class="grid grid-2">
@@ -439,8 +457,11 @@ def testing():
 
 def conversion():
     body = f'''
-<section class="hero hero-sub"><div class="wrap"><p class="kicker">Conversion</p><h1>Convert legacy systems you can verify.</h1>
-<p class="lead">Verifiable conversion of COBOL, C, RPG and Java to S++ is our main business: decades of core logic moved into a language people can review, with conservation checked by machines. The old system is the answer key. COBOL (with CICS, Db2 and JCL) is the proven path; RPG and C are assessed per codebase. Customer source never leaves the customer&rsquo;s machines.</p></div></section>
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Conversion</p><h1>Modernise COBOL without guessing what it did.</h1>
+<p class="lead">We run the original program and the S++ conversion on the same inputs and compare every output: records, files, screen bytes, return codes. Every accepted case becomes an S++ test, so you can retire the old system and keep the tests. Your source never leaves your machines.</p>
+<p class="table-note" style="color:inherit">AWS CardDemo: 44 programs, 3,558 cases, 0 differences &middot; IBM GENAPP: 31 programs, 746 operations, 0 differences &middot; agreement on generated cases, not all inputs. We keep the original&rsquo;s quirks first, so the comparison stays exact, then you decide each fix explicitly.</p>
+<div class="btn-row"><a class="btn btn-primary" href="mailto:sales@servpp.com?subject=Parity%20pilot%20(conversion)">Send one program for a parity pilot</a><a class="btn btn-secondary" href="{CARDDEMO_SOURCE}">Read the CardDemo report and source</a></div>
+<p class="table-note" style="color:inherit">COBOL (with CICS, Db2 and JCL) is the proven path; RPG and C are assessed per codebase.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Method</p><h2>Interface first, then gate every step.</h2>
 <ol class="flow">
@@ -496,20 +517,24 @@ def conversion():
 <tr><th scope="row">Runnable tests after telling the model which inputs a program accepts, without retraining</th><td class="num">36% to 76%</td></tr>
 </tbody></table></div>
 <p class="table-note">The model is LoRA-tuned on Qwen3-Coder 30B, one capability at a time, and deployed at a 70% gate. Training data with execution-verified labels is licensable and model-agnostic.</p></div></section>
-{cta_band('Have a legacy estate to convert?', 'Tell us the language, size and constraints. We will explain how verifiable conversion would run on your own machines.')}'''
+{pilot_band('conversion')}'''
     return document('Legacy conversion | S++ (ServPP)', 'Verifiable conversion of COBOL, C, RPG and Java to S++: the old system is the answer key. Evidence, method and the AWS CardDemo case study.', body, 'conversion')
 
 
 def demo_facts_section():
     """Every demo at a glance: the shared fact box from demos/facts.json."""
     data = demo_facts.load()
-    featured = {'carddemo', 'genapp', 'opex-exchange'}
+    walkthroughs = {'bank-deposit', 'eshop', 'formance', 'ofbiz-bom'}
     items = ''
     for name in sorted(data['demos']):
         d = data['demos'][name]
-        items += (f'<div class="facts-item" id="facts-{name}"><h3>{html.escape(d["title"])}</h3>'
+        title = html.escape(d['title'])
+        walkthrough = (f' &middot; <a class="link-arrow" href="/demos/{name}/" '
+                       f'aria-label="Walkthrough for {title}">Walkthrough</a>'
+                       if name in walkthroughs else '')
+        items += (f'<div class="facts-item" id="facts-{name}"><h3>{title}</h3>'
                   f'{demo_facts.box_html(name, data)}'
-                  f'<p><a class="link-arrow" href="{GITHUB_EXAMPLES}/tree/main/demos/{name}">Source and evidence</a></p></div>')
+                  f'<p><a class="link-arrow" href="{GITHUB_EXAMPLES}/tree/main/demos/{name}">Source and evidence</a>{walkthrough}</p></div>')
     return (f'<section class="band band-white" id="facts"><div class="wrap"><p class="kicker">S++ at a glance</p>'
             '<h2>Every demo: lines, evidence, performance, deployment.</h2>'
             '<p class="section-intro">The same box heads every demo README. Lines are counted by one layout-neutral rule on both sides, '
@@ -519,33 +544,38 @@ def demo_facts_section():
 
 def demos():
     body = f'''
-<section class="hero hero-sub"><div class="wrap"><p class="kicker">Live demos</p><h1>See S++ running.</h1>
-<p class="lead">Three public demos you can try and read: two legacy COBOL samples converted to S++, and an exchange that runs on one desktop machine.</p></div></section>
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Live demos</p><h1>Three real systems, converted and running. No sign-in.</h1>
+<p class="lead">AWS CardDemo (44 COBOL programs) and IBM GENAPP (31 programs) converted to S++ and compared with the originals: 0 differences on 3,558 and 746 compared operations. Plus an exchange rebuilt from open-source OPEX, 93.0% of its business endpoints verified against the original.</p></div></section>
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Demo 1 {demo_badge()}</p><h2>AWS CardDemo converted from COBOL to S++: try it.</h2>
 <div class="split"><div><p>The public AWS CardDemo credit-card sample (Apache-2.0): 44 programs converted (core batch jobs, CICS online flows with Db2 access, the IMS authorization flows and IMS batch utilities). 3,558 difftest cases against the COBOL original show 0 differences, and the exported native <code>.spptest</code> suites (4,404 tests) pass on S++.</p>
+<p>30,175 COBOL lines became 3,976 S++ lines (physical lines of the whole COBOL programs against the S++ files holding their rules; adapters not counted).</p>
 <p>Read the converted source alongside the original behaviour, and see what a concise, reviewable business layer looks like for a real card-management application.</p>
-<div class="btn-row">{demo_buttons('/demo/carddemo/', CARDDEMO_SOURCE, 'Try CardDemo')}</div></div>
+<div class="btn-row">{demo_buttons('/demo/carddemo/', CARDDEMO_SOURCE, 'Try CardDemo')}<a class="btn btn-outline" href="/demos/carddemo/">Read the CardDemo walkthrough</a></div></div>
 <div class="card"><h3>What you can check</h3><ul><li>Customer, account, card and transaction flows</li><li>Batch and online behaviour in one system</li><li>Business rules written once, in SPP</li><li>The difftest and <code>.spptest</code> evidence</li></ul><p style="margin-top:12px"><a class="link-arrow" href="/conversion/#carddemo">Case study</a></p></div></div></div></section>
 
 <section class="band band-white" id="genapp"><div class="wrap"><p class="kicker">Demo 2 {demo_badge()}</p><h2>IBM GENAPP insurance sample converted from COBOL to S++: try it.</h2>
 <div class="split"><div><p>The public IBM CICS General Insurance Application (GENAPP, EPL-2.0): customer and policy transactions over CICS, Db2 and VSAM. All 31 programs are converted. 714 independent cases and four 8-step lifecycles, 746 operations in all, were compared with the COBOL original and show 0 differences.</p>
+<p>8,982 COBOL lines became 923 S++ lines (physical lines, same counting).</p>
 <p>Add a customer, then add, inquire, update and delete motor, endowment, house and commercial policies. The Source tab shows the original COBOL beside the S++, and a summary counts COBOL lines against S++ business lines, with APP and PHY binding counted separately.</p>
-<div class="btn-row">{demo_buttons('/demo/genapp/', GENAPP_SOURCE, 'Try GENAPP')}</div></div>
+<div class="btn-row">{demo_buttons('/demo/genapp/', GENAPP_SOURCE, 'Try GENAPP')}<a class="btn btn-outline" href="/demos/genapp/">Read the GENAPP walkthrough</a></div></div>
 <div class="card"><h3>What you can check</h3><ul><li>Customer and four kinds of insurance policy</li><li>Add, inquire, update and delete in one system</li><li>COBOL and S++ side by side, program by program</li><li>The comparison results, in the repository</li></ul></div></div></div></section>
 
 <section class="band" id="exchange"><div class="wrap"><p class="kicker">Demo 3 {demo_badge()}</p><h2>A super exchange on your personal desktop</h2>
 <div class="split"><div><p>A working exchange, built on QService, runs on one desktop machine. It is S++ Exchange (rebuilt from the open-source OPEX exchange, Kotlin/JVM), release 26.12: 93.0% of the business REST endpoints (373 of 401) are verified directly against the original; the 28 remaining endpoints proxy to services absent from the open-source tree. The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p>
 <p>Generated order matching has been measured at 1.56 million orders per second on one matcher thread of an AWS c8a cloud host (see the <a class="link-arrow" href="/product/qservice/#measured">measured numbers</a> and their hardware line).</p>
-<div class="btn-row">{demo_buttons('/demo/exchange/', EXCHANGE_SOURCE, 'Try the exchange')}</div></div>
-<div class="card"><h3>Why it matters</h3><ul><li>Matching, wallets and settlement on one machine</li><li>Business rules readable in S++</li><li>Conservation checked on every trade</li><li>Same SPP can scale out on QService</li></ul></div></div></div></section>
+<div class="btn-row">{demo_buttons('/demo/exchange/', EXCHANGE_SOURCE, 'Try the exchange')}<a class="btn btn-outline" href="/demos/exchange/">Read the exchange walkthrough</a></div></div>
+<div class="card"><h3>Why it matters</h3><ul><li>Matching, wallets and settlement on one machine</li><li>Business rules readable in S++</li><li>Conservation checked on every trade</li><li>The same SPP runs on QService, with a full ledger copy in each space</li></ul></div></div></div></section>
+
+<section class="band"><div class="wrap"><h2>Run the examples locally</h2>
+<p class="section-intro">Run the Petstore checkout and bank deposit examples, or trace an issuer-side credit card through the platform's lifecycle test.</p>
+<div class="btn-row"><a class="btn btn-outline" href="/demos/petstore/">Petstore walkthrough</a><a class="btn btn-outline" href="/demos/bank-deposit/">Bank deposit walkthrough</a><a class="btn btn-outline" href="/demos/credit-card/">Credit card platform walkthrough</a></div>
+<p><a class="link-arrow" href="/examples/">Examples</a> &middot; <a class="link-arrow" href="/sources/">Browse demo source</a></p></div></section>
 
 {demo_facts_section()}
-
-<section class="band"><div class="wrap"><p class="kicker">More examples</p><h2>Petstore and deposit transactions.</h2>
-<p class="section-intro">Both COBOL demos come from <a class="link-arrow" href="/cics-db2-migration/">CICS to Java migration</a> work; the method is described in <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion</a>. The original examples remain available: an end-to-end commerce journey and bank-deposit transactions, with browsable source.</p>
-<div class="btn-row"><a class="btn btn-dark" href="/examples/">Examples</a><a class="btn btn-outline" href="/sources/">Browse demo source</a></div></div></section>
-{cta_band()}'''
+<section class="band"><div class="wrap"><h2>How the COBOL demos were converted</h2>
+<p class="section-intro">Both COBOL demos come from <a class="link-arrow" href="/cics-db2-migration/">CICS to Java migration</a> work. The <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion</a> page describes the method.</p></div></section>
+{pilot_band('demos')}'''
     return document('Live demos | S++ (ServPP)', 'Try AWS CardDemo and IBM GENAPP converted from COBOL to S++, and an exchange that runs on a single desktop machine, built on QService.', body, 'demos')
 
 
@@ -567,7 +597,7 @@ def investors():
 <ul><li><strong>AI-assisted development:</strong> as code generation accelerates, explicit business semantics and repeatable verification become more valuable. We aim to make S++ accessible to existing coding agents rather than require developers to adopt a separate AI ecosystem.</li><li><strong>Long-lived business systems:</strong> organizations need to preserve and change rules across generations of technology and staff. A readable executable representation offers a different approach to modernization.</li><li><strong>Programmable economic activity:</strong> real-time settlement, inventory allocation, usage-based billing and emerging agent-to-agent commerce create demand for explicit consistency and conservation guarantees within defined boundaries.</li></ul>
 
 <h2>Three paths to adoption and commercialization</h2>
-<ul><li><strong>Build new systems with S++ Community.</strong> Open-source tooling, examples and planned AI-agent guidance lower the barrier to experimentation. Our goal is sustained developer adoption and independently built applications.</li><li><strong>Scale with S++ Enterprise.</strong> Commercial capabilities include distributed deployment and transaction coordination (built on open-source Seata and DTM) and the high-performance central quantum store. <a href="/product/qservice/">QService</a>, the high-performance conservation engine, is a separate product with CPU and GPU editions. Enterprise licensing is a path to revenue where these capabilities meet customer needs.</li><li><strong>Modernize existing systems.</strong> Conversion and differential testing offer a practical entry point for organizations with established business logic. Migration services are one commercial opportunity, not the definition of S++.</li></ul>
+<ul><li><strong>Build new systems with S++ Community.</strong> Open-source tooling, examples and planned AI-agent guidance lower the barrier to experimentation. Our goal is sustained developer adoption and independently built applications.</li><li><strong>Scale with S++ Enterprise.</strong> Commercial capabilities include distributed deployment and transaction coordination (built on open-source Seata and DTM) and the high-performance central quantum store. <a href="/product/qservice/">QService</a>, the high-performance conservation engine, is part of S++ Enterprise, with CPU and GPU editions. Enterprise licensing is a path to revenue where these capabilities meet customer needs.</li><li><strong>Modernize existing systems.</strong> Conversion and differential testing offer a practical entry point for organizations with established business logic. Migration services are one commercial opportunity, not the definition of S++.</li></ul>
 <p>These paths share one language and ecosystem. They describe our commercialization strategy, not a claim of existing customer revenue or contracted demand.</p>
 
 <h2>Evidence today</h2>
@@ -644,7 +674,7 @@ def performance():
             ('IBM GENAPP', '842', '842', '842', '842'),
             ('Bank deposit', '90', '90', '90', '90'),
             ('Petstore', '42 (+1 skipped)', '68', '68', '28'),
-            ('Credit card platform', '291', '291', '291', '291'),
+            ('Credit card platform', '347', '347', '291 (earlier suite)', '347'),
         ], 'Test parity across runtimes')
 
     oss = perf_table(
@@ -682,41 +712,42 @@ def performance():
 <p class="lead">What we measured, what we compared against the original systems, how, and what is not covered. Raw files are published for download.</p></div></section>
 
 <section class="band"><div class="wrap">
-<div class="notice"><p><strong>Hardware for every measured number on this page:</strong> {PERF_HARDWARE} Cloud host, results vary by about &plusmn;20%. The balance-transfer and independent-market rows were measured on AWS c8a.8xlarge (32 vCPU), see the table note. Figures marked estimated are not measured on this host and say how they were derived.</p></div>
+<div class="notice"><p><strong>Single-market in-process benchmark hardware:</strong> {PERF_HARDWARE} Cloud host, results vary by about &plusmn;20%. The balance-transfer and independent-market rows were measured on AWS c8a.8xlarge (32 vCPU), see the table note. Figures marked estimated are not measured on this host and say how they were derived.</p></div>
 <ul class="toc-list" style="margin-top:24px"><li><a href="#performance">Performance</a></li><li><a href="#cpu-ladder">CPU ladder (estimated)</a></li><li><a href="#comparison">Reading the comparison</a></li><li><a href="#limits">Known limits</a></li><li><a href="#correctness">Correctness data</a></li><li><a href="#method">Methodology</a></li><li><a href="#downloads">Downloads</a></li></ul>
 </div></section>
 
 <section class="band band-white" id="performance"><div class="wrap"><p class="kicker">Performance</p><h2>An exchange order book, generated from S++.</h2>
 <p class="section-intro">The workload is the matching core of S++ Exchange: one market, 1 million orders. The business code is read-only S++ (not edited for speed), the APP file selects representations, and the compiler generates the services that QService hosts. Every optimisation is an explicit, documented APP key listed in the <a class="link-arrow" href="https://github.com/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md">APP performance keys reference</a>; the business S++ was not edited. The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p>
 {metrics_table()}
-<p class="table-note">The GC figures depend on the JVM settings: with the settings in the <a href="/data/gc-deployment-advice.md">GC deployment advice</a> matching is about 1.8 times faster than with the JVM default. S++ Enterprise will add GPU-accelerated matching in the next release.</p>
+<p class="table-note">The GC figures depend on the JVM settings: with the settings in the <a href="/data/gc-deployment-advice.md">GC deployment advice</a> matching is about 1.8 times faster than with the JVM default. GPU-accelerated matching is on the roadmap.</p>
 </div></section>
 
 {LADDER_SECTION}
 
 <section class="band" id="comparison"><div class="wrap"><p class="kicker">Comparison</p><h2>Reading the comparison with bank cores and Nasdaq.</h2>
 <p class="section-intro">The balance-transfer figures above measure the conservation core itself: one debit and one credit applied together in memory. Published bank-core figures count something different: whole business transactions, including database persistence. The two kinds of figure are not interchangeable.</p>
-<p>The conservation core is therefore never the bottleneck. The throughput of a whole system depends on its database, and the database is the part that scales out.</p>
+<p>The core measurement shows how much work the in-memory transfer path can do on this hardware. Whole-transaction throughput also depends on database commits, networking and application work. Measure those together to identify the bottleneck for a deployment.</p>
 <div class="table-wrap" role="region" aria-label="Published reference points" tabindex="0"><table>
 <thead><tr><th scope="col">Published reference point</th><th scope="col" class="num">Published figure</th><th scope="col">What it counts</th></tr></thead><tbody>
 <tr><th scope="row"><a href="https://cdn.prod.website-files.com/6371f3e94a645947f33e2581/690a235a490f76b0c1457801_brochure_performance_27102025_v1.pdf">Thought Machine Vault Core</a></th><td class="num">8,000 per second, sustained</td><td>Whole banking transactions for a 70-million-account bank, as published by the vendor.</td></tr>
 <tr><th scope="row"><a href="https://www.oracle.com/docs/tech/infosys-finacle-wr-osc.pdf">Infosys Finacle on Oracle</a></th><td class="num">50,000 per second, average</td><td>Whole banking transactions with database persistence, as published by the vendors.</td></tr>
 <tr><th scope="row"><a href="https://www.nasdaqtrader.com/snippets/inet2.html">Nasdaq</a></th><td class="num">about 1.13 million messages per second</td><td>A record listed on the Nasdaq page, across the whole market (thousands of symbols). An observed record, not a ceiling; the same page says the platform handles more than one million messages per second.</td></tr>
 </tbody></table></div>
-<p>Large-bank cores publish peaks of roughly 8,000 to 100,000 transactions per second. These figures are published by others, count different things from our rows, and are quoted only as reference points. One S++ market at 1.56 million orders per second (hardware line above) is in the same range as the whole Nasdaq market, which spreads its load over thousands of symbols.</p>
+<p>The bank figures describe separate workloads and test environments. The S++ rows report generated matching and settlement for a single market or for independent markets. The Nasdaq record covers exchange-wide messages.</p>
 <p class="table-note">Whole bank transactions with PostgreSQL persistence: to be measured and published in the next patch release.</p>
 </div></section>
 
 <section class="band" id="limits"><div class="wrap"><p class="kicker">Known limits</p><h2>What these numbers do not show.</h2>
 <ul>
 <li><strong>Matcher figures are one thread, in process.</strong> The matching rows exclude the network, voting and replication. The end-to-end row includes remote clients and intake, still on one server.</li>
+<li><strong>Cache placement.</strong> In the remote-client benchmark, placing ingress lanes in the matcher thread&rsquo;s L3 group improved completed throughput. A larger cache per core group or a shared last-level cache could help. That effect still needs a measurement.</li>
 <li><strong>Cloud noise.</strong> Results on a cloud host vary by about &plusmn;20%; the tuned-GC matching figure varied by 18% between runs.</li>
 <li><strong>Estimates are estimates.</strong> Rows marked estimated come from a measurement on other hardware scaled by a published benchmark ladder, not from a run on the stated CPU.</li>
 <li><strong>One workload.</strong> All figures use the same single-market order trace. Other businesses will differ.</li>
 </ul></div></section>
 
 <section class="band band-white" id="deployment-modes"><div class="wrap"><p class="kicker">Deployment modes</p><h2>The same S++, six topologies, faults injected.</h2>
-<p class="section-intro">The Petstore example (three applications, money and stock through a central ledger) ran unchanged in one process (S++ Community) and in five multi-process topologies (S++ Enterprise): Docker Compose with the native coordinator and with DTM, Kubernetes (kind with generated Helm charts, faults from Chaos Mesh) with both coordinators, and across two hosts. Each run drove 40 customer journeys with deterministic request keys while killing, pausing, partitioning or slowing applications, databases and the coordinator; the client resent with the same key on <code>503</code>. Afterwards the stores were read directly: money and stock sums are zero, no position is negative, and every customer wallet is exact. Across 56 runs (2,135 journeys) there was no wallet mismatch, and every topology matched the single-process result. Not yet covered: QService topologies and a Petstore TCC topology; a process killed between stages with the native coordinator relies on in-process compensation, so DTM is recommended for multi-process production.</p>
+<p class="section-intro">The Petstore example (three applications, money and stock through a central ledger) ran unchanged in one process (S++ Community) and in five multi-process topologies (S++ Enterprise): Docker Compose with the native transaction coordinator and with DTM, Kubernetes (kind with generated Helm charts, faults from Chaos Mesh) with both transaction coordinators, and across two hosts. Each run drove 40 customer journeys with deterministic request keys while killing, pausing, partitioning or slowing applications, databases and the transaction coordinator; the client resent with the same key on <code>503</code>. Afterwards the stores were read directly: money and stock sums are zero, no position is negative, and every customer wallet is exact. Across 56 runs (2,135 journeys) there was no wallet mismatch, and every topology matched the single-process result. Not yet covered: QService topologies and a Petstore TCC topology; a process killed between stages with the native transaction coordinator relies on in-process compensation, so DTM is recommended for multi-process production.</p>
 <p class="table-note">These are correctness runs on multi-core Linux hosts, not throughput measurements.</p></div></section>
 <section class="band band-white" id="pending"><div class="wrap"><p class="kicker">In progress</p><h2>Measurements still running.</h2>
 <div class="grid grid-2">
@@ -796,11 +827,11 @@ def editions_table():
 def editions():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Editions</p><h1>S++ Community and S++ Enterprise.</h1>
-<p class="lead">S++ Community is the open-source edition: the full compiler, the single-process runtime, the tools and the public extension interfaces. S++ Enterprise is the commercial edition: everything in Community plus distributed deployment and transaction coordination (built on open-source Seata and DTM) and the high-performance central quantum store. <a href="/product/qservice/">QService</a>, the high-performance conservation engine, is a separate product with CPU and GPU editions. Both editions share the same reviewable language and the same machine-checked conservation.</p></div></section>
+<p class="lead">S++ Community is the open-source edition: the full compiler, the single-process runtime, the tools and the public extension interfaces. S++ Enterprise is the commercial edition: everything in Community plus distributed deployment and transaction coordination (built on open-source Seata and DTM) and the high-performance central quantum store. <a href="/product/qservice/">QService</a>, the high-performance conservation engine, is part of S++ Enterprise, with CPU and GPU editions. Both editions share the same reviewable language and the same machine-checked conservation.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Comparison</p><h2>What each edition contains.</h2>
 {editions_table()}
-<p class="table-note"><strong>Plans and editions:</strong> S++ Community is free and open source (single process). Subscriptions (PLUS, PRO, ULTRA and TEAM) cover AI conversion, hosted services and tools; ULTRA and TEAM add cloud containers. QService is sold separately in two editions, CPU and GPU, priced by deployment size: contact <a class="link-arrow" href="mailto:{SALES_EMAIL}">{SALES_EMAIL}</a>. Enterprise suites such as distributed deployment and transaction coordinators build on open-source components (Seata, DTM). <a class="link-arrow" href="/pricing/">Pricing</a></p>
+<p class="table-note"><strong>Plans and editions:</strong> S++ Community is free and open source (single process). Subscriptions (PLUS, PRO, ULTRA and TEAM) cover AI conversion, hosted services and tools; ULTRA and TEAM add cloud containers. QService is licensed separately, in CPU and GPU editions. For licensing, contact <a class="link-arrow" href="mailto:{SALES_EMAIL}">{SALES_EMAIL}</a>. Enterprise suites such as distributed deployment and transaction coordinators build on open-source components (Seata, DTM). <a class="link-arrow" href="/pricing/">Pricing</a></p>
 </div></section>
 
 <section class="band band-white"><div class="wrap"><div class="grid grid-2">
@@ -919,7 +950,7 @@ def release_2612():
 <ul>
 <li><strong>Primary/follower for order books.</strong> Followers apply the transfer groups shipped by the primary and never match orders themselves. A success reply needs at least one follower that is live and caught up to hold the round; otherwise the answer is <em>in doubt</em> and the caller retries with the same request key. On takeover, the successor seals the old generation from the most advanced verified copy, and a confirmed round is never left out.</li>
 <li><strong>Vote mode: safe when spaces disagree.</strong> A majority per transaction can no longer combine into a set of transactions that no space could legally apply. When spaces disagree, the reply waits for the correction, and a transaction whose corrected final state would break a bound is rejected. Transactions on which all spaces agree pay nothing extra. A space coordinator that is fenced, because it was declared dead or replaced, is refused on every operation that changes a space; its open transactions can only end as unknown and are settled from the spaces&rsquo; evidence.</li>
-<li><strong>New deployment mode: memory-mapped primary/follower &times;2.</strong> Two machines each write a memory-mapped log, and every transaction is answered only after the flush that covers it has completed on both (group commit, 1 ms batch window by default). Even a simultaneous power loss on both machines loses no confirmed transaction, provided each disk honours its flushes (use drives with power-loss protection). Recommended for small and mid-size companies; enterprise SSDs with power-loss protection lower the latency. See <a class="link-arrow" href="/product/qservice/#deployment">Deployment options</a>.</li>
+<li><strong>New deployment mode: memory-mapped primary/follower &times;2.</strong> Two machines each write a memory-mapped log, and every transaction is answered only after the flush that covers it has completed on both (group commit, 1 ms batch window by default). Even a simultaneous power loss on both machines loses no confirmed transaction, provided each disk honours its flushes (use drives with power-loss protection). Recommended for small and mid-size companies; throughput grows with concurrency as more transactions share each flush. See <a class="link-arrow" href="/product/qservice/#deployment">Deployment options</a>.</li>
 <li><strong>TypeScript applications on QService.</strong> A NestJS application generated with <code>--target ts-nest</code> can settle through QService via a Java space-coordinator sidecar on the same host (loopback TLS 1.3). This release supports one application and memory-mode spaces.</li>
 </ul>
 <p class="table-note">How it works: <a class="link-arrow" href="/book/part-04-consistency-and-execution/20-quantum-execution/">Chapter 20</a> of the book.</p></div></section>
@@ -1015,6 +1046,7 @@ def contact():
 <p class="lead">ServPP is operated by AetherHome LLC. Pick the address that fits your question.</p></div></section>
 <section class="band"><div class="wrap"><div class="table-wrap" role="region" aria-label="Contact addresses" tabindex="0"><table>
 <thead><tr><th scope="col">Address</th><th scope="col">For</th></tr></thead><tbody>{items}</tbody></table></div>
+<p class="table-note">Converting a system? Send us one program and we will show you the comparison: <a href="mailto:sales@servpp.com?subject=Parity%20pilot%20(contact)">sales@servpp.com</a>. {PILOT_TERMS}</p>
 <p class="table-note">Public code issues and discussions: <a href="{GITHUB_BASIC}">S++ Community</a>, <a href="{GITHUB_EXAMPLES}">examples</a>.</p></div></section>'''
     return document('Contact | S++ (ServPP)', 'Contact addresses for ServPP: sales, support, investors, billing and privacy.', body, 'contact')
 
@@ -1022,8 +1054,8 @@ def contact():
 def credit_card_bian():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Open credit card platform</p><h1>BIAN 14.0 mapping table.</h1>
-<p class="lead">Which BIAN 14.0 service domains the open credit card platform covers, with the S++ source behind each row. This is a self-assessment, not a BIAN certification.</p>
-<div class="btn-row"><a class="btn btn-primary" href="{GITHUB_CREDIT_CARD}/blob/main/docs/bian-mapping.md">Same table on GitHub</a><a class="btn btn-outline" href="/credit-card/">Credit card platform</a></div></div></section>
+<p class="lead">The 26.12 release-review assessment of the open credit card platform, with the S++ source behind each row. The project repository tracks the current assessment.</p>
+<div class="btn-row"><a class="btn btn-primary" href="{GITHUB_CREDIT_CARD}/blob/main/docs/bian-mapping.md">Current assessment on GitHub</a><a class="btn btn-outline" href="/credit-card/">Credit card platform</a></div></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Read this first</p><h2>Self-assessment, not certification.</h2>
 <p class="section-intro">This table is a self-assessment by the authors of the S++ Open Credit Card Platform. It is not a BIAN certification, assessment or endorsement, and it implies no affiliation with or membership of BIAN. BIAN logos are not used.</p>
@@ -1081,26 +1113,26 @@ def credit_card():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Open source &middot; Apache-2.0</p><h1>An open credit card platform. S++ is the requirement.</h1>
 <p class="lead">An issuer-side credit card platform written in S++ and mapped to BIAN 14.0. There is no separate rule catalogue to keep in step with the code: the S++ sources are the requirements, concise enough for a business reviewer to read. S++ is the language of value, and this is what it looks like in a regulated, value-moving industry.</p>
-<div class="btn-row"><a class="btn btn-primary" href="{GITHUB_CREDIT_CARD}">spp-credit-card on GitHub</a><a class="btn btn-outline" href="/get-started/">Get S++ Community</a></div></div></section>
+<div class="btn-row"><a class="btn btn-primary" href="{GITHUB_CREDIT_CARD}">spp-credit-card on GitHub</a><a class="btn btn-outline" href="/demos/credit-card/">Read the walkthrough</a><a class="btn btn-outline" href="/get-started/">Get S++ Community</a></div></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Status</p><h2>Runs today on S++ Community.</h2>
 <div class="grid grid-3">
-<div class="card"><div class="stat">291</div><p class="stat-label">S++ test cases, all passing on the native runtime, on Spring Boot with MyBatis and on TypeScript (NestJS and Kysely)</p></div>
+<div class="card"><div class="stat">347</div><p class="stat-label">S++ test cases, all passing on the native runtime, on Spring Boot with MyBatis and on TypeScript (NestJS and Kysely)</p></div>
 <div class="card"><div class="stat">BIAN 14.0</div><p class="stat-label">service landscape; Card Transaction Tracking replaces the earlier Credit Card Position Keeping domain</p></div>
 <div class="card"><div class="stat">Apache-2.0</div><p class="stat-label">licence; third-party sources keep their own, listed in the licence register</p></div></div>
-<p class="section-intro" style="margin-top:24px">Runs today on S++ Community: 15 domain packages and 114 scenarios compile on all three targets, and the 291 S++ test cases pass 291 of 291 on each: the native runtime, Spring Boot with MyBatis (H2 and PostgreSQL 16) and TypeScript on NestJS and Kysely (Node 22, PostgreSQL 16), with 0 failed and 0 skipped. The 291 counts test cases (27 test files), not services. The S++ Enterprise deployment is planned, not yet available.</p></div></section>
+<p class="section-intro" style="margin-top:24px">Runs today on S++ Community: 24 domain packages and 138 scenarios compile on all three targets. The project reports 347 test cases across 35 files, all passing on native Java, Spring Boot with MyBatis (H2) and TypeScript on NestJS and Kysely (Node 22, PostgreSQL 16), with zero failures or skips. The S++ Enterprise deployment is planned, not yet available.</p></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Scope</p><h2>Issuer side, end to end.</h2>
 <ul>
 <li>Card accounts, authorization decisions, transaction posting, statements, interest, fees, payments, disputes, delinquency and rewards. Acquiring, terminals, switching and network operation are out of scope.</li>
-<li><strong>Two conservation spaces.</strong> The credit line and the money are separate spaces. Authorization hold, release, posting, payment, fees and interest are transfers in those spaces, and a reversal is the reverse transfer.</li>
+<li><strong>Credit and money.</strong> The credit line and the money are separate conservation spaces. Authorization hold, release, posting, payment, fees and interest are transfers in those spaces, and a reversal is the reverse transfer.</li>
 <li><strong>Rule sources.</strong> The public AWS CardDemo (Apache-2.0), already converted to S++ (<a href="/demos/#carddemo">CardDemo evidence</a>), Apache Fineract concepts, and US Regulation Z (12 CFR 1026) with the Credit CARD Act, designed from the regulation text.</li>
 <li>Deliberate departures from CardDemo behaviour are documented in the repository.</li>
-<li><strong>BIAN 14.0 mapping.</strong> A self-assessed table of 35 service domains, 7 full and 11 partial, with the S++ source for each row: <a href="/credit-card/bian-mapping/">BIAN 14.0 mapping table</a>. It is not a BIAN certification.</li></ul>
+<li><strong>BIAN 14.0 mapping.</strong> The project maintains a <a href="{GITHUB_CREDIT_CARD}/blob/main/docs/bian-mapping.md">self-assessment against 35 BIAN service domains</a>. The <a href="/credit-card/bian-mapping/">release-review assessment</a> records the earlier coverage.</li></ul>
 <div class="btn-row"><a class="btn btn-dark" href="{GITHUB_CREDIT_CARD}">Browse the source</a><a class="btn btn-outline" href="/product/">The language</a><a class="btn btn-outline" href="/editions/">Editions</a></div></div></section>
 {banking_band()}
 {cta_band('Build on it, or talk to us.', 'Use the platform as a reference, contribute, or ask how S++ Enterprise fits a card issuer.')}'''
-    return document('Open credit card platform | S++ (ServPP)', 'An open-source, Apache-2.0 issuer-side credit card platform written in S++ and mapped to BIAN 14.0. S++ is the requirement: 15 domain packages and 114 scenarios, with 291 tests passing on the native, Spring Boot with MyBatis and TypeScript targets.', body, 'credit-card')
+    return document('Open credit card platform | S++ (ServPP)', 'An open-source, Apache-2.0 issuer-side credit card platform written in S++ and mapped to BIAN 14.0. S++ is the requirement: 24 domain packages and 138 scenarios, with 347 tests passing on the native, Spring Boot with MyBatis and TypeScript targets.', body, 'credit-card')
 
 
 def string_operator_table():
@@ -1284,6 +1316,7 @@ def related(current):
         'cobol': ('/cobol-to-java/', 'COBOL to Java conversion tool'),
         'ai': ('/ai-legacy-migration/', 'legacy code migration using AI'),
         'cics': ('/cics-db2-migration/', 'CICS to Java migration'),
+        'shortage': ('/cobol-developer-shortage/', 'COBOL developer shortage and succession planning'),
     }
     items = ''.join(f'<li><a class="link-arrow" href="{u}">{t}</a></li>' for k, (u, t) in links.items() if k != current)
     items += '<li><a class="link-arrow" href="/conversion/">Legacy conversion method and evidence</a></li><li><a class="link-arrow" href="/product/testing/">Testing and difftest</a></li><li><a class="link-arrow" href="/demos/">Live COBOL conversion demos</a></li>'
@@ -1326,6 +1359,40 @@ SNIPPET_PHY_JDBC = '''repository journalRecords {
     config datasourceUrl = "jdbc:h2:mem:carddemo;DB_CLOSE_DELAY=-1";
     config driverClassName = "org.h2.Driver";
 }'''
+
+
+def cobol_developer_shortage():
+    title = 'COBOL developer shortage and succession planning'
+    description = 'What GAO reports say about COBOL staffing and how to preserve business rules through a tested modernization.'
+    faq, head = faq_section([
+        ('Is there a COBOL developer shortage?',
+         'US GAO reports document recruitment and succession difficulties in specific federal legacy systems. The evidence describes those systems and their agencies.'),
+        ('Does COBOL have a future?',
+         'An organization can continue operating a COBOL application while it has the skills, tests and support to change it safely.'),
+        ('What are the alternatives to maintaining an existing COBOL stack?',
+         'Rehosting keeps the program on a different platform. A rewrite replaces it. Translation or business-rule extraction moves selected behavior into a different implementation. Each approach has different requirements for validation and support.'),
+        ('Can AI help convert COBOL to Java?',
+         'AI can assist with analysis and translation. Comparing the generated implementation with the original on agreed test cases supplies evidence for the converted scope.'),
+        ('How can we start a COBOL modernization project?',
+         'Choose a bounded capability, agree on the source version and acceptance cases, and compare the original and replacement before expanding the scope.'),
+    ])
+    body = f"""
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Legacy modernization</p><h1>{title}</h1>
+<p class="lead">When the people who maintain a legacy system leave, a successor needs to understand the rules behind its decisions. A modernization project can make those rules easier to review and test.</p></div></section>
+<section class="band"><div class="wrap"><div class="prose">
+<h2>What the GAO found</h2>
+<p>In 2019, the US Government Accountability Office noted a shrinking pool of people with the skills to support the Department of Education&rsquo;s COBOL system. Its July 2025 review identified 11 critical federal systems that needed modernization. Eight used outdated languages. The two Treasury systems used COBOL and assembly. <a href="https://www.gao.gov/products/gao-19-471">2019 GAO report</a> &middot; <a href="https://www.gao.gov/products/gao-25-107795">2025 GAO report</a></p>
+<h2>Preserve the business rules</h2>
+<p>Consider an entitlement calculation that depends on dates, rounding, account status and policy exceptions. A successor needs to distinguish intended policy, historical workarounds and known defects. Record that evidence alongside tests that make the consequences of a change visible.</p>
+<p>Assess the system&rsquo;s operational risk and succession plan before choosing an approach. Training and tests can sustain a stable application. Rehosting changes its infrastructure. Rewriting replaces the implementation. Translation and rule extraction can move a bounded capability while preserving tested behavior.</p>
+<h2>Verify a conversion with the original program</h2>
+<p>With S++, selected COBOL business rules are expressed in reviewable source and compiled to Java. Choose representative inputs and equivalent starting data. Run both programs, then compare results, rejections and persistent state. Review each difference and record any approved change with the acceptance evidence.</p>
+<p>Our <a href="/cobol-to-java/">COBOL-to-Java conversion page</a> explains the workflow. The <a href="/ai-legacy-migration/">AI-assisted legacy migration guide</a> explains how to use differential testing to review a conversion.</p>
+</div></div></section>
+{faq}
+{related('shortage')}
+"""
+    return document(title + ' | S++ (ServPP)', description, body, 'conversion', extra_head=head)
 
 
 def cobol_to_java():
@@ -1572,14 +1639,178 @@ def cics_db2_migration():
 
 
 
+# Public spp-examples main snapshot for the excerpts and differential test records.
+# Excerpts retain the licenses of their linked demo sources.
+INDUSTRY_SOURCE_REV = 'f0ed5cc6082b26da06bd3b2b27a371cc03d9995f'
+
+INDUSTRIES = {
+    'retail-ecommerce': {
+        'name': 'Retail & e-commerce',
+        'problem': 'A checkout has to apply discounts in the right order, respect currency rounding, and keep refunds traceable to the amounts actually charged.',
+        'rule': 'Cap a percentage discount at the order total',
+        'excerpt': ('demos/solidus/spp/solidus.spp', 'L187-L191', '''atomic calculate flatPercentItemTotal(FlatPercent, Cur, Result) {
+    cur.code = flatPercent.orderCurrency;
+    currencyExponent;
+    result.amount = min((flatPercent.amount * flatPercent.percent / PERCENT).roundHalfUp(cur.exponent), flatPercent.amount);
+}'''),
+        'conservation': 'The Solidus rule calculates the discount. At settlement, a quantum transfer can debit the captured amount from one balance and credit the same amount to another. A refund can move the refunded amount back, keeping both sides of the posting in balance.',
+        'demo': 'Solidus pricing and promotions',
+        'license': 'BSD-3-Clause',
+        'upstream': 'https://github.com/solidusio/solidus',
+        'evidence': 'demos/solidus/evidence/difftest.txt',
+        'result': '9,000 cases and 0 differences against the original Ruby for the converted promotion, tax and eligibility rules.',
+    },
+    'insurance': {
+        'name': 'Insurance',
+        'problem': 'Policy teams need consistent rules for creating, finding and updating policies across product lines, with predictable outcomes when a request is incomplete.',
+        'rule': 'Check that an add-policy request has a complete header',
+        'excerpt': ('demos/genapp/spp/LGAPOL01.spp', 'L5-L10', '''atomic calculate decideLGAPOL01(EntryFacts, EntryDecision) {
+    if (entryDecision.decision == Decision.CONTINUE && entryFacts.areaLength < PolicyHeaderLength) {
+        entryDecision.decision = Decision.RETURN;
+        entryDecision.returnCode = ReturnCode.SHORT_AREA;
+    }
+}'''),
+        'conservation': 'GENAPP demonstrates policy and customer rules. An insurer can apply quantum transfers at a separate boundary for premium receipts or claim payments, so each posted amount has an equal debit and credit and a correction can be recorded as a reverse transfer.',
+        'demo': 'IBM CICS GENAPP policy administration',
+        'license': 'EPL-2.0',
+        'upstream': 'https://github.com/cicsdev/cics-genapp',
+        'evidence': 'demos/genapp/README.md#results',
+        'result': '714 cases and four eight-step lifecycles, totaling 746 compared operations with 0 differences against the original COBOL.',
+        'live': '/demos/#genapp',
+    },
+    'energy-utilities': {
+        'name': 'Energy & utilities',
+        'problem': 'A utility bill needs to account for all metered usage across tariff blocks, even when a billing period changes the size of those blocks.',
+        'rule': 'Check that the tariff prices all metered usage',
+        'excerpt': ('demos/tariff-core/spp/tariff.spp', 'L38-L46', '''atomic check blocksComplete(Allocation) {
+    require(allocation.remaining <= 0, Rej.TIERS_NOT_OPEN_ENDED);
+}
+
+readonly Scenario allocate(Allocation) {
+    blocksValid;
+    allocateBlocks;
+    blocksComplete;
+}'''),
+        'conservation': 'The tariff calculation checks for usage left unpriced after allocating it to blocks. If a utility models prepaid credit as a quantum balance, applying credit to a bill becomes an equal debit and credit. The public tariff comparison covers pricing and rate selection.',
+        'demo': 'tariff-core stepped billing and rate selection',
+        'license': 'MIT',
+        'upstream': 'https://github.com/cabberley/tariff-core',
+        'evidence': 'demos/tariff-core/evidence/difftest.log',
+        'result': '1,280 cases per rule across three rules, 3,840 cases in all, with 0 differences against the original Python. Prorated block quantities were compared rounded half-even to 12 decimal places.',
+    },
+    'logistics': {
+        'name': 'Logistics',
+        'problem': 'Receiving, shipping and moving a lot between bins all change what a warehouse can promise. The movement record must agree with the resulting stock positions.',
+        'rule': 'Move the same number of units out of one position and into another',
+        'excerpt': ('demos/openboxes-stock/spp/stock.spp', 'L61-L63', '''quantum update moveUnits(Source, Destination, StockMove) {
+    source.units -> destination.units : stockMove.requestedUnits;
+}'''),
+        'conservation': 'OpenBoxes uses stock units as the quantum. A bin transfer debits the source and credits the destination together, with a source balance bound. Receipts, issues and count adjustments move units against an external or variance position.',
+        'demo': 'OpenBoxes stock movements and availability',
+        'license': 'EPL-1.0',
+        'upstream': 'https://github.com/openboxes/openboxes',
+        'evidence': 'demos/openboxes-stock/evidence/difftest.txt',
+        'result': '4,800 cases and 0 differences against the original Groovy for receipts and issues, bin transfers, counted adjustments and availability.',
+    },
+    'healthcare-billing': {
+        'name': 'Healthcare billing',
+        'problem': 'Administrative billing has to explain partial-period charges and reconcile each payment or refund against the corresponding balance.',
+        'rule': 'Generate a prorated invoice line',
+        'excerpt': ('demos/killbill/spp/billing.spp', 'L94-L100', '''    if (proration.toDay > start) {
+        prorate;
+        if (proration.ratio > 0 || proration.toDay == end) {
+            invoiceItems += {kind: ItemKind.RECURRING, startDay: start, endDay: proration.toDay, rate: rate, amount: (proration.ratio * rate).roundHalfUp(billingContext.currencyScale)};
+            start = proration.toDay;
+        }
+    }'''),
+        'conservation': 'The public Kill Bill conversion demonstrates subscription invoice calculation, a building block for recurring administrative fees. In a billing ledger, quantum transfers can post receipts and refunds as equal debits and credits. The comparison covers invoice items produced by the subscription rules.',
+        'demo': 'Kill Bill recurring and fixed invoice items',
+        'license': 'Apache-2.0',
+        'upstream': 'https://github.com/killbill/killbill',
+        'evidence': 'demos/killbill/evidence/difftest.txt',
+        'result': '7,697 cases and 0 differences against the original Java invoice-item generator, including proration and billing-cycle alignment.',
+    },
+    'public-sector-nonprofits': {
+        'name': 'Public sector & nonprofits',
+        'problem': 'When a grant or program budget is allocated across internal funds, finance teams need to trace where the money came from, where it went and how much remains.',
+        'rule': 'Post a transfer within one asset',
+        'excerpt': ('demos/formance/session/src/ledger-postings.spp', 'L150-L154', '''    for (Posting leg : settlement.between) {
+        Ordinary payer = ordinaries[ledger == settlement.ledger && address == leg.source && asset == leg.asset].one;
+        Ordinary payee = ordinaries[ledger == settlement.ledger && address == leg.destination && asset == leg.asset].one;
+        payer.balance -> payee.balance : leg.amount;
+    }'''),
+        'conservation': 'Formance models each posting as a quantum transfer. Funding and spending can be represented as movements between named positions. An account floor can reject a posting group that would overspend, and movements stay balanced per asset.',
+        'demo': 'Formance Ledger and Numscript',
+        'license': 'MIT',
+        'upstream': 'https://github.com/formancehq/ledger',
+        'evidence': 'demos/formance/README.md#results',
+        'result': '600 ledger sessions covering 11,952 transactions and 7,620 Numscript cases, with 0 differences against the original Go in both comparisons. The ledger sessions also checked that every asset balances across all accounts.',
+    },
+}
+
+
+def industries_index():
+    cards = ''.join(
+        f'<article class="card"><h2><a class="link-arrow" href="/industries/{slug}/">'
+        f'{html.escape(industry["name"])}</a></h2><p>{html.escape(industry["problem"])}</p></article>'
+        for slug, industry in INDUSTRIES.items()
+    )
+    description = 'Explore published S++ examples for retail, insurance, utilities, logistics, healthcare billing, and public and nonprofit finance.'
+    return document('Industries | S++', description, f'''
+<section class="hero hero-sub"><div class="wrap">
+<p class="kicker">Industries</p><h1>The language of value</h1>
+<p class="lead">S++ is a language for business software in every industry. Explore public examples of how it expresses pricing rules, tracks stock and keeps transfers balanced.</p>
+</div></section>
+<section class="band"><div class="wrap"><div class="grid grid-3">{cards}</div></div></section>''', 'industries')
+
+
+def industry_page(industry):
+    name = html.escape(industry['name'])
+    problem = html.escape(industry['problem'])
+    path, lines, excerpt = industry['excerpt']
+    source_url = f'{GITHUB_EXAMPLES}/blob/{INDUSTRY_SOURCE_REV}/{path}#{lines}'
+    demo_url = f'{GITHUB_EXAMPLES}/tree/main/demos/{path.split("/")[1]}'
+    evidence = industry['evidence']
+    evidence_url = f'{GITHUB_EXAMPLES}/blob/{INDUSTRY_SOURCE_REV}/{evidence}'
+    live_link = f'<a class="btn btn-outline" href="{industry["live"]}">Try the browser demo</a>' if 'live' in industry else ''
+    return document(f'S++ for {industry["name"]}', industry['problem'], f'''
+<section class="hero hero-sub"><div class="wrap">
+<p class="kicker"><a href="/industries/">All industries</a></p><h1>{name}</h1>
+<p class="lead">{problem}</p>
+</div></section>
+<section class="band band-white"><div class="wrap">
+<h2>{html.escape(industry['rule'])}</h2>
+{code(excerpt)}
+<p class="code-cap"><a class="link-arrow" href="{source_url}"><code>{path}</code> at <code>{INDUSTRY_SOURCE_REV[:7]}</code></a> · {industry['license']}</p>
+</div></section>
+<section class="band"><div class="wrap">
+<h2>Where conservation helps</h2>
+<p class="section-intro">{html.escape(industry['conservation'])}</p>
+</div></section>
+<section class="band band-white"><div class="wrap">
+<h2>{html.escape(industry['demo'])}</h2>
+<p class="section-intro">{html.escape(industry['result'])}</p>
+<div class="btn-row"><a class="btn btn-dark" href="{demo_url}">Open the S++ demo</a>
+<a class="btn btn-outline" href="{evidence_url}">Read the comparison results</a>
+<a class="btn btn-outline" href="{industry['upstream']}">View the upstream project</a>{live_link}</div>
+</div></section>
+<section class="band band-dark"><div class="wrap">
+<h2>Discuss your workflow</h2>
+<div class="btn-row"><a class="btn btn-primary" href="/contact/">Contact us</a>
+<a class="btn btn-secondary" href="/pricing/">View pricing</a></div>
+</div></section>''', 'industries')
+
+
 PAGES = {
     '/': home,
     '/product/': product,
+    '/industries/': industries_index,
     '/product/qservice/': qservice,
     '/product/testing/': testing,
     '/conversion/': conversion,
     '/demos/': demos,
     '/cobol-to-java/': cobol_to_java,
+    '/cobol-developer-shortage/': cobol_developer_shortage,
     '/ai-legacy-migration/': ai_legacy_migration,
     '/cics-db2-migration/': cics_db2_migration,
     '/investors/': investors,
@@ -1595,6 +1826,8 @@ PAGES = {
     '/releases/26.12/': release_2612,
     '/reference/string-operators/': string_operators,
     '/reference/set-operators/': set_operators,
+    **{f'/industries/{slug}/': lambda industry=industry: industry_page(industry)
+       for slug, industry in INDUSTRIES.items()},
 }
 
 
@@ -1603,8 +1836,31 @@ def build_site_pages(output):
         target = output / url.lstrip('/') / 'index.html'
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(render(), encoding='utf-8')
+    walkthroughs = {
+        'carddemo': ('AWS CardDemo', 'Review card changes and follow a bill payment in the S++ conversion of AWS CardDemo.'),
+        'genapp': ('IBM GENAPP', 'Follow a motor policy through creation, update and deletion in the S++ conversion of IBM GENAPP.'),
+        'exchange': ('OPEX exchange', 'Place a limit order and see how the S++ exchange reserves funds, settles fills and releases holds.'),
+        'petstore': ('Petstore', 'Place, pay for and return an order in the S++ Petstore.'),
+        'bank-deposit': ('Bank deposit', 'Open a deposit account, post cash and reverse the original receipt in the S++ teller demo.'),
+        'credit-card': ('Credit card platform', 'Trace a purchase from authorization through posting, statement close and payment in the S++ issuer platform.'),
+        'formance': ('Formance Ledger', 'Follow a Numscript send through source limits, allotments and postings in the S++ slice.'),
+        'ofbiz-bom': ('Apache OFBiz manufacturing', 'Expand an effective-dated bill of materials and roll up component quantities in S++.'),
+        'eshop': ('eShop ordering', 'Follow the S++ ordering aggregate through line validation, payment and dispatch.'),
+    }
+    for slug, (name, description) in walkthroughs.items():
+        source = BASE / 'walkthroughs' / f'{slug}.md'
+        content = markdown.markdown(source.read_text(encoding='utf-8'), extensions=['fenced_code', 'toc'])
+        title = f'{name} walkthrough'
+        body = (f'<div class="policy-content"><article class="book-article">'
+                f'<p><a href="/demos/">All demos</a></p><h1>{html.escape(title)}</h1>'
+                f'{content}</article></div>')
+        page = document(f'{title} | S++ (ServPP)', description, body, 'demos',
+                        '<link rel="stylesheet" href="/book.css">')
+        target = output / 'demos' / slug / 'index.html'
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(page, encoding='utf-8')
     for static_page, section in [('examples/index.html', 'demos'), ('guide/index.html', 'resources')]:
         page = output / static_page
         if page.exists():
             apply_chrome(page, section)
-    print(f'Built {len(PAGES)} site pages (demos_live={CONFIG["demos_live"]})')
+    print(f'Built {len(PAGES) + len(walkthroughs)} site pages (demos_live={CONFIG["demos_live"]})')

@@ -1,6 +1,6 @@
 # What's New in S++: One Spelling per Construct, Safer Lists and Restart Recovery
 
-This note covers the changes that reached S++ Community on 10 and 11 December 2026 and the matching change in the QService coordinator (S++ Enterprise). The [tutorial](/tutorial/) and the [SDK user guide](/sdk/user-guide/) remain the reference for exact behaviour.
+This note covers the changes that reached S++ Community on 10 and 11 December 2026 and the matching change in the QService space coordinator (S++ Enterprise). The [tutorial](/tutorial/) and the [SDK user guide](/sdk/user-guide/) remain the reference for exact behaviour.
 
 ## One spelling per construct
 
@@ -51,6 +51,6 @@ atomic calculate feesByLoop(Cart) {
 - An APP repository where-term may compare a column with a named `const`: `repository rows where (groupCode == HOME and sequence >= FIRST) homeFrom;`.
 - Inside one `quantum update`, every read of a quantum field sees the value the position held when the command started; read the result of a transfer after the update.
 
-## QService: coordinator log and restart recovery (S++ Enterprise)
+## QService: space coordinator log and restart recovery (S++ Enterprise)
 
-The QService coordinator now writes the log of its request results to disk in the background, never once per request. After a restart it answers retries from that log, asks the spaces for the results its log had not yet flushed, and continues numbering above them. The keys `qservice.log.dir`, `qservice.log.flushMillis`, `qservice.log.payloadCapBytes`, `qservice.seq.ring`, `qservice.seq.serial`, `qservice.space.seqRing` and `qservice.lane.groups` are listed with their defaults in [chapter 20 of the book](/book/part-04-consistency-and-execution/20-quantum-execution/). One window is documented: if both coordinators of a pair die together within one flush interval, a retry from a sender the log has never seen can be executed again.
+The QService space coordinator now writes the log of its request results to disk in the background, never once per request. After a restart it answers retries from that log, asks the spaces for the results its log had not yet flushed, and continues numbering above them. The keys `qservice.log.dir`, `qservice.log.flushMillis`, `qservice.log.payloadCapBytes`, `qservice.seq.ring`, `qservice.seq.serial`, `qservice.space.seqRing` and `qservice.lane.groups` are listed with their defaults in [chapter 20 of the book](/book/part-04-consistency-and-execution/20-quantum-execution/). One window is documented: if both space coordinators of a pair die together within one flush interval, a retry from a sender the log has never seen can be executed again.

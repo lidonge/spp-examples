@@ -14,7 +14,7 @@ Contracts and traces answer different questions. Contracts say what was bought, 
 
 ## Add a Slow-Call Observer in Java
 
-Suppose calls over 200 ms need a separate record. Add a technical service without changing scenarios. This example uses current TechnicalService (maintainer reference: `../../../appframe/src/main/java/com/servpp/service/technical/TechnicalService.java`) and TechnicalInvocation (maintainer reference: `../../../appframe/src/main/java/com/servpp/service/technical/TechnicalInvocation.java`):
+Suppose calls over 200 ms need a separate record. Implement `TechnicalService` and read each `TechnicalInvocation` to record the service name, phase and elapsed time. The SDK sample uses the same interfaces in [CallCounter](https://servpp.com/tutorial/files/sdk-tools/samples/custom-services/src/main/java/example/technical/CallCounter.java/).
 
 ```java
 package example.technical;
@@ -122,11 +122,11 @@ A QService space coordinator offers a small operations surface next to its busin
 |`GET /health/live`|The process is up|
 |`GET /health/ready`|Enough spaces are serving to reach a decision; answers 503 otherwise, with the reason|
 |`GET /metrics`|Prometheus metrics: space states, requests in flight, votes, log progress|
-|`GET /admin/status`|The state of each space (normal, adjusting, dead) and of the coordinator|
+|`GET /admin/status`|The state of each space (normal, adjusting, dead) and of the space coordinator|
 |`POST /admin/drain`|Stop taking new requests and wait for those in flight to finish|
 |`POST /admin/resume`|Take requests again|
 
-The metrics and admin paths need the same client authentication as business calls (mutual TLS and a bearer token). The `qsvc-admin` command calls them. A planned restart of one coordinator process looks like this:
+The metrics and admin paths need the same client authentication as business calls (mutual TLS and a bearer token). The `qsvc-admin` command calls them. A planned restart of one space coordinator process looks like this:
 
 ```text
 qsvc-admin --url https://qsvc-1:8443 <tls and token options> drain --timeout 60
@@ -135,9 +135,11 @@ qsvc-admin --url https://qsvc-1:8443 <tls and token options> health
 qsvc-admin --url https://qsvc-1:8443 <tls and token options> resume
 ```
 
-`drain` returns once nothing is in flight; if the timeout passes first, it reports how many requests remain and the command exits with status 1. `health` exits with 0 only when the coordinator is ready.
+`drain` returns once nothing is in flight; if the timeout passes first, it reports how many requests remain and the command exits with status 1. `health` exits with 0 only when the space coordinator is ready.
 
-Changes to the space group, such as adding a space, removing one or rejoining a dead space, use a separate admin port with its own page (`qservice.admin.port`, bound to the local address by default). It is never the business port. A membership change also needs the administrator's signature, which no coordinator can produce on its own (Chapter 20). The space topology is QService's own deployment configuration; an S++ application's PHY only says how to reach QService.
+Use the group management endpoint on the separate admin port (`qservice.admin.port`) for space membership. It binds to the local address by default. The administrator signs membership changes locally. The space coordinator relays them.
+
+To scale up a managed space group, start the replacement space on the larger machine. Use `qsvc-admin group op --key <admin-key> add-space <new-space-spec>`, with the group admin URL and token file. Use `qsvc-admin group status` to wait until the new space has finished joining and is serving. Then use `qsvc-admin group op --key <admin-key> remove-space <old-space-id>`. The space coordinator that relays the operation waits for its in-flight commands when switching to the new membership. Other space coordinators refresh their membership when they encounter the new epoch. The deployment configures the space group. The application PHY specifies how to reach QService.
 
 ## Conversion and Environment Adaptation
 

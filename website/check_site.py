@@ -28,6 +28,7 @@ ALLOWED_GITHUB_PATHS = {
     '/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md',
     '/lidonge/spp-examples',
     '/lidonge/spp-credit-card',
+    '/lidonge/spp-credit-card/blob/914615d02aac5c076472d505986f38399e97aa97/README.md',
     '/lidonge/spp-credit-card/blob/main/docs/bian-mapping.md',
     '/lidonge/spp-credit-card/blob/main/docs/coverage-matrix.md',
     '/bian-official/public',
@@ -46,6 +47,16 @@ ALLOWED_GITHUB_PATHS = {
     '/lidonge/spp-examples/tree/main/demos/kamra-pms',
     '/lidonge/spp-examples/tree/main/demos/loyaltyos',
     '/lidonge/spp-examples/tree/main/demos/claimpilot',
+    # Public source and evidence referenced by the walkthroughs.
+    '/lidonge/spp-examples/blob/main/demos/petstore/docs/running-demo.md',
+    '/lidonge/spp-examples/blob/main/demos/bank-deposit/docs/running-demo.md',
+    '/lidonge/spp-examples/blob/main/demos/bank-deposit/docs/validation-guide.md',
+    '/lidonge/spp-examples/blob/main/demos/eshop/spp/ordering.spp',
+    '/lidonge/spp-examples/blob/main/demos/eshop/evidence/difftest.txt',
+    '/lidonge/spp-examples/blob/main/demos/formance/spp/ledger.spp',
+    '/lidonge/spp-examples/blob/main/demos/formance/evidence/grid-difftest.txt',
+    '/lidonge/spp-examples/blob/main/demos/ofbiz-bom/spp/bom.spp',
+    '/lidonge/spp-examples/blob/main/demos/ofbiz-bom/evidence/difftest.txt',
     # Upstream sources of the converted public samples (attribution).
     '/cicsdev/cics-genapp',
     '/opexdev/core',
@@ -62,9 +73,34 @@ ALLOWED_GITHUB_PATHS = {
     '/Kamra-PMS/kamra-pms',
     '/jvillatox/loyaltyos',
     '/dkunall/claimpilot',
+    '/cabberley/tariff-core',
+    '/openboxes/openboxes',
 } | {
     '/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/' + document
     for document in ARCHIVED_DEMO_DOCUMENTS
+} | {
+    '/lidonge/spp-credit-card/blob/321e4cebfbd6f5d787a21397de0f10647423f161/' + document
+    for document in ('README.md', 'spp/tests/cardjourney.spptest',
+                     'spp/src/cardauth/model.spp', 'spp/src/cardledger/model.spp',
+                     'spp/src/cardpayment/model.spp')
+}
+# Exact public source and test records cited by the industry pages.
+ALLOWED_GITHUB_PATHS |= {
+    '/lidonge/spp-examples/blob/f0ed5cc6082b26da06bd3b2b27a371cc03d9995f/' + path
+    for path in (
+        'demos/solidus/spp/solidus.spp',
+        'demos/solidus/evidence/difftest.txt',
+        'demos/genapp/spp/LGAPOL01.spp',
+        'demos/genapp/README.md',
+        'demos/tariff-core/spp/tariff.spp',
+        'demos/tariff-core/evidence/difftest.log',
+        'demos/openboxes-stock/spp/stock.spp',
+        'demos/openboxes-stock/evidence/difftest.txt',
+        'demos/killbill/spp/billing.spp',
+        'demos/killbill/evidence/difftest.txt',
+        'demos/formance/session/src/ledger-postings.spp',
+        'demos/formance/README.md',
+    )
 }
 ALLOWED_GITHUB_PATHS |= {'/lidonge/spp-examples/tree/main/demos/' + _name
                          for _name in json.loads((Path(__file__).resolve().parent.parent / 'demos' / 'facts.json').read_text())['demos']}

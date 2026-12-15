@@ -77,10 +77,10 @@ bind Position rows implementation "spp.lib.LongColumnStore" { columns: "balance"
 ```
 
 - `implementation` names a class with a public no-argument constructor that implements `spp.lib.SppCollection<E>`. The block `{ key: "value"; }` goes to the class uninterpreted.
-- `bind Field : ring;` spells the default ring.
-- The compiler generates, for each bound collection, an interface `<Owner><Field>Collection` that carries the binding. A hand-written class may implement it.
+- `bind MarketAccount.fresh : ring;` selects the default ring without generating a collection interface.
+- A collection bound with `implementation` gets a generated Java interface named `<Owner><Field>Collection` that carries the binding. A hand-written class may implement it.
 - The system library `spp.lib` holds `MonotonicFifoRing` (the order key only grows, every insert is an append, a lower key fails with `SPP_COLLECTION_NOT_MONOTONIC`), `SteppedOrderedMap` (a unique decimal key on a grid is addressed directly, any other key goes to a sorted fallback, so it is correct for any keys) and `LongColumnStore` (fixed-capacity 64-bit fields with reusable row positions).
-- A ladder (`SteppedOrderedMap`) holding queues (`MonotonicFifoRing`) lets the hosted lane store the book as per-level rings of record words. The compiler chooses by capability, never by class name or business field name. All bound ladders share `step`, `low` and `slots`; the queue takes `capacity` and the layout hints `layoutCold`, `layoutColdArrays`, `layoutOrderIndex`, `layoutOrderIndexCapacity` and `layoutRingGrowth`.
+- A ladder (`SteppedOrderedMap`) holding queues (`MonotonicFifoRing`) lets the hosted lane store the book as per-level rings of record words. Size the heap for each executor’s active levels and queue capacities. Each replica has its own rings. The ladder’s `slots` sets the initial price directory and the queue’s `capacity` sets the initial slots per level ring. The compiler chooses by capability, never by class name or business field name. All bound ladders share `step`, `low` and `slots`; the queue takes `capacity` and the layout hints `layoutCold`, `layoutColdArrays`, `layoutOrderIndex`, `layoutOrderIndexCapacity` and `layoutRingGrowth`.
 - `bind Type rows implementation ...` binds the row store of a participant. Each column must be a scalar quantum decimal with explicit 64-bit storage. A full store fails with `PUSH_ROW_COLUMNS_FULL`.
 - [Appendix I](i-sinking-and-implementation.md) shows how to write your own collection or row-store class, test it against the default and bind it, with S++ Exchange as the worked example.
 
@@ -90,14 +90,14 @@ bind Position rows implementation "spp.lib.LongColumnStore" { columns: "balance"
 
 ## H5 Hosted Keys
 
+On QService main after 26.12.1, check `error.code` even when the hosted push response has HTTP status 200. If it carries `IDEMPOTENCY_IN_DOUBT`, resend with the same request key. If it carries `HOSTED_STALE_GENERATION`, resend that same key to the new primary. The envelope includes the original `key`.
+
 A hosted setting is one line in APP: `hosted.` followed by a dotted name, `=`, a value and `;`. An unknown key under the prefix is a generation error. The supported keys are:
 
 |Key|Values (default first)|Effect|
 |---|---|---|
 |`hosted.reports`|`rows`, `tuples`|Report rows are written as fixed tuples in per-round buffers|
 |`hosted.reports.async`|`false`, `true`|A report thread encodes replies from committed outputs|
-|`hosted.lanes.capacity`|`0` (off), or a positive integer|Gives each caller thread a single-producer lane per market|
-|`hosted.lanes.round`|`true`, `false`|The round processes typed lane records in place|
 |`hosted.lanes.fused`|`false`, `true`|The round reads only the lane participants it needs|
 |`hosted.calls.typed`|`true`, `false`|Typed lane entry per service|
 |`hosted.entry.cells`|`Type.field, ...` (empty)|Folded per-caller cells for clearing fields|
@@ -120,7 +120,7 @@ Lanes (`hosted.lanes.capacity`) and the matcher are threads, and where the opera
 - **Pin the process to one group.** Restrict the QService process to the cores of one L3 group (for example with `taskset -c` or a systemd `CPUAffinity=` setting, or by sizing a container to that group). Check the group layout with `lscpu -e=CPU,CORE,CACHE` or `lstopo`.
 - **Machines with one L3 for all cores** (a single shared last-level cache) have no other group to fall into, so this rule does not apply; measure before choosing the lane count.
 
-This is deployment guidance, not an APP key: the S++ and APP source do not change, and results, replies and committed state are identical wherever the threads run.
+Configure `hosted.lanes.capacity` (the per-lane capacity, with zero disabling lanes) and `hosted.lanes.round` (whether a round processes typed lane records in place) in the QService deployment. CPU placement changes scheduling. The S++ rules and the committed results stay the same.
 
 ## H6 Table and Scenario Keys
 
@@ -144,11 +144,13 @@ The compiler creates exactly the indexes the APP declares, plus the primary key 
 `storage:` sets PostgreSQL table storage parameters; the compiler emits one `ALTER TABLE ... SET (...)` after the table is created. Other databases ignore the key, and the compiler notes this (`APP_TABLE_STORAGE_POSTGRES_ONLY`).
 
 ```app
-table BOOK_ORDERS(Order) {
-    primarykey(Order.seq);
-    index bookPrice(Order.side, Order.live, Order.price);
-    storage: fillfactor=70, autovacuum_vacuum_scale_factor=0, autovacuum_vacuum_threshold=200,
-        autovacuum_analyze_scale_factor=0, autovacuum_analyze_threshold=200;
+tables entities {
+    table BOOK_ORDERS(Order) {
+        primarykey(Order.seq);
+        index bookPrice(Order.side, Order.live, Order.price);
+        storage: fillfactor=70, autovacuum_vacuum_scale_factor=0, autovacuum_vacuum_threshold=200,
+            autovacuum_analyze_scale_factor=0, autovacuum_analyze_threshold=200;
+    }
 }
 ```
 

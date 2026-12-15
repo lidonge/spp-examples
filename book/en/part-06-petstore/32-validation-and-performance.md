@@ -105,25 +105,31 @@ Caches can also show wallet balances and stock levels on screen, but they never 
 
 ## Logging Through Technical Services
 
-Logging is already implemented in the example, without a single logging call in SPP. The [technical APP file](../../../demos/petstore/src/main/spp/petshop/technical-services.app) declares a technical service and attaches it to the shop's services:
+Logging is already implemented in the example, without a single logging call in SPP. The [technical APP file](../../../demos/petstore/src/main/spp/petshop/technical-services.app) attaches the trace hook to every shop scenario and three named atomic services:
 
 ```app
 technical services {
     invocationTrace;
 }
 
-intercept services {
+intercept scenarios {
+    before: invocationTrace;
+    after: invocationTrace;
+    failure: invocationTrace;
+}
+
+intercept findBuyer, rejectPetReservation, insertPetReservationAgreement {
     before: invocationTrace;
     after: invocationTrace;
     failure: invocationTrace;
 }
 ```
 
-The [technical PHY file](../../../demos/petstore/src/main/spp/petshop/technical-services.phy) supplies a generic Java logger for `invocationTrace`. It is called before each service, after it returns and when it fails.
+The [technical PHY file](../../../demos/petstore/src/main/spp/petshop/technical-services.phy) supplies a generic Java logger for `invocationTrace`. For each matched call it records entry, normal return or a propagated technical failure.
 
 Business reviewers look at payment, status and rejection reasons. Technical reviewers look at these events. Note one detail: a reservation whose `fail` handler recorded a rejection returns normally, so the log shows an `after` event even though the reservation failed as business. The logs record which service ran and how it ended, not the customer's or the order's contents.
 
-Part V, Chapter 27, shows how to add custom Java metrics, alerts and controls through APP and PHY in the same way. Query caches and output masking need data adapters, not just interceptors. See the [technical example](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/petstore/docs/technical-services.md).
+To write a custom Java hook and bind it through APP and PHY, see [the slow-call observer in Chapter 27](../part-05-business-and-technology/27-operations-and-evolution.md#add-a-slow-call-observer-in-java).
 
 ## Security and Governance: Work Still Needed for Production
 

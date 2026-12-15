@@ -6,22 +6,31 @@
 
 技术服务为场景及原子服务提供日志、计时、技术访问控制等设施。SPP 不调用它们，也不增加技术参与者。APP 决定服务名称、匹配范围和执行阶段；PHY 选择 Java 实现及配置。技术实现不能代替 SPP 的业务校验、计算、更新或失败补偿。
 
-```text
-technical services { invocationTrace; }
-intercept services {
+```app
+technical services {
+    invocationTrace;
+}
+
+intercept scenarios {
+    before: invocationTrace;
+    after: invocationTrace;
+    failure: invocationTrace;
+}
+
+intercept findBuyer, rejectPetReservation, insertPetReservationAgreement {
     before: invocationTrace;
     after: invocationTrace;
     failure: invocationTrace;
 }
 ```
 
-`intercept services` 匹配当前业务域的所有生成服务，包括标准 CRUD、量子服务和场景；`intercept scenarios` 只匹配场景；`intercept findBuyer, reserveShopPet` 匹配指定服务。跨域提供方由其自身 APP 配置，消费方的代理仍是消费域服务。每次逻辑服务调用只拦截一次：原子服务的类型方法和统一 execute 入口均生效。
+`intercept scenarios` 匹配当前业务域的所有场景，具名列表额外匹配指定的原子服务。`intercept services` 匹配当前域的所有生成服务，包括标准 CRUD。匹配到量子更新或其代理时，编译器默认报 `SPP_QUANTUM_INTERCEPT`。观察这些调用时须显式开启 `--allow-quantum-intercept` 或 JVM 属性 `-Dspp.allowQuantumIntercept=true`，并使用非关键的 `QUANTUM_OBSERVER` 钩子。跨域提供方由其自身 APP 配置，消费方的代理仍是消费域服务。每次逻辑服务调用只拦截一次：原子服务的类型方法和统一 execute 入口均生效。
 
-```text
+```phy
 phy {
     technical service invocationTrace {
         implementation: "com.servpp.service.technical.InvocationTraceService";
-        config logger = "spp.invocations";
+        config logger = "spp.petstore.invocations";
     }
 }
 ```
@@ -49,7 +58,7 @@ PHY 可以在 environment 中选择实现及参数，配置值沿用 `${系统�
 1. 编译 APP/PHY 声明并校验引用、匹配范围、重复规则，向各生成服务写入明确技术绑定。
 2. 注册服务时初始化实现。保留场景生成类的类型，原子服务在现有持久化与远程代理之外增加技术拦截。
 3. 通用运行层按 before → 业务调用 → after/failure 执行，不改变源事务语义。
-4. Petstore 用通用日志/耗时服务展示全服务拦截，Java 测试只捕获日志及准备输入、断言。
+4. Petstore 用通用日志/耗时服务观察场景及具名原子服务，Java 测试只捕获日志及准备输入、断言。
 5. 验证直接原子调用、场景正常及失败、访问拒绝、阶段错误保留、并发、幂等重放和默认未配置行为。
 
 传统方案通常在业务代码加日志或手工配置 AOP。SPP 的优势是技术绑定独立于业务，默认 CRUD 也可被统一覆盖，并在编译时验证目标；代价是首版只提供固定阶段和受限元信息，复杂 AOP 切点、业务参数改写及提交钩子不在本协议内。

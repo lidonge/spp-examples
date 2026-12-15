@@ -216,6 +216,7 @@ CONTEXTS = {
         'exchange-store.app': 'domain exchange;\napplication exchangeApp { deploy exchange; }\nquantumStore q { attribute MarketAccount.cash; attribute QueueItem.qty; attribute Position.balance; }\nprimary { MarketAccount.symbol; Position.code; }\n',
         'exchange.phy': 'domain exchange;\n' + Q_PHY}},
     'h-app-keys-and-targets.md#2': {'spp': 'Entity CardAccountUpdateRow { String id; long balance; }\n'},
+    'h-app-keys-and-targets.md#3': {'spp': 'Entity Order { long seq; String side; boolean live; decimal(18,10) price; }\n'},
     '16-calculation-and-rules.md#10': {'spp': 'Role Clock { Date day; Date end; boolean valid; int y; int m; int d; }\n'},
 }
 

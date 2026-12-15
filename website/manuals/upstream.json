@@ -79,7 +79,9 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger.app",
-      "sha256": "226602be5fbcc05ada0335acb7d67c11db0a3d63683eb1c20b42a79b17ec7174"
+      "sha256": "d35b849f120968b5be7ca5eab936383d024e0e079d7b6f88bba650dbaba8421c",
+      "upstreamSha256": "226602be5fbcc05ada0335acb7d67c11db0a3d63683eb1c20b42a79b17ec7174",
+      "localPatch": "Observe scenarios and the twice calculation. This preserves the sample callbacks and compiles with the default quantum-interception setting."
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger.phy",

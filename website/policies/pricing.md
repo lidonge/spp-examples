@@ -1,13 +1,18 @@
-# Pricing
+# Free to write and run S++. Pay for conversion.
 
-Last updated: 2026-12-13
+Last updated: 2026-12-14
 
-ServPP is a developer platform and SDK for S++. You can develop your own S++ projects for free with S++ Community. Conversion plans cover local tooling for converting COBOL or Java to S++. Conversion projects include our COBOL-to-Java/S++ toolkit, which runs the original programs as the answer key; it is not sold separately ([how conversion works](/conversion/#toolkit)).
+S++ Community is the full compiler, Apache-2.0, with no account and no metering, including production use. The plans below cover AI-assisted conversion of COBOL or Java to S++. ServPP is a developer platform and SDK for S++. Conversion plans cover local tooling for converting COBOL or Java to S++. Conversion projects include our COBOL-to-Java/S++ toolkit, which runs the original programs as the answer key; it is not sold separately ([how conversion works](/conversion/#toolkit)).
+
+## Converting a system? Start with one program.
+
+We run the original program beside its S++ conversion and send you the comparison report. This is free for qualified enquiries (write from a company address and tell us the system and the language). We take at most 3 programs a month, first come first served, and we do not promise a delivery date. Your source is processed only in a private environment and never goes into a public repository. Email [sales@servpp.com](mailto:sales@servpp.com?subject=Parity%20pilot%20(pricing)).
 
 ## Conversion plans
 
 | Plan | Monthly price (USD) | Included conversion allowance |
 | --- | --- | --- |
+| Community | $0 | Full compiler, single process, production use, no account |
 | Eval | $0 | A small allowance for trying conversion, reset every 30 days |
 | PLUS | $20 | Base weekly allowance for one user |
 | PRO | $70 | 4× the PLUS allowance for one user |
@@ -22,7 +27,7 @@ S++ Community is free and open source (single process). Subscriptions (PLUS, PRO
 
 ### QService
 
-QService is sold separately from subscriptions, in two editions: CPU and GPU. Prices depend on deployment size; contact sales (sales@servpp.com) until list prices are published. The GPU edition: GPU-accelerated matching, coming in the next release.
+QService is a separate product with CPU and GPU editions. Contact sales (sales@servpp.com) for licensing. The GPU edition, with GPU-accelerated matching, is planned for the next feature release.
 
 Enterprise suites such as distributed deployment and transaction coordinators build on open-source components (Seata, DTM). See [Community and Enterprise](/editions/).
 
