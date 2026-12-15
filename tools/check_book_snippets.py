@@ -30,6 +30,7 @@ FENCE = re.compile(r'^```(spp|app|phy)\n(.*?)^```', re.S | re.M)
 def blocks():
     book = ROOT / 'book/en'
     files = sorted(book.glob('part-*/*.md')) + sorted((book / 'appendices').glob('*.md'))
+    files += sorted((book / 'quickstarts').glob('*.md'))
     for path in files:
         text = path.read_text()
         for number, match in enumerate(FENCE.finditer(text)):

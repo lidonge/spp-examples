@@ -6,6 +6,7 @@ from urllib.parse import unquote,urlsplit
 from check_english_demo_docs import violations
 
 ROOT=Path(__file__).resolve().parent.parent
+site_markdown=(ROOT/'website/articles', ROOT/'website/policies', ROOT/'book/en/quickstarts')
 errors=violations(ROOT)
 ignored={'.git','target','__pycache__','.venv'}
 files=[p for p in ROOT.rglob('*') if p.is_file() and not ignored.intersection(p.relative_to(ROOT).parts) and not p.is_relative_to(ROOT/'website/dist')]
@@ -29,8 +30,8 @@ for p in files:
    parsed=urlsplit(href)
    if parsed.scheme or parsed.netloc or not parsed.path:continue
    path=unquote(parsed.path.split(' "',1)[0])
-   # Article and policy links use public site routes, checked after rendering by check_site.py.
-   if path.startswith('/') and any(p.is_relative_to(ROOT/'website'/section) for section in ('articles','policies')):continue
+   # These pages use public site routes, checked after rendering by check_site.py.
+   if path.startswith('/') and any(p.is_relative_to(section) for section in site_markdown):continue
    if not (p.parent/path).resolve().exists():
     errors.append(f'{rel}: missing local link {href}')
 for private in ['generator','lang','appframe','appframe-seata']:
