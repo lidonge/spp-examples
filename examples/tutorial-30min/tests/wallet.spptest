@@ -1,0 +1,37 @@
+domain walletledger;
+application walletTutorial;
+
+fixture twoWallets {
+    given Wallet "ALICE" { balance = 1000 }
+    given Wallet "BOB" { balance = 250 }
+}
+
+test "Move 300 cents and read the updated balance" scenario transfer {
+    use twoWallets;
+    request {
+        payment = { fromWallet = "ALICE"; toWallet = "BOB"; cents = 300 }
+    }
+    expect accepted;
+    expect transfer Wallet "ALICE".balance -> Wallet "BOB".balance : 300;
+    expect Wallet "ALICE".balance == 700;
+    expect Wallet "BOB".balance == 550;
+
+    request showBalance {
+        balanceRequest = { walletCode = "BOB" }
+    }
+    expect accepted;
+    expect reply.wallets.size == 1;
+    expect reply.wallets[0].walletCode == "BOB";
+    expect reply.wallets[0].balance == 550;
+}
+
+test "An overdraft leaves both balances unchanged" scenario transfer {
+    use twoWallets;
+    request {
+        payment = { fromWallet = "ALICE"; toWallet = "BOB"; cents = 1001 }
+    }
+    expect rejected QUANTUM_BOUND_REJECTED;
+    expect journal count 0;
+    expect Wallet "ALICE".balance == 1000;
+    expect Wallet "BOB".balance == 250;
+}

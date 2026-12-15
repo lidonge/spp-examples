@@ -1,0 +1,11 @@
+domain walletledger;
+
+Contract BalanceRequest {
+    String walletCode;
+}
+
+atomic query queryBalances(BalanceRequest, Wallet[]);
+
+readonly Scenario showBalance(BalanceRequest, Wallet[]) {
+    queryBalances;
+}
