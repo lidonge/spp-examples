@@ -572,7 +572,7 @@ def conversion():
 <tr><th scope="row">Runnable tests after telling the model which inputs a program accepts, without retraining</th><td class="num">36% to 76%</td></tr>
 </tbody></table></div>
 <p class="table-note">The model is LoRA-tuned on Qwen3-Coder 30B, one capability at a time, and deployed at a 70% gate. Training data with execution-verified labels is licensable and model-agnostic.</p></div></section>
-{video_section('Video', 'The original program as the answer key.', 'Two short films on verified conversion: each compares an original open-source program with its S++ rewrite.', ['KEY-02-S', 'KEY-04-S'], ' band-white')}
+{video_section('Video', 'The original program as the answer key.', 'Two short films on verified conversion: each compares an original open-source program with its S++ rewrite.', ['KEY-02', 'KEY-04'], ' band-white')}
 {pilot_band('conversion')}'''
     return document('Legacy conversion | S++ (ServPP)', 'Verifiable conversion of COBOL, C, RPG and Java to S++: the old system is the answer key. Evidence, method and the AWS CardDemo case study.', body, 'conversion')
 
@@ -1077,7 +1077,7 @@ def get_started():
 <article class="card"><h3>The book</h3><p>The English book on business modelling, language mechanisms and engineering practice.</p><p><a class="link-arrow" href="/book/">Read the book</a></p></article>
 <article class="card"><h3>Tutorial and SDK manuals</h3><p>A first scenario, then the user guide and technical services.</p><p><a class="link-arrow" href="/tutorial/">Tutorial</a> &middot; <a class="link-arrow" href="/sdk/">SDK manuals</a></p></article>
 </div></div></section>
-{video_section('Video', 'A first lesson, in under a minute.', 'The first short lesson of the SEVEN LINES series: entity facts, technical identity and versioning in S++.', ['SL01-S'], ' band-white')}
+{video_section('Video', 'A first lesson, in under a minute.', 'The first short lesson of the SEVEN LINES series: entity facts, technical identity and versioning in S++.', ['SL01'], ' band-white')}
 {cta_band('Need help getting started?', 'Write to us and we will point you to the right material.')}'''
     return document('Get started | S++ (ServPP)', 'How to get S++: JDK 25, the S++ Community source on GitHub, platform sign-in by device flow, the guide, the book and the SDK manuals.', body, 'get-started')
 
