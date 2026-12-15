@@ -22,7 +22,7 @@ S++ Community is free and open source (single process). Subscriptions (PLUS, PRO
 
 ### QService
 
-QService is sold separately from subscriptions, in two editions: CPU and GPU. Prices depend on deployment size; contact sales (sales@servpp.com) until list prices are published. The GPU edition: GPU-accelerated matching, coming in the next release.
+QService is part of S++ Enterprise, not of the subscriptions. It is licensed in two editions, CPU and GPU, and prices depend on deployment size; contact sales (sales@servpp.com) until list prices are published. The GPU edition, with GPU-accelerated matching, is planned for the next feature release.
 
 Enterprise suites such as distributed deployment and transaction coordinators build on open-source components (Seata, DTM). See [Community and Enterprise](/editions/).
 
