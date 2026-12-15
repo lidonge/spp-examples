@@ -46,6 +46,16 @@ ALLOWED_GITHUB_PATHS = {
     '/lidonge/spp-examples/tree/main/demos/kamra-pms',
     '/lidonge/spp-examples/tree/main/demos/loyaltyos',
     '/lidonge/spp-examples/tree/main/demos/claimpilot',
+    # Public source and evidence referenced by the walkthroughs.
+    '/lidonge/spp-examples/blob/main/demos/petstore/docs/running-demo.md',
+    '/lidonge/spp-examples/blob/main/demos/bank-deposit/docs/running-demo.md',
+    '/lidonge/spp-examples/blob/main/demos/bank-deposit/docs/validation-guide.md',
+    '/lidonge/spp-examples/blob/main/demos/eshop/spp/ordering.spp',
+    '/lidonge/spp-examples/blob/main/demos/eshop/evidence/difftest.txt',
+    '/lidonge/spp-examples/blob/main/demos/formance/spp/ledger.spp',
+    '/lidonge/spp-examples/blob/main/demos/formance/evidence/grid-difftest.txt',
+    '/lidonge/spp-examples/blob/main/demos/ofbiz-bom/spp/bom.spp',
+    '/lidonge/spp-examples/blob/main/demos/ofbiz-bom/evidence/difftest.txt',
     # Upstream sources of the converted public samples (attribution).
     '/cicsdev/cics-genapp',
     '/opexdev/core',
@@ -65,6 +75,11 @@ ALLOWED_GITHUB_PATHS = {
 } | {
     '/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/' + document
     for document in ARCHIVED_DEMO_DOCUMENTS
+} | {
+    '/lidonge/spp-credit-card/blob/321e4cebfbd6f5d787a21397de0f10647423f161/' + document
+    for document in ('README.md', 'spp/tests/cardjourney.spptest',
+                     'spp/src/cardauth/model.spp', 'spp/src/cardledger/model.spp',
+                     'spp/src/cardpayment/model.spp')
 }
 ALLOWED_GITHUB_PATHS |= {'/lidonge/spp-examples/tree/main/demos/' + _name
                          for _name in json.loads((Path(__file__).resolve().parent.parent / 'demos' / 'facts.json').read_text())['demos']}
