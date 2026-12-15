@@ -1,6 +1,6 @@
 # Free to write and run S++. Pay for conversion.
 
-Last updated: 2026-12-14
+Last updated: 2026-12-15
 
 S++ Community is the full compiler, Apache-2.0, with no account and no metering, including production use. The plans below cover AI-assisted conversion of COBOL or Java to S++. ServPP is a developer platform and SDK for S++. Conversion plans cover local tooling for converting COBOL or Java to S++. Conversion projects include our COBOL-to-Java/S++ toolkit, which runs the original programs as the answer key; it is not sold separately ([how conversion works](/conversion/#toolkit)).
 
@@ -25,13 +25,24 @@ TEAM seat pricing: from $200 for one seat; seats 2–10 $150, 11–30 $130, 31�
 
 S++ Community is free and open source (single process). Subscriptions (PLUS, PRO, ULTRA and TEAM) cover AI conversion, hosted services and tools; ULTRA and TEAM add cloud containers.
 
-### QService
+<h3 id="qservice-disk">QService Disk edition</h3>
 
-QService is a separate product with CPU and GPU editions. Contact sales (sales@servpp.com) for licensing. The GPU edition, with GPU-accelerated matching, is planned for the next feature release.
+QService Disk edition is for small and mid-sized businesses. It stores durable state in memory-mapped files across a primary space and a replica space. The space coordinator runs in the application.
+
+| Plan | Licensed sustained throughput | Monthly list price (USD) |
+| --- | --- | --- |
+| Starter | Up to 1,000 transactions per second (TPS) | $199 |
+| Growth | Up to 5,000 TPS | $499 |
+
+An annual subscription costs the same as ten monthly payments. Non-production use, including development, testing and staging, is free. Email support is included, with a reply by the next business day.
+
+The license is based solely on sustained throughput, measured as average TPS over each minute. Bursts are allowed. Exceeding the limit only triggers a notification. QService never blocks or slows transactions because of the limit. Account and machine counts do not affect pricing.
+
+To qualify, self-declare that your business has fewer than 250 employees and annual revenue of USD 50 million or less. For larger deployments, the in-memory multi-space edition, or the GPU edition planned for the next feature release, contact [sales@servpp.com](mailto:sales@servpp.com). See the [Terms of Service](/terms/) for license terms.
 
 Enterprise suites such as distributed deployment and transaction coordinators build on open-source components (Seata, DTM). See [Community and Enterprise](/editions/).
 
-Paid subscriptions bill monthly. Included conversion credits reset every seven days from the start of your plan, and unused plan credits expire at reset. {{CREDIT_PACKS}}
+Paid conversion subscriptions bill monthly. Included conversion credits reset every seven days from the start of your plan, and unused plan credits expire at reset. {{CREDIT_PACKS}}
 
 ### Credit packs and conversion project bills
 
