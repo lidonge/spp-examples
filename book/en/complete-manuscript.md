@@ -3073,7 +3073,7 @@ Each target runs the same business cases as the native runtime. The cases transl
 
 The NestJS target is newer: the acceptance gate defined for it is the same Invoicing and Wallet ledger cases on PostgreSQL 16, and the book gives no TypeScript count for those cases until that run is published; the credit card case below is the only TypeScript count reported. The Spring parity run covers one database per application; multiple databases, network failures and the distributed modes above are outside it.
 
-> **Case: an open credit card platform.** [`spp-credit-card`](https://github.com/lidonge/spp-credit-card) is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its sixteen domain packages hold 111 scenarios, and the S++ sources are the requirements: no separate rule catalogue exists. It has 269 native S++ tests, built and run in CI against the public S++ Community SDK. It runs on the native S++ Community runtime, and the same 269 tests pass on the TypeScript target (Node 22 with PostgreSQL 16) and on the Spring Boot with MyBatis target (H2 and PostgreSQL 16, none skipped). A cross-domain call that has neither a fake nor a locally deployed provider fails loudly instead of passing. The S++ Enterprise deployment is planned, not yet available.
+> **Case: an open credit card platform.** [`spp-credit-card`](https://github.com/lidonge/spp-credit-card) is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its fifteen Community domain packages hold 114 scenarios, and the S++ sources are the requirements: no separate rule catalogue exists. It has 291 native S++ test cases, built and run in CI against the public S++ Community SDK. It runs on the native S++ Community runtime, and the same 291 tests pass on the TypeScript target (Node 22 with PostgreSQL 16) and on the Spring Boot with MyBatis target (H2 and PostgreSQL 16, none skipped). A cross-domain call that has neither a fake nor a locally deployed provider fails loudly instead of passing. The S++ Enterprise deployment is planned, not yet available.
 
 ## Numbers and Environments
 
@@ -6276,7 +6276,7 @@ The same `.spptest` suites can run against every emit target (Appendix H). The t
 |IBM GENAPP|842|842|842|842|
 |Bank deposit|90|90|90|90|
 |Petstore|42 (+1 skipped)|68|68|28|
-|Credit card platform|269|269|269|269|
+|Credit card platform|291|291|291|291|
 
 Petstore counts differ per runtime because each runtime's suite has its own test set; they are not meant to be equal. GENAPP's generated project uses no database tables, so the PostgreSQL run verifies datasource wiring, not DB-backed logic.
 
@@ -6326,22 +6326,22 @@ A domain has three files, each starting `domain x;`: `.spp` (business), `.app` (
 |Implicit CRUD (every Entity has it, never declare it)|`findAccount`, `insertAccount`, `updateAccount`, `deleteAccount`|
 |Quantum update (the only place for `->`)|`quantum update move(Origin, Dest, Transfer) { origin.cash -> dest.cash : transfer.amount; }`|
 |Prefab function (a pure numeric rule for transfer amounts, Chapter 20)|`prefab decimal(18,2) feeWithMinimum(decimal amount, decimal rate, decimal minimum) { return max((amount * rate).roundHalfUp(2), minimum); }`|
-|Scenario (front-end entry, orchestration only)|`Scenario pay(Account, Req) { findAccount by Req; identify(account); transaction { updateAccount; } }`|
-|Read-only scenario|`readonly Scenario showAccount(Account, Req) { findAccount by Req; identify(account); }`|
+|Scenario (front-end entry, orchestration only)|`Scenario pay(Account, Req) { findAccount by req; identify(account); transaction { updateAccount; } }`|
+|Read-only scenario|`readonly Scenario showAccount(Account, Req) { findAccount by req; identify(account); }`|
 |Scenario alias|`Scenario applyPromotion = flatPercentItemTotal;` exposes one atomic service of the same domain as a scenario|
 
 Parameters are **types only**. `f(Account, Req)` is legal; the body uses the short name, which defaults to the lower-camel type name (arrays add `s`). `f(Account a)` and `f(Account, Account)` are errors: model a second participant of the same type as a Role (`take Account as Dest;`). A scenario that updates needs a `Contract` participant. A scenario cannot loop, and service and type names that differ only in the case of the first letter clash.
 
 Scenarios are serial by default; write `Scenario parallel name(...)` only for a parallel one. Control forms inside a scenario are `if ... else`, `serial { }`, `parallel { }`, `transaction { }`, `transaction REQUIRES_NEW { } fail { }` and the guarded call `present { updateAccount; };`. A failing plain check directly inside `transaction { }` rolls it back; `present, breakTransaction;` rolls back from any depth.
 
-Keyed reads:
+Keyed reads use participant short names:
 
 |Form|Meaning|
 |---|---|
-|`findAccount by Req;`|The key fields flow from the participant through `take`; APP declares the primary key|
-|`findX by A, B.field = CONST;`|Keys from several participants and a constant|
-|`findAccount by Account.code = "X";`|A literal key|
-|`unique findAccount by Req else Rej.BAD;`|Exactly one row, otherwise the named rejection|
+|`findAccount by req;`|The key fields flow from the participant through `take`; APP declares the primary key|
+|`findX by a, b.field = CONST;`|Keys from several participants and a constant|
+|`findAccount by account.code = "X";`|A literal key|
+|`unique findAccount by req else Rej.BAD;`|Exactly one row, otherwise the named rejection|
 
 ### A complete minimal domain
 
@@ -6462,7 +6462,7 @@ Absent values: `d == null` and `x != null` work, also inside a filter (`xs[note 
 |All source facts plus your own|`take Funds as Wallet { takeall; quantum long amount; }`|
 |Append a line|`page.lines += {debit: 1.00};`|
 |One element by key|`items[acct == "A"].one`, or `.first` and `.last`|
-|Keys from other participants|`findAccount by Selection, Pub;`|
+|Keys from other participants|`findAccount by selection, pub;`|
 |Call a calculate per element|`for (Item i : cart.items) { priceItem(i); }`: a loop variable is passed explicitly|
 |Rejection code|`require(c, Rej.BAD)` or an enum value; never a string|
 |Persist|`transaction { insertPayment; updateAccount; deleteAccount; }`|

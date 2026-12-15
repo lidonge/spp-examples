@@ -22,22 +22,22 @@ A domain has three files, each starting `domain x;`: `.spp` (business), `.app` (
 |Implicit CRUD (every Entity has it, never declare it)|`findAccount`, `insertAccount`, `updateAccount`, `deleteAccount`|
 |Quantum update (the only place for `->`)|`quantum update move(Origin, Dest, Transfer) { origin.cash -> dest.cash : transfer.amount; }`|
 |Prefab function (a pure numeric rule for transfer amounts, Chapter 20)|`prefab decimal(18,2) feeWithMinimum(decimal amount, decimal rate, decimal minimum) { return max((amount * rate).roundHalfUp(2), minimum); }`|
-|Scenario (front-end entry, orchestration only)|`Scenario pay(Account, Req) { findAccount by Req; identify(account); transaction { updateAccount; } }`|
-|Read-only scenario|`readonly Scenario showAccount(Account, Req) { findAccount by Req; identify(account); }`|
+|Scenario (front-end entry, orchestration only)|`Scenario pay(Account, Req) { findAccount by req; identify(account); transaction { updateAccount; } }`|
+|Read-only scenario|`readonly Scenario showAccount(Account, Req) { findAccount by req; identify(account); }`|
 |Scenario alias|`Scenario applyPromotion = flatPercentItemTotal;` exposes one atomic service of the same domain as a scenario|
 
 Parameters are **types only**. `f(Account, Req)` is legal; the body uses the short name, which defaults to the lower-camel type name (arrays add `s`). `f(Account a)` and `f(Account, Account)` are errors: model a second participant of the same type as a Role (`take Account as Dest;`). A scenario that updates needs a `Contract` participant. A scenario cannot loop, and service and type names that differ only in the case of the first letter clash.
 
 Scenarios are serial by default; write `Scenario parallel name(...)` only for a parallel one. Control forms inside a scenario are `if ... else`, `serial { }`, `parallel { }`, `transaction { }`, `transaction REQUIRES_NEW { } fail { }` and the guarded call `present { updateAccount; };`. A failing plain check directly inside `transaction { }` rolls it back; `present, breakTransaction;` rolls back from any depth.
 
-Keyed reads:
+Keyed reads use participant short names:
 
 |Form|Meaning|
 |---|---|
-|`findAccount by Req;`|The key fields flow from the participant through `take`; APP declares the primary key|
-|`findX by A, B.field = CONST;`|Keys from several participants and a constant|
-|`findAccount by Account.code = "X";`|A literal key|
-|`unique findAccount by Req else Rej.BAD;`|Exactly one row, otherwise the named rejection|
+|`findAccount by req;`|The key fields flow from the participant through `take`; APP declares the primary key|
+|`findX by a, b.field = CONST;`|Keys from several participants and a constant|
+|`findAccount by account.code = "X";`|A literal key|
+|`unique findAccount by req else Rej.BAD;`|Exactly one row, otherwise the named rejection|
 
 ### A complete minimal domain
 
@@ -158,7 +158,7 @@ Absent values: `d == null` and `x != null` work, also inside a filter (`xs[note 
 |All source facts plus your own|`take Funds as Wallet { takeall; quantum long amount; }`|
 |Append a line|`page.lines += {debit: 1.00};`|
 |One element by key|`items[acct == "A"].one`, or `.first` and `.last`|
-|Keys from other participants|`findAccount by Selection, Pub;`|
+|Keys from other participants|`findAccount by selection, pub;`|
 |Call a calculate per element|`for (Item i : cart.items) { priceItem(i); }`: a loop variable is passed explicitly|
 |Rejection code|`require(c, Rej.BAD)` or an enum value; never a string|
 |Persist|`transaction { insertPayment; updateAccount; deleteAccount; }`|
