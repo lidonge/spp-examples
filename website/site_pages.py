@@ -64,7 +64,7 @@ def footer():
     return f'''<footer class="site-footer"><div class="footer-grid">
 <div><a href="/" class="footer-logo" aria-label="S++ home">S++</a><p>S++ makes core business systems readable and reviewable by humans again.</p><p>Sales: <a href="mailto:{SALES_EMAIL}">{SALES_EMAIL}</a><br>Support: <a href="mailto:{SUPPORT_EMAIL}">{SUPPORT_EMAIL}</a></p></div>
 <div><h2>Product</h2><ul><li><a href="/product/">Language: SPP, APP, PHY</a></li><li><a href="/product/qservice/">QService</a></li><li><a href="/product/testing/">Testing and debugging</a></li><li><a href="/conversion/">Legacy conversion</a></li><li><a href="/cobol-to-java/">COBOL to Java conversion tool</a></li><li><a href="/ai-legacy-migration/">Legacy code migration using AI</a></li><li><a href="/cics-db2-migration/">CICS to Java migration</a></li><li><a href="/performance/">Performance and test data</a></li><li><a href="/editions/">Community and Enterprise</a></li><li><a href="/credit-card/">Open credit card platform</a></li><li><a href="/releases/26.12/">Release notes: S++ 26.12</a></li></ul></div>
-<div><h2>Explore</h2><ul><li><a href="/industries/">Industries</a></li><li><a href="/demos/">Live demos</a></li><li><a href="/resources/">Documentation</a></li><li><a href="/book/">The book</a></li><li><a href="/articles/">Articles</a></li><li><a href="/pricing/">Pricing</a></li><li><a href="/get-started/">Get started</a></li><li><a href="/contact/">Contact</a></li></ul></div>
+<div><h2>Explore</h2><ul><li><a href="/industries/">Industries</a></li><li><a href="/demos/">Live demos</a></li><li><a href="/videos/">Videos</a></li><li><a href="/resources/">Documentation</a></li><li><a href="/book/">The book</a></li><li><a href="/articles/">Articles</a></li><li><a href="/pricing/">Pricing</a></li><li><a href="/get-started/">Get started</a></li><li><a href="/contact/">Contact</a></li></ul></div>
 <div><h2>Company</h2><ul><li><a href="/investors/">Investors</a></li><li><a href="{GITHUB_BASIC}">S++ Community (open source)</a></li><li><a href="{GITHUB_EXAMPLES}">Examples repository</a></li><li><a href="https://platform.servpp.top/login">ServPP Platform</a></li></ul></div>
 </div><div class="footer-bottom"><span>&copy; <span id="year">2026</span> ServPP, operated by AetherHome LLC</span><span>Demo and website code: MIT. The book: all rights reserved.</span></div></footer>'''
 
@@ -87,6 +87,48 @@ def apply_chrome(path, section):
     if '<main' in text and 'id="main-content"' not in text:
         text = text.replace('<main>', '<main id="main-content">', 1)
     path.write_text(text)
+
+
+VIDEOS = json.loads((BASE / 'videos.json').read_text())
+VIDEO_INDEX = {item['id']: item for series in VIDEOS for item in series['items']}
+
+
+def video_player(video_id, extra_class=''):
+    """Self-hosted player: files live under /media/ on the server, not in git."""
+    item = VIDEO_INDEX[video_id]
+    cls = 'video-player' + (' video-short' if item['short'] else '') + extra_class
+    return (f'<div class="{cls}"><video controls preload="none" playsinline poster="/media/{video_id}.jpg" '
+            f'aria-label="{html.escape(item["title"], quote=True)}">'
+            f'<source src="/media/{video_id}.mp4" type="video/mp4">'
+            f'<track kind="captions" srclang="en" label="English" src="/media/{video_id}.vtt"></video></div>')
+
+
+def video_section(kicker, heading, intro, ids, band=''):
+    """One tasteful video block for a topic page, with a link to the full video library."""
+    cards = ''.join(
+        f'<figure class="video-card">{video_player(i)}<figcaption><strong>{html.escape(VIDEO_INDEX[i]["title"])}</strong>'
+        f'<span>{html.escape(VIDEO_INDEX[i]["summary"])}</span></figcaption></figure>' for i in ids)
+    return (f'<section class="band{band}"><div class="wrap"><p class="kicker">{kicker}</p><h2>{heading}</h2>'
+            f'<p class="section-intro">{intro}</p><div class="video-row">{cards}</div>'
+            f'<p class="video-more"><a class="link-arrow" href="/videos/">More videos</a></p></div></section>')
+
+
+def videos():
+    groups = ''
+    for series in VIDEOS:
+        cards = ''.join(
+            f'<figure class="video-card{" video-card-short" if item["short"] else ""}">{video_player(item["id"])}'
+            f'<figcaption><strong>{html.escape(item["title"])}</strong><span>{html.escape(item["summary"])}</span></figcaption></figure>'
+            for item in series['items'])
+        groups += (f'<section class="band"><div class="wrap"><h2>{html.escape(series["series"])}</h2>'
+                   f'<p class="section-intro">{html.escape(series["blurb"])}</p><div class="video-row">{cards}</div></div></section>')
+    body = f'''
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Videos</p><h1>Watch S++ at work.</h1>
+<p class="lead">Short films on the language, verified conversion, the ledger core and how we measure it. Every video has English captions. Narration uses a synthetic voice.</p>
+<p class="table-note" style="color:inherit">Performance methods and hardware are documented on the <a href="/performance/">performance page</a>.</p></div></section>
+{groups}
+{cta_band()}'''
+    return document('Videos | S++ (ServPP)', 'Watch S++ (ServPP) videos: the language, verified legacy conversion, the ledger core, QService, how we measure performance and configuration across deployment targets.', body, 'videos')
 
 
 # ---------------------------------------------------------------- shared pieces
@@ -250,7 +292,7 @@ def pilot_band(page):
 
 def home():
     body = f'''
-<section class="film" aria-label="S++ in 95 seconds"><div class="film-frame"><iframe src="https://www.youtube-nocookie.com/embed/1Bps_5llJK4?autoplay=1&amp;mute=1&amp;playsinline=1&amp;rel=0&amp;modestbranding=1&amp;cc_load_policy=1" title="S++: The Language of Value (95 seconds)" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="film-note">S++ in 95 seconds: what we build today, and the machine economy ahead. Starts muted; turn on sound in the player. <a href="https://www.youtube.com/watch?v=1Bps_5llJK4">Watch on YouTube</a></p></section>
+<section class="film" aria-label="S++ in 95 seconds"><div class="film-frame"><video controls autoplay muted playsinline preload="auto" poster="/media/H1.jpg" aria-label="S++: The Language of Value (95 seconds)"><source src="/media/H1.mp4" type="video/mp4"><track kind="captions" srclang="en" label="English" src="/media/H1.vtt" default></video></div><p class="film-note">S++ in 95 seconds: what we build today, and the machine economy ahead. Starts muted; turn on sound in the player. Narration uses a synthetic voice. <a href="https://www.youtube.com/watch?v=1Bps_5llJK4">Watch on YouTube</a> &middot; <a href="/videos/">More videos</a></p></section>
 <section class="hero"><div class="wrap">
 <div><p class="kicker">S++ &middot; ServPP</p>
 <h1>572 lines of COBOL. 74 lines of S++. 0 differences.</h1>
@@ -431,6 +473,7 @@ def qservice():
 <p class="table-note">Details and Kubernetes guidance: <a class="link-arrow" href="/book/part-04-consistency-and-execution/20-quantum-execution/">Chapter 20</a> of the book.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">See it</p><h2>Run it on one desktop.</h2><p class="section-intro">The S++ Exchange demo (rebuilt from the open-source OPEX exchange) runs a working exchange on QService on a single desktop machine. The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p><div class="btn-row"><a class="btn btn-dark" href="/demos/#exchange">Exchange demo</a><a class="btn btn-outline" href="/product/">Back to product</a></div></div></section>
+{video_section('Video', 'The ledger core, explained.', 'Follow the ledger core from conserved transfers to QService deployment and recovery.', ['LC1', 'LC2'], ' band-white')}
 {banking_band()}
 {cta_band()}'''
     return document('QService | S++ (ServPP)', 'QService is a business-agnostic conservation executor with generated order matching measured at 1.56 million orders per second on one thread of an AWS c8a cloud host, with no two-phase commit.', body, 'product')
@@ -529,6 +572,7 @@ def conversion():
 <tr><th scope="row">Runnable tests after telling the model which inputs a program accepts, without retraining</th><td class="num">36% to 76%</td></tr>
 </tbody></table></div>
 <p class="table-note">The model is LoRA-tuned on Qwen3-Coder 30B, one capability at a time, and deployed at a 70% gate. Training data with execution-verified labels is licensable and model-agnostic.</p></div></section>
+{video_section('Video', 'The original program as the answer key.', 'Two short films on verified conversion: each compares an original open-source program with its S++ rewrite.', ['KEY-02-S', 'KEY-04-S'], ' band-white')}
 {pilot_band('conversion')}'''
     return document('Legacy conversion | S++ (ServPP)', 'Verifiable conversion of COBOL, C, RPG and Java to S++: the old system is the answer key. Evidence, method and the AWS CardDemo case study.', body, 'conversion')
 
@@ -800,6 +844,7 @@ def performance():
 <ul class="toc-list" style="display:block">{downloads}</ul>
 <p class="table-note">CardDemo, GENAPP and S++ Exchange per-case evidence files are in the examples repository: <a href="{CARDDEMO_SOURCE}">CardDemo</a>, <a href="{GENAPP_SOURCE}">GENAPP</a>, <a href="{EXCHANGE_SOURCE}">S++ Exchange demo</a>.</p>
 </div></section>
+{video_section('Video', 'How we measure it.', 'A short film on how we measure generated S++ services and QService. The figures, hardware and measurement basis are documented on this page.', ['BENCH-L'], ' band-white')}
 {cta_band('Want to see a measurement run?', 'Evaluators can ask us to run or witness any of these tests on their own workload.')}"""
     return document('Performance and test data | S++ (ServPP)', 'Performance of S++ generated services (measured and estimated figures, labelled), differential test counts against the original COBOL, Java, Kotlin and other systems, methodology and downloadable data.', body, 'performance')
 
@@ -1032,6 +1077,7 @@ def get_started():
 <article class="card"><h3>The book</h3><p>The English book on business modelling, language mechanisms and engineering practice.</p><p><a class="link-arrow" href="/book/">Read the book</a></p></article>
 <article class="card"><h3>Tutorial and SDK manuals</h3><p>A first scenario, then the user guide and technical services.</p><p><a class="link-arrow" href="/tutorial/">Tutorial</a> &middot; <a class="link-arrow" href="/sdk/">SDK manuals</a></p></article>
 </div></div></section>
+{video_section('Video', 'A first lesson, in under a minute.', 'The first short lesson of the SEVEN LINES series: entity facts, technical identity and versioning in S++.', ['SL01-S'], ' band-white')}
 {cta_band('Need help getting started?', 'Write to us and we will point you to the right material.')}'''
     return document('Get started | S++ (ServPP)', 'How to get S++: JDK 25, the S++ Community source on GitHub, platform sign-in by device flow, the guide, the book and the SDK manuals.', body, 'get-started')
 
@@ -1134,6 +1180,7 @@ def credit_card():
 <li>Deliberate departures from CardDemo behaviour are documented in the repository.</li>
 <li><strong>BIAN 14.0 mapping.</strong> The project maintains a <a href="{GITHUB_CREDIT_CARD}/blob/main/docs/bian-mapping.md">self-assessment against 35 BIAN service domains</a>. The <a href="/credit-card/bian-mapping/">release-review assessment</a> records the earlier coverage.</li></ul>
 <div class="btn-row"><a class="btn btn-dark" href="{GITHUB_CREDIT_CARD}">Browse the source</a><a class="btn btn-outline" href="/product/">The language</a><a class="btn btn-outline" href="/editions/">Editions</a></div></div></section>
+{video_section('Video', 'Postings across business domains.', 'How S++ keeps postings consistent when a card repayment crosses business domains. The platform is mapped to BIAN Service Landscape 14.0 (a self-assessment, not a certification).', ['BIAN-01'], ' band-white')}
 {banking_band()}
 {cta_band('Build on it, or talk to us.', 'Use the platform as a reference, contribute, or ask how S++ Enterprise fits a card issuer.')}'''
     return document('Open credit card platform | S++ (ServPP)', 'An open-source, Apache-2.0 issuer-side credit card platform written in S++ and mapped to BIAN 14.0. S++ is the requirement: 24 domain packages and 138 scenarios, with 347 tests passing on the native, Spring Boot with MyBatis and TypeScript targets.', body, 'credit-card')
@@ -1813,6 +1860,7 @@ PAGES = {
     '/product/testing/': testing,
     '/conversion/': conversion,
     '/demos/': demos,
+    '/videos/': videos,
     '/cobol-to-java/': cobol_to_java,
     '/cobol-developer-shortage/': cobol_developer_shortage,
     '/ai-legacy-migration/': ai_legacy_migration,
