@@ -24,7 +24,7 @@ BOOK_COPYRIGHT_URL = 'https://github.com/lidonge/spp-examples/blob/main/book/COP
 FIGURES = BASE.parent / 'book/en/figures'
 FIGURE_URL = '/book/figures/'
 POLICY_PAGES = {
-    'pricing': ('Pricing', 'Compare ServPP plans, monthly prices and conversion allowances.'),
+    'pricing': ('Pricing', 'S++ Community is free and open source. Conversion plans from $0 (Eval) to TEAM; QService and Enterprise by quote.'),
     'terms': ('Terms of Service', 'Read the terms for using the ServPP platform and SDK.'),
     'privacy': ('Privacy Policy', 'Learn how AetherHome LLC handles personal data for ServPP.'),
     'refund': ('Refund Policy', 'Check ServPP refund eligibility and how to request a refund.'),
