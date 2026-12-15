@@ -6,6 +6,8 @@ S++ is a language for business software in any industry: you write the business 
 - **Transfers only:** `a.balance -> b.clearing : amount;` is the only way to change a balance.
 - **Checked against the original:** AWS CardDemo, 44 programs, 3,558 comparison cases, 0 differences; IBM GENAPP, 31 programs, 746 operations, 0 differences. The tests cover the generated cases, not all possible inputs.
 
+**Try it now:** [CardDemo](https://servpp.com/demo/carddemo/) · [GENAPP](https://servpp.com/demo/genapp/) · [Exchange](https://servpp.com/demo/exchange/), in the browser, no sign-in.
+
 **[Live demos](https://servpp.com/demos/)** (no sign-in) · **[Get started](https://servpp.com/get-started/)** · **[Read the book](https://servpp.com/book/)** · **[S++ Community (spp-basic)](https://github.com/lidonge/spp-basic)**
 
 S++ describes business systems through participants, roles, atomic services, scenarios and explicit consistency boundaries. APP and PHY select how those business descriptions run.
@@ -42,9 +44,9 @@ The book is publicly published for reading, with no open-source or Creative Comm
 
 ## Run a demonstration
 
-Requirements: JDK 25, Maven 3.9+, and the separately supplied S++ SDK artifacts `com.servpp:generator` and `com.servpp:appframe` (default version `1.0-SNAPSHOT`). The compiler/runtime implementation is not included in this repository. See [toolchain setup](docs/toolchain.md).
+Requirements: JDK 25 and Maven 3.9+. The compiler is open source: build it once from [S++ Community (spp-basic)](https://github.com/lidonge/spp-basic) with `mvn -Pbasic -DskipTests install` (the command in its README), which installs `com.servpp:generator` and `com.servpp:appframe` (default version `1.0-SNAPSHOT`) into your local Maven repository. See [toolchain setup](docs/toolchain.md).
 
-With those artifacts installed in your Maven repository:
+Then, from this repository:
 
 ```bash
 mvn -pl :petstore-demo -am package -DskipTests

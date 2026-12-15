@@ -1,6 +1,6 @@
 # S++ toolchain requirements
 
-This public project contains demonstration sources, tests, the book and website inputs. It does not redistribute the S++ compiler/runtime implementation or publish SDK binaries.
+This public project contains demonstration sources, tests, the book and website inputs. The compiler is open source in [S++ Community (spp-basic)](https://github.com/lidonge/spp-basic) (Apache-2.0); this repository does not redistribute it or publish SDK binaries.
 
 ## Website and reading
 

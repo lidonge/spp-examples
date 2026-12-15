@@ -145,6 +145,10 @@ SNIPPET_QUERY = '''repository events
 
 persist balances insert keys (accountNumber, currencyCode) ...'''
 
+SNIPPET_CARDDEMO = '''quantum update applyBillPayment(BillPaymentAccount, BillPaymentLeg, BillPaymentPlan) {
+    billPaymentAccount.balance -> billPaymentLeg.clearing : billPaymentPlan.amount;
+}'''
+
 SNIPPET_ROLE = '''// SPP: business service
 atomic check checkOrderOwner(Buyer, ShopOrder) {
     require(shopOrder.buyer == buyer,
@@ -224,9 +228,20 @@ def banking_band():
 </div></section>'''
 
 
-def cta_band(heading='Talk to us about your core systems.', text='Evaluate S++ on a real business flow, or ask how verifiable conversion would work for your legacy estate.'):
+def cta_band(heading='Talk to us about your core systems.', text='Evaluate S++ on a real business flow, or ask how verifiable conversion would work for your legacy estate.', subject=None):
+    subject = subject or 'Contact'
+    href = f'mailto:{SALES_EMAIL}?subject=' + subject.replace(' ', '%20')
     return f'''<section class="band band-dark"><div class="wrap"><h2>{heading}</h2><p class="section-intro">{text}</p>
-<div class="btn-row"><a class="btn btn-primary" href="mailto:{SALES_EMAIL}">Email {SALES_EMAIL}</a><a class="btn btn-secondary" href="/demos/">Try the live demos</a></div></section></div>'''.replace('</section></div>', '</div></section>')
+<div class="btn-row"><a class="btn btn-primary" href="{href}">Email {SALES_EMAIL}</a><a class="btn btn-secondary" href="/demos/">Try the live demos</a></div></section></div>'''.replace('</section></div>', '</div></section>')
+
+
+PILOT_TERMS = 'Free for qualified enquiries: write from a company address and tell us the system and the language. We take at most 3 programs a month, first come first served, and we do not promise a delivery date. Your source is processed only in a private environment and never goes into a public repository.'
+
+
+def pilot_band(page):
+    return cta_band('Send us one program. We\u2019ll show you the comparison.',
+                    'Pick a COBOL program you know well. We run it beside its S++ conversion on the same inputs and report every difference, with its reason. ' + PILOT_TERMS,
+                    f'Parity pilot ({page})')
 
 
 # ---------------------------------------------------------------- pages
@@ -235,10 +250,11 @@ def home():
     body = f'''
 <section class="hero"><div class="wrap">
 <div><p class="kicker">S++ &middot; ServPP</p>
-<h1>S++ makes core systems human-reviewable again.</h1>
-<p class="lead">Business rules live in one place, concise enough for people to review line by line. Machines verify that every unit of value is conserved. Generated order matching runs at <a href="#throughput">1.56 million orders per second</a> on one thread of an AWS c8a cloud host, and legacy COBOL moves over with every program checked against the original. Core systems for the AI era.</p>
-<div class="btn-row"><a class="btn btn-primary" href="/product/">Explore the product</a><a class="btn btn-secondary" href="/demos/">See live demos</a></div></div>
-<div>{code(SNIPPET_ROLE, 'Petstore: business services use roles', 'The service checks order ownership using the Buyer role. The APP binds Buyer to a Person entity in the customer domain, separately from the business rule.')}</div>
+<h1>572 lines of COBOL. 74 lines of S++. 0 differences.</h1>
+<p class="lead">The bill-payment program from AWS&rsquo;s public CardDemo, converted to S++ and compared case by case with the original COBOL. All 44 programs: 3,558 cases, 0 differences. S++ keeps business rules short enough for people to review, and balances can only move by transfer.</p>
+<div class="btn-row"><a class="btn btn-primary" href="/demo/carddemo/">Try CardDemo in your browser (no sign-in)</a><a class="btn btn-secondary" href="mailto:sales@servpp.com?subject=Parity%20pilot%20(home)">Send us one program to compare</a></div>
+<p class="table-note" style="margin-top:14px">Counts are physical lines of the whole COBOL program against the S++ file with its rules; agreement covers the generated cases, not all inputs. <a class="link-arrow" href="/performance/">Method and evidence</a></p></div>
+<div>{code(SNIPPET_CARDDEMO, 'From CardDemo COBIL00C.spp', 'The only line that moves money in the converted bill payment. A balance is never assigned, only transferred.')}</div>
 </div></section>
 
 <div class="strip"><div class="wrap"><ul><li>S++ Community: open source (Apache-2.0), full compiler</li><li>Write and run your own S++ for free</li><li>Legacy converted and compared case by case with the original</li></ul></div></div>
@@ -287,21 +303,21 @@ def home():
 </div></div></section>
 
 <section class="band"><div class="wrap"><div class="split">
-<div id="pricing"><p class="kicker">Pricing</p><h2>Free to write and run your own S++.</h2><p>Writing your own S++ is free: write, compile, generate, test and run in production with no metering. S++ Community, the open-source edition, is complete for single-process applications and uses the same fully optimised compiler as S++ Enterprise; Enterprise adds distributed deployment and transaction coordination (built on open-source Seata and DTM) and the high-performance central quantum store; <a href="/product/qservice/">QService</a>, the high-performance conservation engine, is a separate product with CPU and GPU editions. Revenue comes mainly from conversion, then deployment entitlements and official services.</p><p>Platform registration is open; paid plans cannot be purchased yet. Open-source tools and documentation remain available without registration.</p><div class="btn-row"><a class="btn btn-dark" href="/pricing/">See pricing and plans</a></div></div>
+<div id="pricing"><p class="kicker">Pricing</p><h2>Free to write and run your own S++.</h2><p>Writing your own S++ is free: write, compile, generate, test and run in production with no metering. S++ Community, the open-source edition, is complete for single-process applications and uses the same fully optimised compiler as S++ Enterprise; Enterprise adds distributed deployment and transaction coordination (built on open-source Seata and DTM) and the high-performance central quantum store; <a href="/product/qservice/">QService</a>, the high-performance conservation engine, is a separate product with CPU and GPU editions. Revenue comes mainly from conversion, then deployment entitlements and official services.</p><p>Platform registration is open; paid plans cannot be purchased yet. Conversion pilots are arranged by email today: <a href="mailto:sales@servpp.com?subject=Parity%20pilot%20(home)">sales@servpp.com</a>. Open-source tools and documentation remain available without registration.</p><div class="btn-row"><a class="btn btn-dark" href="/pricing/">See pricing and plans</a></div></div>
 <div id="investors"><p class="kicker">Investors</p><h2>Business software for the AI era.</h2><p>S++ is a programming language for business rules, designed to make business logic easier to express, review, test and change across industries. AI can assist with drafting; people remain responsible for approval. Conservation and QService provide distinctive capabilities for systems that move value, while open-source adoption, enterprise software and modernization offer three paths to commercialization.</p><div class="btn-row"><a class="btn btn-outline" href="/investors/">Investor information</a></div></div>
 </div></div></section>
 {banking_band()}
-{cta_band()}
+{pilot_band('home')}
 '''
     return document('S++ (ServPP): core systems that humans can review again',
-                    'S++ (ServPP) keeps business rules in one concise, reviewable layer, delivers ledger-grade performance with quantum conservation, and converts legacy COBOL, C, RPG and Java verifiably.',
+                    'S++: business rules people can review; value moves only by transfer. COBOL conversions checked against the original: 3,558 cases, 0 differences.',
                     body)
 
 
 def product():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Product</p><h1>One concise business language. Technology underneath.</h1>
-<p class="lead">S++ is made of three layers, a ledger-grade execution service called QService, and a test and debugging toolchain built around business language: code people can review, conservation machines verify, and throughput measured at over <a href="/#throughput">two million</a> conserving transactions per second at large batch sizes.</p>
+<p class="lead">S++ is made of three layers, a ledger-grade execution service called QService, and a test and debugging toolchain built around business language: code people can review, conservation machines verify, and measured throughput published with its hardware on the <a href="/performance/">performance page</a>.</p>
 <ul class="toc-list" style="margin-top:24px"><li><a href="#language">Language</a></li><li><a href="#redundancy">No redundancy</a></li><li><a href="#queries">Queries and writes</a></li><li><a href="#roles">Role play</a></li><li><a href="#quantum">Quantum conservation</a></li><li><a href="#i18n">i18n</a></li><li><a href="#targets">Emit targets</a></li><li><a href="#editions">Editions</a></li><li><a href="/product/qservice/">QService</a></li><li><a href="/product/testing/">Testing and debugging</a></li></ul></div></section>
 
 <section class="band" id="language"><div class="wrap"><p class="kicker">Language</p><h2>SPP, APP and PHY.</h2>
@@ -433,8 +449,11 @@ def testing():
 
 def conversion():
     body = f'''
-<section class="hero hero-sub"><div class="wrap"><p class="kicker">Conversion</p><h1>Convert legacy systems you can verify.</h1>
-<p class="lead">Verifiable conversion of COBOL, C, RPG and Java to S++ is our main business: decades of core logic moved into a language people can review, with conservation checked by machines. The old system is the answer key. COBOL (with CICS, Db2 and JCL) is the proven path; RPG and C are assessed per codebase. Customer source never leaves the customer&rsquo;s machines.</p></div></section>
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Conversion</p><h1>Modernise COBOL without guessing what it did.</h1>
+<p class="lead">We run the original program and the S++ conversion on the same inputs and compare every output: records, files, screen bytes, return codes. Every accepted case becomes an S++ test, so you can retire the old system and keep the tests. Your source never leaves your machines.</p>
+<p class="table-note" style="color:inherit">AWS CardDemo: 44 programs, 3,558 cases, 0 differences &middot; IBM GENAPP: 31 programs, 746 operations, 0 differences &middot; agreement on generated cases, not all inputs. We keep the original&rsquo;s quirks first, so the comparison stays exact, then you decide each fix explicitly.</p>
+<div class="btn-row"><a class="btn btn-primary" href="mailto:sales@servpp.com?subject=Parity%20pilot%20(conversion)">Send one program for a parity pilot</a><a class="btn btn-secondary" href="{CARDDEMO_SOURCE}">Read the CardDemo report and source</a></div>
+<p class="table-note" style="color:inherit">COBOL (with CICS, Db2 and JCL) is the proven path; RPG and C are assessed per codebase.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Method</p><h2>Interface first, then gate every step.</h2>
 <ol class="flow">
@@ -490,7 +509,7 @@ def conversion():
 <tr><th scope="row">Runnable tests after telling the model which inputs a program accepts, without retraining</th><td class="num">36% to 76%</td></tr>
 </tbody></table></div>
 <p class="table-note">The model is LoRA-tuned on Qwen3-Coder 30B, one capability at a time, and deployed at a 70% gate. Training data with execution-verified labels is licensable and model-agnostic.</p></div></section>
-{cta_band('Have a legacy estate to convert?', 'Tell us the language, size and constraints. We will explain how verifiable conversion would run on your own machines.')}'''
+{pilot_band('conversion')}'''
     return document('Legacy conversion | S++ (ServPP)', 'Verifiable conversion of COBOL, C, RPG and Java to S++: the old system is the answer key. Evidence, method and the AWS CardDemo case study.', body, 'conversion')
 
 
@@ -513,17 +532,19 @@ def demo_facts_section():
 
 def demos():
     body = f'''
-<section class="hero hero-sub"><div class="wrap"><p class="kicker">Live demos</p><h1>See S++ running.</h1>
-<p class="lead">Three public demos you can try and read: two legacy COBOL samples converted to S++, and an exchange that runs on one desktop machine.</p></div></section>
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Live demos</p><h1>Three real systems, converted and running. No sign-in.</h1>
+<p class="lead">AWS CardDemo (44 COBOL programs) and IBM GENAPP (31 programs) converted to S++ and compared with the originals: 0 differences on 3,558 and 746 compared operations. Plus an exchange rebuilt from open-source OPEX, 93.0% of its business endpoints verified against the original.</p></div></section>
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Demo 1 {demo_badge()}</p><h2>AWS CardDemo converted from COBOL to S++: try it.</h2>
 <div class="split"><div><p>The public AWS CardDemo credit-card sample (Apache-2.0): 44 programs converted (core batch jobs, CICS online flows with Db2 access, the IMS authorization flows and IMS batch utilities). 3,558 difftest cases against the COBOL original show 0 differences, and the exported native <code>.spptest</code> suites (4,404 tests) pass on S++.</p>
+<p>30,175 COBOL lines became 3,976 S++ lines (physical lines of the whole COBOL programs against the S++ files holding their rules; adapters not counted).</p>
 <p>Read the converted source alongside the original behaviour, and see what a concise, reviewable business layer looks like for a real card-management application.</p>
 <div class="btn-row">{demo_buttons('/demo/carddemo/', CARDDEMO_SOURCE, 'Try CardDemo')}</div></div>
 <div class="card"><h3>What you can check</h3><ul><li>Customer, account, card and transaction flows</li><li>Batch and online behaviour in one system</li><li>Business rules written once, in SPP</li><li>The difftest and <code>.spptest</code> evidence</li></ul><p style="margin-top:12px"><a class="link-arrow" href="/conversion/#carddemo">Case study</a></p></div></div></div></section>
 
 <section class="band band-white" id="genapp"><div class="wrap"><p class="kicker">Demo 2 {demo_badge()}</p><h2>IBM GENAPP insurance sample converted from COBOL to S++: try it.</h2>
 <div class="split"><div><p>The public IBM CICS General Insurance Application (GENAPP, EPL-2.0): customer and policy transactions over CICS, Db2 and VSAM. All 31 programs are converted. 714 independent cases and four 8-step lifecycles, 746 operations in all, were compared with the COBOL original and show 0 differences.</p>
+<p>8,982 COBOL lines became 923 S++ lines (physical lines, same counting).</p>
 <p>Add a customer, then add, inquire, update and delete motor, endowment, house and commercial policies. The Source tab shows the original COBOL beside the S++, and a summary counts COBOL lines against S++ business lines, with APP and PHY binding counted separately.</p>
 <div class="btn-row">{demo_buttons('/demo/genapp/', GENAPP_SOURCE, 'Try GENAPP')}</div></div>
 <div class="card"><h3>What you can check</h3><ul><li>Customer and four kinds of insurance policy</li><li>Add, inquire, update and delete in one system</li><li>COBOL and S++ side by side, program by program</li><li>The comparison results, in the repository</li></ul></div></div></div></section>
@@ -539,7 +560,7 @@ def demos():
 <section class="band"><div class="wrap"><p class="kicker">More examples</p><h2>Petstore and deposit transactions.</h2>
 <p class="section-intro">Both COBOL demos come from <a class="link-arrow" href="/cics-db2-migration/">CICS to Java migration</a> work; the method is described in <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion</a>. The original examples remain available: an end-to-end commerce journey and bank-deposit transactions, with browsable source.</p>
 <div class="btn-row"><a class="btn btn-dark" href="/examples/">Examples</a><a class="btn btn-outline" href="/sources/">Browse demo source</a></div></div></section>
-{cta_band()}'''
+{pilot_band('demos')}'''
     return document('Live demos | S++ (ServPP)', 'Try AWS CardDemo and IBM GENAPP converted from COBOL to S++, and an exchange that runs on a single desktop machine, built on QService.', body, 'demos')
 
 
@@ -989,6 +1010,7 @@ def contact():
 <p class="lead">ServPP is operated by AetherHome LLC. Pick the address that fits your question.</p></div></section>
 <section class="band"><div class="wrap"><div class="table-wrap" role="region" aria-label="Contact addresses" tabindex="0"><table>
 <thead><tr><th scope="col">Address</th><th scope="col">For</th></tr></thead><tbody>{items}</tbody></table></div>
+<p class="table-note">Converting a system? Send us one program and we will show you the comparison: <a href="mailto:sales@servpp.com?subject=Parity%20pilot%20(contact)">sales@servpp.com</a>. {PILOT_TERMS}</p>
 <p class="table-note">Public code issues and discussions: <a href="{GITHUB_BASIC}">S++ Community</a>, <a href="{GITHUB_EXAMPLES}">examples</a>.</p></div></section>'''
     return document('Contact | S++ (ServPP)', 'Contact addresses for ServPP: sales, support, investors, billing and privacy.', body, 'contact')
 
