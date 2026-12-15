@@ -36,7 +36,7 @@ Around that:
 - The client uses the service's invocation bounds and committed reads. A bound rejection carries the same code, `QUANTUM_BOUND_REJECTED`, as in a local deployment, and a service without the capability still refuses a scenario with bounds. The bounds rules themselves are unchanged and described in [chapter 20](/book/part-04-consistency-and-execution/20-quantum-execution/).
 - Quantum facts of repository objects are read through the committed read, and a position is opened, idempotently, after the owner object commits, so a composed application needs no provisioning code in its technical layer.
 - The unified store keeps the quantum definitions of every domain. An attribute declared by several domains must be declared identically, or deployment fails with `QUANTUM_DEFINITION_CONFLICT` naming both domains.
-- A play that moves no quantum needs no coordinator in any transaction mode; it is a read of the provider record in the consumer transaction.
+- A play that moves no quantum needs no transaction coordinator in any transaction mode; it is a read of the provider record in the consumer transaction.
 
 ## Compilation no longer depends on file order
 

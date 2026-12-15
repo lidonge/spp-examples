@@ -122,11 +122,11 @@ A QService space coordinator offers a small operations surface next to its busin
 |`GET /health/live`|The process is up|
 |`GET /health/ready`|Enough spaces are serving to reach a decision; answers 503 otherwise, with the reason|
 |`GET /metrics`|Prometheus metrics: space states, requests in flight, votes, log progress|
-|`GET /admin/status`|The state of each space (normal, adjusting, dead) and of the coordinator|
+|`GET /admin/status`|The state of each space (normal, adjusting, dead) and of the space coordinator|
 |`POST /admin/drain`|Stop taking new requests and wait for those in flight to finish|
 |`POST /admin/resume`|Take requests again|
 
-The metrics and admin paths need the same client authentication as business calls (mutual TLS and a bearer token). The `qsvc-admin` command calls them. A planned restart of one coordinator process looks like this:
+The metrics and admin paths need the same client authentication as business calls (mutual TLS and a bearer token). The `qsvc-admin` command calls them. A planned restart of one space coordinator process looks like this:
 
 ```text
 qsvc-admin --url https://qsvc-1:8443 <tls and token options> drain --timeout 60
@@ -135,9 +135,9 @@ qsvc-admin --url https://qsvc-1:8443 <tls and token options> health
 qsvc-admin --url https://qsvc-1:8443 <tls and token options> resume
 ```
 
-`drain` returns once nothing is in flight; if the timeout passes first, it reports how many requests remain and the command exits with status 1. `health` exits with 0 only when the coordinator is ready.
+`drain` returns once nothing is in flight; if the timeout passes first, it reports how many requests remain and the command exits with status 1. `health` exits with 0 only when the space coordinator is ready.
 
-Changes to the space group, such as adding a space, removing one or rejoining a dead space, use a separate admin port with its own page (`qservice.admin.port`, bound to the local address by default). It is never the business port. A membership change also needs the administrator's signature, which no coordinator can produce on its own (Chapter 20). The space topology is QService's own deployment configuration; an S++ application's PHY only says how to reach QService.
+Changes to the space group, such as adding a space, removing one or rejoining a dead space, use a separate admin port with its own page (`qservice.admin.port`, bound to the local address by default). It is never the business port. A membership change also needs the administrator's signature, which no space coordinator can produce on its own (Chapter 20). The space topology is QService's own deployment configuration; an S++ application's PHY only says how to reach QService.
 
 ## Conversion and Environment Adaptation
 
