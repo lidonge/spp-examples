@@ -16,18 +16,27 @@ And it allows reuse. Request identification, encryption, tracing and throttling 
 
 Capabilities need not all be built into the compiler. Technical developers can implement Java services and bind them around scenario or atomic calls. SPP remains business; APP chooses targets and stages; PHY chooses classes and parameters.
 
-To record all shop-service durations without modifying each payment, order or query, Petstore's [technical APP](../../../demos/petstore/src/main/spp/petshop/technical-services.app) declares:
+To record durations for shop scenarios and selected atomic calls, Petstore's [technical APP](../../../demos/petstore/src/main/spp/petshop/technical-services.app) declares:
 
 ```app
-technical services { invocationTrace; }
-intercept services {
+technical services {
+    invocationTrace;
+}
+
+intercept scenarios {
+    before: invocationTrace;
+    after: invocationTrace;
+    failure: invocationTrace;
+}
+
+intercept findBuyer, rejectPetReservation, insertPetReservationAgreement {
     before: invocationTrace;
     after: invocationTrace;
     failure: invocationTrace;
 }
 ```
 
-`invocationTrace` names a capability. `intercept services` matches all generated services in this domain, including scenarios, ordinary CRUD and quantum services. `intercept scenarios` limits it to scenarios; `intercept findBuyer, reserveShopPet` selects named services. This is a technical binding, not a business call to a logging atomic service.
+`intercept scenarios` binds the hook to every scenario in the domain. The named list also binds it to three atomic services. `intercept services` matches every generated service in the domain, including CRUD. If the match reaches a quantum update or its delegate, the compiler raises `SPP_QUANTUM_INTERCEPT` by default. To observe those calls, compile with `--allow-quantum-intercept` (or set the JVM property `-Dspp.allowQuantumIntercept=true`) and use a noncritical `QUANTUM_OBSERVER` hook. The Petstore bindings compile with the default setting.
 
 Its [PHY](../../../demos/petstore/src/main/spp/petshop/technical-services.phy) specifies:
 
@@ -54,7 +63,7 @@ The basic CLI accepts this declaration and reports when the optional trace imple
 
 *Figure 23.1 — The stages of a service hook.*
 
-The event a technical service receives exposes the service name and kind, trusted headers, duration, validation result and technical error. Through `event.call()` it can also read copies of the participant facts, and in `before` it can answer the call with a saved response (below). It never receives the mutable participants themselves. So it directly supports observation, identity-based control and answering from a cache. Rewriting data or changing a response needs suitable adapters. Java capability can evolve while business ownership stays explicit. See the [interception protocol](../../references/app-technical-services.md).
+The event a technical service receives exposes the service name and kind, trusted headers, duration, validation result and technical error. Through `event.call()` it can also read copies of the participant facts, and in `before` it can answer the call with a saved response (below). It never receives the mutable participants themselves. So it directly supports observation, identity-based control and answering from a cache. Rewriting data or changing a response needs suitable adapters. Java capability can evolve while business ownership stays explicit. See the [interception lifecycle in Chapter 27](27-operations-and-evolution.md#interception-scope-and-failure-meaning).
 
 ## Serial Numbers Are a Technical Service
 

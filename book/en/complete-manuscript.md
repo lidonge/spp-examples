@@ -3111,18 +3111,27 @@ And it allows reuse. Request identification, encryption, tracing and throttling 
 
 Capabilities need not all be built into the compiler. Technical developers can implement Java services and bind them around scenario or atomic calls. SPP remains business; APP chooses targets and stages; PHY chooses classes and parameters.
 
-To record all shop-service durations without modifying each payment, order or query, Petstore's [technical APP](../../demos/petstore/src/main/spp/petshop/technical-services.app) declares:
+To record durations for shop scenarios and selected atomic calls, Petstore's [technical APP](../../demos/petstore/src/main/spp/petshop/technical-services.app) declares:
 
 ```app
-technical services { invocationTrace; }
-intercept services {
+technical services {
+    invocationTrace;
+}
+
+intercept scenarios {
+    before: invocationTrace;
+    after: invocationTrace;
+    failure: invocationTrace;
+}
+
+intercept findBuyer, rejectPetReservation, insertPetReservationAgreement {
     before: invocationTrace;
     after: invocationTrace;
     failure: invocationTrace;
 }
 ```
 
-`invocationTrace` names a capability. `intercept services` matches all generated services in this domain, including scenarios, ordinary CRUD and quantum services. `intercept scenarios` limits it to scenarios; `intercept findBuyer, reserveShopPet` selects named services. This is a technical binding, not a business call to a logging atomic service.
+`intercept scenarios` binds the hook to every scenario in the domain. The named list also binds it to three atomic services. `intercept services` matches every generated service in the domain, including CRUD. If the match reaches a quantum update or its delegate, the compiler raises `SPP_QUANTUM_INTERCEPT` by default. To observe those calls, compile with `--allow-quantum-intercept` (or set the JVM property `-Dspp.allowQuantumIntercept=true`) and use a noncritical `QUANTUM_OBSERVER` hook. The Petstore bindings compile with the default setting.
 
 Its [PHY](../../demos/petstore/src/main/spp/petshop/technical-services.phy) specifies:
 
@@ -3149,7 +3158,7 @@ The basic CLI accepts this declaration and reports when the optional trace imple
 
 *Figure 23.1 — The stages of a service hook.*
 
-The event a technical service receives exposes the service name and kind, trusted headers, duration, validation result and technical error. Through `event.call()` it can also read copies of the participant facts, and in `before` it can answer the call with a saved response (below). It never receives the mutable participants themselves. So it directly supports observation, identity-based control and answering from a cache. Rewriting data or changing a response needs suitable adapters. Java capability can evolve while business ownership stays explicit. See the [interception protocol](../references/app-technical-services.md).
+The event a technical service receives exposes the service name and kind, trusted headers, duration, validation result and technical error. Through `event.call()` it can also read copies of the participant facts, and in `before` it can answer the call with a saved response (below). It never receives the mutable participants themselves. So it directly supports observation, identity-based control and answering from a cache. Rewriting data or changing a response needs suitable adapters. Java capability can evolve while business ownership stays explicit. See the [interception lifecycle in Chapter 27](#interception-scope-and-failure-meaning).
 
 ## Serial Numbers Are a Technical Service
 
@@ -3548,7 +3557,7 @@ Contracts and traces answer different questions. Contracts say what was bought, 
 
 ## Add a Slow-Call Observer in Java
 
-Suppose calls over 200 ms need a separate record. Add a technical service without changing scenarios. This example uses current TechnicalService (maintainer reference: `../../appframe/src/main/java/com/servpp/service/technical/TechnicalService.java`) and TechnicalInvocation (maintainer reference: `../../appframe/src/main/java/com/servpp/service/technical/TechnicalInvocation.java`):
+Suppose calls over 200 ms need a separate record. Implement `TechnicalService` and read each `TechnicalInvocation` to record the service name, phase and elapsed time. The SDK sample uses the same interfaces in [CallCounter](https://servpp.com/tutorial/files/sdk-tools/samples/custom-services/src/main/java/example/technical/CallCounter.java/).
 
 ```java
 package example.technical;
@@ -4327,25 +4336,31 @@ Caches can also show wallet balances and stock levels on screen, but they never 
 
 ## Logging Through Technical Services
 
-Logging is already implemented in the example, without a single logging call in SPP. The [technical APP file](../../demos/petstore/src/main/spp/petshop/technical-services.app) declares a technical service and attaches it to the shop's services:
+Logging is already implemented in the example, without a single logging call in SPP. The [technical APP file](../../demos/petstore/src/main/spp/petshop/technical-services.app) attaches the trace hook to every shop scenario and three named atomic services:
 
 ```app
 technical services {
     invocationTrace;
 }
 
-intercept services {
+intercept scenarios {
+    before: invocationTrace;
+    after: invocationTrace;
+    failure: invocationTrace;
+}
+
+intercept findBuyer, rejectPetReservation, insertPetReservationAgreement {
     before: invocationTrace;
     after: invocationTrace;
     failure: invocationTrace;
 }
 ```
 
-The [technical PHY file](../../demos/petstore/src/main/spp/petshop/technical-services.phy) supplies a generic Java logger for `invocationTrace`. It is called before each service, after it returns and when it fails.
+The [technical PHY file](../../demos/petstore/src/main/spp/petshop/technical-services.phy) supplies a generic Java logger for `invocationTrace`. For each matched call it records entry, normal return or a propagated technical failure.
 
 Business reviewers look at payment, status and rejection reasons. Technical reviewers look at these events. Note one detail: a reservation whose `fail` handler recorded a rejection returns normally, so the log shows an `after` event even though the reservation failed as business. The logs record which service ran and how it ended, not the customer's or the order's contents.
 
-Part V, Chapter 27, shows how to add custom Java metrics, alerts and controls through APP and PHY in the same way. Query caches and output masking need data adapters, not just interceptors. See the [technical example](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/petstore/docs/technical-services.md).
+To write a custom Java hook and bind it through APP and PHY, see [the slow-call observer in Chapter 27](#add-a-slow-call-observer-in-java).
 
 ## Security and Governance: Work Still Needed for Production
 
@@ -6616,8 +6631,8 @@ bind Position rows implementation "spp.lib.LongColumnStore" { columns: "balance"
 ```
 
 - `implementation` names a class with a public no-argument constructor that implements `spp.lib.SppCollection<E>`. The block `{ key: "value"; }` goes to the class uninterpreted.
-- `bind Field : ring;` spells the default ring.
-- The compiler generates, for each bound collection, an interface `<Owner><Field>Collection` that carries the binding. A hand-written class may implement it.
+- `bind MarketAccount.fresh : ring;` selects the default ring without generating a collection interface.
+- A collection bound with `implementation` gets a generated Java interface named `<Owner><Field>Collection` that carries the binding. A hand-written class may implement it.
 - The system library `spp.lib` holds `MonotonicFifoRing` (the order key only grows, every insert is an append, a lower key fails with `SPP_COLLECTION_NOT_MONOTONIC`), `SteppedOrderedMap` (a unique decimal key on a grid is addressed directly, any other key goes to a sorted fallback, so it is correct for any keys) and `LongColumnStore` (fixed-capacity 64-bit fields with reusable row positions).
 - A ladder (`SteppedOrderedMap`) holding queues (`MonotonicFifoRing`) lets the hosted lane store the book as per-level rings of record words. The compiler chooses by capability, never by class name or business field name. All bound ladders share `step`, `low` and `slots`; the queue takes `capacity` and the layout hints `layoutCold`, `layoutColdArrays`, `layoutOrderIndex`, `layoutOrderIndexCapacity` and `layoutRingGrowth`.
 - `bind Type rows implementation ...` binds the row store of a participant. Each column must be a scalar quantum decimal with explicit 64-bit storage. A full store fails with `PUSH_ROW_COLUMNS_FULL`.
