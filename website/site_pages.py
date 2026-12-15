@@ -12,6 +12,7 @@ import sys
 import markdown
 
 BASE = Path(__file__).resolve().parent
+BANK_CORE_DATA = BASE / 'static/bank-core'
 CONFIG = json.loads((BASE / 'site_config.json').read_text())
 SUPPORT_EMAIL = 'support@servpp.com'
 SALES_EMAIL = 'sales@servpp.com'
@@ -627,6 +628,10 @@ def demos():
 <p class="section-intro">Run the Petstore checkout and bank deposit examples, or trace an issuer-side credit card through the platform's lifecycle test.</p>
 <div class="btn-row"><a class="btn btn-outline" href="/demos/petstore/">Petstore walkthrough</a><a class="btn btn-outline" href="/demos/bank-deposit/">Bank deposit walkthrough</a><a class="btn btn-outline" href="/demos/credit-card/">Credit card platform walkthrough</a></div>
 <p><a class="link-arrow" href="/examples/">Examples</a> &middot; <a class="link-arrow" href="/sources/">Browse demo source</a></p></div></section>
+
+<section class="band band-white"><div class="wrap"><h2>Bank-core capability demonstration</h2>
+<p class="section-intro">Explore a bank core built with S++ on the Ledger Core and mapped to BIAN Service Landscape 14.0.</p>
+<div class="btn-row"><a class="btn btn-outline" href="/bank-core/">Bank-core showcase</a><a class="btn btn-outline" href="/product/qservice/">Explore the Ledger Core</a><a class="btn btn-outline" href="mailto:{SALES_EMAIL}?subject=Ledger%20Core">Contact sales</a></div></div></section>
 
 {demo_facts_section()}
 <section class="band"><div class="wrap"><h2>How the COBOL demos were converted</h2>
@@ -1852,6 +1857,79 @@ def industry_page(industry):
 </div></section>''', 'industries')
 
 
+def bank_core():
+    coverage = json.loads((BANK_CORE_DATA / 'coverage.json').read_text(encoding='utf-8'))
+    rows = []
+    for domain in coverage['service_domains'].values():
+        tests = domain['contract_tests']
+        name = html.escape(domain['name'])
+        operations = f"{domain['implemented']} / {domain['total_in_14_0']}" if tests else '—'
+        local = f"{tests['local']['positive']} / {tests['local']['negative']}" if tests else '—'
+        central = tests['centralized_qservice'] if tests else None
+        qservice = f"{central['positive']} / {central['negative']}" if central else '—'
+        contract = f'<a href="{domain["openapi"]}" download>YAML</a>' if domain['openapi'] else '—'
+        profile = f'<a href="{domain["differences"]}">Differences</a>'
+        status = 'Tested' if domain['status'] == 'live' else domain['status'].title()
+        rows.append(f'<tr><th scope="row">{name}</th><td>{operations}</td><td>{status}</td>'
+                    f'<td>{local}</td><td>{qservice}</td><td>{contract}</td><td>{profile}</td></tr>')
+    implemented = sum(domain['implemented'] for domain in coverage['service_domains'].values())
+    total = sum(domain['total_in_14_0'] or 0 for domain in coverage['service_domains'].values())
+    mapped = sum(bool(domain['openapi']) for domain in coverage['service_domains'].values())
+    checks = coverage['http_contract_checks']
+    title = 'Bank-core capability demonstration'
+    body = f"""
+<section class="hero hero-sub"><div class="wrap"><h1>{title}</h1>
+<p class="lead">A bank core built with S++ on the Ledger Core and mapped to BIAN Service Landscape 14.0.</p>
+<div class="btn-row"><a class="btn btn-primary" href="/product/qservice/">Explore the Ledger Core</a><a class="btn btn-outline" href="mailto:{SALES_EMAIL}?subject=Ledger%20Core">Contact sales</a></div>
+</div></section>
+
+<section class="band band-white" id="coverage"><div class="wrap"><h2>Service-domain coverage</h2>
+<p class="section-intro">The demonstration implements {implemented} of {total} HTTP operations across {mapped} mapped service domains. The contracts are based on BIAN Semantic APIs (Apache-2.0). The two internal payment workflow domains are exercised through Payment Order Initiation.</p>
+<div class="table-wrap" role="region" aria-label="Bank-core service-domain coverage" tabindex="0"><table>
+<thead><tr><th scope="col">Service domain</th><th scope="col">Implemented / BIAN 14.0</th><th scope="col">Status</th>
+<th scope="col">LOCAL + / −</th><th scope="col">Centralized QService + / −</th><th scope="col">OpenAPI</th><th scope="col">Profile</th></tr></thead>
+<tbody>{''.join(rows)}</tbody></table></div>
+<p class="table-note">+ / − shows positive and negative HTTP contract checks. <a href="coverage.json" download>Coverage JSON</a> · <a href="coverage.md">Coverage Markdown</a> · <a href="openapi/LICENSE">Apache-2.0 license</a></p>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>How it is built</h2>
+<div class="grid grid-3">
+<article class="card"><h3>S++ business layer</h3><p>The service core expresses account terms, lifecycle transitions and business checks in S++. Application bindings connect domain roles to their implementations.</p></article>
+<article class="card"><h3>Ledger Core</h3><p>QService keeps balances in a unified quantum store and moves value through conserved transfers. A reversal is a linked reverse transfer. Recovery resolves interrupted settlements, and the service core derives position and accounting records from confirmed movements.</p></article>
+<article class="card"><h3>BIAN adapter layer</h3><p>The adapter maps selected BIAN controls and behaviour qualifiers to service calls. The profile tables describe the supported fields and transport metadata.</p></article>
+</div></div></section>
+
+<section class="band band-white"><div class="wrap"><h2>Test evidence</h2>
+<p>On <time datetime="{coverage['date']}">{coverage['date']}</time>, build <code>{coverage['build_commit']}</code> passed {checks['local']} LOCAL and {checks['centralized_qservice']} central QService HTTP contract checks. Recovery checks measured a conservation difference of zero.</p>
+<p><a class="link-arrow" href="/bank-core/conformance-report/">Read the conformance report</a></p>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>Use the Ledger Core in your application</h2>
+<p>Applications in any language can call the Ledger Core through the space coordinator. Java applications can embed the coordinator. Applications in other languages can use an HTTP gateway. S++ offers the most natural way to express conserved transfers with its built-in transfer syntax. Applications can keep their existing language.</p>
+<p>QService Disk edition serves small and midsize businesses. QService Enterprise provides distributed deployment for banks. API documentation available on request.</p>
+<div class="btn-row"><a class="btn btn-dark" href="/product/qservice/">Ledger Core (QService)</a><a class="btn btn-outline" href="mailto:{SALES_EMAIL}?subject=Ledger%20Core">Contact sales</a></div>
+</div></section>
+
+<section class="band band-white"><div class="wrap"><p>BIAN is a trademark of its owner. This demonstration is not affiliated with or endorsed by BIAN.</p></div></section>
+"""
+    return document(f'{title} | S++ (ServPP)', 'An S++ bank core built on the Ledger Core and mapped to BIAN Service Landscape 14.0. Explore service-domain coverage and HTTP test results.', body)
+
+
+def bank_core_conformance():
+    report = (BANK_CORE_DATA / 'conformance-report.md').read_text(encoding='utf-8')
+    content = markdown.markdown(report, extensions=['tables']).replace(
+        '<table>', '<div class="table-wrap" role="region" aria-label="HTTP and recovery results" tabindex="0"><table>',
+    ).replace('</table>', '</table></div>')
+    body = f"""
+<section class="band"><div class="wrap">
+<p><a class="link-arrow" href="/bank-core/">Bank-core coverage</a></p>
+{content}
+<p><a href="/bank-core/conformance-report.md" download>Download the Markdown report</a></p>
+</div></section>
+"""
+    return document('Bank-core conformance report | S++ (ServPP)', 'HTTP contract and recovery results for the S++ bank-core capability demonstration, built on the Ledger Core and mapped to BIAN Service Landscape 14.0.', body)
+
+
 PAGES = {
     '/': home,
     '/product/': product,
@@ -1869,6 +1947,8 @@ PAGES = {
     '/resources/': resources,
     '/performance/': performance,
     '/editions/': editions,
+    '/bank-core/': bank_core,
+    '/bank-core/conformance-report/': bank_core_conformance,
     '/credit-card/': credit_card,
     '/credit-card/bian-mapping/': credit_card_bian,
     '/get-started/': get_started,
