@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" role="img" aria-labelledby="t d">
   <title id="t">Figure 20.3 — Vote mode: spaces check and apply, the space coordinator votes</title>
-  <desc id="d">The space coordinator sends a command to every space of the set. Each space, ideally in its own failure domain, only checks the bounds, applies the transfers and returns its result. The coordinator votes on the per-leg outcomes, not on balances: two spaces report both legs applied, one reports the second leg refused, so the majority outcome counts and is returned to the caller. With an even number of spaces, the slowest one does not vote. The differing space is corrected for this one transaction.</desc>
+  <desc id="d">The space coordinator sends a command to every space of the set. Each space, ideally in its own failure domain, only checks the bounds, applies the transfers and returns its result. The space coordinator votes on the per-leg outcomes, not on balances: two spaces report both legs applied, one reports the second leg refused, so the majority outcome counts and is returned to the caller. With an even number of spaces, the slowest one does not vote. The differing space is corrected for this one transaction.</desc>
   <defs><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2937"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
   <rect width="100%" height="100%" fill="#ffffff"/>
   <g font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2937">
@@ -45,7 +45,7 @@
     <text x="590" y="356" font-size="12" text-anchor="middle" fill="#dc2626">S3 differs: corrected for this transaction</text>
     <text x="590" y="372" font-size="12" text-anchor="middle" fill="#dc2626">(reverse or redo the transfer on S3)</text>
     <text x="150" y="356" font-size="12" text-anchor="middle" fill="#6b7280">Spaces never vote; voting happens</text>
-    <text x="150" y="372" font-size="12" text-anchor="middle" fill="#6b7280">in the coordinator after they return.</text>
+    <text x="150" y="372" font-size="12" text-anchor="middle" fill="#6b7280">in the space coordinator.</text>
     <text x="360" y="402" font-size="12" text-anchor="middle" fill="#4b5563" font-style="italic">The vote compares per-leg outcomes, not balances. With an even number of spaces, the slowest one does not vote.</text>
   </g>
 </svg>
