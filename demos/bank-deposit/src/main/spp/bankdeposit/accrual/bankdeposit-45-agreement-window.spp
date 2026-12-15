@@ -3,8 +3,8 @@ domain bankdeposit;
 // Zero date encodes absent agreement dates; clipping is business policy, not APP routing.
 
 Role AgreementTerm {
-    int effectiveDate;
-    int cancelDate;
+    int? effectiveDate;
+    int? cancelDate;
 }
 
 // The clipped window and the overlap period are second participants of the BankDate and

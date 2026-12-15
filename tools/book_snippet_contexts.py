@@ -142,6 +142,12 @@ FEE = ('Enum Rej { NO_AMOUNT, OVER_LIMIT, NO_FEE }\nEntity Account { String code
        'quantum update chargeFee(Origin, Dest, Transfer) { origin.cash -> dest.hold : transfer.fee; }\n')
 
 CONTEXTS = {
+    'java.md#0': {'demo': 'examples/tutorial-30min/src', 'environment': 'develop',
+        'files': {'spp': 'transfer.spp'}, 'compile': True},
+    'typescript.md#0': {'demo': 'examples/tutorial-30min/src', 'environment': 'develop',
+        'files': {'spp': 'balance.spp'}, 'compile': True},
+    'python.md#0': {'demo': 'examples/tutorial-30min/src', 'environment': 'develop',
+        'files': {'spp': 'model.spp'}, 'compile': True},
     '06-composition-and-conservation.md#0': {'spp': TOPUP, 'app': TOPUP_APP, 'phy': LEDGER_PHY,
         'wrap': '{code}\nScenario s(Wallet, TopUpSource, Shop, Payment) { transaction { topUpAndPay bounds { wallet.balance: [0, null]; topUpSource.balance: [0, null]; }; } }'},
     '12-layers.md#0': {'siblings': ['12-layers.md#1', '12-layers.md#2']},

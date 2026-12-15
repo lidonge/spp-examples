@@ -1,0 +1,24 @@
+domain walletledger;
+
+atomic check validatePayment(Payment) {
+    require(payment.cents > 0, WalletError.NON_POSITIVE_AMOUNT);
+    require(payment.fromWallet != payment.toWallet, WalletError.SAME_WALLET);
+}
+
+quantum update moveFunds(Sender, Recipient, Payment) {
+    sender.balance -> recipient.balance : payment.cents;
+}
+
+Scenario transfer(Sender, Recipient, Payment) {
+    validatePayment;
+    findSender by payment;
+    identify(sender);
+    findRecipient by payment;
+    identify(recipient);
+
+    transaction {
+        moveFunds bounds {
+            sender.balance: [0, null];
+        };
+    }
+}

@@ -1,0 +1,33 @@
+domain walletledger;
+
+Entity Wallet {
+    String walletCode;
+    quantum long balance;
+}
+
+Role Sender;
+
+Role Recipient;
+
+take Wallet as Sender;
+
+take Wallet as Recipient;
+
+Contract Payment {
+    String fromWallet;
+    String toWallet;
+    long cents;
+}
+
+take Payment as Sender {
+    String walletCode = fromWallet;
+}
+
+take Payment as Recipient {
+    String walletCode = toWallet;
+}
+
+Enum WalletError {
+    NON_POSITIVE_AMOUNT,
+    SAME_WALLET
+}

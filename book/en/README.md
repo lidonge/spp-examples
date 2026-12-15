@@ -91,4 +91,6 @@ The initial English translation follows the Chinese manuscript at revision `3928
 
 ## Supporting Material
 
+Build and test a wallet app with one of the quickstarts for [Java](quickstarts/java.md), [TypeScript](quickstarts/typescript.md) or [Python](quickstarts/python.md) developers.
+
 Editorial issues are author working notes kept outside the reading sequence and outside this repository. Appendix F contains source references and verification evidence. The [translation map](translation-map.json) records corresponding Chinese and English files.

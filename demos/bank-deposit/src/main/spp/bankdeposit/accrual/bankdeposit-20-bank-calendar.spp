@@ -48,7 +48,7 @@ atomic calculate calculateInterestProduct(InterestPeriod, InterestProduct) {
 // The shared Gregorian functions decode representation; business selects ACT or deposit 360-day policy.
 
 Role BankDate short start {
-    int encoded;
+    int? encoded;
     int year;
     int month;
     int day;
