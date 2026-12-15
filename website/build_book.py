@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 
 import markdown
 from build_manuals import build_manuals
+from build_wallet_tutorial import build_wallet_tutorial
 from site_pages import build_site_pages, header as site_header
 from markdown.extensions import Extension
 from markdown.treeprocessors import Treeprocessor
@@ -303,6 +304,7 @@ def build(source, output):
     print(f'Built {len(files)} English book pages from {source}')
     build_articles(output)
     build_manuals(BASE, output, header, PublicLinksExtension)
+    build_wallet_tutorial(BASE, output)
     build_policy_pages(output)
     build_site_pages(output)
     build_search_assets(output)
