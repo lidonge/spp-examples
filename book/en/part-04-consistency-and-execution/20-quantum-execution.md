@@ -215,6 +215,12 @@ A *failure domain* is everything that fails together: a process, a machine, a po
 
 Example: three spaces inside the application's process look redundant, but one `kill -9` of that process stops all three. They are one failure domain. Two spaces are enough if they are apart: space A inside the application's process and space B in another process. When the application process dies, B still holds every acknowledged command, and A rejoins from B when the application restarts. QService's own crash test works the same way: every space runs in its own process, and the test kills them one at a time, never all together.
 
+### More spaces do not add throughput
+
+QService never partitions accounts across space groups. A transfer between two groups could not be made conserved, so every space of a group holds all positions and every command runs on every space. Adding a space therefore adds a replica and fault tolerance, not throughput.
+
+Write capacity grows by scaling up, with a rolling replacement. A bigger machine joins as a new space, block by block (below). When it is online, an old space is drained and removed: both steps are administrator-signed membership changes. Repeating them replaces the spaces one at a time, and the group serves throughout. Keep at least two spaces in separate failure domains during the replacement. This release has the two operations (add a space, drain and remove a space) but no single "replace" command. Reads and ordinary writes outside QService scale out with replicated databases.
+
 ### Three deployment tiers
 
 Many applications do not need QService at all. The tier depends on how much traffic must settle and what must survive a failure. The business model is the same in all three:
