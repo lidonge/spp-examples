@@ -329,9 +329,9 @@ A QService deployment can have more than one space coordinator. This section exp
 
 ### Why there are several
 
-A space coordinator usually runs inside the application process (topology T1); only the spaces run in their own processes. In topology T2 it runs as a sidecar process next to the application. Either way, each application process talks only to its own space coordinator. The S++ PHY only says how to reach QService; the number and place of the spaces are QService's own deployment configuration.
+A dedicated space coordinator can run inside the application process (topology T1) or as a sidecar next to it (topology T2). Several low-volume applications can also connect to one standalone space coordinator that serves as a shared gateway to a space group. The S++ PHY only says how to reach QService; the number and place of the spaces are QService's own deployment configuration.
 
-So two applications on one space group, or two processes of one application, mean two space coordinators writing to the same spaces at the same time. The work is divided by deployment, for example one application process per market or per business area. There is no assignment protocol, no leader and no election between space coordinators.
+With a dedicated deployment, two application processes can each use their own space coordinator to write concurrently to the same space group. With a shared gateway, both processes can use the same space coordinator. The work is divided by deployment, for example one application process per market or per business area. There is no assignment protocol, no leader and no election between space coordinators.
 
 ### What they share
 
@@ -340,7 +340,7 @@ All space coordinators of a space group share one fact: the *membership table*. 
 - The spaces hold the table. A space coordinator reads it from the spaces at start, not from a local file. The startup configuration only creates the first table of a new group.
 - Every command carries the epoch. A space refuses a command with an old epoch. The space coordinator then reads the table again and resends.
 - A change, such as adding a space or admitting a space coordinator, must be signed with the administrator's key. Any space coordinator can relay it; none can sign it. A change based on an old epoch is refused, so two changes at once cannot both win.
-- A space accepts only the space coordinators named in the table, each with its key. Links between processes use mutual TLS. An entry can limit the namespaces a space coordinator may write to.
+- The shared gateway checks each application's bearer token and namespace allowlist. Remote spaces identify the space coordinator by mutual TLS and check the namespace of each business command against its admission in the membership table. For a space coordinator with a restricted entry, the space rejects commands with a missing or unauthorized namespace.
 
 Everything else is local to each space coordinator: its numbering, its log, its requests in flight and its vote counts.
 
@@ -404,9 +404,9 @@ The East order book is a push group with its own three spaces, B1, B2 and B3, in
 |---|---|
 |Which spaces are in the group, and the epoch|The table held by the spaces; changed only by an administrator-signed operation that any space coordinator relays|
 |Which space coordinators may connect|The same table: a key per space coordinator, checked with mutual TLS|
-|Which space coordinator an application uses|The deployment: each application process uses its own|
+|Which space coordinator an application uses|The deployment gives an application its own space coordinator or connects several applications to a shared gateway|
 |Which result of a command wins|The space coordinator that sent it, by the shared vote rule|
-|Whether a command was already applied|The sending space coordinator's log, and each space's window for that space coordinator|
+|Whether a command was already applied|The sending space coordinator's log and each space's window for that space coordinator. The shared gateway uses application ID, namespace and request key to distinguish retries, receipt queries and linked reversals. Accounts in the same namespace can still be shared.|
 |Which space is the primary of an order book, and its generation|The liveness service, by the fixed successor order|
 |Whether a space is dead in primary-space mode|The liveness service, as one shared fact|
 |Whether a space is late for one item|The space coordinator that sent it; three timeouts in a row (`qservice.spaces.deadAfterTimeouts`) make the space dead|

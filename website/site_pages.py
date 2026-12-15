@@ -392,6 +392,12 @@ def qservice():
 <div class="card"><h3>QService memory mode</h3><p>At least three machines, one space each, across availability zones where possible. Nothing is written to disk; no confirmed transaction is lost unless all spaces fail together.</p></div>
 <div class="card"><h3>QService memory-mapped primary/follower &times;2</h3><p>Two machines, each writing a memory-mapped log. Every reply waits until the transaction is flushed on both, so even a simultaneous power loss on both machines loses no confirmed transaction, provided each disk honours its flushes (use drives with power-loss protection). Recommended for small and mid-size companies; enterprise SSDs with power-loss protection lower the latency.</p></div>
 </div>
+<h3 id="space-coordinator">Space coordinator deployment</h3>
+<div class="grid grid-2">
+<div class="card"><h3>Dedicated to one application</h3><p>Run the space coordinator in the application process (T1) or as a sidecar alongside it (T2).</p></div>
+<div class="card"><h3>Shared gateway</h3><p>Run one standalone space coordinator to give several low-volume applications access to one remote space group. Each application gets its own token and namespace allowlist. Retries, receipt queries and linked reversals are scoped to the application ID, namespace and request key.</p></div>
+</div>
+<p class="table-note">Remote spaces identify the space coordinator with mutual TLS and enforce its namespace grant. See the <a class="link-arrow" href="/releases/26.12/#26-12-2">26.12.2 upgrade notes</a>.</p>
 <p class="table-note">Details and Kubernetes guidance: <a class="link-arrow" href="/book/part-04-consistency-and-execution/20-quantum-execution/">Chapter 20</a> of the book.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">See it</p><h2>Run it on one desktop.</h2><p class="section-intro">The S++ Exchange demo (rebuilt from the open-source OPEX exchange) runs a working exchange on QService on a single desktop machine. The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p><div class="btn-row"><a class="btn btn-dark" href="/demos/#exchange">Exchange demo</a><a class="btn btn-outline" href="/product/">Back to product</a></div></div></section>
@@ -803,7 +809,7 @@ def editions():
 </div></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Versions</p><h2>One release train, calendar versions.</h2>
-<p class="section-intro">Both editions share one version number in the form YY.MM.patch, for example 26.12.1. Patch releases contain fixes only. The December release of each year is a long-term support (LTS) release. Each feature release also has a codename, a bright star in alphabetical order; the first is <strong>S++ 26.12 &ldquo;Altair&rdquo;</strong>. The language specification is versioned separately as S++ Language 1.x, and each release states the language version it implements: 26.12 implements S++ Language 1.0, the first versioned language release. Enterprise support for an LTS release lasts 24 months.</p>
+<p class="section-intro">Both editions share one version number in the form YY.MM.patch, for example 26.12.1. Patch releases can include fixes and deployment updates. The December release of each year is a long-term support (LTS) release. Each feature release also has a codename, a bright star in alphabetical order; the first is <strong>S++ 26.12 &ldquo;Altair&rdquo;</strong>. The language specification is versioned separately as S++ Language 1.x, and each release states the language version it implements: 26.12 implements S++ Language 1.0, the first versioned language release. Enterprise support for an LTS release lasts 24 months.</p>
 <div class="btn-row"><a class="btn btn-dark" href="/releases/26.12/">Release notes: S++ 26.12</a><a class="btn btn-outline" href="/pricing/">Pricing</a></div></div></section>
 {cta_band('Need distributed deployment or QService?', 'Tell us about your workload and topology, and we will explain what S++ Enterprise adds.')}'''
     return document('Editions: S++ Community and S++ Enterprise | S++ (ServPP)', 'S++ Community is the open-source edition with the full compiler and the single-process runtime; S++ Enterprise adds distributed deployment and transaction coordination (built on open-source Seata and DTM); QService is a separate product with CPU and GPU editions.', body, 'product')
@@ -846,6 +852,22 @@ def patch_2612_1():
 </div></section>'''
 
 
+def patch_2612_2():
+    date = CONFIG.get('release_2612_2_date')
+    if not date:
+        return ''
+    return f'''<section class="band band-white" id="26-12-2"><div class="wrap"><p class="kicker">Patch release &middot; <span class="badge badge-live">Released {date}</span></p><h2>26.12.2 &mdash; QService shared gateway</h2>
+<p class="section-intro">The second Altair patch lets several low-volume applications share one space coordinator and access a single remote space group.</p>
+<ul>
+<li><strong>Per-application access.</strong> Configure application IDs, bearer tokens and namespace allowlists with <code>qservice.boundary.apps</code>. The HTTPS endpoint can also require client certificates. The gateway scopes retries, receipt queries and linked reversals to the application ID, namespace and request key. Applications permitted in the same namespace can share its accounts.</li>
+<li><strong>Remote namespace admission.</strong> Each remote space identifies the space coordinator with mutual TLS and checks the namespace against the current membership table. A restricted space coordinator must supply an authorized namespace on business commands.</li>
+<li><strong>Upgrade.</strong> SpaceWire v7 requires upgrading the space coordinator and its remote spaces together. Use the standalone launcher with a fresh, empty group. An existing group requires restored registries and the same application IDs.</li>
+<li><strong>Book.</strong> Chapter 20 describes both dedicated space coordinators and the shared gateway.</li>
+</ul>
+<p class="table-note"><a class="link-arrow" href="/articles/whats-new-26-12-2/">What&rsquo;s new in 26.12.2</a> &middot; <a class="link-arrow" href="/product/qservice/#space-coordinator">QService deployment options</a></p>
+</div></section>'''
+
+
 def release_2612():
     released, date = release_status()
     if released:
@@ -861,6 +883,7 @@ def release_2612():
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Release notes &middot; {badge}</p><h1>S++ 26.12 &ldquo;Altair&rdquo;</h1>
 <p class="lead">{intro}</p></div></section>
 
+{patch_2612_2()}
 {patch_2612_1()}
 
 <section class="band"><div class="wrap"><p class="kicker">Editions</p><h2>Two editions, one release.</h2>
@@ -925,14 +948,17 @@ def release_2612():
 def releases_index():
     released, date = release_status()
     badge = f'<span class="badge badge-live">Released {date}</span>' if released else '<span class="badge">Upcoming</span>'
-    patch_date = CONFIG.get('release_2612_1_date')
-    patch_row = (f'<tr><th scope="row"><a class="link-arrow" href="/releases/26.12/#26-12-1">26.12.1</a></th><td>Altair (patch)</td><td><span class="badge badge-live">Released {patch_date}</span></td></tr>' if patch_date else '')
+    patch_rows = ''
+    for patch in (2, 1):
+        patch_date = CONFIG.get(f'release_2612_{patch}_date')
+        if patch_date:
+            patch_rows += f'<tr><th scope="row"><a class="link-arrow" href="/releases/26.12/#26-12-{patch}">26.12.{patch}</a></th><td>Altair (patch)</td><td><span class="badge badge-live">Released {patch_date}</span></td></tr>'
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Releases</p><h1>S++ releases.</h1>
 <p class="lead">Versions are YY.MM.patch and shared by both editions. Each feature release has a star codename; the December release is LTS.</p></div></section>
 <section class="band"><div class="wrap"><div class="table-wrap" role="region" aria-label="Releases" tabindex="0"><table>
 <thead><tr><th scope="col">Version</th><th scope="col">Codename</th><th scope="col">Status</th></tr></thead>
-<tbody>{patch_row}<tr><th scope="row"><a class="link-arrow" href="/releases/26.12/">26.12</a></th><td>Altair (LTS)</td><td>{badge}</td></tr></tbody></table></div>
+<tbody>{patch_rows}<tr><th scope="row"><a class="link-arrow" href="/releases/26.12/">26.12</a></th><td>Altair (LTS)</td><td>{badge}</td></tr></tbody></table></div>
 <div class="btn-row"><a class="btn btn-dark" href="/releases/26.12/">Release notes: S++ 26.12</a><a class="btn btn-outline" href="/get-started/">Get started</a></div></div></section>'''
     return document('Releases | S++ (ServPP)', 'Release list for S++ (ServPP): versions, codenames and status.', body, 'resources')
 
