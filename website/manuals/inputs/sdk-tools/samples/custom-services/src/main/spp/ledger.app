@@ -36,7 +36,13 @@ technical services {
     callCounter;
 }
 
-intercept services {
+intercept scenarios {
+    before: callCounter;
+    after: callCounter;
+    failure: callCounter;
+}
+
+intercept twice {
     before: callCounter;
     after: callCounter;
     failure: callCounter;
