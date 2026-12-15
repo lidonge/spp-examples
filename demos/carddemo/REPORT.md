@@ -98,4 +98,4 @@ The original's quirks are reproduced, not fixed, so that the comparison stays by
 * z/OS specifics (BDW/RDW record framing, real CICS and IMS runtime, unexercised physical I/O faults) are not covered. Diagnostics such as run-time start/end banners are compared only where the original's business output depends on them.
 * The IMS programs are exercised through a DL/I call shim, not a real IMS runtime.
 * Intermediate typed expectations in some `.spptest` files are S++ snapshots; the archived oracle hashes gate the business output they belong to.
-* The S++ toolchain is not part of this repository.
+* The S++ compiler is in a separate open-source repository, [spp-basic](https://github.com/lidonge/spp-basic) (Apache-2.0).
