@@ -9,6 +9,8 @@ import json
 import re
 import sys
 
+import markdown
+
 BASE = Path(__file__).resolve().parent
 CONFIG = json.loads((BASE / 'site_config.json').read_text())
 SUPPORT_EMAIL = 'support@servpp.com'
@@ -519,19 +521,19 @@ def demos():
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Demo 1 {demo_badge()}</p><h2>AWS CardDemo converted from COBOL to S++: try it.</h2>
 <div class="split"><div><p>The public AWS CardDemo credit-card sample (Apache-2.0): 44 programs converted (core batch jobs, CICS online flows with Db2 access, the IMS authorization flows and IMS batch utilities). 3,558 difftest cases against the COBOL original show 0 differences, and the exported native <code>.spptest</code> suites (4,404 tests) pass on S++.</p>
 <p>Read the converted source alongside the original behaviour, and see what a concise, reviewable business layer looks like for a real card-management application.</p>
-<div class="btn-row">{demo_buttons('/demo/carddemo/', CARDDEMO_SOURCE, 'Try CardDemo')}</div></div>
+<div class="btn-row">{demo_buttons('/demo/carddemo/', CARDDEMO_SOURCE, 'Try CardDemo')}<a class="btn btn-outline" href="/demos/carddemo/">Read the CardDemo walkthrough</a></div></div>
 <div class="card"><h3>What you can check</h3><ul><li>Customer, account, card and transaction flows</li><li>Batch and online behaviour in one system</li><li>Business rules written once, in SPP</li><li>The difftest and <code>.spptest</code> evidence</li></ul><p style="margin-top:12px"><a class="link-arrow" href="/conversion/#carddemo">Case study</a></p></div></div></div></section>
 
 <section class="band band-white" id="genapp"><div class="wrap"><p class="kicker">Demo 2 {demo_badge()}</p><h2>IBM GENAPP insurance sample converted from COBOL to S++: try it.</h2>
 <div class="split"><div><p>The public IBM CICS General Insurance Application (GENAPP, EPL-2.0): customer and policy transactions over CICS, Db2 and VSAM. All 31 programs are converted. 714 independent cases and four 8-step lifecycles, 746 operations in all, were compared with the COBOL original and show 0 differences.</p>
 <p>Add a customer, then add, inquire, update and delete motor, endowment, house and commercial policies. The Source tab shows the original COBOL beside the S++, and a summary counts COBOL lines against S++ business lines, with APP and PHY binding counted separately.</p>
-<div class="btn-row">{demo_buttons('/demo/genapp/', GENAPP_SOURCE, 'Try GENAPP')}</div></div>
+<div class="btn-row">{demo_buttons('/demo/genapp/', GENAPP_SOURCE, 'Try GENAPP')}<a class="btn btn-outline" href="/demos/genapp/">Read the GENAPP walkthrough</a></div></div>
 <div class="card"><h3>What you can check</h3><ul><li>Customer and four kinds of insurance policy</li><li>Add, inquire, update and delete in one system</li><li>COBOL and S++ side by side, program by program</li><li>The comparison results, in the repository</li></ul></div></div></div></section>
 
 <section class="band" id="exchange"><div class="wrap"><p class="kicker">Demo 3 {demo_badge()}</p><h2>A super exchange on your personal desktop</h2>
 <div class="split"><div><p>A working exchange, built on QService, runs on one desktop machine. It is S++ Exchange (rebuilt from the open-source OPEX exchange, Kotlin/JVM), release 26.12: 93.0% of the business REST endpoints (373 of 401) are verified directly against the original; the 28 remaining endpoints proxy to services absent from the open-source tree. The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p>
 <p>Generated order matching has been measured at 1.56 million orders per second on one matcher thread of an AWS c8a cloud host (see the <a class="link-arrow" href="/product/qservice/#measured">measured numbers</a> and their hardware line).</p>
-<div class="btn-row">{demo_buttons('/demo/exchange/', EXCHANGE_SOURCE, 'Try the exchange')}</div></div>
+<div class="btn-row">{demo_buttons('/demo/exchange/', EXCHANGE_SOURCE, 'Try the exchange')}<a class="btn btn-outline" href="/demos/exchange/">Read the exchange walkthrough</a></div></div>
 <div class="card"><h3>Why it matters</h3><ul><li>Matching, wallets and settlement on one machine</li><li>Business rules readable in S++</li><li>Conservation checked on every trade</li><li>Same SPP can scale out on QService</li></ul></div></div></div></section>
 
 {demo_facts_section()}
@@ -1577,8 +1579,25 @@ def build_site_pages(output):
         target = output / url.lstrip('/') / 'index.html'
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(render(), encoding='utf-8')
+    walkthroughs = {
+        'carddemo': ('AWS CardDemo', 'Review card changes and follow a bill payment in the S++ conversion of AWS CardDemo.'),
+        'genapp': ('IBM GENAPP', 'Follow a motor policy through creation, update and deletion in the S++ conversion of IBM GENAPP.'),
+        'exchange': ('OPEX exchange', 'Place a limit order and see how the S++ exchange reserves funds, settles fills and releases holds.'),
+    }
+    for slug, (name, description) in walkthroughs.items():
+        source = BASE / 'walkthroughs' / f'{slug}.md'
+        content = markdown.markdown(source.read_text(encoding='utf-8'), extensions=['fenced_code', 'toc'])
+        title = f'{name} walkthrough'
+        body = (f'<div class="policy-content"><article class="book-article">'
+                f'<p><a href="/demos/">All live demos</a></p><h1>{html.escape(title)}</h1>'
+                f'{content}</article></div>')
+        page = document(f'{title} | S++ (ServPP)', description, body, 'demos',
+                        '<link rel="stylesheet" href="/book.css">')
+        target = output / 'demos' / slug / 'index.html'
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(page, encoding='utf-8')
     for static_page, section in [('examples/index.html', 'demos'), ('guide/index.html', 'resources')]:
         page = output / static_page
         if page.exists():
             apply_chrome(page, section)
-    print(f'Built {len(PAGES)} site pages (demos_live={CONFIG["demos_live"]})')
+    print(f'Built {len(PAGES) + len(walkthroughs)} site pages (demos_live={CONFIG["demos_live"]})')
