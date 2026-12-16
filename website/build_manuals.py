@@ -45,6 +45,7 @@ def build_manuals(base, output, header, links_extension):
     sidebar = '<a class="book-index" href="/guide/">Language guide</a>' + ''.join(
         f'<a class="toc-link" href="{url}">{label}</a>' for url, label in [
             ('/tutorial/', 'S++ tutorial'),
+            ('/tutorial/30-minutes/', 'S++ in 30 minutes'),
             ('/sdk/user-guide/', 'SDK user guide'),
             ('/sdk/technical-services/', 'Technical services'),
             ('/sdk/communication-services/', 'Communication and identity services (S++ Enterprise)'),

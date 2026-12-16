@@ -1,0 +1,65 @@
+domain walletledger;
+application walletTutorial;
+
+fixture twoWallets {
+    given Wallet "ALICE" { balance = 1000 }
+    given Wallet "BOB" { balance = 250 }
+}
+
+test "A transfer can use the exact available balance" scenario transfer {
+    use twoWallets;
+    request {
+        payment = { fromWallet = "ALICE"; toWallet = "BOB"; cents = 1000 }
+    }
+    expect accepted;
+    expect Wallet "ALICE".balance == 0;
+    expect Wallet "BOB".balance == 1250;
+}
+
+test "An omitted or negative amount is rejected" scenario transfer {
+    use twoWallets;
+    request {
+        payment = { fromWallet = "ALICE"; toWallet = "BOB" }
+    }
+    expect rejected NON_POSITIVE_AMOUNT;
+
+    request {
+        payment = { fromWallet = "ALICE"; toWallet = "BOB"; cents = -1 }
+    }
+    expect rejected NON_POSITIVE_AMOUNT;
+    expect Wallet "ALICE".balance == 1000;
+    expect Wallet "BOB".balance == 250;
+}
+
+test "A wallet cannot pay itself" scenario transfer {
+    use twoWallets;
+    request {
+        payment = { fromWallet = "ALICE"; toWallet = "ALICE"; cents = 300 }
+    }
+    expect rejected SAME_WALLET;
+    expect Wallet "ALICE".balance == 1000;
+}
+
+test "Both wallets must exist" scenario transfer {
+    use twoWallets;
+    request {
+        payment = { fromWallet = "MISSING"; toWallet = "BOB"; cents = 300 }
+    }
+    expect rejected PARTICIPANT_NOT_IDENTIFIED;
+
+    request {
+        payment = { fromWallet = "ALICE"; toWallet = "MISSING"; cents = 300 }
+    }
+    expect rejected PARTICIPANT_NOT_IDENTIFIED;
+    expect Wallet "ALICE".balance == 1000;
+    expect Wallet "BOB".balance == 250;
+}
+
+test "A balance lookup for an unknown wallet returns an empty list" scenario showBalance {
+    use twoWallets;
+    request {
+        balanceRequest = { walletCode = "MISSING" }
+    }
+    expect accepted;
+    expect reply.wallets.size == 0;
+}
