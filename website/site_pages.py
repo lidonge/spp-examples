@@ -432,6 +432,7 @@ def qservice():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Product / QService</p><h1>Ledger-grade performance and reliability, together.</h1>
 <p class="lead">QService is a business-agnostic conservation executor: atomic multi-leg conservation, key-ordered pools, hash-deployed prefabs, and an asynchronous command log for space-coordinator recovery. Generated order matching has been measured at <a href="#measured">1.56 million orders per second</a> on one matcher thread of an AWS c8a cloud host.</p>
+<p>In a bank-style core, QService is the <strong>ledger core</strong>: balances and conserved transfers, with one job and no more. Customers, product terms, rates, rules and queries form the <strong>service core</strong>, which runs in parallel and scales out. QService never partitions accounts across space groups; more spaces add copies and fault tolerance, and write capacity grows by replacing spaces with larger machines.</p>
 <p>QService Disk edition is available to small and mid-sized businesses. <a href="/pricing/#qservice-disk">See Disk edition pricing</a>.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Reliability</p><h2>Conservation as a system guarantee.</h2>
