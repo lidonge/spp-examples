@@ -343,7 +343,7 @@ Scenario closeBooks(Market, BookRange, AskOrder[], BidOrder[], Report) {
         findBookMarket(market, range);
         findAsks(asks, range);
         findBids(bids, range);
-        settleBooks(market, asks, bids, report) bounds { asks.hold: [0, null]; bids.hold: [0, null]; market.fees: [null, null]; };
+        settleBooks(market, asks, bids, report) bounds { asks.hold: [0, null]; bids.hold: [0, null]; market.fees: [null, null]; asks.receive.balance: [null, null]; };
         updateAsks(asks);
         updateBids(bids);
     }
