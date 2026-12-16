@@ -32,7 +32,7 @@ Contract ClaimCase {
     boolean straightThrough;
     boolean investigate;
     long reserveMinor;
-    long approvedMinor;
+    long? approvedMinor;
     ClaimStatus status;
     ClaimOutcome outcome;
 }
