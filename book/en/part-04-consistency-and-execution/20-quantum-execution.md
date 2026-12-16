@@ -37,6 +37,19 @@ quantum update move(Origin, Dest, Transfer) {
 
 With `dest.cash` equal to 30 and `transfer.amount` equal to 10, the second transfer moves 30, the old value, not 40. The legs of the command net as one group, and the bounds are checked once on the net result. To use the result of a transfer, read it after the update, in the scenario or in a later update.
 
+## Exchanging One Asset for Another
+
+An exchange of two assets, such as a foreign-exchange deal or an exchange order, is two transfers, each within one asset. Conservation is checked per asset. The customer buys 100 EUR at 1.10: 110 USD go to the bank's USD position and 100 EUR come from the bank's EUR position. The amounts are computed before the transaction, because a calculate may not run before a quantum update inside it.
+
+```spp
+quantum update exchange(CustomerUsd, BankUsd, BankEur, CustomerEur, Deal) {
+    customerUsd.balance -> bankUsd.balance : deal.usd;
+    bankEur.balance -> customerEur.balance : deal.eur;
+}
+```
+
+Both transfers are one command, so both happen or neither does. No transfer leaves one asset and arrives in another, and the rate does not appear in the quantum update. The debited positions take their limits in the scenario's `bounds` block, as for any transfer.
+
 ## Transfers Stay in Quantum Services
 
 The arrow appears only in a `quantum update`. A calculate computes amounts and a check decides admission; neither moves value. The compiler rejects a transfer inside a calculate with `QUANTUM_TRANSFER_IN_CALCULATE`, and a scenario cannot contain one at all. Scenarios only orchestrate: they call the quantum update inside `transaction { }`.
@@ -96,6 +109,8 @@ transaction {
 The settlement account is the outside world here and may go negative without limit. The wallet must not end below zero.
 
 Every position that a call can *debit* needs an entry in its `bounds` block, including the elements of a loop. An unlimited debit is written `[null, null]` on purpose; a missing entry is the compile error `SPP_QUANTUM_BOUND_REQUIRED`. Credit-only positions need no entry, but may have one, for example an upper limit.
+
+One physical position can be reached by more than one path in a call, for example as two roles of the same entity or as an element of two arrays. Each path may carry its own bounds. The runtime then intersects all the declared limits for that position: the highest lower bound and the lowest upper bound apply. If the net result falls outside the intersection, the command is rejected with `QUANTUM_BOUND_REJECTED`, whichever path declared the limit that failed and whatever the order of the declarations.
 
 Bounds are not declared on the quantum field, because the right limit depends on the business case. A normal wallet may range from 0 to 10,000 US dollars; an account with an overdraft may go down to −500. The scenario reads the limit from wherever the business keeps it, a wallet's own limit fact or the contract of this transaction, and passes it. The claims demo takes its limits from the claim itself:
 
@@ -193,6 +208,8 @@ The PHY profile selects where the same quantum services settle. For distributed 
 *Figure 20.2 — Single-process settlement and two distributed execution modes.*
 
 *Idempotency* means that a request sent twice has its effect once; the second attempt gets the first result. *TCC* (try, confirm, cancel) is a distributed-transaction pattern: each participant first reserves the change (try), then makes it final (confirm) or releases it (cancel).
+
+In S++ Community the standard JDBC quantum store keeps a journal of settlements. A retry with the same request key and the same request returns the saved receipt, even when the amount was evaluated inside the lock and the balances have since changed. The store recognizes "the same request" by a versioned SHA-256 fingerprint of the request, taken before any balance is read. If the key is reused with a changed amount expression, operand or bound, the retry is rejected with `IDEMPOTENCY_PAYLOAD_MISMATCH` and nothing is applied. Journal rows written before the fingerprint existed are compared by their deltas.
 
 Switching mode replaces only the PHY profile (TCC also names its reserved columns in the APP tables). The SPP models and the APP conservation declarations stay the same, and the same tests must agree on every mode. A distributed transaction coordinator, open source where possible, is likewise a PHY choice. S++ Community, the open-source edition, runs an application in one process with the standard central quantum store in the application database. Multi-process deployment and the distributed transaction engines are S++ Enterprise modules. Several application processes can use QService, each with a dedicated space coordinator or through a shared gateway.
 

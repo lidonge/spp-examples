@@ -74,6 +74,8 @@ Both parts must share one outcome: both happen, or neither does. This is the bor
 
 Stock reservation is another example. When two units are reserved, "available" goes down by two and "reserved" goes up by two, for the same item. The two changes are entangled. Dollars and units are separate dimensions, each conserved on its own: a payment of 25 USD for two units does not "balance" the two units.
 
+The same holds when one asset is exchanged for another. A customer buys 100 EUR at a rate of 1.10 and pays 110 USD. This is two transfers, each within one asset: 110 USD from the customer's USD position to the bank's USD position, and 100 EUR from the bank's EUR position to the customer's EUR position. Each asset balances on its own. The rate only decides the two amounts; it is not a conversion inside the ledger. Chapter 20 shows the quantum update.
+
 ## Combining Quantum Commands
 
 Suppose account A pays 100 to B and 200 to C. As changes per account, this is:
