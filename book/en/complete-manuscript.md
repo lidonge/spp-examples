@@ -592,6 +592,8 @@ Both parts must share one outcome: both happen, or neither does. This is the bor
 
 Stock reservation is another example. When two units are reserved, "available" goes down by two and "reserved" goes up by two, for the same item. The two changes are entangled. Dollars and units are separate dimensions, each conserved on its own: a payment of 25 USD for two units does not "balance" the two units.
 
+The same holds when one asset is exchanged for another. A customer buys 100 EUR at a rate of 1.10 and pays 110 USD. This is two transfers, each within one asset: 110 USD from the customer's USD position to the bank's USD position, and 100 EUR from the bank's EUR position to the customer's EUR position. Each asset balances on its own. The rate only decides the two amounts; it is not a conversion inside the ledger. Chapter 20 shows the quantum update.
+
 ## Combining Quantum Commands
 
 Suppose account A pays 100 to B and 200 to C. As changes per account, this is:
@@ -744,6 +746,14 @@ atomic calculate memberDiscount(Buyer, Quote) {
 *Figure 8.1 — Person and Company both play Buyer; services and scenarios written against Buyer serve both.*
 
 Substitution is valid only when the role's meaning is really satisfied. Copying a company name into the buyer's name field is not enough if companies have different credit terms, eligibility rules, delivery addresses or ownership rules. The role's contract (its facts and the rules that use them) decides compatibility, not the fact that the fields happen to fit.
+
+## Polymorphism Is Role Playing
+
+In S++, service polymorphism is role playing. A domain declares the Roles it needs and writes its business against them. It does not name who provides them. At compile time the APP layer binds each Role to a real player: another domain, an external system or a technical service. The business code does not change when the player does.
+
+So domains are fully independent during development. The decision about which domain to work with is made when the application is compiled, not when the domain is written. A service-domain architecture such as BIAN lets one service domain declare its dependence on another at design time. S++ domains can follow the same domain boundaries and offer the same kind of API, but the coupling between them moves from design time to compile time.
+
+A Role is also a message contract. Any caller or callee whose messages match the Role's definition can work with it, and neither side needs to know what the other is or how it is implemented. This matters mainly when a domain is integrated with a heterogeneous system, such as one written in another language, whose messages follow the Role definition. This book has no worked example of that case.
 
 ## Reuse at Three Levels
 
@@ -2178,7 +2188,7 @@ Quantum deltas may also be merged or reordered with each other, but only within 
 
 ## Prepare Quantum Inputs Before the Boundary
 
-Inside a boundary nothing is calculated before a quantum update. The reads and calculations that produce a transfer's amount run before `transaction {`, as in `payShopOrder` above, where `preparePayment` runs outside. A refund follows the same pattern:
+Inside a boundary nothing is calculated before a quantum update. There is no exception: the compiler reports `SPP_CALC_BEFORE_QUANTUM_IN_TRANSACTION` for a calculation that runs before a quantum update on the same path inside the transaction. Reading reference or configuration data, such as a fee rate or an asset identifier, needs no lock and no calculation, so a query may stay inside the boundary ahead of the update. The reads and calculations that produce a transfer's amount run before `transaction {`, as in `payShopOrder` above, where `preparePayment` runs outside. A refund follows the same pattern:
 
 ```spp
 Scenario refundShopOrder(Buyer, Merchant, ShopOrder, RefundAgreement) {
@@ -2335,7 +2345,7 @@ The arrow moves one amount from the first position to the second. Whatever leave
 
 - The amount is evaluated once. A negative or null amount is rejected, and zero has no effect.
 - The compiler rejects `=`, `+=` or any other direct change of a quantum field. A transfer is the only way to change one.
-- Two roles of one entity can move the same attribute between different rows. Writing the same endpoint on both sides is an error.
+- Two roles of one entity can move the same attribute between different rows. Writing the same endpoint on both sides is an error. Two different endpoints that resolve to the same stored position at run time are rejected as well, with `QUANTUM_SELF_TRANSFER`, even for a zero amount.
 - Several transfers in one service are several movements, each with its own amount. There is no multi-leg syntax: a payment with a fee is two lines.
 
 The service states the relationship: *from where, to where, how much*. It says nothing about limits. Limits are given per call, as bounds (below), so one transfer service can serve wallets with different limits.
@@ -2352,6 +2362,19 @@ quantum update move(Origin, Dest, Transfer) {
 ```
 
 With `dest.cash` equal to 30 and `transfer.amount` equal to 10, the second transfer moves 30, the old value, not 40. The legs of the command net as one group, and the bounds are checked once on the net result. To use the result of a transfer, read it after the update, in the scenario or in a later update.
+
+## Exchanging One Asset for Another
+
+An exchange of two assets, such as a foreign-exchange deal or an exchange order, is two transfers, each within one asset. Conservation is checked per asset. The customer buys 100 EUR at 1.10: 110 USD go to the bank's USD position and 100 EUR come from the bank's EUR position. The amounts are computed before the transaction, because a calculate may not run before a quantum update inside it.
+
+```spp
+quantum update exchange(CustomerUsd, BankUsd, BankEur, CustomerEur, Deal) {
+    customerUsd.balance -> bankUsd.balance : deal.usd;
+    bankEur.balance -> customerEur.balance : deal.eur;
+}
+```
+
+Both transfers are one command, so both happen or neither does. No transfer leaves one asset and arrives in another, and the rate does not appear in the quantum update. The debited positions take their limits in the scenario's `bounds` block, as for any transfer.
 
 ## Transfers Stay in Quantum Services
 
@@ -2412,6 +2435,10 @@ transaction {
 The settlement account is the outside world here and may go negative without limit. The wallet must not end below zero.
 
 Every position that a call can *debit* needs an entry in its `bounds` block, including the elements of a loop. An unlimited debit is written `[null, null]` on purpose; a missing entry is the compile error `SPP_QUANTUM_BOUND_REQUIRED`. Credit-only positions need no entry, but may have one, for example an upper limit.
+
+The same holds for a debit source that is not a plain parameter attribute: an element chosen with `.one` (`slots[code == k].one`) and a longer graph path such as `desk.slot.pieces` or `asks.receive.balance` are debited positions too. The bound names the path from the parameter (`bounds { asks.receive.balance: [0, null]; }`) and applies to the position that path reaches. A bound on a path is enforced at run time like any other: an overdraft through it is rejected with `QUANTUM_BOUND_REJECTED` and nothing moves.
+
+One physical position can be reached by more than one path in a call, for example as two roles of the same entity or as an element of two arrays. Each path may carry its own bounds. The runtime then intersects all the declared limits for that position: the highest lower bound and the lowest upper bound apply. If the net result falls outside the intersection, the command is rejected with `QUANTUM_BOUND_REJECTED`, whichever path declared the limit that failed and whatever the order of the declarations.
 
 Bounds are not declared on the quantum field, because the right limit depends on the business case. A normal wallet may range from 0 to 10,000 US dollars; an account with an overdraft may go down to −500. The scenario reads the limit from wherever the business keeps it, a wallet's own limit fact or the contract of this transaction, and passes it. The claims demo takes its limits from the claim itself:
 
@@ -2509,6 +2536,8 @@ The PHY profile selects where the same quantum services settle. For distributed 
 *Figure 20.2 — Single-process settlement and two distributed execution modes.*
 
 *Idempotency* means that a request sent twice has its effect once; the second attempt gets the first result. *TCC* (try, confirm, cancel) is a distributed-transaction pattern: each participant first reserves the change (try), then makes it final (confirm) or releases it (cancel).
+
+In S++ Community the standard JDBC quantum store keeps a journal of settlements. A retry with the same request key and the same request returns the saved receipt, even when the amount was evaluated inside the lock and the balances have since changed. The store recognizes "the same request" by a versioned SHA-256 fingerprint of the request, taken before any balance is read. If the key is reused with a changed amount expression, operand or bound, the retry is rejected with `IDEMPOTENCY_PAYLOAD_MISMATCH` and nothing is applied. Journal rows written before the fingerprint existed are compared by their deltas. The journal also records the limits each settlement was applied with, and an automatic reversal is checked against them. A journal row written before the limits were recorded cannot be reversed automatically: the reversal returns `BUSINESS_FAILED` with `ORIGINAL_BOUNDS_MISSING` and is left to recovery. A PostgreSQL journal created by an older release needs one `ALTER TABLE` migration (two nullable columns, no backfill) before the new store starts; the steps are in `docs/quantum-journal-postgresql-upgrade.md` of the Basic repository.
 
 Switching mode replaces only the PHY profile (TCC also names its reserved columns in the APP tables). The SPP models and the APP conservation declarations stay the same, and the same tests must agree on every mode. A distributed transaction coordinator, open source where possible, is likewise a PHY choice. S++ Community, the open-source edition, runs an application in one process with the standard central quantum store in the application database. Multi-process deployment and the distributed transaction engines are S++ Enterprise modules. Several application processes can use QService, each with a dedicated space coordinator or through a shared gateway.
 
@@ -3576,6 +3605,8 @@ APP declares which facts identify such a duplicate and for how long, for example
 
 Whether an order can be paid again is SPP business eligibility. Expired technical windows do not make it payable or imply no previous settlement. Both protections cooperate.
 
+For quantum settlement in S++ Community, the JDBC journal compares a versioned SHA-256 fingerprint of the request: the same key with the same request returns the saved receipt, and a changed expression, operand or bound is rejected with `IDEMPOTENCY_PAYLOAD_MISMATCH` (Chapter 20).
+
 Current remote idempotency and UI guards are separate. Local calls do not repeat transport registration; quantum deduplication belongs to its backend. Queries do not replay through the update protocol; query caches are distinct. See [call idempotency](../references/app-call-idempotency-and-duplicate-guard.md).
 
 ## Optimistic Locking Protects Competition Between Different Requests
@@ -4487,6 +4518,15 @@ Together, the cases give reusable methods for identifying participants and behav
 The Petstore showed the method on a simple shop. The bank deposit case tests it on harder rules: who may deposit (admission), who must approve (authorization), how a deposit pays off debts (repayment allocation), interest, accounting entries and reversal.
 
 This chapter uses the repository's [bank deposit case study](../../demos/bank-deposit/README.md). All business logic is written in SPP, APP and PHY; the tools generate the production Java code. The tests only prepare inputs, call the generated services, check the outcomes and inject technical faults. The business rules and the demo configuration come from different sources, and the case does not claim to cover every policy of the original bank system.
+
+## Two Cores in a Bank: the Ledger Core and the Service Core
+
+A bank core system does two different jobs, and S++ separates them.
+
+- The **ledger core** holds balances and applies every movement of value. It is made of quantum positions and quantum transfers, backed by the standard quantum store or by QService. It has one task: keep conservation and the bounds right, quickly. It knows only numbers. Currencies, exchange rates and the rule that a transfer stays within one currency belong to the service core; each currency of an account is a separate position in the ledger core.
+- The **service core** holds everything else: customers, product terms, the contract life cycle, interest and fee calculation, rule checks and queries. Its services correspond to the service domains of a bank architecture such as BIAN. Because they only read facts and write ordinary records, they can run in parallel and scale out.
+
+A deposit or a repayment is a scenario in the service core that ends in one quantum update on the ledger core. The chapters on quantum execution (Chapter 20) describe the ledger core; this chapter's rules about admission, authorization and allocation live in the service core.
 
 ## Facts That Look Alike but Mean Different Things
 
@@ -6645,6 +6685,8 @@ Rules that hold for every target:
 - The target lowers each construct independently (a `check`, a `calculate`, a role projection, a date or decimal operation). It never reinterprets the business meaning.
 - A construct a target cannot yet express is a build error that names it. A half-translated project is never published.
 - Spring and TypeScript run in one process with LOCAL transactions on one database. A quantum update becomes one local database transaction: rows are locked in a fixed order, the final balance of each position is checked against its bounds, and the writes and the transfer journal are committed together.
+- Spring and TypeScript lower only transfer, `if`, `each`, `pick` and block statements inside a quantum update. A quantum update that also assigns facts, creates participants, or appends to collections (as an order-matching engine does) stops the build with an error that names the statement and the quantum update. Use the native target for such a program.
+- On Spring and TypeScript a foreign key to a composite key gets one column per key part; a quantum leg on a composite-key row names every key part, and the transfer journal uses the same row name as the native runtime; several PHY repositories are accepted when they share the one JDBC datasource; a stored scalar array is one JSON `TEXT` column.
 - A target translates the `.spptest` files, so the same cases run against each backend and compare HTTP status, reply, rejection and database state.
 - Rules change in the S++ source, never in generated files.
 
