@@ -36,3 +36,4 @@
 .aic-note{font-size:10px;color:#8d9ba7;margin:7px 0 0;line-height:1.5}
 @media(max-width:480px){.aic-panel{right:16px;bottom:76px;height:calc(100vh - 100px)}.aic-fab{right:16px;bottom:16px}}
 @media(prefers-reduced-motion:reduce){.aic-fab{transition:none}}
+.aic-ts{margin-bottom:8px;min-height:0}
