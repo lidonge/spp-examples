@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: 2026-12-04
+Last updated: 2026-12-16
 
 AetherHome LLC, United States, is the controller of personal data for the ServPP platform and SDK. Contact us at [privacy@servpp.top](mailto:privacy@servpp.top).
 
@@ -35,6 +35,16 @@ AetherHome LLC is based in the United States. Our service providers may process 
 ## Cookies
 
 ServPP uses only an essential session cookie to keep your platform session secure and signed in. We use no advertising or analytics trackers. Google sign-in and Paddle checkout are subject to those providers’ own privacy practices.
+
+<h2 id="ai-chat">Ask S++ chat assistant</h2>
+
+The "Ask S++" chat on this website answers questions from the published site and book. It is separate from the platform and SDK.
+
+- **What the chat logs.** For each question we store the time, the question text (up to 500 characters, with e-mail addresses, card-like numbers and long key-like strings masked before it is written), a hash of your IP address, which answer path was used (local model, Claude, refused or busy), the pages cited, the cost of any Claude call and the response time. The IP hash is salted with a random value that changes every day and is not kept, so hashes from different days cannot be linked. We do not ask for or store your name or e-mail address. Please do not type personal or confidential data into the chat.
+- **How long.** Logs are kept for 7 days and then deleted automatically. They are stored in daily files, so the oldest entries can stay up to one extra day. Daily question counters used for rate limits hold only hashed identifiers and are reset every day.
+- **Where the question goes.** Questions are first answered by a language model that runs on our own servers. If that model cannot answer well, the question, with the relevant public site and book excerpts, may be sent to Anthropic's API so that Claude can answer. Under Anthropic's commercial terms, Anthropic does not train its models on data sent through its API. Anthropic processes API data under its own terms and privacy policy. We send a question to Anthropic only after the bot check below has passed.
+- **Bot check and cookies.** To keep automated traffic out, the chat uses Cloudflare Turnstile. When you ask a question, your browser loads Cloudflare's script, and Cloudflare receives the technical information it needs to run the check, including your IP address, under [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/). The chat sets no cookies of its own; it keeps a random session identifier in your browser's session storage until you close the tab. Turnstile may set or read its own cookies or browser storage. If the check does not complete, the chat still answers from the local model but never uses Claude and applies a lower daily question limit.
+- **Contact.** To ask about or request deletion of chat data, write to [privacy@servpp.com](mailto:privacy@servpp.com). Because the log holds only a salted hash, we can usually find an entry only if you tell us the approximate time and the exact question.
 
 ## Your rights
 
