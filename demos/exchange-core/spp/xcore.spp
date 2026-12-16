@@ -328,9 +328,9 @@ Scenario placeOrder(Cmd, Market, PayPosition, ReceivePosition, Order[]) {
 }
 
 Scenario closeBooks(Market, BookRange, AskOrder[], BidOrder[], Report) {
+    openRange(range);
     transaction {
         findBookMarket(market, range);
-        openRange(range);
         findAsks(asks, range);
         findBids(bids, range);
         settleBooks(market, asks, bids, report) bounds { asks.hold: [0, null]; bids.hold: [0, null]; market.fees: [null, null]; };
