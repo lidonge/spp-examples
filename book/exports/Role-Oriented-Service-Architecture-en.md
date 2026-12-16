@@ -3235,7 +3235,53 @@ Why can any business service be intercepted? S++ describes all business as *b\*p
 
 The wrapper must preserve the business result. With the service hooks shown above, a read-cache handler can check for a hit in `before`. On a hit it can call `event.call().complete(cachedResponse)` to return the saved response. On a miss it lets the read run.
 
-**Planned.** A general wrapper that can rewrite service inputs or outputs is planned, with explicit opt-in for the quantum path.
+A scenario hook observes the scenario only. It gains no access to the quantum updates the scenario calls. A hook bound to a quantum update (see the compiler opt-in above) can observe the boundary but nothing else: `complete` and read-source selection fail with `QUANTUM_OBSERVATION_ONLY`.
+
+### Choose a read source for one query
+
+Suppose a fee lookup can use a slightly older amount. A ledger lookup after a posting must see the new entry. Keep both queries in SPP and bind their existing names in APP. An implicit `find` is already a query service.
+
+```app
+technical services {
+    entryPrimary;
+    feeReplicas;
+}
+intercept findEntry {
+    before: entryPrimary;
+}
+intercept findFee {
+    before: feeReplicas;
+}
+```
+
+Bind the classes in PHY.
+
+```phy
+phy {
+    technical service entryPrimary {
+        implementation: "com.servpp.service.technical.PrimaryRead";
+    }
+    technical service feeReplicas {
+        implementation: "com.servpp.service.technical.postgres.ReplicaRead";
+    }
+}
+```
+
+Regenerate the native Java services after changing either file. Each selector applies to all calls of its named query. Use `PrimaryRead` for lock reads, write decisions and any service with mixed consistency requirements. It retains the original repository and reuses its transaction connection, so an uncommitted posting is visible. Writes keep their original resource.
+
+`ReplicaRead` uses the primary in a transaction. Outside one it borrows from a read-only HikariCP pool. Put pgJDBC on the application classpath and provide `pgreplica.properties` on the classpath, or set `-Dpgreplica.hikariConfig=/path/to/pool.properties`. The URL must carry `targetServerType=secondary`. Supply credentials through deployment configuration. An example pool file contains
+
+```properties
+jdbcUrl=jdbc:postgresql://replica1:5432,replica2:5432/ledger?targetServerType=secondary&loadBalanceHosts=true
+maximumPoolSize=12
+connectionTimeout=1000
+```
+
+pgJDBC balances physical connections. Pooled requests can reuse the same standby. An absent pool file or a failed borrow sends the read to the primary before SQL runs. SQL errors propagate without a retry. Both repository hydration and MyBatis bindings keep the original parameters and result mapping.
+
+For tables with `readCache: caffeine` or `readCache: valkey`, a replica query can use a shared primary-key hit in the current table epoch. On a miss, the replica returns its own row without caching it, since it may still be behind the latest commit. `PrimaryRead` and fallback to the primary bypass both caches and reuse the open transaction connection when present.
+
+A custom selector declares `TechnicalService.Capability.SELECT_READ_SOURCE` and calls `event.call().useReadSource(ReadSource.primary())` or supplies `ReadSource.of(dataSource)`. Only one selector may bind to a query, in `before`, and it cannot also call `complete`. Using a pooled source inside a transaction that already holds a connection fails. The implementation owns the consistency decision.
 
 ### Implementer: A Wrapper Below
 
@@ -3292,7 +3338,7 @@ mvn -pl appframe -am -Dtest=SppLibCollectionsTest -Dsurefire.failIfNoSpecifiedTe
 | Position | Above the service, at its boundary | Below the declaration, inside |
 | Changes | What goes in or out, where it runs, whether it runs | Only how the declared semantics are realised |
 | Adds behaviour | Yes, a technical b*p | No |
-| Quantum path | Explicit opt-in planned for the general wrapper | Allowed |
+| Quantum path | Observation only, with explicit compiler opt-in | Allowed |
 | Correctness shown by | The technical b*p leaves the business result unchanged | Same business tests pass on default and bound implementation |
 
 ![Figure 23.2 — Interceptor above the service, implementer below the declaration](../en/figures/part-05-business-and-technology/23-interceptor-and-implementer.svg)
