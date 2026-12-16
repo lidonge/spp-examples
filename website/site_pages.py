@@ -932,6 +932,23 @@ def patch_2612_1():
 </div></section>'''
 
 
+def patch_2612_5():
+    date = CONFIG.get('release_2612_5_date')
+    if not date:
+        return ''
+    return f'''<section class="band band-white" id="26-12-5"><div class="wrap"><p class="kicker">Patch release &middot; <span class="badge badge-live">Released {date}</span></p><h2>26.12.5: S++ Community fixes</h2>
+<p class="section-intro">A bug-fix release of S++ Community. It has one behaviour change and one upgrade note.</p>
+<ul>
+<li><strong>Behaviour change: bounds for pick and graph-path debits.</strong> A quantum update that debits a position reached through a pick or a longer graph path, such as <code>desk.slot.pieces</code>, now needs an entry in the call's <code>bounds</code> block, like any other debit. A missing bound is the compile error <code>SPP_QUANTUM_BOUND_REQUIRED</code>. Add the bound, or write <code>[null, null]</code> if the debit has no limit.</li>
+<li><strong>Typed runtime enforcement.</strong> Graph-path bounds are enforced at runtime; an overdraft through a bounded graph path is rejected and nothing moves.</li>
+<li><strong>Quantum settlement.</strong> Limits are intersected across aliased call-site paths, a retried JDBC settlement is replayed by request fingerprint, reversals are checked against the original limits, and a transfer between two names for the same position is rejected.</li>
+<li><strong>PostgreSQL upgrade note.</strong> The JDBC quantum journal gains two nullable columns. Apply the one-statement migration before starting the new version; see <code>docs/quantum-journal-postgresql-upgrade.md</code> in the repository.</li>
+<li><strong>TypeScript target.</strong> Composite keys, several repositories on one datasource, stored scalar arrays and picks inside loops now generate correctly. A general statement in a quantum update is reported as unsupported on the <code>ts-nest</code> and <code>spring-mybatis</code> targets.</li>
+</ul>
+<p class="table-note"><a class="link-arrow" href="{GITHUB_BASIC}/releases/tag/26.12.5">Release page</a></p>
+</div></section>'''
+
+
 def patch_2612_2():
     date = CONFIG.get('release_2612_2_date')
     if not date:
@@ -963,6 +980,7 @@ def release_2612():
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Release notes &middot; {badge}</p><h1>S++ 26.12 &ldquo;Altair&rdquo;</h1>
 <p class="lead">{intro}</p></div></section>
 
+{patch_2612_5()}
 {patch_2612_2()}
 {patch_2612_1()}
 
@@ -1029,7 +1047,7 @@ def releases_index():
     released, date = release_status()
     badge = f'<span class="badge badge-live">Released {date}</span>' if released else '<span class="badge">Upcoming</span>'
     patch_rows = ''
-    for patch in (2, 1):
+    for patch in (5, 2, 1):
         patch_date = CONFIG.get(f'release_2612_{patch}_date')
         if patch_date:
             patch_rows += f'<tr><th scope="row"><a class="link-arrow" href="/releases/26.12/#26-12-{patch}">26.12.{patch}</a></th><td>Altair (patch)</td><td><span class="badge badge-live">Released {patch_date}</span></td></tr>'
@@ -1064,7 +1082,7 @@ def get_started():
 <section class="band band-white"><div class="wrap"><h2>Install</h2>
 <p>Put JDK 25 or newer on your PATH. On macOS or Linux, install the CLI from the latest S++ Community release.</p>
 <pre><code>curl -fsSLO {GITHUB_BASIC}/releases/latest/download/install.sh &amp;&amp; sh install.sh &amp;&amp; export PATH="$HOME/.local/bin:$PATH"</code></pre>
-<p>For VS Code, <a href="{GITHUB_BASIC}/releases/latest/download/spp-tools-basic-0.1.3.vsix">download the VSIX</a> and choose <strong>Extensions → Install from VSIX</strong>.</p></div></section>
+<p>For VS Code, <a href="{GITHUB_BASIC}/releases/latest/download/spp-tools-basic-0.1.5.vsix">download the VSIX</a> and choose <strong>Extensions → Install from VSIX</strong>.</p></div></section>
 
 <section class="band"><div class="wrap"><h2>Build from source</h2><div class="grid grid-3">
 <article class="card"><span class="num">01</span><h3>Install JDK 25</h3><p>The S++ toolchain and the generated code run on JDK 25 (Temurin or any JDK 25 distribution).</p></article>
