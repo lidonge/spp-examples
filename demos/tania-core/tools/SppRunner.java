@@ -1,10 +1,9 @@
+import com.servpp.service.test.GeneratedApp;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.servpp.service.jdbc.DriverManagerJdbcDataSource;
 import com.servpp.service.runtime.BusinessChecks;
-import com.servpp.service.runtime.GeneratedApplicationDeployment;
-import com.servpp.service.runtime.LocalGeneratedServiceRuntime;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.math.BigDecimal;
@@ -17,9 +16,9 @@ public final class SppRunner {
     public static void main(String[] args) throws Exception {
         var json = new ObjectMapper().enable(com.fasterxml.jackson.databind.DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
         var datasource = new DriverManagerJdbcDataSource("org.h2.Driver", "jdbc:h2:mem:farm;DB_CLOSE_DELAY=-1", null, null);
-        var runtime = LocalGeneratedServiceRuntime.jsonSnapshots(datasource, json, ignored -> null);
-        GeneratedApplicationDeployment.install(runtime, "farmApp");
-        var journal = runtime.getQuantumJournalStore();
+        var runtime = GeneratedApp.boot(datasource, json);
+        runtime.install("farmApp");
+        var journal = runtime.journal();
 
         try (var input = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
             int caseNumber = 0;
@@ -36,7 +35,7 @@ public final class SppRunner {
                 String requestType = Character.toUpperCase(scenario.charAt(0)) + scenario.substring(1) + "Request";
                 Class<?> type = Class.forName("demo.tania.farm.model." + requestType);
                 Object request = json.treeToValue(facts, type);
-                runtime.executeGeneratedService("farm." + scenario, request);
+                runtime.execute("farm." + scenario, request);
                 ObjectNode output = json.valueToTree(request);
                 var outcome = BusinessChecks.scenarioResult();
                 if (outcome != null && !outcome.passed()) output.put("_rejected", outcome.code());

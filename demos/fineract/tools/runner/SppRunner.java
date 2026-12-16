@@ -1,8 +1,7 @@
+import com.servpp.service.test.GeneratedApp;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.servpp.service.jdbc.DriverManagerJdbcDataSource;
-import com.servpp.service.runtime.GeneratedApplicationDeployment;
-import com.servpp.service.runtime.LocalGeneratedServiceRuntime;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 
@@ -12,15 +11,15 @@ public final class SppRunner {
         String domain = a[0], pkg = a[1];
         var mapper = new ObjectMapper().registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule()).disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
         var ds = new DriverManagerJdbcDataSource("org.h2.Driver", "jdbc:h2:mem:" + domain + ";DB_CLOSE_DELAY=-1", null, null);
-        var rt = LocalGeneratedServiceRuntime.jsonSnapshots(ds, mapper, ignored -> null);
-        GeneratedApplicationDeployment.install(rt, "loanApp");
+        var rt = GeneratedApp.boot(ds, mapper);
+        rt.install("loanApp");
         try (var in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
             for (String line; (line = in.readLine()) != null; ) {
                 JsonNode env = mapper.readTree(line);
                 String sc = env.required("scenario").asText();
                 Class<?> c = Class.forName(pkg + "." + Character.toUpperCase(sc.charAt(0)) + sc.substring(1) + "Request");
                 Object req = mapper.treeToValue(env.required("request"), c);
-                rt.executeGeneratedService(domain + "." + sc, req);
+                rt.execute(domain + "." + sc, req);
                 System.out.println("@RESULT " + mapper.writeValueAsString(req));
             }
         }

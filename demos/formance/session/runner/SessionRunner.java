@@ -1,10 +1,9 @@
+import com.servpp.service.test.GeneratedApp;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.servpp.service.jdbc.DriverManagerJdbcDataSource;
-import com.servpp.service.runtime.GeneratedApplicationDeployment;
-import com.servpp.service.runtime.LocalGeneratedServiceRuntime;
 import com.servpp.service.trace.ExecutionTrace;
 import com.servpp.service.transaction.JdbcQuantumJournalStore;
 import java.io.*;
@@ -20,13 +19,13 @@ import java.util.*;
 public final class SessionRunner {
     static final String URL = "jdbc:h2:mem:ledger;DB_CLOSE_DELAY=-1";
     static final ObjectMapper M = new ObjectMapper().findAndRegisterModules().configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false).configure(com.fasterxml.jackson.core.JsonGenerator.Feature.WRITE_BIGDECIMAL_AS_PLAIN, true);
-    static LocalGeneratedServiceRuntime rt;
+    static GeneratedApp rt;
     static final String P = "demo.ledger.ledger.model.";
 
     public static void main(String[] a) throws Exception {
         var ds = new DriverManagerJdbcDataSource("org.h2.Driver", URL, null, null);
-        rt = LocalGeneratedServiceRuntime.jsonSnapshots(ds, M, ignored -> null);
-        GeneratedApplicationDeployment.install(rt, "ledgerApp");
+        rt = GeneratedApp.boot(ds, M);
+        rt.install("ledgerApp");
         var observer = new JdbcQuantumJournalStore(ds, "ledger_journal", "ledger_value");
         try (var in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
             for (String line; (line = in.readLine()) != null; ) {
@@ -98,7 +97,7 @@ public final class SessionRunner {
         Object request = M.convertValue(body, c);
         Object rejected = null;
         try (var capture = ExecutionTrace.capture()) {
-            rt.executeGeneratedService("ledger." + scenario, request);
+            rt.execute("ledger." + scenario, request);
             var f = capture.failure();
             if (f != null) rejected = f.summary();
         } catch (RuntimeException e) { rejected = String.valueOf(e); }

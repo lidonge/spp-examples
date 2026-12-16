@@ -1,11 +1,10 @@
 package demo.carddemo;
 
+import com.servpp.service.test.GeneratedApp;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.servpp.service.jdbc.DriverManagerJdbcDataSource;
-import com.servpp.service.runtime.GeneratedApplicationDeployment;
-import com.servpp.service.runtime.LocalGeneratedServiceRuntime;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,13 +15,13 @@ final class Engine {
     static final ObjectMapper MAPPER = new ObjectMapper();
     final DataSource dataSource = new DriverManagerJdbcDataSource(
             "org.h2.Driver", "jdbc:h2:mem:carddemo;DB_CLOSE_DELAY=-1", null, null);
-    private final LocalGeneratedServiceRuntime runtime;
+    private final GeneratedApp runtime;
     /** Scenario calls made while serving the current operation (request/response pairs shown in the UI). */
     final List<ObjectNode> trace = new ArrayList<>();
 
     Engine() {
-        runtime = LocalGeneratedServiceRuntime.jsonSnapshots(dataSource, MAPPER, ignored -> null);
-        GeneratedApplicationDeployment.install(runtime, "cardDemo");
+        runtime = GeneratedApp.boot(dataSource, MAPPER);
+        runtime.install("cardDemo");
     }
 
     /** Calls one generated scenario with the given request facts and returns the filled request object as JSON. */
@@ -31,7 +30,7 @@ final class Engine {
             String type = "demo.carddemo.carddemo.model." + Character.toUpperCase(scenario.charAt(0))
                     + scenario.substring(1) + "Request";
             Object request = MAPPER.treeToValue(facts, Class.forName(type));
-            runtime.executeGeneratedService("carddemo." + scenario, request);
+            runtime.execute("carddemo." + scenario, request);
             ObjectNode response = MAPPER.valueToTree(request);
             ObjectNode entry = MAPPER.createObjectNode();
             entry.put("scenario", scenario);

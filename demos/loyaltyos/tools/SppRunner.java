@@ -1,3 +1,4 @@
+import com.servpp.service.test.GeneratedApp;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -6,8 +7,6 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.servpp.service.jdbc.DriverManagerJdbcDataSource;
 import com.servpp.service.repository.CompositeObjectId;
 import com.servpp.service.runtime.BusinessChecks;
-import com.servpp.service.runtime.GeneratedApplicationDeployment;
-import com.servpp.service.runtime.LocalGeneratedServiceRuntime;
 import com.servpp.service.transaction.JdbcQuantumJournalStore;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -29,15 +28,15 @@ public final class SppRunner {
         "bucketCode", "kind", "amount", "balanceAfter", "settled", "availableOn");
     private final ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule())
         .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-    private final LocalGeneratedServiceRuntime runtime;
+    private final GeneratedApp runtime;
     private final JdbcQuantumJournalStore journal;
 
     private SppRunner() {
         var database = new DriverManagerJdbcDataSource(
             "org.h2.Driver", "jdbc:h2:mem:loyalty_spp;DB_CLOSE_DELAY=-1", null, null);
-        runtime = LocalGeneratedServiceRuntime.jsonSnapshots(database, mapper, ignored -> null);
-        GeneratedApplicationDeployment.install(runtime, "sppApp");
-        journal = (JdbcQuantumJournalStore) runtime.getQuantumJournalStore();
+        runtime = GeneratedApp.boot(database, mapper);
+        runtime.install("sppApp");
+        journal = (JdbcQuantumJournalStore) runtime.journal();
     }
 
     private String key(String id, int bucket) {
@@ -72,7 +71,7 @@ public final class SppRunner {
         Class<?> dtoType = Class.forName("demo.loyaltyos.loyalty.model."
             + Character.toUpperCase(entryPoint.charAt(0)) + entryPoint.substring(1) + "Request");
         Object dto = mapper.treeToValue(request, dtoType);
-        runtime.executeGeneratedService("loyalty." + entryPoint, dto);
+        runtime.execute("loyalty." + entryPoint, dto);
         var state = BusinessChecks.scenarioResult();
         var closed = new TreeMap<Integer, Long>();
         for (int bucket : opened.keySet()) {

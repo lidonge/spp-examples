@@ -1,3 +1,4 @@
+import com.servpp.service.test.GeneratedApp;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -5,8 +6,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.servpp.service.jdbc.DriverManagerJdbcDataSource;
 import com.servpp.service.runtime.BusinessChecks;
-import com.servpp.service.runtime.GeneratedApplicationDeployment;
-import com.servpp.service.runtime.LocalGeneratedServiceRuntime;
 import com.servpp.service.transaction.JdbcQuantumJournalStore;
 
 import java.io.BufferedReader;
@@ -23,14 +22,12 @@ public final class SppRunner {
 
     private final ObjectMapper mapper = new ObjectMapper()
             .registerModule(new JavaTimeModule()).disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-    private final LocalGeneratedServiceRuntime runtime = LocalGeneratedServiceRuntime.jsonSnapshots(
-            new DriverManagerJdbcDataSource("org.h2.Driver", "jdbc:h2:mem:kamra;DB_CLOSE_DELAY=-1", null, null),
-            mapper, ignored -> null);
+    private final GeneratedApp runtime = GeneratedApp.boot(new DriverManagerJdbcDataSource("org.h2.Driver", "jdbc:h2:mem:kamra;DB_CLOSE_DELAY=-1", null, null), mapper);
     private final JdbcQuantumJournalStore journal;
 
     private SppRunner() {
-        GeneratedApplicationDeployment.install(runtime, "hotel");
-        journal = runtime.getQuantumJournalStore();
+        runtime.install("hotel");
+        journal = runtime.journal();
     }
 
     public static void main(String[] args) throws Exception {
@@ -85,7 +82,7 @@ public final class SppRunner {
         String model = "demo.wave3.hospitality.model." + Character.toUpperCase(scenario.charAt(0))
                 + scenario.substring(1) + "Request";
         Object dto = mapper.treeToValue(facts, Class.forName(model));
-        runtime.executeGeneratedService("hospitality." + scenario, dto);
+        runtime.execute("hospitality." + scenario, dto);
         ObjectNode result = mapper.valueToTree(dto);
         var outcome = BusinessChecks.scenarioResult();
         if (outcome != null && !outcome.passed()) {

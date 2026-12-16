@@ -1,8 +1,7 @@
+import com.servpp.service.test.GeneratedApp;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.servpp.service.jdbc.DriverManagerJdbcDataSource;
-import com.servpp.service.runtime.GeneratedApplicationDeployment;
-import com.servpp.service.runtime.LocalGeneratedServiceRuntime;
 import java.nio.file.*;
 import java.util.*;
 import perf.DemoBench;
@@ -19,7 +18,7 @@ public final class CasesPerf implements DemoBench.Workload {
     final String demo, domain, pkg, app;
     final List<JsonNode> cases = new ArrayList<>();
     final ObjectMapper mapper;
-    LocalGeneratedServiceRuntime rt;
+    GeneratedApp rt;
     int pos;
     String scenario0;
     CasesPerf(String[] a) throws Exception {
@@ -36,8 +35,8 @@ public final class CasesPerf implements DemoBench.Workload {
     @Override public String scenario() { return scenario0 + " over " + cases.size() + " recorded cases"; }
     @Override public void setup() {
         var ds = new DriverManagerJdbcDataSource("org.postgresql.Driver", System.getenv("PG_URL"), null, null);
-        rt = LocalGeneratedServiceRuntime.jsonSnapshots(ds, mapper, ignored -> null);
-        GeneratedApplicationDeployment.install(rt, app);
+        rt = GeneratedApp.boot(ds, mapper);
+        rt.install(app);
     }
     @Override public DemoBench.Op[] prepare(int n) throws Exception {
         DemoBench.Op[] ops = new DemoBench.Op[n];
@@ -47,7 +46,7 @@ public final class CasesPerf implements DemoBench.Workload {
             Class<?> type = Class.forName(pkg + "." + Character.toUpperCase(sc.charAt(0)) + sc.substring(1) + "Request");
             Object req = mapper.treeToValue(c.get("request"), type);
             zeroUnset(req);
-            ops[i] = () -> rt.executeGeneratedService(domain + "." + sc, req);
+            ops[i] = () -> rt.execute(domain + "." + sc, req);
         }
         return ops;
     }

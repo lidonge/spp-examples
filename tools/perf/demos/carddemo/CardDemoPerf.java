@@ -1,7 +1,6 @@
+import com.servpp.service.test.GeneratedApp;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.servpp.service.jdbc.DriverManagerJdbcDataSource;
-import com.servpp.service.runtime.GeneratedApplicationDeployment;
-import com.servpp.service.runtime.LocalGeneratedServiceRuntime;
 import demo.carddemo.carddemo.model.*;
 import java.math.BigDecimal;
 import java.sql.*;
@@ -21,7 +20,7 @@ public final class CardDemoPerf implements DemoBench.Workload {
     final int accounts = Integer.parseInt(System.getenv().getOrDefault("CARDDEMO_ACCOUNTS", "10000"));
     final DataSource ds = new DriverManagerJdbcDataSource("org.postgresql.Driver", System.getenv("PG_URL"), null, null);
     final SplittableRandom rnd = new SplittableRandom(7919);
-    LocalGeneratedServiceRuntime runtime;
+    GeneratedApp runtime;
     long seq;
     final String[] accountAttrs = {"PostingFacts.balance", "PostingFacts.cycleCredit", "PostingFacts.cycleDebit", "PostingFacts.categoryBalance"};
     final String[] legAttrs = {"PostingLegs.clearing", "PostingLegs.creditTracking", "PostingLegs.debitTracking", "PostingLegs.categoryTracking"};
@@ -30,8 +29,8 @@ public final class CardDemoPerf implements DemoBench.Workload {
     @Override public String scenario() { return "postCardTransaction (CBTRN02C, 8 positions, " + accounts + " accounts)"; }
 
     @Override public void setup() throws Exception {
-        runtime = LocalGeneratedServiceRuntime.jsonSnapshots(ds, new ObjectMapper(), ignored -> null);
-        GeneratedApplicationDeployment.install(runtime, "cardDemo");
+        runtime = GeneratedApp.boot(ds, new ObjectMapper());
+        runtime.install("cardDemo");
         try { invoke("WARM", "WARMLEG"); } catch (RuntimeException firstCallWithoutRoleRows) { /* creates the lazily initialised tables */ }
         try (Connection c = ds.getConnection(); Statement s = c.createStatement()) {
             for (String t : new String[]{J, P, "POSTING_FACTS", "POSTING_LEGS"}) { try { s.execute("truncate table " + t); } catch (SQLException ignored) { } }
@@ -68,7 +67,7 @@ public final class CardDemoPerf implements DemoBench.Workload {
 
     void invoke(String account, String leg) {
         var req = request(account, leg);
-        runtime.executeGeneratedService("carddemo.postCardTransaction", req);
+        runtime.execute("carddemo.postCardTransaction", req);
         if (req.getPostingPlan().getOutcome() != PostingOutcome.POSTED) throw new IllegalStateException("not posted: " + req.getPostingPlan().getOutcome());
     }
 
@@ -77,7 +76,7 @@ public final class CardDemoPerf implements DemoBench.Workload {
         for (int i = 0; i < n; i++) {
             var req = request("A" + rnd.nextInt(accounts), "L" + rnd.nextInt(accounts));
             ops[i] = () -> {
-                runtime.executeGeneratedService("carddemo.postCardTransaction", req);
+                runtime.execute("carddemo.postCardTransaction", req);
                 if (req.getPostingPlan().getOutcome() != PostingOutcome.POSTED) throw new IllegalStateException("not posted: " + req.getPostingPlan().getOutcome());
             };
         }

@@ -1,9 +1,8 @@
+import com.servpp.service.test.GeneratedApp;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.servpp.service.jdbc.DriverManagerJdbcDataSource;
-import com.servpp.service.runtime.GeneratedApplicationDeployment;
-import com.servpp.service.runtime.LocalGeneratedServiceRuntime;
 import com.servpp.service.trace.ExecutionTrace;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -16,8 +15,8 @@ public final class SppJsonlRunner {
         String domain = a[0], pkg = a[1];
         var mapper = new ObjectMapper();
         var ds = new DriverManagerJdbcDataSource("org.h2.Driver", "jdbc:h2:mem:" + domain + ";DB_CLOSE_DELAY=-1", null, null);
-        var rt = LocalGeneratedServiceRuntime.jsonSnapshots(ds, mapper, ignored -> null);
-        GeneratedApplicationDeployment.install(rt, a[2]);
+        var rt = GeneratedApp.boot(ds, mapper);
+        rt.install(a[2]);
         try (var in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
             for (String line; (line = in.readLine()) != null; ) {
                 if (line.isBlank()) continue;
@@ -29,7 +28,7 @@ public final class SppJsonlRunner {
                 try (var capture = ExecutionTrace.capture()) {
                     Throwable thrown = null;
                     try {
-                        rt.executeGeneratedService(domain + "." + sc, req);
+                        rt.execute(domain + "." + sc, req);
                     } catch (Throwable t) {
                         thrown = t;
                         capture.complete(t, null);
