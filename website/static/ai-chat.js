@@ -1,64 +1,136 @@
-/* S++ AI Chat widget — PREVIEW ONLY: canned answers, no network calls. */
+/* S++ AI Chat widget (A-478). PREVIEW BUILD: talks to POST /api/chat on the same origin (server-sent events).
+ * The endpoint answers 503 while the site's chat switch is off; the widget then shows "offline" and never fakes an answer.
+ * No third-party scripts, no cookies; the only state is a random per-tab session id in sessionStorage. */
 (function () {
   if (document.getElementById('aic-root')) return;
-  var QA = [
-    { q: 'What is S++?', tier: 'LOCAL MODEL', a: [
-      ['S++ is a language for business software: you write the business rules and the compiler generates the rest.', [1]],
-      ['It has three layers: SPP for business logic, APP for tables, adapters and placement, and PHY for the database, coordinator and environment.', [1, 2]]],
-      src: [['/product/', 'Product overview'], ['/book/part-03-the-spp-language/12-layers/', 'Book ch. 12: Responsibilities of SPP, APP and PHY']] },
-    { q: 'How does S++ keep balances consistent?', tier: 'LOCAL MODEL', a: [
-      ['Value such as balances, stock and points changes only through transfers written with an arrow.', [1]],
-      ['Every transfer debits and credits together or not at all, and debited positions carry explicit bounds.', [1, 2]],
-      ['A retried transfer returns the first result instead of applying twice.', [1]]],
-      src: [['/book/part-01-roles-and-services/05-quantum-services/', 'Book ch. 5: Quantum behavior and quantum services'], ['/book/part-04-consistency-and-execution/20-quantum-execution/', 'Book ch. 20: Quantum transfers, bounds and settlement']] },
-    { q: 'Is S++ open source? What does Enterprise add?', tier: 'LOCAL MODEL', a: [
-      ['S++ Community is open source under Apache-2.0, with the full compiler, single process, and no account needed to write, compile, test and run.', [1]],
-      ['Enterprise adds distributed deployment (Seata, DTM), QService and the central quantum store.', [1, 2]]],
-      src: [['/editions/', 'Editions'], ['/pricing/', 'Pricing']] },
-    { q: 'How fast is order matching?', tier: 'LOCAL MODEL', a: [
-      ['Order matching generated from S++ on QService (Enterprise) reached 1.56 million orders/s for one market on one matcher thread (median of 5 runs).', [1]],
-      ['Hardware: AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, JDK 25; cloud host, results vary by about 20%; fully generated code, no hand-written server code.', [1]],
-      ['The matcher figures exclude network, voting and replication.', [1]]],
-      src: [['/performance/', 'Performance']] },
-    { q: 'How would a card payment be reversed?', tier: 'ESCALATED TO CLAUDE', a: [
-      ['A reversal is the reverse transfer: the original debit and credit are undone by a new transfer in the opposite direction, not by an undo log.', [1]],
-      ['For work that spans several steps, compensation can be generated automatically rather than driven by the front end.', [2]],
-      ['The credit card platform models credit line and money as two separate conservation spaces, so a reversal restores both.', [3]]],
-      src: [['/book/part-04-consistency-and-execution/21-recovery/', 'Book ch. 21: Rollback, inverse transactions, reversals and compensation'], ['/book/part-04-consistency-and-execution/19-transactions/', 'Book ch. 19: Transaction boundaries and failure handling'], ['/credit-card/', 'Open credit card platform']],
-      note: 'The local model had low confidence on this question, so it was passed to a larger model. Same rule: answers only from site and book pages.' },
-    { q: 'What GPU speedup do you get?', tier: 'CANNOT ANSWER', a: [
-      ['I cannot answer that from published pages. GPU acceleration is planned and no GPU figures are published.', [1]],
-      ['I only answer from the website and the book. For questions beyond that, please write to sales@servpp.com.', [2]]],
-      src: [['/product/qservice/', 'QService'], ['/contact/', 'Contact']] }
-  ];
+  var API = '/api/chat', MAXQ = 500, SITE = 'https://servpp.com';
   var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/ai-chat.css'; document.head.appendChild(css);
   var root = document.createElement('div'); root.id = 'aic-root';
   root.innerHTML = '<button class="aic-fab" aria-expanded="false" aria-controls="aic-panel"><i></i>Ask S++</button>' +
     '<section class="aic-panel" id="aic-panel" role="dialog" aria-label="Ask S++ assistant"><div class="aic-head"><div><strong>Ask S++</strong><small>ANSWERS FROM SITE AND BOOK ONLY</small></div><button class="aic-close" aria-label="Close chat">&times;</button></div>' +
-    '<div class="aic-banner"><b>Preview.</b> Canned example answers, no live assistant yet.</div>' +
-    '<div class="aic-body" aria-live="polite"><p class="aic-msg aic-bot" style="margin-right:0">Hi. I answer questions about S++ using only this website and the book, and I cite the page behind every sentence. Pick an example:</p><div class="aic-chips"></div></div>' +
-    '<div class="aic-foot"><form class="aic-input"><input type="text" disabled placeholder="Typing is disabled in the preview" aria-label="Question (disabled in preview)"><button disabled>Send</button></form><p class="aic-note">No chat history is kept beyond 7 days. Do not enter personal or confidential data.</p></div></section>';
+    '<div class="aic-banner" role="note"><b>AI answers may be wrong; sources are linked.</b> Check the cited page before relying on an answer.</div>' +
+    '<div class="aic-body" aria-live="polite"><p class="aic-msg aic-bot aic-hello">Hi. I answer questions about S++ using only this website and the book, and I cite the page behind every sentence.</p></div>' +
+    '<div class="aic-foot"><form class="aic-input"><input type="text" maxlength="' + MAXQ + '" autocomplete="off" placeholder="Ask about S++" aria-label="Your question"><button type="submit">Send</button></form>' +
+    '<p class="aic-note">Do not enter personal or confidential data. Questions are kept 7 days, then deleted; a question may be sent to Claude (Anthropic) if the local model cannot answer. <a href="/privacy/">Privacy</a></p></div></section>';
   document.body.appendChild(root);
-  var fab = root.querySelector('.aic-fab'), panel = root.querySelector('.aic-panel'), body = root.querySelector('.aic-body'), chips = root.querySelector('.aic-chips');
-  function toggle(open) { panel.classList.toggle('open', open); fab.setAttribute('aria-expanded', String(open)); if (open) chips.querySelector('button') && chips.querySelector('button').focus(); else fab.focus(); }
+  var fab = root.querySelector('.aic-fab'), panel = root.querySelector('.aic-panel'), body = root.querySelector('.aic-body'),
+      form = root.querySelector('.aic-input'), input = form.querySelector('input'), send = form.querySelector('button'),
+      banner = root.querySelector('.aic-banner'), online = null, busy = false;
+  var sid = null;
+  try { sid = sessionStorage.getItem('aic-sid'); if (!sid) { sid = Math.random().toString(16).slice(2) + Date.now().toString(16); sessionStorage.setItem('aic-sid', sid); } } catch (e) { sid = Math.random().toString(16).slice(2); }
+
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; }
+  function scroll() { body.scrollTop = body.scrollHeight; }
+  function safeUrl(u) { if (typeof u !== 'string' || u.indexOf(SITE + '/') !== 0) return null; return u.slice(SITE.length); }
+
+  function setOnline(v) {
+    online = v; panel.classList.toggle('offline', !v);
+    input.disabled = send.disabled = !v || busy;
+    input.placeholder = v ? 'Ask about S++' : 'Assistant offline';
+    if (!v) {
+      banner.innerHTML = '';
+      banner.appendChild(el('b', '', 'The assistant is offline right now. '));
+      banner.appendChild(document.createTextNode('Search the '));
+      var a = el('a', '', 'book'); a.href = '/book/'; banner.appendChild(a);
+      banner.appendChild(document.createTextNode(' or write to sales@servpp.com.'));
+    } else {
+      banner.innerHTML = '';
+      banner.appendChild(el('b', '', 'AI answers may be wrong; sources are linked.'));
+      banner.appendChild(document.createTextNode(' Check the cited page before relying on an answer.'));
+    }
+  }
+  // availability probe: GET answers 405 when the endpoint is on, 503 (JSON) while the switch is off, anything else = offline
+  function probe() {
+    return fetch(API, { method: 'GET', cache: 'no-store' }).then(function (r) { setOnline(r.status === 405); }, function () { setOnline(false); });
+  }
+
+  function toggle(open) {
+    panel.classList.toggle('open', open); fab.setAttribute('aria-expanded', String(open));
+    if (open) { probe().then(function () { if (online) input.focus(); }); } else { fab.focus(); }
+  }
   fab.addEventListener('click', function () { toggle(!panel.classList.contains('open')); });
   root.querySelector('.aic-close').addEventListener('click', function () { toggle(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && panel.classList.contains('open')) toggle(false); });
-  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; }
-  function ask(item) {
-    body.appendChild(el('p', 'aic-msg aic-user', item.q));
-    var box = el('div', 'aic-msg aic-bot');
-    var cls = item.tier.indexOf('ESCALATED') === 0 ? 'aic-tier esc' : item.tier === 'CANNOT ANSWER' ? 'aic-tier ref' : 'aic-tier';
-    box.appendChild(el('span', cls, item.tier));
-    if (item.note) { var n = el('p', '', item.note); n.style.cssText = 'font-size:11px;color:#7a4b10'; box.appendChild(n); }
-    item.a.forEach(function (s) {
-      var p = el('p', '', s[0] + ' ');
-      s[1].forEach(function (k) { var sup = document.createElement('sup'); var a = el('a', '', '[' + k + ']'); a.href = item.src[k - 1][0]; a.title = item.src[k - 1][1]; sup.appendChild(a); p.appendChild(sup); });
-      box.appendChild(p);
-    });
-    var src = el('div', 'aic-src');
-    item.src.forEach(function (s, i) { var d = document.createElement('div'); d.appendChild(document.createTextNode('[' + (i + 1) + '] ')); var a = el('a', '', s[1]); a.href = s[0]; d.appendChild(a); src.appendChild(d); });
-    box.appendChild(src); body.appendChild(box); body.scrollTop = body.scrollHeight;
+
+  function badge(box, res) {
+    var label, cls = 'aic-tier';
+    if (res.refusal === 'busy') { label = 'BUSY'; cls += ' ref'; }
+    else if (res.refused) { label = 'CANNOT ANSWER'; cls += ' ref'; }
+    else if (res.tier === 2) { label = 'ESCALATED TO CLAUDE'; cls += ' esc'; }
+    else { label = 'LOCAL MODEL'; }
+    var b = el('span', cls, label); box.insertBefore(b, box.firstChild);
   }
-  QA.forEach(function (item) { var b = el('button', 'aic-chip', item.q); b.type = 'button'; b.addEventListener('click', function () { ask(item); }); chips.appendChild(b); });
+
+  function renderSources(box, sources, links) {
+    var src = el('div', 'aic-src');
+    (sources || []).forEach(function (s) {
+      var u = safeUrl(s.url); if (!u) return;
+      var d = document.createElement('div'); d.appendChild(document.createTextNode('[' + s.n + '] '));
+      var a = el('a', '', s.heading && s.heading !== s.title ? s.title + ' / ' + s.heading : (s.title || u)); a.href = u; d.appendChild(a); src.appendChild(d);
+      (links[s.n] || []).forEach(function (x) { x.href = u; x.title = s.title; });
+    });
+    if (src.firstChild) box.appendChild(src);
+  }
+
+  function ask(q) {
+    busy = true; input.disabled = send.disabled = true;
+    body.appendChild(el('p', 'aic-msg aic-user', q));
+    var box = el('div', 'aic-msg aic-bot'), status = el('p', 'aic-status', 'Searching the site and book...');
+    box.appendChild(status); body.appendChild(box); scroll();
+    var links = {}, got = false;
+    function onEvent(ev, data) {
+      if (ev === 'sentence') {
+        got = true; if (status.parentNode) status.parentNode.removeChild(status);
+        var p = el('p', '', (data.text || '') + ' ');
+        (data.cites || []).forEach(function (k) {
+          var sup = document.createElement('sup'), a = el('a', '', '[' + k + ']'); sup.appendChild(a); p.appendChild(sup);
+          (links[k] = links[k] || []).push(a);
+        });
+        box.appendChild(p);
+      } else if (ev === 'done') {
+        if (status.parentNode) status.parentNode.removeChild(status);
+        badge(box, data); renderSources(box, data.sources, links);
+        if (!got) box.appendChild(el('p', '', 'No answer was returned.'));
+      }
+      scroll();
+    }
+    function fail(msg) {
+      if (status.parentNode) status.parentNode.removeChild(status);
+      box.appendChild(el('p', '', msg)); scroll();
+    }
+    function finish() { busy = false; if (online) { input.disabled = send.disabled = false; input.focus(); } }
+    function parse(buf) {          // returns the unparsed rest
+      var parts = buf.split('\n\n'), rest = parts.pop();
+      parts.forEach(function (blk) {
+        var ev = 'message', data = '';
+        blk.split('\n').forEach(function (l) { if (l.indexOf('event: ') === 0) ev = l.slice(7); else if (l.indexOf('data: ') === 0) data += l.slice(6); });
+        if (!data) return;
+        try { onEvent(ev, JSON.parse(data)); } catch (e) { /* ignore a malformed event */ }
+      });
+      return rest;
+    }
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' },
+                 body: JSON.stringify({ question: q, session: sid, stream: true }) })
+      .then(function (r) {
+        if (r.status === 503) { setOnline(false); fail('The assistant is offline right now.'); return; }
+        if (r.status === 429) { fail('Too many questions in a short time. Please wait a minute and try again.'); return; }
+        if (!r.ok) { fail('The assistant could not be reached (' + r.status + ').'); return; }
+        if (!r.body || !r.body.getReader) { return r.text().then(function (t) { parse(t + '\n\n'); }); }
+        var rd = r.body.getReader(), dec = new TextDecoder(), buf = '';
+        return (function pump() {
+          return rd.read().then(function (x) {
+            if (x.done) { parse(buf + '\n\n'); return; }
+            buf = parse(buf + dec.decode(x.value, { stream: true })); return pump();
+          });
+        })();
+      })
+      .catch(function () { setOnline(false); fail('The assistant is offline right now.'); })
+      .then(finish);
+  }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var q = input.value.trim(); if (!q || busy || !online) return;
+    input.value = ''; ask(q.slice(0, MAXQ));
+  });
+  setOnline(false);   // until the first probe says otherwise
 })();

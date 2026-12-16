@@ -1,4 +1,4 @@
-/* S++ AI Chat widget — PREVIEW (canned answers, no backend) */
+/* S++ AI Chat widget (A-478) */
 .aic-fab{position:fixed;right:24px;bottom:24px;z-index:900;display:flex;align-items:center;gap:10px;background:#11273a;color:#fff;border:0;padding:14px 18px;font:700 12px 'DM Sans',Arial,sans-serif;cursor:pointer;box-shadow:0 10px 28px #10233545;transition:background .2s,transform .2s}
 .aic-fab:hover{background:#23684f;transform:translateY(-2px)}
 .aic-fab i{width:8px;height:8px;border-radius:50%;background:#56bd9f;box-shadow:0 0 0 4px #56bd9f33}
@@ -25,8 +25,14 @@
 .aic-chip:hover{border-color:#2d9f7d;background:#eef7f3}
 .aic-foot{border-top:1px solid #dce3e8;padding:10px 14px;background:#fff}
 .aic-input{display:flex;gap:8px}
-.aic-input input{flex:1;border:1px solid #cbd4d9;padding:9px 11px;font:13px 'DM Sans',Arial,sans-serif;background:#f1f3f2;color:#8d9ba7}
-.aic-input button{background:#cbd4d9;color:#fff;border:0;padding:0 14px;font-weight:700;font-size:12px}
+.aic-input input{flex:1;border:1px solid #cbd4d9;padding:9px 11px;font:13px 'DM Sans',Arial,sans-serif;background:#fff;color:#132132}
+.aic-input input:focus{outline:2px solid #2d9f7d;outline-offset:0}
+.aic-input input:disabled{background:#f1f3f2;color:#8d9ba7}
+.aic-input button{background:#11273a;color:#fff;border:0;padding:0 14px;font-weight:700;font-size:12px;cursor:pointer}
+.aic-input button:disabled{background:#cbd4d9;cursor:default}
+.aic-panel.offline .aic-banner{background:#f3dcdc;color:#5a2a2a;border-bottom-color:#e2bcbc}
+.aic-banner a,.aic-note a{color:inherit;text-decoration:underline}
+.aic-status{color:#637082;font-style:italic}
 .aic-note{font-size:10px;color:#8d9ba7;margin:7px 0 0;line-height:1.5}
 @media(max-width:480px){.aic-panel{right:16px;bottom:76px;height:calc(100vh - 100px)}.aic-fab{right:16px;bottom:16px}}
 @media(prefers-reduced-motion:reduce){.aic-fab{transition:none}}
