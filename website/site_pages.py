@@ -1061,7 +1061,12 @@ def get_started():
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Get started</p><h1>Get S++.</h1>
 <p class="lead">S++ Community is open source (Apache-2.0). Writing, compiling, testing and running your own S++ needs no account.</p></div></section>
 
-<section class="band"><div class="wrap"><div class="grid grid-3">
+<section class="band band-white"><div class="wrap"><h2>Install</h2>
+<p>Put JDK 25 or newer on your PATH. On macOS or Linux, install the CLI from the latest S++ Community release.</p>
+<pre><code>curl -fsSLO {GITHUB_BASIC}/releases/latest/download/install.sh &amp;&amp; sh install.sh &amp;&amp; export PATH="$HOME/.local/bin:$PATH"</code></pre>
+<p>For VS Code, <a href="{GITHUB_BASIC}/releases/latest/download/spp-tools-basic-0.1.3.vsix">download the VSIX</a> and choose <strong>Extensions → Install from VSIX</strong>.</p></div></section>
+
+<section class="band"><div class="wrap"><h2>Build from source</h2><div class="grid grid-3">
 <article class="card"><span class="num">01</span><h3>Install JDK 25</h3><p>The S++ toolchain and the generated code run on JDK 25 (Temurin or any JDK 25 distribution).</p></article>
 <article class="card"><span class="num">02</span><h3>Get S++ Community</h3><p>Clone the source from GitHub and follow its README to build the CLI. The repository keeps the name spp-basic until the planned rename to spp-community.</p><p><a class="btn btn-dark" href="{GITHUB_BASIC}">S++ Community on GitHub</a></p></article>
 <article class="card"><span class="num">03</span><h3>Try the examples</h3><p>The examples repository holds Petstore, bank deposit, CardDemo, GENAPP and the exchange demo, each with source and tests.</p><p><a class="btn btn-outline" href="{GITHUB_EXAMPLES}">Examples on GitHub</a></p></article>
@@ -1079,7 +1084,7 @@ def get_started():
 </div></div></section>
 {video_section('Video', 'A first lesson, in under a minute.', 'The first short lesson of the SEVEN LINES series: entity facts, technical identity and versioning in S++.', ['SL01'], ' band-white')}
 {cta_band('Need help getting started?', 'Write to us and we will point you to the right material.')}'''
-    return document('Get started | S++ (ServPP)', 'How to get S++: JDK 25, the S++ Community source on GitHub, platform sign-in by device flow, the guide, the book and the SDK manuals.', body, 'get-started')
+    return document('Get started | S++ (ServPP)', 'Install S++ Community with JDK 25, build from source, or explore the guide, book and SDK manuals.', body, 'get-started')
 
 
 def contact():

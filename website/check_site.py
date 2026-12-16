@@ -24,6 +24,7 @@ ARCHIVED_DEMO_DOCUMENTS = {
 }
 ALLOWED_GITHUB_PATHS = {
     '/lidonge/spp-basic',
+    '/lidonge/spp-basic/releases/latest/download/spp-tools-basic-0.1.3.vsix',
     '/lidonge/spp-basic/tree/main/examples',
     '/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md',
     '/lidonge/spp-examples',
