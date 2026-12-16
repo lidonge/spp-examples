@@ -16,3 +16,5 @@ if (toggle && nav) {
 }
 const year = document.querySelector('#year');
 if (year) year.textContent = String(new Date().getFullYear());
+/* [preview] AI Chat widget loader: remove when the preview PR is closed */
+(function () { var s = document.createElement('script'); s.src = '/ai-chat.js'; s.defer = true; document.head.appendChild(s); })();
