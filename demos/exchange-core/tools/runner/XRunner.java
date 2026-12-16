@@ -3,8 +3,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.servpp.service.jdbc.DriverManagerJdbcDataSource;
 import com.servpp.service.repository.CompositeObjectId;
 import com.servpp.service.runtime.BusinessChecks;
-import com.servpp.service.runtime.GeneratedApplicationDeployment;
-import com.servpp.service.runtime.LocalGeneratedServiceRuntime;
+import com.servpp.service.test.GeneratedApp;
+
 import com.servpp.service.runtime.TechnicalHydration;
 import com.servpp.service.transaction.BusinessTransactionRejection;
 import com.servpp.service.transaction.DeclaredTransactionContext;
@@ -23,7 +23,7 @@ public final class XRunner {
     static final String URL = "jdbc:h2:mem:xcore;DB_CLOSE_DELAY=-1";
     static final String MODEL = "demo.xcore.xcore.model.";
     static final ObjectMapper M = new ObjectMapper().findAndRegisterModules();
-    static LocalGeneratedServiceRuntime rt;
+    static GeneratedApp rt;
     static long next;
 
     public static void main(String[] a) throws Exception {
@@ -36,8 +36,8 @@ public final class XRunner {
             try (var con = ds.getConnection(); var st = con.createStatement()) {
                 st.execute("DROP ALL OBJECTS");
                             }
-            rt = LocalGeneratedServiceRuntime.jsonSnapshots(ds, M, ignored -> null);
-            GeneratedApplicationDeployment.install(rt, "xcoreApp");
+            rt = GeneratedApp.boot(ds, M);
+            rt.install("xcoreApp");
             JsonNode sp = c.get("spec");
             insert("Market", "X", Map.of("symbol", "X", "baseScaleK", sp.get("baseScaleK").asLong(), "quoteScaleK", sp.get("quoteScaleK").asLong(),
                     "takerFee", sp.get("takerFee").asLong(), "makerFee", sp.get("makerFee").asLong()));
@@ -95,7 +95,7 @@ public final class XRunner {
             j.append("],\"orders\":[");
             TreeMap<Long, String> open = new TreeMap<>();
             Class<?> orderType = model("Order");
-            for (Object row : TechnicalHydration.run(() -> rt.getRepository().findAll("Order", orderType))) {
+            for (Object row : TechnicalHydration.run(() -> rt.repository().findAll("Order", orderType))) {
                 JsonNode r = M.valueToTree(row);
                 if (!r.get("live").asBoolean()) continue;
                 open.put(r.get("orderId").asLong(), "[" + r.get("uid").asLong() + "," + r.get("orderId").asLong() + ",\"" + r.get("side").asText() + "\","
@@ -143,7 +143,7 @@ public final class XRunner {
         BusinessChecks.restoreScenarioResult(null);
         String diag = "";
         try {
-            rt.executeGeneratedService("xcore." + scenario, in);
+            rt.execute("xcore." + scenario, in);
         } catch (Exception failure) {
             Throwable cause = failure;
             while (cause != null && !(cause instanceof BusinessTransactionRejection)) cause = cause.getCause();
@@ -161,12 +161,12 @@ public final class XRunner {
 
     static void insert(String type, String key, Map<String, ?> fields) throws Exception {
         var row = M.convertValue(fields, model(type));
-        var repo = rt.getRepository();
+        var repo = rt.repository();
         DeclaredTransactionContext.execute(TransactionMode.LOCAL, () -> repo.executeInTransaction(() -> repo.insert(type, key, row)));
     }
 
     static void seed(String attribute, String key, BigDecimal v) {
-        rt.getQuantumJournalStore().seedCurrentValue("orderPool", attribute, key, v);
+        rt.journal().seedCurrentValue("orderPool", attribute, key, v);
     }
 
     static String pkey(long uid, String currency) { return CompositeObjectId.encode(List.of(uid, currency)); }
@@ -177,7 +177,7 @@ public final class XRunner {
     }
 
     static BigDecimal value(String attribute, String key) {
-        return rt.getQuantumJournalStore().findCurrentValue(attribute, key).orElse(BigDecimal.ZERO);
+        return rt.journal().findCurrentValue(attribute, key).orElse(BigDecimal.ZERO);
     }
 
     static BigDecimal bal(long uid, String currency) { return value("Position.balance", pkey(uid, currency)); }
