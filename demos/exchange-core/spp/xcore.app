@@ -38,6 +38,9 @@ quantumStore values { attribute Position.balance; attribute Order.hold; attribut
 scope {
     local {
         repository market where (symbol == cmd.symbol) using orderPool for update optional findMarket;
+        repository market where (symbol == cmd.symbol) using orderPool optional findOrderMarket;
+        findStoredMarket;
+        repository book where (symbol == cmd.symbol) using orderPool for update optional lockOrderBook;
         repository market where (symbol == range.symbol) using orderPool for update optional findBookMarket;
         repository pay where (uid == cmd.uid and currency == cmd.payCurrency) using orderPool optional findPayPosition;
         repository receive where (uid == cmd.uid and currency == cmd.receiveCurrency) using orderPool optional findReceivePosition;

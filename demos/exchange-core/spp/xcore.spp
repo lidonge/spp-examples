@@ -29,6 +29,9 @@ Entity Market short market {
     quantum long fees;    // the exchange's fee account, in quote units
 }
 
+Role MarketBook short book { String(16) symbol; }
+take Market as MarketBook { mapsame; }
+
 // An order in a book (the book is this table, read in price order, oldest first within a price).
 // hold = the funds it reserves: quote for a bid, base for an ask. For a resting order it equals left * unit;
 // a budget order holds its whole budget and a fee per lot. fresh = entered since the last closing of the books.
@@ -73,6 +76,7 @@ Contract Cmd short cmd {
     long floor;
     Currency payCurrency;
     Currency receiveCurrency;
+    MarketBook book;
 }
 
 // the whole book: every price from 0 up to NO_LIMIT
@@ -108,6 +112,9 @@ Role Report short report {
 }
 
 atomic query findMarket(Market, Cmd);
+atomic query findStoredMarket(Market);
+atomic query findOrderMarket(Market, Cmd);
+atomic query lockOrderBook(MarketBook, Cmd);
 atomic query findBookMarket(Market, BookRange);
 atomic query findPayPosition(PayPosition, Cmd);
 atomic query findReceivePosition(ReceivePosition, Cmd);
@@ -121,6 +128,7 @@ atomic update updateBids(BidOrder[]);
 
 // what the order has to hold, the level it enters at, and the lowest ask price that still covers the fee
 atomic calculate planHold(Cmd, Market) {
+    cmd.book = new MarketBook();
     long fee = cmd.kind == OrderKind.GTC ? max(market.takerFee, market.makerFee) : market.takerFee;
     boolean budget = cmd.kind == OrderKind.FOK_BUDGET;
     if (cmd.side == Side.BID) {
@@ -316,9 +324,11 @@ quantum update releaseLots(Cmd, Order, Report) {
 }
 
 Scenario placeOrder(Cmd, Market, PayPosition, ReceivePosition, Order[]) {
+    findOrderMarket(market, cmd);
+    planHold(cmd, market);
     transaction {
-        findMarket(market, cmd);
-        planHold(cmd, market);
+        // Serialize inserts with closeBooks, which scans the two sides separately.
+        lockOrderBook(cmd.book, cmd);
         findPayPosition(pay, cmd);
         findReceivePosition(receive, cmd);
         checkRisk(cmd, market, pay), breakTransaction;
