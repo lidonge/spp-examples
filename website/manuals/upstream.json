@@ -5,9 +5,10 @@
   "files": [
     {
       "path": "docs/tutorial/spp-tutorial.md",
-      "sha256": "454fda75a39148bd20d25d52d4bd31678938fd3562c851922ba3fd2130c879fe",
-      "upstreamSha256": "b4d553ae9603d5c19de99412eed7f9c7606e62a556982d33f68049d9223d454d",
-      "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference."
+      "sha256": "598be8fce671d73bcda2110532b4229f44198190b478fdf70b1a9d6e2294b29f",
+      "upstreamSha256": "4ab945d994168d4211a8945a6fb9ee5618242944e7ab84841d8872c977b84322",
+      "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference.",
+      "upstreamRevision": "3efbbad2b7786fb4ce93865df57ce626f2387b0d"
     },
     {
       "path": "sdk-tools/docs/user-guide.md",
@@ -281,7 +282,8 @@
     },
     {
       "path": "sdk-tools/samples/tutorial/src/main/spp/ledger.spp",
-      "sha256": "7178a223c80b03f0029386430ff92afc591521e24df68f8480b8e21cc8cef85b"
+      "sha256": "35e39c078502c1946314da11de92362d36ca35ffeecfe2bc60b49cf66a737561",
+      "upstreamRevision": "3efbbad2b7786fb4ce93865df57ce626f2387b0d"
     }
   ]
 }
