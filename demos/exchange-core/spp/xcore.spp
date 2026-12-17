@@ -50,6 +50,7 @@ Entity Order short rest, placed {
     long paid;            // hold already paid out by fills
     boolean live;
     boolean fresh;
+    long release;         // what the round releases of a fresh IOC or FOK order's hold
     Position pay;
     Position receive;
     quantum long hold;
@@ -115,7 +116,7 @@ atomic query findMarket(Market, Cmd);
 atomic query findStoredMarket(Market);
 atomic query findOrderMarket(Market, Cmd);
 atomic query lockOrderBook(MarketBook, Cmd);
-atomic query findBookMarket(Market, BookRange);
+atomic query findMatchMarket(Market, BookRange);
 atomic query findPayPosition(PayPosition, Cmd);
 atomic query findReceivePosition(ReceivePosition, Cmd);
 atomic query findResting(Order, Cmd);
@@ -239,6 +240,12 @@ atomic calculate matchBooks(Market, AskOrder[], BidOrder[], Report) {
             report.fills += {bidId: bid.orderId, askId: ask.orderId, price: p, size: q, bidFirst: bidFirst, bidDone: bid.left == 0, askDone: ask.left == 0};
         }
     }
+    for (BidOrder t : bids) {
+        if (t.fresh && t.kind != OrderKind.GTC) { t.release = t.hold - t.paid; }
+    }
+    for (AskOrder t : asks) {
+        if (t.fresh && t.kind != OrderKind.GTC) { t.release = t.hold - t.paid; }
+    }
 }
 
 // Settlement of the fills, in the order matchBooks recorded them, then the release of whatever is left of a fresh IOC or
@@ -266,10 +273,10 @@ quantum update settleBooks(Market, AskOrder[], BidOrder[], Report) {
         }
     }
     for (BidOrder t : bids) {
-        if (t.fresh && t.kind != OrderKind.GTC) { t.hold -> t.pay.balance : t.hold - t.paid; }
+        if (t.fresh && t.kind != OrderKind.GTC) { t.hold -> t.pay.balance : t.release; }
     }
     for (AskOrder t : asks) {
-        if (t.fresh && t.kind != OrderKind.GTC) { t.hold -> t.pay.balance : t.hold - t.paid; }
+        if (t.fresh && t.kind != OrderKind.GTC) { t.hold -> t.pay.balance : t.release; }
     }
 }
 
@@ -328,7 +335,7 @@ quantum update requeue(Cmd, Order, Order[]) {
     moved.pay = rest.pay;
     moved.receive = rest.receive;
     placed += moved;
-    rest.hold -> moved.hold : rest.hold;
+    rest.hold -> moved.hold : rest.left * rest.unit;
 }
 
 // the order left behind is no longer in the book
@@ -338,7 +345,7 @@ atomic calculate closeMoved(Order) {
 }
 
 quantum update releaseAll(Order) {
-    rest.hold -> rest.pay.balance : rest.hold;
+    rest.hold -> rest.pay.balance : rest.left * rest.unit;
 }
 
 atomic calculate closeCancelled(Order, Report) {
@@ -374,13 +381,15 @@ Scenario placeOrder(Cmd, Market, PayPosition, ReceivePosition, Order[]) {
     }
 }
 
+// S++ computes first, then runs the transaction (A-536): the round is matched on what it read, then settled. A cancel,
+// reduce or move that lands in between makes the round fail (bounds or a revision conflict); it rolls back and runs again.
 Scenario closeBooks(Market, BookRange, AskOrder[], BidOrder[], Report) {
     openRange(range);
+    findMatchMarket(market, range);
+    findAsks(asks, range);
+    findBids(bids, range);
+    matchBooks(market, asks, bids, report);
     transaction {
-        findBookMarket(market, range);
-        findAsks(asks, range);
-        findBids(bids, range);
-        matchBooks(market, asks, bids, report);
         settleBooks(market, asks, bids, report) bounds { asks.hold: [0, null]; bids.hold: [0, null]; market.fees: [null, null]; asks.receive.balance: [null, null]; };
         closeOrders(asks, bids, report);
         updateAsks(asks);
