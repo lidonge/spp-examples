@@ -38,7 +38,7 @@ An annual subscription costs the same as ten monthly payments. Non-production us
 
 The license is based solely on sustained throughput, measured as average TPS over each minute. Bursts are allowed. Exceeding the limit only triggers a notification. QService never blocks or slows transactions because of the limit. Account and machine counts do not affect pricing.
 
-To qualify, self-declare that your business has fewer than 250 employees and annual revenue of USD 50 million or less. For larger deployments, the in-memory multi-space edition, or the GPU edition planned for the next feature release, contact [sales@servpp.com](mailto:sales@servpp.com). See the [Terms of Service](/terms/) for license terms.
+To qualify, self-declare that your business has fewer than 250 employees and annual revenue of USD 50 million or less. For larger deployments or the in-memory multi-space edition, contact [sales@servpp.com](mailto:sales@servpp.com). See the [Terms of Service](/terms/) for license terms.
 
 Enterprise suites such as distributed deployment and transaction coordinators build on open-source components (Seata, DTM). See [Community and Enterprise](/editions/).
 
