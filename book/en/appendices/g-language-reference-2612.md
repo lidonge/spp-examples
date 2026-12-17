@@ -37,6 +37,7 @@ Keyed reads use participant short names:
 |`findAccount by req;`|The key fields flow from the participant through `take`; APP declares the primary key|
 |`findX by a, b.field = CONST;`|Keys from several participants and a constant|
 |`findAccount by account.code = "X";`|A literal key|
+|`repository ticket where (owner.email == search.email) using records byOwner;`|APP: a query key may be a performer fact or a reference path; declare the indexes (Chapter 12)|
 |`unique findAccount by req else Rej.BAD;`|Exactly one row, otherwise the named rejection|
 
 ### A complete minimal domain
