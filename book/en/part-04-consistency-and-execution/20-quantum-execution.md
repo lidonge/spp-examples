@@ -54,23 +54,30 @@ Both transfers are one command, so both happen or neither does. No transfer leav
 
 The arrow appears only in a `quantum update`. A calculate computes amounts and a check decides admission; neither moves value. The compiler rejects a transfer inside a calculate with `QUANTUM_TRANSFER_IN_CALCULATE`, and a scenario cannot contain one at all. Scenarios only orchestrate: they call the quantum update inside `transaction { }`.
 
-A quantum update may use locals, `if`, bounded `for`-each loops, `break` and `continue`. `while` is not allowed, so every service ends. Control flow may depend on quantum values read at execution time. So an amount that depends on the current balance is evaluated where the balance is held, instead of being read first and transferred later. A service may create array elements with `new`, add them to a participant array and transfer into them in the same command. Non-quantum outputs, such as a match report, are ordinary participants. The S++ Exchange (rebuilt from the open-source OPEX exchange) order book in Chapter 38 uses these forms: one reconcile round is one quantum update with many transfers.
+A quantum update may use locals, `if`, bounded `for`-each loops, `break` and `continue`. `while` is not allowed, so every service ends. Control flow may depend on values the update does not itself transfer. An amount or a condition that reads a balance the same update transfers is a compile error (see the next section). A service may create array elements with `new`, add them to a participant array and transfer into them in the same command. Non-quantum outputs, such as a match report, are ordinary participants. The S++ Exchange (rebuilt from the open-source OPEX exchange) order book in Chapter 38 uses these forms: one reconcile round is one quantum update with many transfers.
 
 ## Amounts That Depend on a Balance
 
-Sometimes the amount itself depends on a balance: sweep half of a wallet into savings, or move whatever lies above a reserve. If the application read the balance first and sent a fixed amount afterwards, two requests could both read 100 and both move 50. The wallet would end at 0, while two sweeps one after the other must leave 25.
+Sometimes the amount depends on a balance: sweep half of a wallet into savings, or move whatever lies above a reserve. Inside a quantum update, an amount is a parameter or a result computed before the transaction. It does not read a balance that the same update transfers. The transfers of one update are unordered and every read sees the positions as they were when the update started, so such a read has two plausible meanings:
 
-How this is carried out depends on the mode. In the standard quantum store in the application database, the amount is evaluated by the store that holds the position, inside the locked step, after it has locked the positions. In QService the typed and logical vote commands carry fixed deltas. Apply, correction and retry all reuse the same delta vector, and that path has no server-side amount evaluation: an executor that has not declared the capability rejects any request that would need it. A hosted vote group instead evaluates its expressions in each space separately and compares the result codes and result bytes. An amount that depends on a balance can therefore differ between spaces, and a difference goes through correction.
+```spp
+a -> b : a / 2;
+a -> c : a / 2;
+```
+
+Read as a snapshot, `c` receives half of the original `a`. Read one transfer after the other, `c` receives a quarter. S++ does not choose. The compiler rejects the code with `QUANTUM_AMOUNT_READS_POSITION`. The check follows block-local variables too: a local assigned from a transferred balance cannot be used as an amount or in an `if` or loop condition. Reading a position the update does not transfer, or a parameter, is fine.
+
+State the amounts instead. A calculate computes them before `transaction { }` and the scenario passes them in:
 
 ```spp
 quantum update sweepHalf(Wallet, Savings) {
-    wallet.cash -> savings.cash : (wallet.cash / 2).roundDown(2);
+    wallet.cash -> savings.cash : sweep.amount;
 }
 ```
 
-With the wallet at 100.00, the first sweep moves 50.00. The second finds 50.00 and moves 25.00. As in every update, the amount reads the value the position held when the command started.
+Here `sweep.amount` is a calculate result such as `(wallet.cash / 2).roundDown(2)`. The bound on `wallet.cash` is still checked at commit against the value the position then holds, so a stale amount that would overdraw the wallet is rejected and nothing moves. The compiler property `spp.rule.QUANTUM_AMOUNT_READS_POSITION=warning` turns the error into a warning while existing code is migrated.
 
-Such an amount may use exact decimal arithmetic, the rounding methods, `min`, `max`, the numeric properties, comparisons and a conditional `c ? x : y`. Its operands are quantum fields of positions in the same command and values of the request. Anything else, such as text, an enum or a call of a calculate service, is the compile error `SPP_QUANTUM_AMOUNT_UNSUPPORTED`. At run time a negative amount is rejected with `QUANTUM_TRANSFER_INVALID_AMOUNT`. An amount with more decimals than the position stores is rejected with `QUANTUM_AMOUNT_SCALE`, so write the rounding explicitly, as above. A rejection fails the whole command.
+An amount may use exact decimal arithmetic, the rounding methods, `min`, `max`, the numeric properties, comparisons and a conditional `c ? x : y`. Its operands are request values, prepared results and facts of positions the update does not transfer. Anything else, such as text, an enum or a call of a calculate service, is the compile error `SPP_QUANTUM_AMOUNT_UNSUPPORTED`. At run time a negative amount is rejected with `QUANTUM_TRANSFER_INVALID_AMOUNT`. An amount with more decimals than the position stores is rejected with `QUANTUM_AMOUNT_SCALE`, so write the rounding explicitly, as above. A rejection fails the whole command.
 
 ### Prefab functions for longer rules
 
