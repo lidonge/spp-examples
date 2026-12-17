@@ -26,7 +26,7 @@ Starter covers up to 1,000 transactions per second (TPS) for USD 199 per month. 
 
 Sustained throughput is measured as average TPS over each minute. Bursts are allowed. Exceeding the licensed limit only triggers a notification. QService never blocks or slows transactions because of the limit. Account and machine counts do not affect the license or price.
 
-For larger deployments, the in-memory multi-space edition, or the GPU edition planned for the next feature release, contact [sales@servpp.com](mailto:sales@servpp.com). See [QService Disk edition pricing](/pricing/#qservice-disk).
+For larger deployments or the in-memory multi-space edition, contact [sales@servpp.com](mailto:sales@servpp.com). See [QService Disk edition pricing](/pricing/#qservice-disk).
 
 ## Billing, credits and plan changes
 
