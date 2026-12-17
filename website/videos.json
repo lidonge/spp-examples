@@ -4,9 +4,9 @@
     "blurb": "Meet S++ and the work behind ServPP, from reviewable business rules to value settlement.",
     "items": [
       {
-        "id": "H1",
-        "title": "S++ · The Language of Value",
-        "summary": "Our vision: agents trade energy and computing resources minute by minute.",
+        "id": "H2",
+        "title": "S++: Business Software People Can Review",
+        "summary": "What ServPP builds and sells today: S++ Community, legacy conversion, S++ Enterprise and QService.",
         "short": false
       }
     ]

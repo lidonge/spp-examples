@@ -292,7 +292,7 @@ def pilot_band(page):
 
 def home():
     body = f'''
-<section class="film" aria-label="S++ in 95 seconds"><div class="film-frame"><video controls autoplay muted playsinline preload="auto" poster="/media/H1.jpg" aria-label="S++: The Language of Value (95 seconds)"><source src="/media/H1.mp4" type="video/mp4"><track kind="captions" srclang="en" label="English" src="/media/H1.vtt" default></video></div><p class="film-note">S++ in 95 seconds: what we build today, and the machine economy ahead. Starts muted; turn on sound in the player. Narration uses a synthetic voice. <a href="https://www.youtube.com/watch?v=1Bps_5llJK4">Watch on YouTube</a> &middot; <a href="/videos/">More videos</a></p></section>
+<section class="film" aria-label="S++ in under two minutes"><div class="film-frame"><video controls autoplay muted playsinline preload="auto" poster="/media/H2.jpg" aria-label="S++: what we build and sell (under two minutes)"><source src="/media/H2.mp4" type="video/mp4"><track kind="captions" srclang="en" label="English" src="/media/H2.vtt" default></video></div><p class="film-note">S++ in under two minutes: what we build and sell today. Starts muted; turn on sound in the player. Narration uses a synthetic voice. <a href="/videos/">More videos</a></p></section>
 <section class="hero"><div class="wrap">
 <div><p class="kicker">S++ &middot; ServPP</p>
 <h1>572 lines of COBOL. 74 lines of S++. 0 differences.</h1>
