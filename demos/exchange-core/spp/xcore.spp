@@ -50,6 +50,7 @@ Entity Order short rest, placed {
     long paid;            // hold already paid out by fills
     boolean live;
     boolean fresh;
+    long release;         // what the round releases of a fresh IOC or FOK order's hold
     Position pay;
     Position receive;
     quantum long hold;
@@ -115,7 +116,7 @@ atomic query findMarket(Market, Cmd);
 atomic query findStoredMarket(Market);
 atomic query findOrderMarket(Market, Cmd);
 atomic query lockOrderBook(MarketBook, Cmd);
-atomic query findBookMarket(Market, BookRange);
+atomic query findMatchMarket(Market, BookRange);
 atomic query findPayPosition(PayPosition, Cmd);
 atomic query findReceivePosition(ReceivePosition, Cmd);
 atomic query findResting(Order, Cmd);
@@ -186,10 +187,10 @@ quantum update record(Cmd, PayPosition, ReceivePosition, Order[]) {
     pay.balance -> order.hold : cmd.hold;
 }
 
-// Closing the books. FOK orders that cannot fill die first. Then each ask, from the lowest price up, meets the bids from the
-// highest price down while they cross. The older order of a pair is the maker and sets the price. Whatever is left of an IOC or
-// FOK order is released.
-quantum update settleBooks(Market, AskOrder[], BidOrder[], Report) {
+// Matching: FOK orders that cannot fill die first; then each ask, from the lowest price up, meets the bids from the highest
+// price down while they cross. The older order of a pair is the maker and sets the price. The fills it records drive
+// settleBooks; what an order has left is updated here.
+atomic calculate matchBooks(Market, AskOrder[], BidOrder[], Report) {
     for (BidOrder t : bids) {
         if (t.fresh && (t.kind == OrderKind.FOK || t.kind == OrderKind.FOK_BUDGET)) {
             long need = t.left;
@@ -230,14 +231,6 @@ quantum update settleBooks(Market, AskOrder[], BidOrder[], Report) {
             long p = bidFirst ? bid.price : ask.price;
             long q = min(bid.left, ask.left);
             long bidFee = bidFirst ? market.makerFee : market.takerFee;
-            long askFee = bidFirst ? market.takerFee : market.makerFee;
-            bid.hold -> ask.receive.balance : q * p * market.quoteScaleK;
-            bid.hold -> market.fees : q * bidFee;
-            ask.receive.balance -> market.fees : q * askFee;
-            ask.hold -> bid.receive.balance : q * market.baseScaleK;
-            if (bid.kind == OrderKind.GTC) {
-                bid.hold -> bid.pay.balance : q * (bid.unit - p * market.quoteScaleK - bidFee);
-            }
             bid.left -= q;
             ask.left -= q;
             bid.filled += q;
@@ -248,9 +241,50 @@ quantum update settleBooks(Market, AskOrder[], BidOrder[], Report) {
         }
     }
     for (BidOrder t : bids) {
+        if (t.fresh && t.kind != OrderKind.GTC) { t.release = t.hold - t.paid; }
+    }
+    for (AskOrder t : asks) {
+        if (t.fresh && t.kind != OrderKind.GTC) { t.release = t.hold - t.paid; }
+    }
+}
+
+// Settlement of the fills, in the order matchBooks recorded them, then the release of whatever is left of a fresh IOC or
+// FOK order.
+quantum update settleBooks(Market, AskOrder[], BidOrder[], Report) {
+    long k = 0;
+    for (AskOrder ask : asks) {
+        if (k == report.fills.length) { break; }
+        for (BidOrder bid : bids) {
+            if (k == report.fills.length || report.fills[k].askId != ask.orderId) { break; }
+            if (report.fills[k].bidId != bid.orderId) { continue; }
+            long p = report.fills[k].price;
+            long q = report.fills[k].size;
+            boolean bidFirst = report.fills[k].bidFirst;
+            long bidFee = bidFirst ? market.makerFee : market.takerFee;
+            long askFee = bidFirst ? market.takerFee : market.makerFee;
+            bid.hold -> ask.receive.balance : q * p * market.quoteScaleK;
+            bid.hold -> market.fees : q * bidFee;
+            ask.receive.balance -> market.fees : q * askFee;
+            ask.hold -> bid.receive.balance : q * market.baseScaleK;
+            if (bid.kind == OrderKind.GTC) {
+                bid.hold -> bid.pay.balance : q * (bid.unit - p * market.quoteScaleK - bidFee);
+            }
+            k += 1;
+        }
+    }
+    for (BidOrder t : bids) {
+        if (t.fresh && t.kind != OrderKind.GTC) { t.hold -> t.pay.balance : t.release; }
+    }
+    for (AskOrder t : asks) {
+        if (t.fresh && t.kind != OrderKind.GTC) { t.hold -> t.pay.balance : t.release; }
+    }
+}
+
+// After settlement: the remainder of a fresh IOC or FOK order is rejected; every order leaves the fresh state.
+atomic calculate closeOrders(AskOrder[], BidOrder[], Report) {
+    for (BidOrder t : bids) {
         if (t.fresh && t.kind != OrderKind.GTC) {
             if (t.left > 0) { report.rejects += {orderId: t.orderId, size: t.left}; }
-            t.hold -> t.pay.balance : t.hold - t.paid;
             t.left = 0;
         }
         t.live = t.left > 0;
@@ -259,7 +293,6 @@ quantum update settleBooks(Market, AskOrder[], BidOrder[], Report) {
     for (AskOrder t : asks) {
         if (t.fresh && t.kind != OrderKind.GTC) {
             if (t.left > 0) { report.rejects += {orderId: t.orderId, size: t.left}; }
-            t.hold -> t.pay.balance : t.hold - t.paid;
             t.left = 0;
         }
         t.live = t.left > 0;
@@ -302,23 +335,34 @@ quantum update requeue(Cmd, Order, Order[]) {
     moved.pay = rest.pay;
     moved.receive = rest.receive;
     placed += moved;
-    rest.hold -> moved.hold : rest.hold;
+    rest.hold -> moved.hold : rest.left * rest.unit;
+}
+
+// the order left behind is no longer in the book
+atomic calculate closeMoved(Order) {
     rest.live = false;
     rest.left = 0;
 }
 
-quantum update releaseAll(Order, Report) {
+quantum update releaseAll(Order) {
+    rest.hold -> rest.pay.balance : rest.left * rest.unit;
+}
+
+atomic calculate closeCancelled(Order, Report) {
     report.reduced = rest.left;
     report.done = true;
-    rest.hold -> rest.pay.balance : rest.hold;
     rest.left = 0;
     rest.live = false;
 }
 
-quantum update releaseLots(Cmd, Order, Report) {
+quantum update releaseLots(Cmd, Order) {
+    long lots = min(rest.left, cmd.size);
+    rest.hold -> rest.pay.balance : lots * rest.unit;
+}
+
+atomic calculate closeReduced(Cmd, Order, Report) {
     report.reduced = min(rest.left, cmd.size);
     report.done = report.reduced == rest.left;
-    rest.hold -> rest.pay.balance : report.reduced * rest.unit;
     rest.left -= report.reduced;
     rest.live = rest.left > 0;
 }
@@ -337,13 +381,17 @@ Scenario placeOrder(Cmd, Market, PayPosition, ReceivePosition, Order[]) {
     }
 }
 
+// S++ computes first, then runs the transaction (A-536): the round is matched on what it read, then settled. A cancel,
+// reduce or move that lands in between makes the round fail (bounds or a revision conflict); it rolls back and runs again.
 Scenario closeBooks(Market, BookRange, AskOrder[], BidOrder[], Report) {
     openRange(range);
+    findMatchMarket(market, range);
+    findAsks(asks, range);
+    findBids(bids, range);
+    matchBooks(market, asks, bids, report);
     transaction {
-        findBookMarket(market, range);
-        findAsks(asks, range);
-        findBids(bids, range);
         settleBooks(market, asks, bids, report) bounds { asks.hold: [0, null]; bids.hold: [0, null]; market.fees: [null, null]; asks.receive.balance: [null, null]; };
+        closeOrders(asks, bids, report);
         updateAsks(asks);
         updateBids(bids);
     }
@@ -356,6 +404,7 @@ Scenario moveOrder(Cmd, Market, Order, Order[]) {
         checkFound(cmd, rest), breakTransaction;
         checkMovePrice(cmd, market, rest), breakTransaction;
         requeue(cmd, rest, placed) bounds { rest.hold: [0, null]; };
+        closeMoved(rest);
         updateResting(rest);
         insertOrders(placed);
     }
@@ -365,7 +414,8 @@ Scenario cancelOrder(Cmd, Order, Report) {
     transaction {
         findResting(rest, cmd);
         checkFound(cmd, rest), breakTransaction;
-        releaseAll(rest, report) bounds { rest.hold: [0, null]; };
+        releaseAll(rest) bounds { rest.hold: [0, null]; };
+        closeCancelled(rest, report);
         updateResting(rest);
     }
 }
@@ -375,7 +425,8 @@ Scenario reduceOrder(Cmd, Order, Report) {
         checkReduceSize(cmd), breakTransaction;
         findResting(rest, cmd);
         checkFound(cmd, rest), breakTransaction;
-        releaseLots(cmd, rest, report) bounds { rest.hold: [0, null]; };
+        releaseLots(cmd, rest) bounds { rest.hold: [0, null]; };
+        closeReduced(cmd, rest, report);
         updateResting(rest);
     }
 }

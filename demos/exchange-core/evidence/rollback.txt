@@ -1,0 +1,10 @@
+tools/runner/XRollback.java 1000: an entry thread, a cancel/reduce thread and the matcher on one book (H2, Basic LOCAL).
+Per round 20 entries (one in ten crosses) and 10 cancels or reduces arrive while the matcher runs; a failed round runs again.
+
+rounds 1000  attempts 1001  rollbacks 1  orders placed 20400  live at the end 12035
+  place SUCCESS 20400; cancel SUCCESS 4901, MATCHING_UNKNOWN_ORDER_ID 1765; reduce SUCCESS 2515, MATCHING_UNKNOWN_ORDER_ID 819
+  round PERSISTENCE_VERSION_CONFLICT 1 (rolled back, matched again)
+ok   BASE conserved: 200000000
+ok   QUOTE conserved: 20000000000
+checks: no negative left or hold; every live order holds left * unit; every closed order holds 0;
+no acknowledged cancel back in the book. failures 0
