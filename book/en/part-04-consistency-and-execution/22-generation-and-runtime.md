@@ -99,13 +99,15 @@ The rules are deliberately strict:
 Normally the application process runs a service and sends only the resulting transfers to QService. Some quantum services, however, read and change a structure that lives next to the balances, such as an exchange order book. Each new order must look at the resting orders, match, and move money and goods. Doing that from the application would cost a network round trip for every look at the book. APP can therefore declare such services a *push group*: they execute inside QService (an S++ Enterprise module), next to the data, and the application sends one command per request. From the S++ Exchange (rebuilt from the open-source OPEX exchange) case:
 
 ```app
-push group OrderBook services recordBuy, recordSell, reconcile, cancelOrder;
+push group OrderBook services recordBuy, recordSell, matchBooks, settleBooks, closeOrders, cancelOrder;
 check pushdown strict;
 group value OrderBook Market on MarketAccount.symbol;
-schedule reconcile(config, market, report) after recordBuy, recordSell;
+schedule matchBooks(config, market, report) after recordBuy, recordSell;
+schedule settleBooks(market, report) after matchBooks;
+schedule closeOrders(market) after settleBooks;
 ```
 
-Services that share a non-quantum structure move together; the compiler warns when a group is incomplete and `check pushdown strict` makes that an error. The scenario sends parameters in one command and receives the report or ticket in the reply; configuration, logs and history stay in the application. `schedule` declares that a reconcile round follows each entry; S++ source itself contains no endless loop.
+Services that share a non-quantum structure move together; the compiler warns when a group is incomplete and `check pushdown strict` makes that an error. The scenario sends parameters in one command and receives the report or ticket in the reply; configuration, logs and history stay in the application. `schedule` declares the steps that follow each entry (match, settle, close) and their order; a scheduled calculate may be a group member; S++ source itself contains no endless loop.
 
 ![Figure 22.2 — Normal execution versus a push group hosted in QService](../figures/part-04-consistency-and-execution/22-hosted-pushdown.svg)
 

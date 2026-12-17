@@ -4,7 +4,7 @@
 
 Part VI follows one illustrative Petstore journey from start to finish. A VIP buyer adds 500 USD to a shop wallet, buys two units of one product at 60 USD each, pays, and receives the shipment. These amounts are chosen for the book so that every step can be checked by hand. They are not fixed seed data in the demo.
 
-This chapter does the modeling work before any code runs. It turns the requirement into activities, then into entities, roles and contracts, and finally into the services that a scenario calls.
+This chapter does the modeling work before any code runs. It turns the requirement into activities, then into participants and roles together with the conserved quantities they carry (which role facts are `quantum`, their bounds and their counterparties), then into the services of each scenario, and last into the quantum services that move the conserved quantities.
 
 ## Describe Complete Activities First
 
@@ -42,6 +42,8 @@ Role Buyer {
     quantum decimal(19, 2) wallet;
 }
 ```
+
+Identify the conserved quantities here, together with the participants and roles, and not later when a service needs them. The buyer's `wallet` is a quantum fact. Ask three questions for each one: how far may it go (the wallet must not go below zero), which fact is on the other side of every change (the merchant's cash, or the settlement source when the wallet is funded), and which activity moves it (funding, payment, refund). Chapter 29 shows the bounds in use.
 
 The `Person` of the customer domain plays this role. Name, email and address come from `Person`; tier and wallet are the shop's own facts. The APP file binds the role to its player with `play Buyer by customer.Person { ... }`. In the same way, `Product` plays `Goods`.
 
@@ -87,6 +89,8 @@ A scenario is the entry point for one activity. It calls small services, each wi
 ![Figure 28.2 — The payment scenario, step by step and by kind of service](../figures/part-06-petstore/28-payment-steps.svg)
 
 *Figure 28.2 — The payment scenario, step by step and by kind of service.*
+
+Design the quantum services last. By then the scenario already lists the queries, checks and calculations, so each quantum service reduces to its transfers: a source, a destination, an amount and bounds. Any value the amount depends on is computed before the transfer, as `paymentAmount` is here.
 
 Developers write the calculations, checks and scenarios. Queries such as `findBuyer` and ordinary saves such as `updateShopOrder` come with every entity; you do not write them. The quantum update is one line:
 
