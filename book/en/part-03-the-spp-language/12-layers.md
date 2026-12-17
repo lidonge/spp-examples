@@ -87,6 +87,28 @@ repository rows where (groupCode == HOME and sequence >= FIRST) homeFrom;
 
 with `const String HOME = "H";` and `const int FIRST = 2;` declared in the SPP source. The constant may be a string, a number or a boolean. It cannot be used with `in`, and there is no inline literal: declare a named `const`.
 
+A where-term may also name a fact of a role's performer, or follow a reference from one participant to another. Suppose a `Member` role plays a `Person` entity (`take Person as Member { mapsame; }`), so the member stores only its code and the current email belongs to the person, and a `Ticket` contract has an `owner` of type `Member`. Two queries find rows by those facts:
+
+```text
+repository member where (email == search.email) using records byEmail;
+repository ticket where (owner.email == search.email) using records byOwner;
+```
+
+The first finds a member by the performer's indexed email. The second follows the ticket's owner to the member and then to the same person; a longer path such as `member.account.number` follows two declared foreign keys. Every step must be single-valued. A missing link matches nothing, and an unknown path, an ambiguous performer or a missing key mapping is the compile error `QUERY_COLUMN_UNKNOWN`. The tables beside it declare the keys that make the lookup indexed:
+
+```text
+tables entities { table PEOPLE(Person) { primarykey(Person.code); unique index byContact(Person.email); } }
+tables contracts {
+    table TICKETS(Ticket) {
+        primarykey(Ticket.number);
+        foreignkey(Ticket.owner) references Member;
+        index byAssignee(Ticket.owner);
+    }
+}
+```
+
+Declare an index on the table that owns the final fact (`Person.email`) and on each referencing foreign key or mapped performer key, unless the primary key or another declared index already supplies the leading columns; a missing prefix is `QUERY_NOT_INDEXED` or `QUERY_RANGE_ORDER`. Joined keys accept `==` and `in`; range and tuple bounds stay on the result table. The result rows keep the ordering, limit and read revision of the result table, so a later update or delete of a found row is checked against the revision that was read. The native runtime and the Spring target support local foreign keys and mapped performer keys (the native runtime also a cross-domain reference on the same database); the TypeScript target stops with `TS_TARGET_UNSUPPORTED` for such a predicate.
+
 ## Drawing the Line: Three Examples
 
 - **Order numbers.** A number that the buyer sees and quotes on the phone has business use, so it can belong to SPP. An internal storage key, used only by the database, is supplied by the compiler and the runtime. The business model does not declare a technical ID for it.

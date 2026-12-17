@@ -1105,6 +1105,28 @@ repository rows where (groupCode == HOME and sequence >= FIRST) homeFrom;
 
 with `const String HOME = "H";` and `const int FIRST = 2;` declared in the SPP source. The constant may be a string, a number or a boolean. It cannot be used with `in`, and there is no inline literal: declare a named `const`.
 
+A where-term may also name a fact of a role's performer, or follow a reference from one participant to another. Suppose a `Member` role plays a `Person` entity (`take Person as Member { mapsame; }`), so the member stores only its code and the current email belongs to the person, and a `Ticket` contract has an `owner` of type `Member`. Two queries find rows by those facts:
+
+```text
+repository member where (email == search.email) using records byEmail;
+repository ticket where (owner.email == search.email) using records byOwner;
+```
+
+The first finds a member by the performer's indexed email. The second follows the ticket's owner to the member and then to the same person; a longer path such as `member.account.number` follows two declared foreign keys. Every step must be single-valued. A missing link matches nothing, and an unknown path, an ambiguous performer or a missing key mapping is the compile error `QUERY_COLUMN_UNKNOWN`. The tables beside it declare the keys that make the lookup indexed:
+
+```text
+tables entities { table PEOPLE(Person) { primarykey(Person.code); unique index byContact(Person.email); } }
+tables contracts {
+    table TICKETS(Ticket) {
+        primarykey(Ticket.number);
+        foreignkey(Ticket.owner) references Member;
+        index byAssignee(Ticket.owner);
+    }
+}
+```
+
+Declare an index on the table that owns the final fact (`Person.email`) and on each referencing foreign key or mapped performer key, unless the primary key or another declared index already supplies the leading columns; a missing prefix is `QUERY_NOT_INDEXED` or `QUERY_RANGE_ORDER`. Joined keys accept `==` and `in`; range and tuple bounds stay on the result table. The result rows keep the ordering, limit and read revision of the result table, so a later update or delete of a found row is checked against the revision that was read. The native runtime and the Spring target support local foreign keys and mapped performer keys (the native runtime also a cross-domain reference on the same database); the TypeScript target stops with `TS_TARGET_UNSUPPORTED` for such a predicate.
+
 ## Drawing the Line: Three Examples
 
 - **Order numbers.** A number that the buyer sees and quotes on the phone has business use, so it can belong to SPP. An internal storage key, used only by the database, is supplied by the compiler and the runtime. The business model does not declare a technical ID for it.
@@ -1374,7 +1396,7 @@ Goods is an intrinsic member of OrderLine. The mapping says: the order line's `n
 
 Three shorthand forms exist:
 
-- `mapsame;` maps every field that has the same name and a compatible type in both. It must be written; an empty `take { }` block does not imply it. Loading `Product.name` does not by itself make it `Goods.name`.
+- `mapsame;` maps every field that has the same name and a compatible type in both. It must be written; an empty `take { }` block does not imply it. Loading `Product.name` does not by itself make it `Goods.name`. When the player's fact is a quantum fact (a balance) and the role's field of the same name and type is a plain one, `take Account as View { mapsame; }` copies the value the position currently holds into the plain field, which is how a role can show a balance. The copy goes one way only: a quantum fact of the role is never filled by a `take`; a balance moves only by a transfer.
 - `takeall;` imports all source properties into the role. It still works, but new models should prefer a complete role declaration, so that the facts services depend on stay visible.
 - Collections keep the identity of each element. A list of goods is not turned into one scalar player. When several members share a type, they still need explicit names.
 
@@ -2363,6 +2385,8 @@ quantum update move(Origin, Dest, Transfer) {
 
 With `dest.cash` equal to 30 and `transfer.amount` equal to 10, the second transfer moves 30, the old value, not 40. The legs of the command net as one group, and the bounds are checked once on the net result. To use the result of a transfer, read it after the update, in the scenario or in a later update.
 
+A transfer that sits in a branch the command does not take (`if (transfer.more > 0) { origin.cash -> extra.cash : transfer.more; }` with `more` equal to 0) is skipped as a whole, so only the players of the transfers that execute need an identity. In the example the third participant may be left unidentified when `more` is 0, and the same holds on the native runtime, the Spring target and the TypeScript target (TypeScript still asks for a key on every leg of the update). Likewise, when a position's key has several parts and the parts are not all known yet, the key names no row until the transfer that uses it executes; a skipped transfer therefore never looks the row up.
+
 ## Exchanging One Asset for Another
 
 An exchange of two assets, such as a foreign-exchange deal or an exchange order, is two transfers, each within one asset. Conservation is checked per asset. The customer buys 100 EUR at 1.10: 110 USD go to the bank's USD position and 100 EUR come from the bank's EUR position. The amounts are computed before the transaction, because a calculate may not run before a quantum update inside it.
@@ -3008,6 +3032,19 @@ Interface technology never appears in SPP. A scenario is business behavior; its 
 
 `@parameter` selects the method (GET, POST, PUT, PATCH or DELETE; PUT without it), `@payload` maps path, query and body names to participant fields and back, and `@rejectionStatus` maps the rejection codes of a domain to statuses, with technical failures always 500. Names are checked at compile time. The generated OpenAPI carries the declared methods, query parameters and statuses, and a runtime dispatcher serves them. For the other direction, a PHY `remote` declaration with `adapter openApiClient` calls another REST service while the remote atomic stays unchanged in SPP and APP; business outcomes such as an absent party are mapped from status codes. Money travels as a plain decimal with its scale preserved (120.00 stays 120.00) in requests, responses and path or query values.
 
+### The generated OpenAPI contract
+
+Every target describes the operations the front end may call: the native runtime writes `openapi/<domain>.spp.yaml`, the Spring target serves `/v3/api-docs`, and the Nest target writes a static `openapi.json` without a Swagger runtime dependency.
+
+- **Tags.** Operations are grouped by SPP domain. `@parameter(tag="Deposits") { initiateDeposit; }` overrides the group of one operation without changing its verb, path, payload or service name; the key may sit beside `method` and `path`. A blank tag keeps the domain.
+- **Errors.** A rejected request is returned as `application/problem+json` with a stable `code`. The documented responses are listed by status, and each description names the codes that the reachable checks can produce (a dynamic enum contributes its possible members; without static codes the codes of the `@rejectionStatus` table are used). The list is an approximation: a scenario can catch a rejection, and an external provider can answer another code. A malformed body or path value is `400` with `MALFORMED_REQUEST`.
+- **Parameters, required fields and descriptions.** Query parameters are declared per operation. Field descriptions come from `business("...")` first, then from the adjacent `/** ... */` comment, and the operation description from the scenario's own comment. Fields are marked required unless they are nullable (`int?`, `long?`, `decimal(...)?` or an APP `nullable` declaration). This is documentation only: default values and calculation rules are unchanged.
+- **Request bodies are grouped by participant (a change in this release).** For a derived route the JSON body holds one object per participant, named by the participant's wire name: `{"debit":{"amount":5},"credit":{"amount":5}}`. Path keys, facts loaded for an identified participant, and scalar facts that a rule assigns before they are read stay out of the body, and a participant with nothing left to send is omitted. Replies keep their flat names.
+- **Reads.** A read-only operation with only path keys (or no input) is a `GET`; with further inputs it is a `POST` with a participant body. On Spring the earlier `GET` with query parameters stays callable as a compatibility route but is hidden from the OpenAPI document; the Nest document omits it.
+- **Resource names.** Spring and Nest write kebab-case plural names (`BillingTerms` becomes `billing-terms`, `Analysis` becomes `analyses`). `@parameter(path="...")` pins an irregular name or an earlier spelling and always wins over the derived route.
+
+**Migrating existing clients.** A client that sent the earlier flat body must either move its values under the participant names or keep the original wire mapping: an explicit `@payload(request = "...")` on that scenario retains the mapping you wrote. A `GET` read with query parameters can be moved to the `POST` form one operation at a time (`GET /transfercase/preview-payment?gross=10` becomes `POST /transfercase/preview-payment` with `{"payment":{"gross":10}}`). A route whose plural changed needs the new path, or a `@parameter(path=...)` that pins the old one.
+
 ## Sharing PHY Settings Across Domains
 
 An application of several domains usually runs them on the same facilities: one database, one quantum store, one transaction engine. Instead of repeating those settings in every domain's PHY, declare them once in a *shared environment* and let each domain inherit it:
@@ -3077,6 +3114,8 @@ The business source stays the same when the runtime changes. The compiler takes 
 |TypeScript on NestJS and Kysely|`spp build --target ts-nest`|A standalone Node 22 project: Nest controllers and services, typed Kysely repositories, PostgreSQL schema and Vitest tests|
 
 **Choosing a target.** Take the native runtime when the application needs several domains in one process, role performers, hosted services or the native test runner. Take `spring-mybatis` when the maintainers will own a plain Spring Boot and MyBatis project, and `ts-nest` when they will own a Node 22 and PostgreSQL project; both emit ordinary code that needs no S++ runtime library. Anything distributed is S++ Enterprise whatever the target. Technical settings that are not business rules, such as implementation bindings, 64-bit decimal storage, hosted keys and the concurrency mode of a table, are APP declarations and never compiler switches; [Appendix H](#section-54) lists them with the commands.
+
+Two practical notes. On the Spring target a MyBatis query mapper named in APP (`query tots using mybatis "mappers/x.xml#totals" totalsFor;`) must live under the `--source` directory (for example `<source>/mappers/x.xml`); a mapper elsewhere stops the build with "unreadable APP MyBatis query mapper". The generated Vitest suite of the Nest target runs with four workers, because every worker holds PostgreSQL schema locks and more workers exhaust the shared lock table.
 
 The message is that **S++ is the source and Spring or Nest is a target**. The emitted project is ordinary code in a widely used stack, and it needs no S++ runtime library. Leaving S++ is therefore always possible; that is a statement of trust, not a recommendation. Rules still change in the S++ source, never in generated files.
 
@@ -6134,7 +6173,7 @@ This appendix is a short reference for the main language concepts, the limits of
 |play ... by|In APP: binds a role to the entity that plays it, possibly in another domain|
 |short|Short names of a participant type: `short x, xs` (scalar, array)|
 |find... by|Read a participant by key from other participants or a constant|
-|mapsame|Inside `take`: map fields with the same name and a compatible type. It must be written; it is not the default|
+|mapsame|Inside `take`: map fields with the same name and a compatible type. It must be written; it is not the default. A quantum fact of the player is copied (its current value) into a plain role field, never the reverse|
 |takeall|Inside `take`: copy all fields of the player into the role and map them|
 |business|`business("...")` on a field that looks technical (such as `orderId`) states its business purpose and removes the `SPP_TECHNICAL_FIELD_NAME` warning|
 |query|Loads participants from storage, so that later steps have their facts and `identify` can confirm they exist|
@@ -6473,6 +6512,7 @@ Keyed reads use participant short names:
 |`findAccount by req;`|The key fields flow from the participant through `take`; APP declares the primary key|
 |`findX by a, b.field = CONST;`|Keys from several participants and a constant|
 |`findAccount by account.code = "X";`|A literal key|
+|`repository ticket where (owner.email == search.email) using records byOwner;`|APP: a query key may be a performer fact or a reference path; declare the indexes (Chapter 12)|
 |`unique findAccount by req else Rej.BAD;`|Exactly one row, otherwise the named rejection|
 
 ### A complete minimal domain
@@ -6700,7 +6740,10 @@ Rules that hold for every target:
 - Spring and TypeScript run in one process with LOCAL transactions on one database. A quantum update becomes one local database transaction: rows are locked in a fixed order, the final balance of each position is checked against its bounds, and the writes and the transfer journal are committed together.
 - Spring and TypeScript lower only transfer, `if`, `each`, `pick` and block statements inside a quantum update. A quantum update that also assigns facts, creates participants, or appends to collections (as an order-matching engine does) stops the build with an error that names the statement and the quantum update. Use the native target for such a program.
 - On Spring and TypeScript a foreign key to a composite key gets one column per key part; a quantum leg on a composite-key row names every key part, and the transfer journal uses the same row name as the native runtime; several PHY repositories are accepted when they share the one JDBC datasource; a stored scalar array is one JSON `TEXT` column.
-- A target translates the `.spptest` files, so the same cases run against each backend and compare HTTP status, reply, rejection and database state.
+- A target translates the `.spptest` files, so the same cases run against each backend and compare HTTP status, reply, rejection and database state. The Nest target runs its Vitest suite with four workers so that PostgreSQL schema locks are not exhausted.
+- An APP query may use a performer fact or a reference path as its key (`owner.email == search.email`): native and Spring support it, TypeScript reports `TS_TARGET_UNSUPPORTED`. A transfer in a branch that is skipped needs no identity of its players on any target, and on Spring and TypeScript a composite key that is not complete names no row until its transfer executes.
+- Spring: a MyBatis query mapper named in APP must be under the `--source` directory.
+- OpenAPI: `@parameter(tag=...)` regroups operations; derived request bodies are grouped per participant, and `@payload` keeps a flat mapping (Chapter 22).
 - Rules change in the S++ source, never in generated files.
 
 Build the compiler on JDK 25. The Spring target emits Java 21 bytecode by default.
