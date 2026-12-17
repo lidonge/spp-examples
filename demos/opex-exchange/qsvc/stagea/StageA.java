@@ -140,7 +140,7 @@ public final class StageA {
         // NGR: the generated application constructs every service with its callees; register the ones this driver calls.
         var registered = List.of("checkOrderMarket", "checkBuyFunding", "checkSellFunding", "checkOrderTicks", "marketBuyLimit",
                 "marketSellLimit", "checkTimeInForce", "checkMarketBuyLimit", "checkCanceled", "checkMarketPrecision", "openMarket",
-                "reconcile", "recordBuy", "recordSell", "cancelOrder", "submitBuy", "submitSell", "submitCancel");
+                "matchBooks", "settleBooks", "closeOrders", "recordBuy", "recordSell", "cancelOrder", "submitBuy", "submitSell", "submitCancel");
         new com.servpp.generated.Opexv11AppApplication(new com.servpp.generated.Opexv11AppApplication.DataSources(), service -> {
             String name = service.getName().substring(service.getName().indexOf('.') + 1);
             if (registered.contains(name)) {
