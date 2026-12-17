@@ -21,25 +21,25 @@ The first arrow moves the buyer's maximum spend into the market's cash position.
 
 ## Take the resting order's price
 
-From `qsvc/r2-core/opexv11.spp`, inside `reconcile`.
+From `qsvc/r2-core/opexv11.spp`, inside `matchBooks`, the calculation that runs before the round's transfers.
 
 ```spp
 boolean bidFirst = bid.acceptTs < ask.acceptTs
     || (bid.acceptTs == ask.acceptTs && bid.acceptNo < ask.acceptNo);
 decimal p = bidFirst ? bl.price : al.price;
-decimal q = min(-bid.qty, ask.qty);
+decimal q = min(bid.left, ask.left);
 ```
 
-The earlier order sets the trade price. The acceptance sequence breaks a tie when both timestamps are equal. Remaining buy quantity is stored as a negative value in this model, so the quantity calculation uses its positive magnitude. A fill is limited by whichever order has less remaining.
+The earlier order sets the trade price. The acceptance sequence breaks a tie when both timestamps are equal. `left` is each order's open quantity, which the matcher decides on; the quantum `qty` moves only in the transfers. A fill is limited by whichever order has less remaining.
 
 ## Settle the buyer side of a fill
 
-From `qsvc/r2-core/opexv11.spp`, inside the same `reconcile` update.
+From `qsvc/r2-core/opexv11.spp`, inside `settleBooks`, the quantum update that moves the fills `matchBooks` recorded.
 
 ```spp
 ask.qty -> bid.qty : q;
-bid.claim -> bid.receive.balance : q - buyerFee;
-bid.claim -> market.baseFee.balance : buyerFee;
+bid.claim -> bid.receive.balance : q - fill.buyerFee;
+bid.claim -> market.baseFee.balance : fill.buyerFee;
 ```
 
 The first line offsets the filled quantity on the two orders. The next two split the buyer's claim between the buyer's wallet and the fee account. The seller's transfers are part of the same update, so both sides of the fill settle together.
@@ -49,9 +49,8 @@ The first line offsets the filled quantity on the two orders. The next two split
 From `qsvc/r2-core/opexv11.spp`, inside `cancelOrder`.
 
 ```spp
-decimal remaining = -item.qty;
-item.claim -> item.qty : remaining;
-market.cash -> item.pay.balance : remaining * level.price;
+item.claim -> item.qty : item.left;
+market.cash -> item.pay.balance : item.left * level.price;
 ```
 
 After the update finds the order and checks its owner, these lines reverse the claim and return the corresponding reserved JOY. A partially filled order releases the hold for the quantity still open.

@@ -40,7 +40,7 @@ final class OpexEngine {
     static final String DOMAIN = "opexv11", GROUP = "OrderBook";
     private static final List<String> SERVICES = List.of("checkOrderMarket", "checkBuyFunding", "checkSellFunding", "checkOrderTicks",
             "marketBuyLimit", "marketSellLimit", "checkTimeInForce", "checkMarketBuyLimit", "checkCanceled", "checkMarketPrecision",
-            "openMarket", "reconcile", "recordBuy", "recordSell", "cancelOrder", "submitBuy", "submitSell", "submitCancel", "checkMove",
+            "openMarket", "matchBooks", "settleBooks", "closeOrders", "recordBuy", "recordSell", "cancelOrder", "submitBuy", "submitSell", "submitCancel", "checkMove",
             "checkNetOut", "checkGrant", "checkDeposit", "checkMoveOutcome", "checkGrantOutcome", "creditIn", "creditOut", "grantJoy",
             "moveCreditIn", "moveCreditOut", "enrollGrant", "depositHouse");
 
