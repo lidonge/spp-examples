@@ -1216,6 +1216,7 @@ def string_operator_table():
         ('<code>&lt; &lt;= &gt; &gt;=</code>', 'Order text by code point after padding with spaces (unchanged). Collation belongs in APP.', 'null rejects with <code>SPP_TEXT_NULL</code>'),
         ('<code>s.length</code>', 'Number of Unicode code points.', 'null is 0'),
         ('<code>s.isDigital</code>', 'True for a plain ASCII decimal <code>-?d+(.d+)?</code>: no spaces, no <code>+</code>, no exponent, no grouping.', 'null and empty text are false'),
+        ('<code>s.lower</code>, <code>s.upper</code>', 'The text with ASCII letters A&ndash;Z converted to a&ndash;z (or the reverse). Every other character, such as &eacute;, &szlig; or Chinese, is unchanged, consistent with <code>a ~= b</code>. The result is text.', 'null is empty text'),
         ('<code>#s</code>', 'The exact decimal value of the text, usable directly in arithmetic: <code>#s + 10</code>, <code>#a * #b</code>. <code>#</code> binds tighter than arithmetic operators.', 'not a number rejects with <code>SPP_TEXT_NOT_NUMBER</code>'),
         ('<code>s&lt;i&gt;</code>, <code>s&lt;i:j&gt;</code>, <code>s&lt;i:&gt;</code>, <code>s&lt;:j&gt;</code>', 'One character, or the part from i up to (not including) j, a suffix or a prefix. Zero-based, in code points; the result is text.', 'out of range rejects with <code>SPP_TEXT_RANGE</code>'),
         ('<code>a in b</code>', 'If b is text: a is part of b. If b is an array of numbers, text, characters or enum values: a is a member (numbers compare by value).', 'null text is empty; a null array has no members'),
