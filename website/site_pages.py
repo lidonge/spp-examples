@@ -880,7 +880,7 @@ def editions():
 
 <section class="band"><div class="wrap"><p class="kicker">Comparison</p><h2>What each edition contains.</h2>
 {editions_table()}
-<p class="table-note"><strong>Plans and editions:</strong> S++ Community is free and open source (single process). Subscriptions (PLUS, PRO, ULTRA and TEAM) cover AI conversion, hosted services and tools; ULTRA and TEAM add cloud containers. QService is licensed separately. For licensing, contact <a class="link-arrow" href="mailto:{SALES_EMAIL}">{SALES_EMAIL}</a>. Enterprise suites such as distributed deployment and transaction coordinators build on open-source components (Seata, DTM). <a class="link-arrow" href="/pricing/">Pricing</a></p>
+<p class="table-note"><strong>Plans and editions:</strong> S++ Community is free and open source (single process). Subscriptions (PLUS, PRO, ULTRA and TEAM) cover AI conversion, hosted services and tools; ULTRA and TEAM add cloud containers. QService is part of S++ Enterprise. For licensing, contact <a class="link-arrow" href="mailto:{SALES_EMAIL}">{SALES_EMAIL}</a>. Enterprise suites such as distributed deployment and transaction coordinators build on open-source components (Seata, DTM). <a class="link-arrow" href="/pricing/">Pricing</a></p>
 </div></section>
 
 <section class="band band-white"><div class="wrap"><div class="grid grid-2">
@@ -892,7 +892,7 @@ def editions():
 <p class="section-intro">Both editions share one version number in the form YY.MM.patch, for example 26.12.1. Patch releases can include fixes and deployment updates. The December release of each year is a long-term support (LTS) release. Each feature release also has a codename, a bright star in alphabetical order; the first is <strong>S++ 26.12 &ldquo;Altair&rdquo;</strong>. The language specification is versioned separately as S++ Language 1.x, and each release states the language version it implements: 26.12 implements S++ Language 1.0, the first versioned language release. Enterprise support for an LTS release lasts 24 months.</p>
 <div class="btn-row"><a class="btn btn-dark" href="/releases/26.12/">Release notes: S++ 26.12</a><a class="btn btn-outline" href="/pricing/">Pricing</a></div></div></section>
 {cta_band('Need distributed deployment or QService?', 'Tell us about your workload and topology, and we will explain what S++ Enterprise adds.')}'''
-    return document('Editions: S++ Community and S++ Enterprise | S++ (ServPP)', 'S++ Community is the open-source edition with the full compiler and the single-process runtime; S++ Enterprise adds distributed deployment and transaction coordination (built on open-source Seata and DTM); QService is a separate product.', body, 'product')
+    return document('Editions: S++ Community and S++ Enterprise | S++ (ServPP)', 'S++ Community is the open-source edition with the full compiler and the single-process runtime; S++ Enterprise adds distributed deployment and transaction coordination (built on open-source Seata and DTM); QService, the conservation engine, is part of S++ Enterprise.', body, 'product')
 
 
 def release_status():
