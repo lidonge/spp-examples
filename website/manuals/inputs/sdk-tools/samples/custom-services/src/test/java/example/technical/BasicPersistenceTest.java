@@ -4,9 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.servpp.service.jdbc.DriverManagerJdbcDataSource;
 import com.servpp.service.runtime.ExampleServiceBarrier;
-import com.servpp.service.runtime.GeneratedApplicationDeployment;
-import com.servpp.service.runtime.LocalGeneratedServiceRuntime;
-import com.servpp.service.server.DefaultServiceContainer;
+import com.servpp.service.test.GeneratedApp;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -19,11 +17,14 @@ import static org.junit.Assert.*;
 public class BasicPersistenceTest {
     @Test public void generatedFullUpdatePersistsNullWithoutOfficialTracking() throws Exception {
         try (var fixture = new Fixture()) {
+            CallCounter.reset();
             fixture.create();
+            assertEquals(1, CallCounter.count("ledger.insertEntry", com.servpp.service.technical.TechnicalInvocation.Phase.AFTER));
             var revision = new LinkedHashMap<String,Object>();
             revision.put("note", null);
             revision.put("amount", 14);
             fixture.call("reviseRecord", Map.of("entry", Map.of("code", "A"), "revision", revision));
+            assertEquals(1, CallCounter.count("ledger.updateEntry", com.servpp.service.technical.TechnicalInvocation.Phase.AFTER));
             var entry = fixture.read();
             assertEquals(14, entry.path("amount").asInt());
             assertTrue(entry.path("note").isNull());
@@ -76,20 +77,23 @@ public class BasicPersistenceTest {
         }
     }
 
-    @Test public void concurrentGeneratedUpdatesRejectOneStaleBaseline() throws Exception {
+    @Test public void concurrentGeneratedUpdatesRereadAfterAStaleBaseline() throws Exception {
         try (var fixture = new Fixture()) {
             fixture.create();
             var pool = Executors.newFixedThreadPool(2);
+            CallCounter.reset();
             try (var barrier = ExampleServiceBarrier.activate("ledger.applyRevision", 2)) {
                 var first = pool.submit(() -> fixture.revise(21));
                 var second = pool.submit(() -> fixture.revise(35));
                 String a = first.get(40, TimeUnit.SECONDS);
                 String b = second.get(40, TimeUnit.SECONDS);
                 barrier.verifyReached();
-                assertEquals(java.util.Set.of("OK", "PERSISTENCE_VERSION_CONFLICT"), java.util.Set.of(a, b));
+                assertEquals("OK", a);
+                assertEquals("OK", b);
+                assertEquals(3, CallCounter.count("ledger.applyRevision", com.servpp.service.technical.TechnicalInvocation.Phase.AFTER));
                 var stored = fixture.read();
-                int winner = a.equals("OK") ? 21 : 35;
-                assertEquals(winner, stored.path("amount").asInt());
+                int winner = stored.path("amount").asInt();
+                assertTrue(winner == 21 || winner == 35);
                 assertEquals("revision-" + winner, stored.path("note").asText());
             } finally {
                 pool.shutdownNow();
@@ -101,22 +105,21 @@ public class BasicPersistenceTest {
     private static final class Fixture implements AutoCloseable {
         final ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
         final DriverManagerJdbcDataSource dataSource;
-        final LocalGeneratedServiceRuntime runtime;
+        final GeneratedApp runtime;
         final String previousUrl = System.getProperty("spp.basic-ledger.datasource-url");
         Fixture() {
             String url = "jdbc:h2:mem:basic_ledger_" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1";
             System.setProperty("spp.basic-ledger.datasource-url", url);
             dataSource = new DriverManagerJdbcDataSource("org.h2.Driver", url, null, null);
-            DefaultServiceContainer.getInstance().clear();
-            runtime = LocalGeneratedServiceRuntime.jsonSnapshots(dataSource, mapper, ignored -> null);
-            runtime.enableExampleFaults();
-            GeneratedApplicationDeployment.install(runtime, "basicLedger");
+            GeneratedApp.reset();
+            runtime = GeneratedApp.boot(dataSource, mapper);
+            runtime.install("basicLedger");
         }
         JsonNode call(String service, Map<String,?> input) throws Exception {
             var type = Class.forName("example.generated.ledger.model." + Character.toUpperCase(service.charAt(0))
                     + service.substring(1) + "Request");
             Object request = mapper.convertValue(input, type);
-            runtime.executeGeneratedService("ledger." + service, request);
+            runtime.execute("ledger." + service, request);
             return mapper.valueToTree(request);
         }
         JsonNode read() throws Exception {
@@ -127,17 +130,13 @@ public class BasicPersistenceTest {
                     "revision", Map.of("note", "original", "amount", 7)));
         }
         String revise(int amount) throws Exception {
-            try {
-                call("reviseRecord", Map.of("entry", Map.of("code", "A"),
-                        "revision", Map.of("note", "revision-" + amount, "amount", amount)));
-                return "OK";
-            } catch (IllegalStateException failure) {
-                if (!"PERSISTENCE_VERSION_CONFLICT".equals(failure.getMessage())) throw failure;
-                return failure.getMessage();
-            }
+            call("reviseRecord", Map.of("entry", Map.of("code", "A"),
+                    "revision", Map.of("note", "revision-" + amount, "amount", amount)));
+            var result = com.servpp.service.runtime.BusinessChecks.scenarioResult();
+            return result.passed() ? "OK" : result.code();
         }
         @Override public void close() {
-            DefaultServiceContainer.getInstance().clear();
+            GeneratedApp.reset();
             CallCounter.reset();
             if (previousUrl == null) System.clearProperty("spp.basic-ledger.datasource-url");
             else System.setProperty("spp.basic-ledger.datasource-url", previousUrl);

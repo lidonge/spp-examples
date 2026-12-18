@@ -1,19 +1,19 @@
 {
-  "revision": "3da1b49ebdb3fe5d8880b699dcbce05f7d4028c5",
+  "revision": "813cb9d3c99aeb09709ea38edac2afe8a92ef280",
   "branch": "main",
   "license": "Apache-2.0",
   "files": [
     {
       "path": "docs/tutorial/spp-tutorial.md",
-      "sha256": "598be8fce671d73bcda2110532b4229f44198190b478fdf70b1a9d6e2294b29f",
-      "upstreamSha256": "4ab945d994168d4211a8945a6fb9ee5618242944e7ab84841d8872c977b84322",
+      "sha256": "13760e6ca6390c60ad7a8476f11241d704466e5af59eff6f09d42134310582ea",
+      "upstreamSha256": "2c089a8574e881554e07c3c735a707a2afb591f971de97dfe106ed7c5d0d13cb",
       "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference.",
-      "upstreamRevision": "3efbbad2b7786fb4ce93865df57ce626f2387b0d"
+      "upstreamRevision": "813cb9d3c99aeb09709ea38edac2afe8a92ef280"
     },
     {
       "path": "sdk-tools/docs/user-guide.md",
-      "sha256": "c411162ee667fdcaba77acf1bad92fd932c7a7021070ce189581c876a4c493dd",
-      "upstreamSha256": "60194b5ae7d3ff3570612ca07bd7e9df09800738ff7fa9587abbac5f5d25559f",
+      "sha256": "8554266d6023922dacfd74616adddf47115f902ae46abe39dbe5eb9bc07a6b9b",
+      "upstreamSha256": "7e5ecde5a4aa495302679cfc986f561d709217ea9d722375dfadc34c62c86a68",
       "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference. One sentence about how legs are combined in a QService command is reworded neutrally."
     },
     {
@@ -40,11 +40,11 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/pom.xml",
-      "sha256": "eb6e041e8205e84ad06fda3ccc16a5c079041ed42e59e65df2d6a9975e2d715b"
+      "sha256": "47f77744d3e68b3c2dee06d1dbd126a7e0e99e4f80fae0c8ce90a325fec16ca4"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/java/example/technical/CallCounter.java",
-      "sha256": "340058852386712e4787274a89741967f1a691f26bb107cd9816c31b3f09ca19"
+      "sha256": "609df0dcb31bafe7bf61035e9b65078a5277be0483e0ded4bb3299f39c6047fc"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger-admission.app",
@@ -64,7 +64,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger-tariffs-keys.app",
-      "sha256": "215dc6fe0e032eaac1abc1e0a408c441f49ae8b9a771450d7a21a818d13a2cb7"
+      "sha256": "3ce05c892c4a959b3724b0a285acb007b4c97743f406236284a91af90efa5197"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger-tariffs-keys.spp",
@@ -80,13 +80,13 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger.app",
-      "sha256": "d35b849f120968b5be7ca5eab936383d024e0e079d7b6f88bba650dbaba8421c",
-      "upstreamSha256": "226602be5fbcc05ada0335acb7d67c11db0a3d63683eb1c20b42a79b17ec7174",
+      "sha256": "f96886451779705773be085d71d51a702987611acb0bbf44c80f2b3f3563ffe9",
+      "upstreamSha256": "f96886451779705773be085d71d51a702987611acb0bbf44c80f2b3f3563ffe9",
       "localPatch": "Observe scenarios and the twice calculation. This preserves the sample callbacks and compiles with the default quantum-interception setting."
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger.phy",
-      "sha256": "63f4c17459fad2907c7a9a8e3a39a399c41558a28fcf048e03d649356dae7c32"
+      "sha256": "f3915093c316f2f6cb99fd45f5fb525e161b51d837763809b9589694b0d84978"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger.spp",
@@ -102,7 +102,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/positions.phy",
-      "sha256": "9ae67181f90c630071241d8ca5f91504d56f9f80b1e781c50a3e8803f8323ccf"
+      "sha256": "803b1a4e7c59f16e14f4ee5e67065fc7d0a140afee2635acba5f3bbd8871adfa"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/positions.spp",
@@ -114,7 +114,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/reserves.phy",
-      "sha256": "4fdbcce9cdd9a9915fae0756b08c6e4c8b32780d1779c626ada79cfe0d48f180"
+      "sha256": "060a10c3d7cf70a7ad33abf3a29352d395aa8fc44be20e522ae639435c0f8fb2"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/reserves.spp",
@@ -122,7 +122,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/ComposeTest.java",
-      "sha256": "71084994d9577402a599970c34fb3a4d85bbaf21880521f4aea0840633775c88"
+      "sha256": "563776f0ba1fe0daccf03aaadec9534d1d360ec169e6f878df6f799065f21148"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/flat/client.app",
@@ -134,7 +134,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/flat/client.spp",
-      "sha256": "0f4fe0418c9e16292138011c4dbfbbfedbcf807eca830550b8b5a3fd17269f6b"
+      "sha256": "f140ec5c8bacdffe357fa6d706440d8bea8ad09d34dbb392c87adea3a3059970"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/flat/provider.app",
@@ -206,7 +206,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/serial/client.spp",
-      "sha256": "9d1222fcc30cb17b415bcab21fdedcf99ca2ad50d4b9af5b16fbf2a7c12b938a"
+      "sha256": "048f9d2bddb18b61e5c08346e64d6914a148cdc3f18c9605fe84a837416fd011"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/composition/serial/provider.app",
@@ -222,31 +222,31 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/AdmissionPlayTest.java",
-      "sha256": "881edfebcf36c5a3fe8f7b10d11413fc5dff9d118c4c9200484e4597339866d7"
+      "sha256": "ab0226058dc9c76d802edb9848d7fc8d6c423c1a9f52ff49e041536fada49b9d"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/AggregatedTransferTest.java",
-      "sha256": "25aa72cc9990977b03c3e9fb9cff2184e8fc246a29d8362a5f50fb17f23c6712"
+      "sha256": "91388281db48bfdfdbe0f10400c24257338602e661f5ac9f504e9e11929dc329"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/BasicPersistenceTest.java",
-      "sha256": "7a1d1995232235ccd284d48ef9a8342a5fbe33159af33d95bdcd3b94595d688a"
+      "sha256": "c92325c6b62472a53a21866dc8555d113689058feb03c5e9004b8e4d247ac774"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/BlankKeyTariffTest.java",
-      "sha256": "247176e8bd6526f512b4b9d7825ea8be295a75fee9a6accb62f950e0b8b4dfa3"
+      "sha256": "56c5d466a0f1d9e256eab8d1bd94187f0ac03c7ec5e11eda14cf3611bb221b83"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/BlankableKeyPartTest.java",
-      "sha256": "68c13281f35644d8a30a75be15b1d6ce7811c61e83ed1b977fa0e10961fa9b63"
+      "sha256": "958bdb9c96cc739cecee17731fa68e975a1a143e716a3375185aa744e7079bf9"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/CrossDomainQuantumTest.java",
-      "sha256": "94dde0f0a5dee2d4236ce12a10ae9eb772ac835c242ef87b23c6231d16801648"
+      "sha256": "4efcfa0b3a7ef6a16ad807213185cbd8d4852d609c171378a3b03588b9765967"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/CustomServiceTest.java",
-      "sha256": "38c5c452e400af5d47f7b384feb2ba28b89937d5113753e021ca09a2231fe2d9"
+      "sha256": "550911dbe79414d65d45939cdc6b85017a939c0fa48c35c3a3ec084f4c114f3d"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/LegacyFormTest.java",
@@ -254,7 +254,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/SameFieldTransferTest.java",
-      "sha256": "43cb5ef333082ac06da7acea684211b2d1eab4a10adf44854e7d68d0b3565fb4"
+      "sha256": "0edf984483540d0fd878a158ade67dcd26d16217657d0e043403ff2ed22c4d09"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/test/java/example/technical/TransactionCompositionTest.java",
@@ -270,7 +270,7 @@
     },
     {
       "path": "sdk-tools/samples/tutorial/README.md",
-      "sha256": "6b7e6f4b038f8eb43f4a3b681b44093178f5a20ce002d8a8c74625ddeacfa640"
+      "sha256": "efc664e8b4b91bb44873585976b12571a51f2929a87173259c9d4c56ca40a2c6"
     },
     {
       "path": "sdk-tools/samples/tutorial/VerifyTutorial.java",
@@ -278,12 +278,12 @@
     },
     {
       "path": "sdk-tools/samples/tutorial/src/main/spp/ledger.app",
-      "sha256": "3988f73956b4c3e8e33e3f71ccace75f8536b31c9ff4db5554a5423fa1c2812c"
+      "sha256": "faef2c080ddab3fd9d6f8e9640182382b05c0fefaa3ebd78eab5b8e80c210c54"
     },
     {
       "path": "sdk-tools/samples/tutorial/src/main/spp/ledger.spp",
       "sha256": "35e39c078502c1946314da11de92362d36ca35ffeecfe2bc60b49cf66a737561",
-      "upstreamRevision": "3efbbad2b7786fb4ce93865df57ce626f2387b0d"
+      "upstreamRevision": "813cb9d3c99aeb09709ea38edac2afe8a92ef280"
     }
   ]
 }

@@ -34,16 +34,20 @@ scope {
 
 technical services {
     callCounter;
+    entryPrimary;
+    feeReplicas;
 }
 
-intercept scenarios {
+intercept services {
     before: callCounter;
     after: callCounter;
     failure: callCounter;
 }
 
-intercept twice {
-    before: callCounter;
-    after: callCounter;
-    failure: callCounter;
+intercept findEntry {
+    before: entryPrimary;
+}
+
+intercept findFee {
+    before: feeReplicas;
 }
