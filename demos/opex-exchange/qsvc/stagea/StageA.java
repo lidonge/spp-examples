@@ -141,13 +141,12 @@ public final class StageA {
         var registered = List.of("checkOrderMarket", "checkBuyFunding", "checkSellFunding", "checkOrderTicks", "marketBuyLimit",
                 "marketSellLimit", "checkTimeInForce", "checkMarketBuyLimit", "checkCanceled", "checkMarketPrecision", "openMarket",
                 "matchBooks", "settleBooks", "closeOrders", "recordBuy", "recordSell", "cancelOrder", "submitBuy", "submitSell", "submitCancel");
-        new com.servpp.generated.Opexv11AppApplication(new com.servpp.generated.Opexv11AppApplication.DataSources(), service -> {
-            String name = service.getName().substring(service.getName().indexOf('.') + 1);
+        new com.servpp.generated.Opexv11AppApplication(new com.servpp.generated.Opexv11AppApplication.DataSources()).services().forEach((qualified, service) -> {
+            String name = qualified.substring(qualified.indexOf('.') + 1);
             if (registered.contains(name)) {
                 DefaultServiceContainer.getInstance().registerService("opexv11." + name, service);
                 DefaultServiceContainer.getInstance().registerService(name, service);
             }
-            return service;
         });
         QServiceHostedPush.install(StageA.class.getClassLoader(), "opexv11", "OrderBook", URI.create(base), host.release,
                 Duration.ofSeconds(10), QServiceClientSecurity.insecure());

@@ -11,11 +11,12 @@ const String CREDIT_ASSET = "CREDIT";
 const String PLAY_COIN = "JOY";
 const int PLAY_COIN_GRANT = 1000000;
 
-// The custody counterparty of one asset: what the demo has received from, and paid to, the website.
+// The custody counterparty of one asset: what the demo has received from, and paid to, the website. The mirror position
+// is the counter leg of every trader allowance.
 Entity Gateway short gateway {
     String(8) asset;
     quantum decimal(32,14) balance;
-    quantum decimal(32,14) mirror;
+    Position mirror;
 }
 
 // What one trader moved in, net of what was moved out (allowance), and the receipts of every transfer by reference.
@@ -40,54 +41,36 @@ Contract MoveRequest short move {
 Enum MoveStatus { OK, DUPLICATE, CONFLICT }
 Role MoveOutcome short outcome { MoveStatus status; }
 
+// Custody legs (A-534): a transfer id that already has a receipt moves nothing. recordMove, which the APP schedules right
+// after each leg in the same group command, keeps the receipt and decides the outcome, so idempotency stays atomic with the move.
 quantum update creditIn(MoveRequest, Gateway, Position, CreditLedger, MoveOutcome) {
-    outcome.status = MoveStatus.OK;
-    TransferReceipt existing = ledger.receipts[transferId == move.transferId].first;
-    if (existing != null) {
-        outcome.status = (existing.trader == move.trader && existing.asset == move.asset && existing.amount == move.amount) ? MoveStatus.DUPLICATE : MoveStatus.CONFLICT;
-    } else {
-        TransferReceipt receipt = new TransferReceipt();
-        receipt.transferId = move.transferId;
-        receipt.trader = move.trader;
-        receipt.asset = move.asset;
-        receipt.amount = move.amount;
-        ledger.receipts += receipt;
+    if (ledger.receipts[transferId == move.transferId].first == null) {
         gateway.balance -> pay.balance : move.amount;
-        gateway.mirror -> ledger.allowance : move.amount;
+        gateway.mirror.balance -> ledger.allowance : move.amount;
     }
 }
 
 quantum update creditOut(MoveRequest, Gateway, Position, CreditLedger, MoveOutcome) {
-    outcome.status = MoveStatus.OK;
-    TransferReceipt existing = ledger.receipts[transferId == move.transferId].first;
-    if (existing != null) {
-        outcome.status = (existing.trader == move.trader && existing.asset == move.asset && existing.amount == move.amount) ? MoveStatus.DUPLICATE : MoveStatus.CONFLICT;
-    } else {
-        TransferReceipt receipt = new TransferReceipt();
-        receipt.transferId = move.transferId;
-        receipt.trader = move.trader;
-        receipt.asset = move.asset;
-        receipt.amount = move.amount;
-        ledger.receipts += receipt;
+    if (ledger.receipts[transferId == move.transferId].first == null) {
         pay.balance -> gateway.balance : move.amount;
-        ledger.allowance -> gateway.mirror : move.amount;
+        ledger.allowance -> gateway.mirror.balance : move.amount;
     }
 }
 
 // The one-time play-coin grant: a receipt under the trader own reference makes a second grant a replay.
 quantum update grantJoy(MoveRequest, Gateway, Position, CreditLedger, MoveOutcome) {
-    outcome.status = MoveStatus.OK;
-    TransferReceipt existing = ledger.receipts[transferId == move.transferId].first;
-    if (existing != null) {
-        outcome.status = MoveStatus.DUPLICATE;
-    } else {
-        TransferReceipt receipt = new TransferReceipt();
-        receipt.transferId = move.transferId;
-        receipt.trader = move.trader;
-        receipt.asset = move.asset;
-        receipt.amount = move.amount;
-        ledger.receipts += receipt;
+    if (ledger.receipts[transferId == move.transferId].first == null) {
         gateway.balance -> pay.balance : move.amount;
+    }
+}
+
+atomic calculate recordMove(MoveRequest, CreditLedger, MoveOutcome) {
+    TransferReceipt existing = ledger.receipts[transferId == move.transferId].first;
+    if (existing == null) {
+        outcome.status = MoveStatus.OK;
+        ledger.receipts += {transferId: move.transferId, trader: move.trader, asset: move.asset, amount: move.amount};
+    } else {
+        outcome.status = (existing.trader == move.trader && existing.asset == move.asset && existing.amount == move.amount) ? MoveStatus.DUPLICATE : MoveStatus.CONFLICT;
     }
 }
 
@@ -110,13 +93,16 @@ atomic check checkMoveOutcome(MoveOutcome) {
     require(outcome.status != MoveStatus.DUPLICATE, CreditError.DUPLICATE_TRANSFER);
 }
 atomic check checkGrantOutcome(MoveOutcome) {
-    require(outcome.status != MoveStatus.DUPLICATE, CreditError.ALREADY_ENROLLED);
+    require(outcome.status == MoveStatus.OK, CreditError.ALREADY_ENROLLED);
+}
+atomic check checkDepositOutcome(MoveOutcome) {
+    require(outcome.status == MoveStatus.OK, CreditError.DUPLICATE_TRANSFER);
 }
 
 Scenario moveCreditIn(MoveRequest, Gateway, Position, CreditLedger, MoveOutcome) {
     transaction {
         checkMove(move), breakTransaction;
-        creditIn(move, gateway, pay, ledger, outcome) bounds { gateway.balance: [null, null]; gateway.mirror: [null, null]; };
+        creditIn(move, gateway, pay, ledger, outcome) bounds { gateway.balance: [null, null]; gateway.mirror.balance: [null, null]; };
         checkMoveOutcome(outcome), breakTransaction;
     }
 }
@@ -125,7 +111,7 @@ Scenario moveCreditOut(MoveRequest, Gateway, Position, CreditLedger, MoveOutcome
         checkMove(move), breakTransaction;
         checkNetOut(move, ledger), breakTransaction;
         creditOut(move, gateway, pay, ledger, outcome)
-            bounds { pay.balance: [0, null]; ledger.allowance: [0, null]; gateway.balance: [null, null]; gateway.mirror: [null, null]; };
+            bounds { pay.balance: [0, null]; ledger.allowance: [0, null]; gateway.balance: [null, null]; gateway.mirror.balance: [null, null]; };
         checkMoveOutcome(outcome), breakTransaction;
     }
 }
@@ -141,6 +127,6 @@ Scenario depositHouse(MoveRequest, Gateway, Position, CreditLedger, MoveOutcome)
     transaction {
         checkDeposit(move), breakTransaction;
         grantJoy(move, gateway, pay, ledger, outcome) bounds { gateway.balance: [null, null]; };
-        checkMoveOutcome(outcome), breakTransaction;
+        checkDepositOutcome(outcome), breakTransaction;
     }
 }

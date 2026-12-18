@@ -20,3 +20,4 @@ website/dist/
 **/node_modules/
 perf-results/
 .perf-work/
+.check-demos/
