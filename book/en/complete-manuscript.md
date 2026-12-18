@@ -2374,16 +2374,16 @@ The service states the relationship: *from where, to where, how much*. It says n
 
 ## One Update Is One Command
 
-A `quantum update` is executed as one command. Every amount that reads a quantum field reads the value the position held when the command started, whatever the order of the statements. An earlier transfer of the same update does not change what a later statement reads:
+A `quantum update` is executed as one command. Every read inside it sees the positions as they were when the command started, whatever the order of the statements, so an earlier transfer of the same update does not change what a later statement reads. The legs net as one group:
 
 ```spp
 quantum update move(Origin, Dest, Transfer) {
     origin.cash -> dest.cash : transfer.amount;
-    dest.cash -> origin.hold : dest.cash;
+    dest.cash -> origin.hold : transfer.held;
 }
 ```
 
-With `dest.cash` equal to 30 and `transfer.amount` equal to 10, the second transfer moves 30, the old value, not 40. The legs of the command net as one group, and the bounds are checked once on the net result. To use the result of a transfer, read it after the update, in the scenario or in a later update.
+With `transfer.amount` equal to 10 and `transfer.held` equal to 30, `dest.cash` gains 10 and loses 30 in the same command, and its bound is checked once, on the net change of -20. An amount never reads a balance that the same update transfers (see Amounts That Depend on a Balance below). To use the result of a transfer, read it after the update, in the scenario or in a later update.
 
 A transfer that sits in a branch the command does not take (`if (transfer.more > 0) { origin.cash -> extra.cash : transfer.more; }` with `more` equal to 0) is skipped as a whole, so only the players of the transfers that execute need an identity. In the example the third participant may be left unidentified when `more` is 0, and the same holds on the native runtime, the Spring target and the TypeScript target. Likewise, on the native runtime and the Spring target, when a position's key has several parts and the parts are not all known yet, the key names no row until the transfer that uses it executes; a skipped transfer therefore never looks the row up. The TypeScript target does not yet accept a role player whose key has several parts.
 
@@ -2420,7 +2420,7 @@ Read as a snapshot, `c` receives half of the original `a`. Read one transfer aft
 State the amounts instead. A calculate computes them before `transaction { }` and the scenario passes them in:
 
 ```spp
-quantum update sweepHalf(Wallet, Savings) {
+quantum update sweepHalf(Wallet, Savings, Sweep) {
     wallet.cash -> savings.cash : sweep.amount;
 }
 ```
@@ -4996,7 +4996,7 @@ atomic calculate planBillPayment(BillPaymentFacts, BillPaymentAccount, BillPayme
         billPaymentPlan.outcome = BillOutcome.NOTHING_DUE;
     } else {
         billPaymentPlan.outcome = BillOutcome.ATTEMPT_PAYMENT;
-        billPaymentPlan.amount = billPaymentAccount.balance % amountModulus;
+        billPaymentPlan.amount = billPaymentAccount.balance % (DisplayBase * BillAmountWidthFactor);
     }
 }
 ```
@@ -5145,14 +5145,14 @@ Matching is then **reconciliation** of the two books. While the best bid price i
 
 ```spp
 ask.qty -> bid.qty : q;
-bid.claim -> bid.receive.balance : q - buyerFee;
-bid.claim -> market.baseFee.balance : buyerFee;
+bid.claim -> bid.receive.balance : q - fill.buyerFee;
+bid.claim -> market.baseFee.balance : fill.buyerFee;
 ask.claim -> ask.receive.balance : askNotional - feeFromClaim;
 ask.claim -> market.quoteFee.balance : feeFromClaim;
-if (p < bl.price) { market.cash -> bid.improvement : q * (bl.price - p); }
+if (fill.price < bl.price) { market.cash -> bid.improvement : q * (bl.price - fill.price); }
 ```
 
-Read the lines in order. The seller's `q` units repay the goods the market lent to the buyer's order. The buyer's claim pays out the goods, minus the buyer's fee, to the buyer's receiving account, and the fee to the market's fee account. The same happens on the seller's side with the money. If the buyer offered more than the trade price `p`, the difference (the **price improvement**) is returned from the market's cash. For every offset pair the net change of `market.cash` is zero.
+Read the lines in order. The seller's `q` units repay the goods the market lent to the buyer's order. The buyer's claim pays out the goods, minus the buyer's fee, to the buyer's receiving account, and the fee to the market's fee account. The same happens on the seller's side with the money. If the buyer offered more than the trade price `fill.price`, the difference (the **price improvement**) is returned from the market's cash. For every offset pair the net change of `market.cash` is zero.
 
 ![Figure 38.2 — One fill inside a reconciliation round](figures/part-07-advanced-cases/38-one-fill.svg)
 
@@ -6674,7 +6674,7 @@ atomic calculate priceAll(Cart) {
 - `a -> b : x` is the only way to change a quantum field. `=` and `+=` on one are compile errors.
 - `->` is legal only inside a `quantum update`: not in a calculate (`QUANTUM_TRANSFER_IN_CALCULATE`) and not in a scenario. A calculate computes the amounts into facts, the quantum update moves them and the scenario calls the update inside `transaction { }`.
 - A multi-leg movement is several transfers, one per line. There is no multi-leg syntax.
-- One update is one command and every read sees the positions as they were when it started. The amount `dest.cash` in `dest.cash -> origin.hold : dest.cash;` is the value the position held when the update began, whatever the statement order. To act on the result of a transfer, read it after the update. Inside the update only transfers, the control flow that selects them, block-local variables and new rows that are transfer endpoints are allowed (A-534). Block-local variables read their own running value, and a `check(expr)` constraint reads the value after the update's transfers. An amount or a condition must not read a position the same update transfers, directly or through a block-local variable: `a -> b : a / 2; a -> c : a / 2;` is ambiguous (a snapshot gives `c` half of the original, a sequential read a quarter). Amounts are parameters or results computed before the transaction (compile error `QUANTUM_AMOUNT_READS_POSITION`).
+- One update is one command and every read sees the positions as they were when it started. An earlier transfer of the same update does not change what a later statement reads. To act on the result of a transfer, read it after the update. Inside the update only transfers, the control flow that selects them, block-local variables and new rows that are transfer endpoints are allowed (A-534). Block-local variables read their own running value, and a `check(expr)` constraint reads the value after the update's transfers. An amount or a condition must not read a position the same update transfers, directly or through a block-local variable: `a -> b : a / 2; a -> c : a / 2;` is ambiguous (a snapshot gives `c` half of the original, a sequential read a quarter). Amounts are parameters or results computed before the transaction (compile error `QUANTUM_AMOUNT_READS_POSITION`).
 - A store that supports balance-dependent transfer amounts evaluates them against the command-start values. The typed and logical QService vote paths carry fixed deltas. Hosted VOTE evaluates the expression in each space. Chapter 20 lists the supported amount expressions and `SPP_QUANTUM_AMOUNT_UNSUPPORTED`.
 - Every debited position needs a call-site bound, `bounds { origin.cash: [0, null]; }`, where `[null, null]` means unlimited. Without it the compiler reports `SPP_QUANTUM_BOUND_REQUIRED`.
 - Reads and calculations that prepare inputs run before the transaction. A calculation followed by a quantum update on the same path inside the transaction raises `SPP_CALC_BEFORE_QUANTUM_IN_TRANSACTION` (warning by default, error with strict lint).
@@ -6691,7 +6691,7 @@ take Account as Origin;     take Account as Dest;
 Contract Transfer short transfer { long amount; }
 quantum update move(Origin, Dest, Transfer) {
     origin.cash -> dest.cash : transfer.amount;
-    dest.cash -> origin.hold : dest.cash;
+    dest.hold -> origin.hold : transfer.amount;
 }
 quantum update payBack(Origin, Dest, Transfer) {
     dest.cash -> origin.cash : transfer.amount;

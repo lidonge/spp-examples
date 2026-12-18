@@ -7,7 +7,7 @@ The compiler is the `spp-basic` CLI jar of a built S++ SDK (JDK 25):
 
     python3 tools/check_book_snippets.py --jar path/to/spp-basic-cli.jar [--only N] [--list]
 
-Exit status is the number of blocks that do not compile. A context with 'skip': '<reason>' (an S++ Enterprise example) is reported and not compiled. This check needs the SDK, so it is run by
+Exit status is the number of blocks that do not compile. A context with 'skip': '<reason>' (an S++ Enterprise example) is reported and not compiled; one with 'reject': '<CODE>' shows rejected code and must fail with that diagnostic. This check needs the SDK, so it is run by
 the book maintainer before a release and is not part of the Python-only CI job.
 """
 import argparse
@@ -88,6 +88,8 @@ def assemble(key, lang, code, library=None):
         out = {ext: text for ext, text in files.items() if text}
         out.update(context.get('extra', {}))
         return out
+    for before, after in context.get('rewrite', []):
+        code = code.replace(before, after)
     wrap = context.get('wrap')
     body = wrap.replace('{code}', code) if wrap else code
     files[lang] = (files[lang] + '\n' if files[lang] else '') + body
@@ -119,6 +121,9 @@ def compile_block(jar, java, key, lang, code, environment, library=None):
         done = subprocess.run(command, capture_output=True, text=True)
         lines = [l.strip() for l in (done.stdout + done.stderr).splitlines() if l.strip() and not l.lstrip().startswith(('[warn]', '{', 'at ', 'Caused')) ]
         ok = done.returncode == 0 and '"ok":true' in done.stdout
+        reject = CONTEXTS.get(key, {}).get('reject')
+        if reject:  # a block that shows rejected code: it must fail with exactly this diagnostic
+            ok = not ok and reject in done.stdout + done.stderr
         return ok, '\n'.join(lines[:8]) or (done.stdout + done.stderr)[-600:]
     finally:
         shutil.rmtree(work, ignore_errors=True)
