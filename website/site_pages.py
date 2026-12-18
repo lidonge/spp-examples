@@ -22,6 +22,7 @@ import demo_facts  # noqa: E402  one source of truth for the demo fact boxes
 
 GITHUB_EXAMPLES = 'https://github.com/lidonge/spp-examples'
 GITHUB_CREDIT_CARD = 'https://github.com/lidonge/spp-credit-card'
+CC_SANDBOX = 'https://sandbox.servpp.com/swagger-ui/index.html'
 PRIVACY_EMAIL = 'privacy@servpp.top'
 BILLING_EMAIL = 'billing@servpp.top'
 CARDDEMO_SOURCE = GITHUB_EXAMPLES + '/tree/main/demos/carddemo'
@@ -338,7 +339,7 @@ def home():
 
 <section class="band"><div class="wrap"><p class="kicker">Open source</p><h2>An open credit card platform, with S++ as the requirement.</h2>
 <p class="section-intro">An issuer-side credit card platform mapped to BIAN 14.0, Apache-2.0, on S++ Community: 24 domain packages, 138 scenarios, 347 S++ tests passing on the native runtime, on Spring Boot with MyBatis and on TypeScript.</p>
-<div class="btn-row"><a class="btn btn-dark" href="/credit-card/">Open credit card platform</a><a class="btn btn-outline" href="/get-started/">Get started</a></div></div></section>
+<div class="btn-row"><a class="btn btn-dark" href="/credit-card/">Open credit card platform</a><a class="btn btn-outline" href="{CC_SANDBOX}">Try the live API sandbox</a><a class="btn btn-outline" href="/get-started/">Get started</a></div></div></section>
 
 <section class="band band-dark"><div class="wrap"><p class="kicker">Live demos</p><h2>Try it yourself.</h2>
 <div class="grid grid-3">
@@ -1186,7 +1187,7 @@ def credit_card():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Open source &middot; Apache-2.0</p><h1>An open credit card platform. S++ is the requirement.</h1>
 <p class="lead">An issuer-side credit card platform written in S++ and mapped to BIAN 14.0. There is no separate rule catalogue to keep in step with the code: the S++ sources are the requirements, concise enough for a business reviewer to read. S++ is the language of value, and this is what it looks like in a regulated, value-moving industry.</p>
-<div class="btn-row"><a class="btn btn-primary" href="{GITHUB_CREDIT_CARD}">spp-credit-card on GitHub</a><a class="btn btn-outline" href="/demos/credit-card/">Read the walkthrough</a><a class="btn btn-outline" href="/get-started/">Get S++ Community</a></div></div></section>
+<div class="btn-row"><a class="btn btn-primary" href="{GITHUB_CREDIT_CARD}">spp-credit-card on GitHub</a><a class="btn btn-outline" href="{CC_SANDBOX}">Try the live API sandbox</a><a class="btn btn-outline" href="/demos/credit-card/">Read the walkthrough</a><a class="btn btn-outline" href="/get-started/">Get S++ Community</a></div></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Status</p><h2>Runs today on S++ Community.</h2>
 <div class="grid grid-3">
@@ -1195,7 +1196,11 @@ def credit_card():
 <div class="card"><div class="stat">Apache-2.0</div><p class="stat-label">licence; third-party sources keep their own, listed in the licence register</p></div></div>
 <p class="section-intro" style="margin-top:24px">Runs today on S++ Community: 24 domain packages and 138 scenarios compile on all three targets. The project reports 347 test cases across 35 files, all passing on native Java, Spring Boot with MyBatis (H2) and TypeScript on NestJS and Kysely (Node 22, PostgreSQL 16), with zero failures or skips. The S++ Enterprise deployment is planned, not yet available.</p></div></section>
 
-<section class="band band-white"><div class="wrap"><p class="kicker">Scope</p><h2>Issuer side, end to end.</h2>
+<section class="band band-white"><div class="wrap"><p class="kicker">Live sandbox</p><h2>Call the platform from your browser.</h2>
+<p class="section-intro">The sandbox runs the generated Spring Boot service with its OpenAPI description. Pick an operation, click <strong>Fill with AI</strong> to get a request that points at the demo records, then <strong>Execute</strong>. The data is demo data only and is reset every day at 03:00 UTC, so a one-time operation (activating a card, reversing a demo transaction) may already have been used until the next reset.</p>
+<div class="btn-row"><a class="btn btn-dark" href="{CC_SANDBOX}">Open the API sandbox</a></div></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Scope</p><h2>Issuer side, end to end.</h2>
 <ul>
 <li>Card accounts, authorization decisions, transaction posting, statements, interest, fees, payments, disputes, delinquency and rewards. Acquiring, terminals, switching and network operation are out of scope.</li>
 <li><strong>Credit and money.</strong> The credit line and the money are separate conservation spaces. Authorization hold, release, posting, payment, fees and interest are transfers in those spaces, and a reversal is the reverse transfer.</li>
