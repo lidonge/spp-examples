@@ -55,6 +55,12 @@ The finds that load participants are plain snapshot reads, inside or outside a t
 
 SPP has no `select for update`. The runtime locks at the write and at settlement, not at the find. Locking an ordinary record does not lock the wallet's quantum facts. The [transaction reads reference](../../references/spp-transaction-reads.md) describes the earlier read-locking design; this chapter reflects the current rule.
 
+## Bounded Automatic Retry
+
+A conflict or a rejection caused by a stale read is not a business failure, so the platform replays the step instead of reporting it. When an eligible serial step ends in `PERSISTENCE_VERSION_CONFLICT`, each attempt reads the rows again, computes the plan again and runs the transaction again. A step that ends in a quantum transfer is also replayed after that transfer's own `QUANTUM_BOUND_REJECTED`. This covers the common case in which a read-compute-transfer step computed an amount from a balance that another request changed before the transfer settled: the late request is rejected only because it saw an old balance, so it recomputes from the latest value and tries again.
+
+The number of replays after the first attempt is an APP setting, three by default; zero turns replay off. When the budget is used up, the caller receives the last result, and the technical error can be mapped to a status in APP. A `require` or check that itself names `QUANTUM_BOUND_REJECTED` is a business rule and is not replayed. Native, Spring MyBatis and TypeScript Nest targets all behave this way. See Appendix H for the keys.
+
 ## LOCAL: One Resource, One Commit
 
 Petstore's develop environment selects the LOCAL mode in its APP:

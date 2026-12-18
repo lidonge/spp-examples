@@ -78,6 +78,15 @@ mvn -pl :petstore-demo -am test -Dtest=PetstoreScenarioTest -Dsurefire.failIfNoS
 
 The first two build/compile but skip running tests. The third runs selected tests. package success alone does not prove regression. Latest Petstore acceptance records provide joint-regression commands.
 
+## Staged Checks and the Requirements View
+
+```bash
+spp-basic check --stage scenarios --source src/main/spp   # scenarios | model | flow | full
+spp-basic req --source src/main/spp --lang en --out requirements.md
+```
+
+`--stage` limits the check to the layer you have written (the default `full` also validates APP and PHY). `req` generates the requirements view from the sources. Chapter 28 describes the four-stage method that uses them.
+
 ## Local Web Application
 
 ```bash

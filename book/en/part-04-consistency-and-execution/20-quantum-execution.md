@@ -52,6 +52,41 @@ quantum update exchange(CustomerUsd, BankUsd, BankEur, CustomerEur, Deal) {
 
 Both transfers are one command, so both happen or neither does. No transfer leaves one asset and arrives in another, and the rate does not appear in the quantum update. The debited positions take their limits in the scenario's `bounds` block, as for any transfer.
 
+## Three Exchange Patterns
+
+Before writing quantum fields, decide which exchange pattern a scenario follows. The pattern fixes the shape of the transfers.
+
+**Free transfer.** One position gives to another, and nothing comes back in the same transaction: a top-up, a payment, a repayment. The points to settle are the bound (a lower bound of 0 forbids overdraft), the counterparty position, and the reversal, which is the opposite transfer.
+
+```spp
+quantum update payOrderFunds(Buyer, Merchant, Payment) {
+    buyer.wallet -> merchant.cash : payment.amount;
+}
+```
+
+**Matching (exchange).** Every purchase, sale or swap is two transfers in two different quantities, settled in one transaction: each side gives one asset and receives the other. The legs succeed or fail together. The price and both quantities are computed before the transaction, and a fee belongs in the same transaction, as a further transfer.
+
+```spp
+quantum update settleFill(Buyer, Seller, Fill) {
+    buyer.cash -> seller.cash : fill.cashAmount;
+    seller.units -> buyer.units : fill.unitAmount;
+}
+```
+
+**In between: pre-hold.** One side first moves a quantity into a reserved (held) position and receives a right, then the hold is settled or returned according to what actually happened. It looks like matching, but the counterparty is a right or a service, not the same kind of exchange with another account. A card authorization hold is the typical case: authorization moves `available` to `held`; the final posting moves `held` to the merchant's settlement position for the actual amount and returns the remainder; expiry returns the whole hold.
+
+```spp
+quantum update authorize(Card, Authorization) {
+    card.available -> card.held : authorization.amount;
+}
+quantum update capture(Card, Merchant, Posting) {
+    card.held -> merchant.settled : posting.actualAmount;
+    card.held -> card.available : posting.releasedAmount;
+}
+```
+
+Keep the hold in its own quantum field. Settlement and release are ordinary transfers, so a timeout is also a transfer. The remainder `releasedAmount` is computed before the transaction, never inside it. A scenario that fits none of the three should state which one it is closest to and how it differs. Whatever the pattern, every position has an explicit counterparty, so each conserved quantity sums to zero.
+
 ## Transfers Stay in Quantum Services
 
 The arrow appears only in a `quantum update`. A calculate computes amounts and a check decides admission; neither moves value. The compiler rejects a transfer inside a calculate with `QUANTUM_TRANSFER_IN_CALCULATE`, and a scenario cannot contain one at all. Scenarios only orchestrate: they call the quantum update inside `transaction { }`.
