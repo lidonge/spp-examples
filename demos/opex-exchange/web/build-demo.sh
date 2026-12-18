@@ -25,7 +25,10 @@ client="$m2/com/servpp/distributed/qservice-client/$V/qservice-client-$V.jar"   
 [[ -r "$client" ]] || { echo "missing $client" >&2; exit 2; }; platform+=("$client")
 tools="$m2/com/servpp/distributed/qservice-tools/$V/qservice-tools-$V.jar"   # hosted push sources (generator hook) + publisher
 [[ -r "$tools" ]] || { echo "missing $tools" >&2; exit 2; }
-for f in $(find "$m2/com/fasterxml/jackson" -name "*.jar" | grep -E "jackson-(core|databind|annotations)/" | grep -v sources); do platform+=("$f"); done
+for a in core databind annotations; do   # the newest release only: with several versions in lib/ the oldest one wins
+    f="$(find "$m2/com/fasterxml/jackson/core/jackson-$a" -name "jackson-$a-*.jar" | grep -vE -- '-(sources|javadoc|tests)\.jar$|-rc[0-9]' | sort -V | tail -1)"
+    [[ -r "$f" ]] || { echo "missing jackson-$a in $m2" >&2; exit 2; }; platform+=("$f")
+done
 platform+=("$m2/org/slf4j/slf4j-api/2.0.9/slf4j-api-2.0.9.jar")
 platform+=("$m2/org/jctools/jctools-core/4.0.7/jctools-core-4.0.7.jar")
 platform+=("$m2/org/agrona/agrona/2.7.2/agrona-2.7.2.jar")
