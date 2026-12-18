@@ -3008,6 +3008,39 @@ Interface technology never appears in SPP. A scenario is business behavior; its 
 
 `@parameter` selects the method (GET, POST, PUT, PATCH or DELETE; PUT without it), `@payload` maps path, query and body names to participant fields and back, and `@rejectionStatus` maps the rejection codes of a domain to statuses, with technical failures always 500. Names are checked at compile time. The generated OpenAPI carries the declared methods, query parameters and statuses, and a runtime dispatcher serves them. For the other direction, a PHY `remote` declaration with `adapter openApiClient` calls another REST service while the remote atomic stays unchanged in SPP and APP; business outcomes such as an absent party are mapped from status codes. Money travels as a plain decimal with its scale preserved (120.00 stays 120.00) in requests, responses and path or query values.
 
+### Several routes for one scenario
+
+A scenario may appear in more than one `@parameter`/`@payload` block. Each block is its own operation with its own path, method, tag and request and response projection, so one behavior can be served under several resources without touching the SPP:
+
+```text
+@parameter(path="Member/{memberId}/Loan/{loanId}/Retrieve", method="GET", tag="Member")
+@payload(request="Loan.memberNo=path.memberId, Loan.loanNo=path.loanId", response="LoanReference=Loan.loanNo")
+{ viewLoan; }
+
+@parameter(path="LoanDesk/{loanId}/Retrieve", method="GET", tag="LoanDesk")
+@payload(request="Loan.loanNo=path.loanId", response="LoanRecord.LoanReference=Loan.loanNo")
+{ viewLoan; }
+```
+
+- The first block is the primary operation. It keeps the scenario name as operation id and handler name, and its response projection is the one applied to in-process replies and `.spptest` replies.
+- A further block becomes operation `viewLoan_2`, then `viewLoan_3`, and so on. The native OpenAPI file marks each with `x-spp-scenario`, and the generated interface catalogue lists every block.
+- On the Spring and Nest targets a further block is emitted as a projected route, so it must state its `path` and a `@payload` request. Without them the target reports the block as unsupported.
+- Two blocks of one scenario that resolve to the same method and path are a compile error (the names of the placeholders do not matter). Earlier compilers ignored the second block silently. A block that declares only a `tag` is grouping, not an operation, and does not count.
+
+### Routes to scenarios with collection participants
+
+An explicit projection may target a scenario whose participants include a collection, such as `Scenario listOverdue(Member, Loan[])`. Request entries address single participants only. The route starts each collection participant empty and the scenario fills it with its own `find ... into`, exactly as on the native target. Without a response mapping the reply is the whole result, collections included. This works on the native, Spring/MyBatis and TypeScript Nest targets.
+
+### Exposing a standard API as a technical service
+
+Industries publish API catalogues of their own: resource-style paths, fixed wire names and a fixed grouping. S++ treats such a catalogue as a technical service, not as business logic. The route, the field mapping and the status mapping are all bound in APP, which intercepts the business scenario from outside (every business service is a `b*p`, and a technical service is another `b*p` placed around it). Three consequences follow:
+
+- The business `.spp` files do not change. The scenario keeps its business names and its rules; only APP knows the catalogue's vocabulary.
+- A catalogue that offers the same behavior under several resources is served by several blocks on the same scenario, as above, and a catalogue that returns lists is served by the collection routes above.
+- The catalogue's wire shapes come from `@payload` projections and its error statuses from `@rejectionStatus`, so the generated OpenAPI describes the catalogue's shapes while the logic underneath stays the one that the rest of the application uses.
+
+A facade built this way implements the catalogue's semantic API shapes for the operations it lists; it makes no claim of certification or conformance. Publish the list of covered operations next to the facade so that clients can see what is and is not served.
+
 ## Sharing PHY Settings Across Domains
 
 An application of several domains usually runs them on the same facilities: one database, one quantum store, one transaction engine. Instead of repeating those settings in every domain's PHY, declare them once in a *shared environment* and let each domain inherit it:

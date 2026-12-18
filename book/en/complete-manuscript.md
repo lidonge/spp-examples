@@ -3086,6 +3086,39 @@ Every target describes the operations the front end may call: the native runtime
 
 **Migrating existing clients.** A client that sent the earlier flat body must either move its values under the participant names or keep the original wire mapping: an explicit `@payload(request = "...")` on that scenario retains the mapping you wrote. A `GET` read with query parameters can be moved to the `POST` form one operation at a time (`GET /transfercase/preview-payment?gross=10` becomes `POST /transfercase/preview-payment` with `{"payment":{"gross":10}}`). A route whose plural changed needs the new path, or a `@parameter(path=...)` that pins the old one.
 
+### Several routes for one scenario
+
+A scenario may appear in more than one `@parameter`/`@payload` block. Each block is its own operation with its own path, method, tag and request and response projection, so one behavior can be served under several resources without touching the SPP:
+
+```text
+@parameter(path="Member/{memberId}/Loan/{loanId}/Retrieve", method="GET", tag="Member")
+@payload(request="Loan.memberNo=path.memberId, Loan.loanNo=path.loanId", response="LoanReference=Loan.loanNo")
+{ viewLoan; }
+
+@parameter(path="LoanDesk/{loanId}/Retrieve", method="GET", tag="LoanDesk")
+@payload(request="Loan.loanNo=path.loanId", response="LoanRecord.LoanReference=Loan.loanNo")
+{ viewLoan; }
+```
+
+- The first block is the primary operation. It keeps the scenario name as operation id and handler name, and its response projection is the one applied to in-process replies and `.spptest` replies.
+- A further block becomes operation `viewLoan_2`, then `viewLoan_3`, and so on. The native OpenAPI file marks each with `x-spp-scenario`, and the generated interface catalogue lists every block.
+- On the Spring and Nest targets a further block is emitted as a projected route, so it must state its `path` and a `@payload` request. Without them the target reports the block as unsupported.
+- Two blocks of one scenario that resolve to the same method and path are a compile error (the names of the placeholders do not matter). Earlier compilers ignored the second block silently. A block that declares only a `tag` is grouping, not an operation, and does not count.
+
+### Routes to scenarios with collection participants
+
+An explicit projection may target a scenario whose participants include a collection, such as `Scenario listOverdue(Member, Loan[])`. Request entries address single participants only. The route starts each collection participant empty and the scenario fills it with its own `find ... into`, exactly as on the native target. Without a response mapping the reply is the whole result, collections included. This works on the native, Spring/MyBatis and TypeScript Nest targets.
+
+### Exposing a standard API as a technical service
+
+Industries publish API catalogues of their own: resource-style paths, fixed wire names and a fixed grouping. S++ treats such a catalogue as a technical service, not as business logic. The route, the field mapping and the status mapping are all bound in APP, which intercepts the business scenario from outside (every business service is a `b*p`, and a technical service is another `b*p` placed around it). Three consequences follow:
+
+- The business `.spp` files do not change. The scenario keeps its business names and its rules; only APP knows the catalogue's vocabulary.
+- A catalogue that offers the same behavior under several resources is served by several blocks on the same scenario, as above, and a catalogue that returns lists is served by the collection routes above.
+- The catalogue's wire shapes come from `@payload` projections and its error statuses from `@rejectionStatus`, so the generated OpenAPI describes the catalogue's shapes while the logic underneath stays the one that the rest of the application uses.
+
+A facade built this way implements the catalogue's semantic API shapes for the operations it lists; it makes no claim of certification or conformance. Publish the list of covered operations next to the facade so that clients can see what is and is not served.
+
 ## Sharing PHY Settings Across Domains
 
 An application of several domains usually runs them on the same facilities: one database, one quantum store, one transaction engine. Instead of repeating those settings in every domain's PHY, declare them once in a *shared environment* and let each domain inherit it:
@@ -6851,7 +6884,7 @@ Rules that hold for every target:
 - A target translates the `.spptest` files, so the same cases run against each backend and compare HTTP status, reply, rejection and database state. The Nest target runs its Vitest suite with four workers so that PostgreSQL schema locks are not exhausted.
 - An APP query may use a performer fact or a reference path as its key (`owner.email == search.email`): native and Spring support it, TypeScript reports `TS_TARGET_UNSUPPORTED`. A transfer in a branch that is skipped needs no identity of its players on any target, and on Spring a composite key that is not complete names no row until its transfer executes (TypeScript does not yet accept a role player with a composite key).
 - Spring: a MyBatis query mapper named in APP must be under the `--source` directory.
-- OpenAPI: `@parameter(tag=...)` regroups operations; derived request bodies are grouped per participant, and `@payload` keeps a flat mapping (Chapter 22).
+- OpenAPI: `@parameter(tag=...)` regroups operations; derived request bodies are grouped per participant, and `@payload` keeps a flat mapping (Chapter 22). A scenario may be listed in several `@parameter`/`@payload` blocks, one operation per block (`<scenario>_2`, ...); two blocks with the same method and path are a compile error. Spring and Nest need an explicit `path` and `@payload` request on each further block, and accept explicit routes to scenarios with collection participants (Chapter 22).
 - Rules change in the S++ source, never in generated files.
 
 Build the compiler on JDK 25. The Spring target emits Java 21 bytecode by default.
