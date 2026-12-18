@@ -13,6 +13,10 @@ mkdir -p "$scratch/jars"
 if [[ ! -d "$upstream/.git" ]]; then
     git clone --depth 1 https://github.com/traccar/traccar.git "$upstream"
 fi
+if [[ $(git -C "$upstream" rev-parse HEAD) != "$commit" ]]; then
+    git -C "$upstream" fetch --quiet --depth 1 origin "$commit"
+    git -C "$upstream" checkout --quiet "$commit"
+fi
 [[ $(git -C "$upstream" rev-parse HEAD) == "$commit" ]]
 grep -q "Apache License" "$upstream/LICENSE.txt"
 cmp "$root/oracle/UPSTREAM-LICENSE" "$upstream/LICENSE.txt"
