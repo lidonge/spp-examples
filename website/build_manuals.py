@@ -72,7 +72,7 @@ def build_manuals(base, output, header, links_extension):
             if relative == 'sdk-tools/samples/tutorial/README.md':
                 # The parity runner lives in the public spp-basic repository, not in the published manuals.
                 source = source.replace('(../../../scripts/ts-parity/README.md)',
-                                        '(https://github.com/lidonge/spp-basic/blob/main/scripts/ts-parity/README.md)')
+                                        '(https://github.com/lidonge/spp-basic) (`scripts/ts-parity`)')
             body = md.convert(source)
             title = next(line[2:] for line in source.splitlines() if line.startswith('# '))
             assert md.repository_references == 0, f'Unpublished SDK reference: {relative}'
