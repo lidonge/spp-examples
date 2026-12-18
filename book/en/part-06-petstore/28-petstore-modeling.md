@@ -102,6 +102,64 @@ quantum update payOrderFunds(Buyer, Merchant, PaymentAgreement) {
 
 Notice what this update does not do. It does not look up the order total and it does not compute a discount. A calculation has already put the amount into `paymentAgreement.paymentAmount`. All rules sit in visible calculations and checks, in the order the scenario lists them. The updates only store or move what was prepared, so they can be implemented and tuned separately.
 
+## Model Top Down, One Stage at a Time
+
+The steps above can be written as S++ while you analyse, so the compiler checks each step. This is *recursive descent modelling*. Like a recursive descent parser, it starts at the top rule, here the scenario names, and every level expands the empty definitions left by the level above, until every service has an implementation. At the end of each stage the source files are the conclusion of that stage, and a requirements document can be generated from them.
+
+1. **Scenarios and results.** Write the `domain` and every scenario as an empty definition with no parameters. Describe the completion result in a doc comment and cite the requirement with `@source`.
+2. **Participants, roles and quantum fields.** Define the entities and roles. Ordinary fields can stay incomplete, but the quantum fields must be complete: type, bounds, counterparty, and whether the position is real or virtual.
+3. **Service flow.** Give each scenario its parameters, and write its internal flow: call order and transaction boundary. Write the quantum updates in full. Other atomic services are declared with empty bodies. Add only the ordinary fields that the flow needs, such as lookup keys.
+4. **The remaining services.** Fill in the calculations and checks, one rule at a time, citing the source of each rule, and complete the ordinary fields (type, precision, nullability).
+
+A wallet top-up shows the first three stages. Stage 1 is only a name and a result:
+
+```spp
+domain wallet;
+
+/**
+ * The wallet is credited and the top-up is recorded.
+ * @source Wallet requirements 1
+ */
+Scenario postTopUp() { }
+```
+
+Stage 2 adds the participants. The quantum fields carry their meaning in doc comments, which have no runtime effect but appear in the requirements view:
+
+```spp
+Entity Wallet {
+    String code;
+    /**
+     * @bounds [0, null]
+     * @counterparty Funding.cash
+     * @position real
+     */
+    quantum long balance;
+}
+Entity Funding { String code; quantum long cash; }
+Role WalletRole short wallet;   take Wallet as WalletRole;
+Role FundingRole short funding; take Funding as FundingRole;
+```
+
+Stage 3 writes the flow and the quantum update, and leaves the check as an empty declaration to implement in stage 4:
+
+```spp
+Contract TopUp short topUp { long amount; }
+atomic check checkTopUp(TopUp) { }   // empty: implemented in stage 4
+quantum update creditWallet(FundingRole, WalletRole, TopUp) {
+    funding.cash -> wallet.balance : topUp.amount;
+}
+Scenario postTopUp(FundingRole, WalletRole, TopUp) {
+    findWallet;
+    identify(wallet);
+    checkTopUp;
+    transaction {
+        creditWallet bounds { funding.cash: [null, null]; wallet.balance: [0, null]; };
+    }
+}
+```
+
+Run `spp-basic check --stage scenarios|model|flow|full --source DIR` after each stage (`full` is the default and also validates the APP and PHY mappings). The earlier stages still run the usual language checks on what has been written: service calls, quantum assignments, debit bounds, and the rule that amounts are computed before the transfer. `spp-basic req --source DIR --lang en --out requirements.md` generates a Markdown requirements view from the same sources: scenario results, participants, the quantum ledger (bounds, counterparties, real or virtual), ordered calls and transaction boundaries, a transfer table, services that are still empty, and the cited sources with file and line. Because the document is generated, it cannot drift from the code.
+
 ## Role-Based Reuse
 
 Because services take roles, not concrete classes, one service can serve several players. The quotation calculation reads three things: the buyer's tier, the goods price and the cart-line quantity. It does not care whether the buyer is a person, a company account or a test fixture.

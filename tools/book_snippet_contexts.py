@@ -197,8 +197,8 @@ CONTEXTS = {
         'phy': LEDGER_PHY},
     '19-transactions.md#3': {'demo': 'demos/petstore/src/main/spp', 'domain': 'petshop', 'files': {'spp': 'petshop/reservation/petshop-scene-reserveShopPet.spp'},
         'wrap': 'Scenario reserveShopPet(Buyer, Goods, StockLine[], PetReservationAgreement) {\n{code}\n}'},
-    '20-quantum-execution.md#8': {'spp': SLIP + SLIP_SCENARIO, 'app': SLIP_APP, 'phy': LEDGER_PHY},
-    '20-quantum-execution.md#9': {'spp': SLIP + SLIP_SCENARIO, 'app': SLIP_APP, 'phy': LEDGER_PHY},
+    '20-quantum-execution.md#11': {'spp': SLIP + SLIP_SCENARIO, 'app': SLIP_APP, 'phy': LEDGER_PHY},
+    '20-quantum-execution.md#12': {'spp': SLIP + SLIP_SCENARIO, 'app': SLIP_APP, 'phy': LEDGER_PHY},
     '20-quantum-execution.md#1': {'spp': MOVE.replace('long amount;', 'long amount; long held;') + 'Scenario host(Origin, Dest, Transfer) { transaction { move bounds { origin.cash: [0, null]; dest.cash: [0, null]; }; } }\n',
                                   'app': MOVE_APP, 'phy': LEDGER_PHY},
     '21-recovery.md#1': {'skip': 'S++ Enterprise example: APP compensation rules are refused by the Community CLI', 'spp': 'Contract Wallet short wallet { long credit; }\nContract Stock short stock { long available; }\nContract SalesOrder short salesOrder { long total; }\n'
@@ -288,13 +288,13 @@ CONTEXTS.update({
     '19-transactions.md#2': {'spp': REFUND, 'app': REFUND_APP, 'phy': LEDGER_PHY},
     '20-quantum-execution.md#2': {'spp': FX, 'app': FX_APP, 'phy': LEDGER_PHY,
         'wrap': '{code}\nScenario host(CustomerUsd, BankUsd, BankEur, CustomerEur, Deal) { transaction { exchange bounds { customerUsd.balance: [0, null]; bankEur.balance: [0, null]; }; } }'},
-    '20-quantum-execution.md#3': {'reject': 'QUANTUM_AMOUNT_READS_POSITION', 'spp': 'Entity Account { String code; quantum long a; quantum long b; quantum long c; }\nContract Req short req { long n; }\n',
+    '20-quantum-execution.md#6': {'reject': 'QUANTUM_AMOUNT_READS_POSITION', 'spp': 'Entity Account { String code; quantum long a; quantum long b; quantum long c; }\nContract Req short req { long n; }\n',
         'app': ledger_app('table ACCOUNT(Account) { primarykey(Account.code); }', repos='repository account where (code == account.code) using records findAccount;'), 'phy': LEDGER_PHY,
         'wrap': 'quantum update split(Account, Req) {\n{code}\n}\nScenario host(Account, Req) { transaction { split bounds { account.a: [0, null]; }; } }',
         'rewrite': [('a ->', 'account.a ->'), ('-> b', '-> account.b'), ('-> c', '-> account.c'), (': a /', ': account.a /')]},
-    '20-quantum-execution.md#4': {'spp': SWEEP, 'app': SWEEP_APP, 'phy': LEDGER_PHY,
+    '20-quantum-execution.md#7': {'spp': SWEEP, 'app': SWEEP_APP, 'phy': LEDGER_PHY,
         'wrap': '{code}\nScenario host(Wallet, Savings, Sweep) { transaction { sweepHalf bounds { wallet.cash: [0, null]; }; } }'},
-    '20-quantum-execution.md#5': {'spp': FEE_PAY, 'app': FEE_PAY_APP, 'phy': LEDGER_PHY,
+    '20-quantum-execution.md#8': {'spp': FEE_PAY, 'app': FEE_PAY_APP, 'phy': LEDGER_PHY,
         'wrap': '{code}\nScenario host(Origin, Dest, Bank, Payment) { transaction { payWithFee bounds { origin.cash: [0, null]; }; } }'},
     '22-generation-and-runtime.md#1': {'spp': SHARED_ENV_SPP, 'app': SHARED_ENV_APP, 'siblings': ['22-generation-and-runtime.md#2'], 'environment': 'develop'},
     '22-generation-and-runtime.md#2': {'spp': SHARED_ENV_SPP, 'app': SHARED_ENV_APP, 'siblings': ['22-generation-and-runtime.md#1'], 'environment': 'develop'},
@@ -303,4 +303,30 @@ CONTEXTS.update({
     '23-separation-benefits.md#3': {'spp': SERIAL_SPP, 'siblings': ['23-separation-benefits.md#2']},
     '27-operations-and-evolution.md#2': {'spp': LOAN_SPP, 'phy': 'phy { i18n { resources: "."; } }\n',
         'extra': {'zh-CN.properties': 'LOAN_ISSUED=贷款 {account} 已发放 {amount} 元\n'}},
+})
+
+# Exchange patterns (chapter 20) and the staged-modelling example (chapter 28)
+PATTERN_SPP = ('Entity Party { String code; quantum long wallet; quantum long cash; quantum long units; quantum long available; quantum long held; quantum long settled; }\n'
+               'Role Buyer short buyer;   Role Merchant short merchant;   Role Seller short seller;   Role Card short card;\n'
+               'take Party as Buyer;   take Party as Merchant;   take Party as Seller;   take Party as Card;\n'
+               'Contract Payment short payment { long amount; }\n'
+               'Contract Fill short fill { long cashAmount; long unitAmount; }\n'
+               'Contract Authorization short authorization { long amount; }\n'
+               'Contract Posting short posting { long actualAmount; long releasedAmount; }\n')
+PATTERN_APP = ledger_app('table PARTY(Party) { primarykey(Party.code); }',
+                         repos='repository party where (code == party.code) using records findParty;',
+                         plays=''.join(f'play {r} by bk.Party {{ code = code; wallet = wallet; cash = cash; units = units; available = available; held = held; settled = settled; }}\n'
+                                       for r in ('Buyer', 'Merchant', 'Seller', 'Card')))
+WALLET_APP = ledger_app('table WALLET(Wallet) { primarykey(Wallet.code); } table FUNDING(Funding) { primarykey(Funding.code); }',
+                        repos='repository wallet where (code == wallet.code) using records findWallet;\n        repository funding where (code == funding.code) using records findFunding;',
+                        plays='play WalletRole by bk.Wallet { code = code; balance = balance; }\nplay FundingRole by bk.Funding { code = code; cash = cash; }')
+CONTEXTS.update({
+    '20-quantum-execution.md#3': {'spp': PATTERN_SPP, 'app': PATTERN_APP, 'phy': LEDGER_PHY,
+        'wrap': '{code}\nScenario host(Buyer, Merchant, Payment) { transaction { payOrderFunds bounds { buyer.wallet: [0, null]; }; } }'},
+    '20-quantum-execution.md#4': {'spp': PATTERN_SPP, 'app': PATTERN_APP, 'phy': LEDGER_PHY,
+        'wrap': '{code}\nScenario host(Buyer, Seller, Fill) { transaction { settleFill bounds { buyer.cash: [0, null]; seller.units: [0, null]; }; } }'},
+    '20-quantum-execution.md#5': {'spp': PATTERN_SPP, 'app': PATTERN_APP, 'phy': LEDGER_PHY,
+        'wrap': '{code}\nScenario host(Card, Merchant, Authorization, Posting) { transaction { authorize bounds { card.available: [0, null]; }; capture bounds { card.held: [0, null]; }; } }'},
+    '28-petstore-modeling.md#5': {'siblings': ['28-petstore-modeling.md#6'], 'app': WALLET_APP, 'phy': LEDGER_PHY},
+    '28-petstore-modeling.md#6': {'siblings': ['28-petstore-modeling.md#5'], 'app': WALLET_APP, 'phy': LEDGER_PHY},
 })
