@@ -166,6 +166,46 @@ For tables with `readCache: caffeine` or `readCache: valkey`, a replica query ca
 
 A custom selector declares `TechnicalService.Capability.SELECT_READ_SOURCE` and calls `event.call().useReadSource(ReadSource.primary())` or supplies `ReadSource.of(dataSource)`. Only one selector may bind to a query, in `before`, and it cannot also call `complete`. Using a pooled source inside a transaction that already holds a connection fails. The implementation owns the consistency decision.
 
+### Accept a write now, commit it later
+
+Some writes may be acknowledged as soon as they are safely recorded and committed a moment later: an audit entry, a usage record, a notification row. The S++ does not change. Which service runs this way is a technical decision, so APP names it. A compiler switch could not tell a business journal from any other write; an interception names the exact service.
+
+A scenario records an entry:
+
+```spp
+Entity Entry { String ref; long amount; }
+Contract Report short report { String ref; long amount; }
+atomic calculate prepareEntry(Report, Entry) {
+    entry.ref = report.ref;
+    entry.amount = report.amount;
+}
+Scenario record(Report, Entry) {
+    prepareEntry;
+    transaction { insertEntry; }
+}
+```
+
+Run as it stands, `insertEntry` commits inside the scenario's transaction. To accept the insert on local disk and commit it in the background, APP declares a technical service and intercepts the implicit insert before it runs.
+
+```app
+technical services { backgroundWrites; }
+intercept insertEntry { before: backgroundWrites; }
+```
+
+PHY binds the class.
+
+```phy
+technical service backgroundWrites {
+    implementation: "com.servpp.service.technical.DurableAsyncService";
+}
+```
+
+The hook appends the call's arguments to a persistent log owned by the application, hands the call to a worker pool and lets the caller continue. The worker commits the insert in its own transaction and marks the log entry done. After a restart the unfinished entries run again without waiting for another call. Remove the binding and the same S++ runs again, with the insert committing in the caller's transaction. The hook changes when the row appears, never what the business means.
+
+Know what you accept. The caller's acknowledgement means "recorded", not "committed". A later rollback or retry of the scenario cannot cancel an accepted call, and a read right after the call may not see the row yet. Delivery is at least once, so choose a key that is stable across business retries; a duplicate key is acknowledged as an insert that is already committed. The row must be self-contained: no quantum updates, no participant projections, no state that belongs to the caller. The portable binding covers a direct single-row insert with one serializable argument. Thread count, log directory and whether log writes are forced to disk are properties of the component (`spp.async.threads`, `spp.async.dir`, `spp.async.fsync`), not of APP. The log holds the arguments in plain text, so protect its directory like the database. Generated test fixtures wait for the background writes after each request, so the next assertion sees the row; production calls never wait.
+
+This is the pattern for any change of execution: asynchronous, routed, answered from a cache. A technical service intercepts the one business service concerned, and nothing in S++ or in the compiler decides which service that is.
+
 ### Implementer: A Wrapper Below
 
 An implementer is the opposite shape. The S++ declaration is the outward interface and its appearance is fixed; only the inner implementation is swapped. The declaration states the semantics, and whatever sits inside must honour them.

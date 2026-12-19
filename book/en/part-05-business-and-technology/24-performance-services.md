@@ -34,6 +34,28 @@ Three rules keep a cache honest:
 
 *Figure 24.1 — Three cache scopes around an unchanged role query.*
 
+## Cache a Table by Key in APP
+
+A table that is read by primary key far more often than it is written, such as rates, fees or product facts, can name a cache in its APP mapping. The scenario still calls the same find. The generated code answers from the cache when it can.
+
+```app
+tables entities {
+    table FEE(Fee) {
+        readCache: caffeine;
+        primarykey(Fee.code);
+    }
+}
+```
+
+The default is no cache. The value names where the rows are kept: `invocation` (the rows one scenario call has already read), `caffeine` (all calls of this process) or `valkey` (all processes that share one server). Size, time-to-live and server address stay in the cache component's own configuration. The rules that keep it honest are the ones above, made mechanical:
+
+- **A commit invalidates exactly the tables it wrote.** The table gets a new epoch, so a row read before the commit is never found after it. A rollback invalidates nothing.
+- **A transaction sees its own writes.** Until it commits, it neither reads from the cache nor fills it for a table it has written.
+- **Locked reads and quantum positions never use the cache.** A `for update` read goes to the database, and balances are read through the quantum store as before.
+- **Only S++ writers are tracked.** A row changed by hand or by another system appears after the time-to-live, so such a table should not be cached.
+
+The table needs a primary key and the default version-column concurrency.
+
 ## On-Demand Queries Reduce Read Sets
 
 A role can expose many facts while one service needs only a few. Because the compiler sees every service that uses a role, it can work out which facts are actually needed, and the query can fetch only those. This is a design (Appendix C13), not a finished feature.

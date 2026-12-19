@@ -27,6 +27,17 @@ LEDGER_PHY = '''phy { environment develop {
 } }
 '''
 
+ASYNC_SPP = 'Entity Entry { String ref; long amount; }\nContract Report short report { String ref; long amount; }\natomic calculate prepareEntry(Report, Entry) { entry.ref = report.ref; entry.amount = report.amount; }\nScenario record(Report, Entry) { prepareEntry; transaction { insertEntry; } }\n'
+ASYNC_APP_BASE = 'application bkApp { environment develop { deploy bk; transactions { mode: LOCAL; resource: bkRes; } } }\ntables entities { table ENTRY(Entry) { primarykey(Entry.ref); } }\ntransactions { default at resource bkRes; }\nscope { local { persist entry insert keys (ref) insertEntry; record; } }\n'
+ASYNC_HOOK = 'technical services { backgroundWrites; }\nintercept insertEntry { before: backgroundWrites; }\n'
+ASYNC_PHY_HEAD = '''phy { environment develop {
+    repository records { adapter jdbcObjectRepository; config default = true; config appDdlTables = true;
+        config datasourceUrl = "jdbc:h2:mem:l;DB_CLOSE_DELAY=-1"; config driverClassName = "org.h2.Driver"; config table = "records"; }
+    backend ledgerDb { adapter localJdbc; at bkRes; repository records;
+        config datasourceUrl = "jdbc:h2:mem:l;DB_CLOSE_DELAY=-1"; config driverClassName = "org.h2.Driver"; }
+'''
+ASYNC_PHY_BIND = '    technical service backgroundWrites { implementation: "com.servpp.service.technical.DurableAsyncService"; }\n} }\n'
+
 MARKET_APP = ledger_app('table MARKET(MarketAccount) { primarykey(MarketAccount.symbol); } table POT(Pot) { primarykey(Pot.code); }',
                         repos='repository market where (symbol == market.symbol) using records findMarketAccount;\n'
                               '        repository pot where (code == pot.code) using records findPot;')
@@ -212,9 +223,18 @@ CONTEXTS = {
                                        'phy': PLAIN_PHY},
     '22-generation-and-runtime.md#3': {'basic': 'generator/src/test/resources/opex-trading-v011', 'domain': 'opexv11', 'files': {'app': 'opexv11.app'},
                                        'app': OPEX_APP_HEAD + OPEX_APP_TAIL},
+    '17-scenarios.md#3': {'app': ledger_app('table ACCOUNT(Account) { primarykey(Account.code); } table ENTRY(Entry) { primarykey(Entry.ref); }', repos='pay;',
+                                            plays='play Origin by bk.Account { code = code; cash = cash; allowance = allowance; used = used; }\nplay Dest by bk.Account { code = code; cash = cash; allowance = allowance; used = used; }'),
+                          'phy': LEDGER_PHY},
     '23-separation-benefits.md#4': {'spp': READ_SOURCE_SPP, 'app': READ_SOURCE_APP, 'phy': READ_SOURCE_PHY, 'siblings': ['23-separation-benefits.md#5']},
     '23-separation-benefits.md#5': {'spp': READ_SOURCE_SPP, 'app': READ_SOURCE_APP, 'phy': READ_SOURCE_PHY, 'siblings': ['23-separation-benefits.md#4']},
-    '23-separation-benefits.md#7': {'siblings': ['23-separation-benefits.md#6']},
+    '23-separation-benefits.md#10': {'siblings': ['23-separation-benefits.md#9']},
+    '23-separation-benefits.md#6': {'app': ASYNC_APP_BASE + ASYNC_HOOK, 'phy': ASYNC_PHY_HEAD + ASYNC_PHY_BIND},
+    '23-separation-benefits.md#7': {'spp': ASYNC_SPP, 'app': ASYNC_APP_BASE, 'phy': ASYNC_PHY_HEAD + ASYNC_PHY_BIND},
+    '23-separation-benefits.md#8': {'spp': ASYNC_SPP, 'app': ASYNC_APP_BASE + ASYNC_HOOK, 'phy': ASYNC_PHY_HEAD, 'wrap': '{code}\n} }'},
+    '24-performance-services.md#0': {'spp': 'Entity Fee { String code; decimal(15,2) rate; }\nContract Ask short ask { String code; }\nScenario lookup(Fee, Ask) { findFee; identify(fee); transaction { updateFee; } }\n',
+                                     'app': 'application bkApp { environment develop { deploy bk; transactions { mode: LOCAL; resource: bkRes; } } }\ntransactions { default at resource bkRes; }\nscope { local { repository fee where (code == fee.code) using records findFee; lookup; } }\n',
+                                     'phy': ASYNC_PHY_HEAD + '} }\n'},
     '27-operations-and-evolution.md#0': {'spp': TECH_SPP, 'siblings': ['27-operations-and-evolution.md#1']},
     '27-operations-and-evolution.md#1': {'spp': TECH_SPP, 'siblings': ['27-operations-and-evolution.md#0']},
     '36-carddemo.md#1': {'by_line': True},
