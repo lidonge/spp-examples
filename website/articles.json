@@ -1,5 +1,12 @@
 [
   {
+    "slug": "whats-new-community-background-inserts-shared-members",
+    "title": "What’s New in S++ Community: Durable Background Inserts, Shared Collection Members and a Native Read Cache",
+    "description": "Durable background inserts through a technical service, collection members shared by several arrays, native Caffeine caching of repository queries and Spring MyBatis fixes.",
+    "date": "2026-12-19",
+    "file": "whats-new-community-background-inserts-shared-members.md"
+  },
+  {
     "slug": "whats-new-26-12-2",
     "title": "What’s New in S++ 26.12.2",
     "description": "Released 2026-12-15. QService adds a standalone shared gateway with per-application credentials, namespace grants and isolated request keys.",
