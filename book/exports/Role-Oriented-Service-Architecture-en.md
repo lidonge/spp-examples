@@ -1105,6 +1105,28 @@ repository rows where (groupCode == HOME and sequence >= FIRST) homeFrom;
 
 with `const String HOME = "H";` and `const int FIRST = 2;` declared in the SPP source. The constant may be a string, a number or a boolean. It cannot be used with `in`, and there is no inline literal: declare a named `const`.
 
+A where-term may also name a fact of a role's performer, or follow a reference from one participant to another. Suppose a `Member` role plays a `Person` entity (`take Person as Member { mapsame; }`), so the member stores only its code and the current email belongs to the person, and a `Ticket` contract has an `owner` of type `Member`. Two queries find rows by those facts:
+
+```text
+repository member where (email == search.email) using records byEmail;
+repository ticket where (owner.email == search.email) using records byOwner;
+```
+
+The first finds a member by the performer's indexed email. The second follows the ticket's owner to the member and then to the same person; a longer path such as `member.account.number` follows two declared foreign keys. Every step must be single-valued. A missing link matches nothing, and an unknown path, an ambiguous performer or a missing key mapping is the compile error `QUERY_COLUMN_UNKNOWN`. The tables beside it declare the keys that make the lookup indexed:
+
+```text
+tables entities { table PEOPLE(Person) { primarykey(Person.code); unique index byContact(Person.email); } }
+tables contracts {
+    table TICKETS(Ticket) {
+        primarykey(Ticket.number);
+        foreignkey(Ticket.owner) references Member;
+        index byAssignee(Ticket.owner);
+    }
+}
+```
+
+Declare an index on the table that owns the final fact (`Person.email`) and on each referencing foreign key or mapped performer key, unless the primary key or another declared index already supplies the leading columns; a missing prefix is `QUERY_NOT_INDEXED` or `QUERY_RANGE_ORDER`. Joined keys accept `==` and `in`; range and tuple bounds stay on the result table. The result rows keep the ordering, limit and read revision of the result table, so a later update or delete of a found row is checked against the revision that was read. The native runtime and the Spring target support local foreign keys and mapped performer keys (the native runtime also a cross-domain reference on the same database); the TypeScript target stops with `TS_TARGET_UNSUPPORTED` for such a predicate.
+
 ## Drawing the Line: Three Examples
 
 - **Order numbers.** A number that the buyer sees and quotes on the phone has business use, so it can belong to SPP. An internal storage key, used only by the database, is supplied by the compiler and the runtime. The business model does not declare a technical ID for it.
@@ -1374,7 +1396,7 @@ Goods is an intrinsic member of OrderLine. The mapping says: the order line's `n
 
 Three shorthand forms exist:
 
-- `mapsame;` maps every field that has the same name and a compatible type in both. It must be written; an empty `take { }` block does not imply it. Loading `Product.name` does not by itself make it `Goods.name`.
+- `mapsame;` maps every field that has the same name and a compatible type in both. It must be written; an empty `take { }` block does not imply it. Loading `Product.name` does not by itself make it `Goods.name`. When the player's fact is a quantum fact (a balance) and the role's field of the same name and type is a plain one, `take Account as View { mapsame; }` copies the value the position currently holds into the plain field, which is how a role can show a balance. The copy goes one way only: a quantum fact of the role is never filled by a `take`; a balance moves only by a transfer. The same rule holds when a take is used as a value (`held = account;`): if the take would map a quantum fact of the player onto a quantum fact of the role, the compiler rejects it (`A take copies no quantum fact: ...`), because a quantum fact of a role is the position of its player, not a copy of a value. Leave that fact out of the take, or map it to a plain role fact.
 - `takeall;` imports all source properties into the role. It still works, but new models should prefer a complete role declaration, so that the facts services depend on stay visible.
 - Collections keep the identity of each element. A list of goods is not turned into one scalar player. When several members share a type, they still need explicit names.
 
@@ -1989,6 +2011,46 @@ Scenario sortOut = classify;
 
 A scenario should match a named activity. A generic entry such as `processOrder(command)` that switches on a command string hides the eligibility rules and the participants of each activity inside branches. Separate entries for payment, shipping and returns each state their own participants, checks and transaction. A reviewer can read one scenario and know exactly what that activity does.
 
+## Keep a Transfer Scenario Small
+
+A scenario that moves a quantity with a quantum update should write little else. Inside its transaction it moves the quantity and records the business fact that the movement happened: the payment, the booking, the entry. That record is the business's own document, and a reviewer or auditor needs it. Every other ordinary insert or update in the same transaction needs a reason of the same kind, a business document or rule that requires the row. Without one, remove it. Each extra write is one more row that concurrent transfers have to agree on, and one more thing to roll back.
+
+The common extra write is a limit or a counter that constrains the transfer: a daily allowance, a count of uses, a free quota. Do not keep it in an ordinary row that each transfer reads, checks and updates under an optimistic version. Competing transfers then collide on that row even when they touch different accounts. Make the limit a quantum position and let the transfer consume it. The position is debited by the amount, and the bound at the call refuses the transfer that would exceed it. A tier or a counter that only grows is a position that is credited.
+
+```spp
+Entity Account { String code; quantum long cash; quantum long allowance; quantum long used; }
+Entity Entry { String ref; String payer; String payee; long amount; }
+Role Origin short origin;   Role Dest short dest;
+take Account as Origin;     take Account as Dest;
+Enum Rej { BAD_AMOUNT }
+Contract Payment short payment { String ref; long amount; }
+atomic check positive(Payment) { require(payment.amount > 0, Rej.BAD_AMOUNT); }
+atomic calculate prepareEntry(Origin, Dest, Payment, Entry) {
+    entry.ref = payment.ref;
+    entry.payer = origin.code;
+    entry.payee = dest.code;
+    entry.amount = payment.amount;
+}
+quantum update spend(Origin, Dest, Payment) {
+    origin.cash -> dest.cash : payment.amount;
+    origin.allowance -> origin.used : payment.amount;
+}
+Scenario pay(Origin, Dest, Payment, Entry) {
+    positive;
+    findOrigin; findDest;
+    identify(origin); identify(dest);
+    prepareEntry;
+    transaction {
+        spend bounds { origin.cash: [0, null]; origin.allowance: [0, null]; };
+        insertEntry;
+    }
+}
+```
+
+`spend` moves the cash and consumes the allowance in one command. The scenario states the bound on each debited position, `origin.cash` and `origin.allowance`, so a payment beyond either limit is rejected at settlement and nothing moves. The only ordinary write is `insertEntry`, the payment record. There is no allowance row to read, compare and update. Replenishing the allowance each day is another transfer, from a position that issues it.
+
+Ask of every ordinary write in a transfer scenario: which business document or rule needs this row? If the answer is "it holds a count or a limit for the transfer", model it as a quantum position with a bound. If the answer is "it records what happened", keep it as the last step of the transaction. If there is no answer, delete it.
+
 Scenarios turn combinations of services into readable business narratives. The next part explains the identity, storage, transactions and resources that make them run correctly.
 
 
@@ -2159,6 +2221,12 @@ The finds that load participants are plain snapshot reads, inside or outside a t
 |Query the APP declares `locked`|Keeps its row lock, because the application asked for it; declare it only on one scalar key|
 
 SPP has no `select for update`. The runtime locks at the write and at settlement, not at the find. Locking an ordinary record does not lock the wallet's quantum facts. The [transaction reads reference](../references/spp-transaction-reads.md) describes the earlier read-locking design; this chapter reflects the current rule.
+
+## Bounded Automatic Retry
+
+A conflict or a rejection caused by a stale read is not a business failure, so the platform replays the step instead of reporting it. When an eligible serial step ends in `PERSISTENCE_VERSION_CONFLICT`, each attempt reads the rows again, computes the plan again and runs the transaction again. A step that ends in a quantum transfer is also replayed after that transfer's own `QUANTUM_BOUND_REJECTED`. This covers the common case in which a read-compute-transfer step computed an amount from a balance that another request changed before the transfer settled: the late request is rejected only because it saw an old balance, so it recomputes from the latest value and tries again.
+
+The number of replays after the first attempt is an APP setting, three by default; zero turns replay off. When the budget is used up, the caller receives the last result, and the technical error can be mapped to a status in APP. A `require` or check that itself names `QUANTUM_BOUND_REJECTED` is a business rule and is not replayed. Native, Spring MyBatis and TypeScript Nest targets all behave this way. See Appendix H for the keys.
 
 ## LOCAL: One Resource, One Commit
 
@@ -2352,16 +2420,18 @@ The service states the relationship: *from where, to where, how much*. It says n
 
 ## One Update Is One Command
 
-A `quantum update` is executed as one command. Every amount that reads a quantum field reads the value the position held when the command started, whatever the order of the statements. An earlier transfer of the same update does not change what a later statement reads:
+A `quantum update` is executed as one command. Every read inside it sees the positions as they were when the command started, whatever the order of the statements, so an earlier transfer of the same update does not change what a later statement reads. The legs net as one group:
 
 ```spp
 quantum update move(Origin, Dest, Transfer) {
     origin.cash -> dest.cash : transfer.amount;
-    dest.cash -> origin.hold : dest.cash;
+    dest.cash -> origin.hold : transfer.held;
 }
 ```
 
-With `dest.cash` equal to 30 and `transfer.amount` equal to 10, the second transfer moves 30, the old value, not 40. The legs of the command net as one group, and the bounds are checked once on the net result. To use the result of a transfer, read it after the update, in the scenario or in a later update.
+With `transfer.amount` equal to 10 and `transfer.held` equal to 30, `dest.cash` gains 10 and loses 30 in the same command, and its bound is checked once, on the net change of -20. An amount never reads a balance that the same update transfers (see Amounts That Depend on a Balance below). To use the result of a transfer, read it after the update, in the scenario or in a later update.
+
+A transfer that sits in a branch the command does not take (`if (transfer.more > 0) { origin.cash -> extra.cash : transfer.more; }` with `more` equal to 0) is skipped as a whole, so only the players of the transfers that execute need an identity. In the example the third participant may be left unidentified when `more` is 0, and the same holds on the native runtime, the Spring target and the TypeScript target. Likewise, on the native runtime and the Spring target, when a position's key has several parts and the parts are not all known yet, the key names no row until the transfer that uses it executes; a skipped transfer therefore never looks the row up. The TypeScript target does not yet accept a role player whose key has several parts.
 
 ## Exchanging One Asset for Another
 
@@ -2375,6 +2445,41 @@ quantum update exchange(CustomerUsd, BankUsd, BankEur, CustomerEur, Deal) {
 ```
 
 Both transfers are one command, so both happen or neither does. No transfer leaves one asset and arrives in another, and the rate does not appear in the quantum update. The debited positions take their limits in the scenario's `bounds` block, as for any transfer.
+
+## Three Exchange Patterns
+
+Before writing quantum fields, decide which exchange pattern a scenario follows. The pattern fixes the shape of the transfers.
+
+**Free transfer.** One position gives to another, and nothing comes back in the same transaction: a top-up, a payment, a repayment. The points to settle are the bound (a lower bound of 0 forbids overdraft), the counterparty position, and the reversal, which is the opposite transfer.
+
+```spp
+quantum update payOrderFunds(Buyer, Merchant, Payment) {
+    buyer.wallet -> merchant.cash : payment.amount;
+}
+```
+
+**Matching (exchange).** Every purchase, sale or swap is two transfers in two different quantities, settled in one transaction: each side gives one asset and receives the other. The legs succeed or fail together. The price and both quantities are computed before the transaction, and a fee belongs in the same transaction, as a further transfer.
+
+```spp
+quantum update settleFill(Buyer, Seller, Fill) {
+    buyer.cash -> seller.cash : fill.cashAmount;
+    seller.units -> buyer.units : fill.unitAmount;
+}
+```
+
+**In between: pre-hold.** One side first moves a quantity into a reserved (held) position and receives a right, then the hold is settled or returned according to what actually happened. It looks like matching, but the counterparty is a right or a service, not the same kind of exchange with another account. A card authorization hold is the typical case: authorization moves `available` to `held`; the final posting moves `held` to the merchant's settlement position for the actual amount and returns the remainder; expiry returns the whole hold.
+
+```spp
+quantum update authorize(Card, Authorization) {
+    card.available -> card.held : authorization.amount;
+}
+quantum update capture(Card, Merchant, Posting) {
+    card.held -> merchant.settled : posting.actualAmount;
+    card.held -> card.available : posting.releasedAmount;
+}
+```
+
+Keep the hold in its own quantum field. Settlement and release are ordinary transfers, so a timeout is also a transfer. The remainder `releasedAmount` is computed before the transaction, never inside it. A scenario that fits none of the three should state which one it is closest to and how it differs. Whatever the pattern, every position has an explicit counterparty, so each conserved quantity sums to zero.
 
 ## Transfers Stay in Quantum Services
 
@@ -2396,7 +2501,7 @@ Read as a snapshot, `c` receives half of the original `a`. Read one transfer aft
 State the amounts instead. A calculate computes them before `transaction { }` and the scenario passes them in:
 
 ```spp
-quantum update sweepHalf(Wallet, Savings) {
+quantum update sweepHalf(Wallet, Savings, Sweep) {
     wallet.cash -> savings.cash : sweep.amount;
 }
 ```
@@ -3008,6 +3113,19 @@ Interface technology never appears in SPP. A scenario is business behavior; its 
 
 `@parameter` selects the method (GET, POST, PUT, PATCH or DELETE; PUT without it), `@payload` maps path, query and body names to participant fields and back, and `@rejectionStatus` maps the rejection codes of a domain to statuses, with technical failures always 500. Names are checked at compile time. The generated OpenAPI carries the declared methods, query parameters and statuses, and a runtime dispatcher serves them. For the other direction, a PHY `remote` declaration with `adapter openApiClient` calls another REST service while the remote atomic stays unchanged in SPP and APP; business outcomes such as an absent party are mapped from status codes. Money travels as a plain decimal with its scale preserved (120.00 stays 120.00) in requests, responses and path or query values.
 
+### The generated OpenAPI contract
+
+Every target describes the operations the front end may call: the native runtime writes `openapi/<domain>.spp.yaml`, the Spring target serves `/v3/api-docs`, and the Nest target writes a static `openapi.json` without a Swagger runtime dependency.
+
+- **Tags.** Operations are grouped by SPP domain. `@parameter(tag="Deposits") { initiateDeposit; }` overrides the group of one operation without changing its verb, path, payload or service name; the key may sit beside `method` and `path`. A blank tag keeps the domain.
+- **Errors.** A rejected request is returned as `application/problem+json` with a stable `code`. The documented responses are listed by status, and each description names the codes that the reachable checks can produce (a dynamic enum contributes its possible members; without static codes the codes of the `@rejectionStatus` table are used). The list is an approximation: a scenario can catch a rejection, and an external provider can answer another code. A malformed body or path value is `400` with `MALFORMED_REQUEST`.
+- **Parameters, required fields and descriptions.** Query parameters are declared per operation. Field descriptions come from `business("...")` first, then from the adjacent `/** ... */` comment, and the operation description from the scenario's own comment. Fields are marked required unless they are nullable (`int?`, `long?`, `decimal(...)?` or an APP `nullable` declaration). This is documentation only: default values and calculation rules are unchanged.
+- **Request bodies are grouped by participant (a change in this release).** For a derived route the JSON body holds one object per participant, named by the participant's wire name: `{"debit":{"amount":5},"credit":{"amount":5}}`. Path keys, facts loaded for an identified participant, and scalar facts that a rule assigns before they are read stay out of the body, and a participant with nothing left to send is omitted. Replies keep their flat names.
+- **Reads.** A read-only operation with only path keys (or no input) is a `GET`; with further inputs it is a `POST` with a participant body. On Spring the earlier `GET` with query parameters stays callable as a compatibility route but is hidden from the OpenAPI document; the Nest document omits it.
+- **Resource names.** Spring and Nest write kebab-case plural names (`BillingTerms` becomes `billing-terms`, `Analysis` becomes `analyses`). `@parameter(path="...")` pins an irregular name or an earlier spelling and always wins over the derived route.
+
+**Migrating existing clients.** A client that sent the earlier flat body must either move its values under the participant names or keep the original wire mapping: an explicit `@payload(request = "...")` on that scenario retains the mapping you wrote. A `GET` read with query parameters can be moved to the `POST` form one operation at a time (`GET /transfercase/preview-payment?gross=10` becomes `POST /transfercase/preview-payment` with `{"payment":{"gross":10}}`). A route whose plural changed needs the new path, or a `@parameter(path=...)` that pins the old one.
+
 ### Several routes for one scenario
 
 A scenario may appear in more than one `@parameter`/`@payload` block. Each block is its own operation with its own path, method, tag and request and response projection, so one behavior can be served under several resources without touching the SPP:
@@ -3110,6 +3228,8 @@ The business source stays the same when the runtime changes. The compiler takes 
 |TypeScript on NestJS and Kysely|`spp build --target ts-nest`|A standalone Node 22 project: Nest controllers and services, typed Kysely repositories, PostgreSQL schema and Vitest tests|
 
 **Choosing a target.** Take the native runtime when the application needs several domains in one process, role performers, hosted services or the native test runner. Take `spring-mybatis` when the maintainers will own a plain Spring Boot and MyBatis project, and `ts-nest` when they will own a Node 22 and PostgreSQL project; both emit ordinary code that needs no S++ runtime library. Anything distributed is S++ Enterprise whatever the target. Technical settings that are not business rules, such as implementation bindings, 64-bit decimal storage, hosted keys and the concurrency mode of a table, are APP declarations and never compiler switches; [Appendix H](#section-54) lists them with the commands.
+
+Two practical notes. On the Spring target a MyBatis query mapper named in APP (`query tots using mybatis "mappers/x.xml#totals" totalsFor;`) must live under the `--source` directory (for example `<source>/mappers/x.xml`); a mapper elsewhere stops the build with "unreadable APP MyBatis query mapper". The generated Vitest suite of the Nest target runs with four workers, because every worker holds PostgreSQL schema locks and more workers exhaust the shared lock table.
 
 The message is that **S++ is the source and Spring or Nest is a target**. The emitted project is ordinary code in a widely used stack, and it needs no S++ runtime library. Leaving S++ is therefore always possible; that is a statement of trust, not a recommendation. Rules still change in the S++ source, never in generated files.
 
@@ -3354,6 +3474,46 @@ For tables with `readCache: caffeine` or `readCache: valkey`, a replica query ca
 
 A custom selector declares `TechnicalService.Capability.SELECT_READ_SOURCE` and calls `event.call().useReadSource(ReadSource.primary())` or supplies `ReadSource.of(dataSource)`. Only one selector may bind to a query, in `before`, and it cannot also call `complete`. Using a pooled source inside a transaction that already holds a connection fails. The implementation owns the consistency decision.
 
+### Accept a write now, commit it later
+
+Some writes may be acknowledged as soon as they are safely recorded and committed a moment later: an audit entry, a usage record, a notification row. The S++ does not change. Which service runs this way is a technical decision, so APP names it. A compiler switch could not tell a business journal from any other write; an interception names the exact service.
+
+A scenario records an entry:
+
+```spp
+Entity Entry { String ref; long amount; }
+Contract Report short report { String ref; long amount; }
+atomic calculate prepareEntry(Report, Entry) {
+    entry.ref = report.ref;
+    entry.amount = report.amount;
+}
+Scenario record(Report, Entry) {
+    prepareEntry;
+    transaction { insertEntry; }
+}
+```
+
+Run as it stands, `insertEntry` commits inside the scenario's transaction. To accept the insert on local disk and commit it in the background, APP declares a technical service and intercepts the implicit insert before it runs.
+
+```app
+technical services { backgroundWrites; }
+intercept insertEntry { before: backgroundWrites; }
+```
+
+PHY binds the class.
+
+```phy
+technical service backgroundWrites {
+    implementation: "com.servpp.service.technical.DurableAsyncService";
+}
+```
+
+The hook appends the call's arguments to a persistent log owned by the application, hands the call to a worker pool and lets the caller continue. The worker commits the insert in its own transaction and marks the log entry done. After a restart the unfinished entries run again without waiting for another call. Remove the binding and the same S++ runs again, with the insert committing in the caller's transaction. The hook changes when the row appears, never what the business means.
+
+Know what you accept. The caller's acknowledgement means "recorded", not "committed". A later rollback or retry of the scenario cannot cancel an accepted call, and a read right after the call may not see the row yet. Delivery is at least once, so choose a key that is stable across business retries; a duplicate key is acknowledged as an insert that is already committed. The row must be self-contained: no quantum updates, no participant projections, no state that belongs to the caller. The portable binding covers a direct single-row insert with one serializable argument. Thread count, log directory and whether log writes are forced to disk are properties of the component (`spp.async.threads`, `spp.async.dir`, `spp.async.fsync`), not of APP. The log holds the arguments in plain text, so protect its directory like the database. Generated test fixtures wait for the background writes after each request, so the next assertion sees the row; production calls never wait.
+
+This is the pattern for any change of execution: asynchronous, routed, answered from a cache. A technical service intercepts the one business service concerned, and nothing in S++ or in the compiler decides which service that is.
+
 ### Implementer: A Wrapper Below
 
 An implementer is the opposite shape. The S++ declaration is the outward interface and its appearance is fixed; only the inner implementation is swapped. The declaration states the semantics, and whatever sits inside must honour them.
@@ -3466,6 +3626,28 @@ Three rules keep a cache honest:
 ![Figure 24.1 — Three cache scopes around an unchanged role query](../en/figures/part-05-business-and-technology/24-cache-scopes.svg)
 
 *Figure 24.1 — Three cache scopes around an unchanged role query.*
+
+## Cache a Table by Key in APP
+
+A table that is read by primary key far more often than it is written, such as rates, fees or product facts, can name a cache in its APP mapping. The scenario still calls the same find. The generated code answers from the cache when it can.
+
+```app
+tables entities {
+    table FEE(Fee) {
+        readCache: caffeine;
+        primarykey(Fee.code);
+    }
+}
+```
+
+The default is no cache. The value names where the rows are kept: `invocation` (the rows one scenario call has already read), `caffeine` (all calls of this process) or `valkey` (all processes that share one server). Size, time-to-live and server address stay in the cache component's own configuration. The rules that keep it honest are the ones above, made mechanical:
+
+- **A commit invalidates exactly the tables it wrote.** The table gets a new epoch, so a row read before the commit is never found after it. A rollback invalidates nothing.
+- **A transaction sees its own writes.** Until it commits, it neither reads from the cache nor fills it for a table it has written.
+- **Locked reads and quantum positions never use the cache.** A `for update` read goes to the database, and balances are read through the quantum store as before.
+- **Only S++ writers are tracked.** A row changed by hand or by another system appears after the time-to-live, so such a table should not be cached.
+
+The table needs a primary key and the default version-column concurrency.
 
 ## On-Demand Queries Reduce Read Sets
 
@@ -4034,6 +4216,64 @@ quantum update payOrderFunds(Buyer, Merchant, PaymentAgreement) {
 ```
 
 Notice what this update does not do. It does not look up the order total and it does not compute a discount. A calculation has already put the amount into `paymentAgreement.paymentAmount`. All rules sit in visible calculations and checks, in the order the scenario lists them. The updates only store or move what was prepared, so they can be implemented and tuned separately.
+
+## Model Top Down, One Stage at a Time
+
+The steps above can be written as S++ while you analyse, so the compiler checks each step. This is *recursive descent modelling*. Like a recursive descent parser, it starts at the top rule, here the scenario names, and every level expands the empty definitions left by the level above, until every service has an implementation. At the end of each stage the source files are the conclusion of that stage, and a requirements document can be generated from them.
+
+1. **Scenarios and results.** Write the `domain` and every scenario as an empty definition with no parameters. Describe the completion result in a doc comment and cite the requirement with `@source`.
+2. **Participants, roles and quantum fields.** Define the entities and roles. Ordinary fields can stay incomplete, but the quantum fields must be complete: type, bounds, counterparty, and whether the position is real or virtual.
+3. **Service flow.** Give each scenario its parameters, and write its internal flow: call order and transaction boundary. Write the quantum updates in full. Other atomic services are declared with empty bodies. Add only the ordinary fields that the flow needs, such as lookup keys.
+4. **The remaining services.** Fill in the calculations and checks, one rule at a time, citing the source of each rule, and complete the ordinary fields (type, precision, nullability).
+
+A wallet top-up shows the first three stages. Stage 1 is only a name and a result:
+
+```spp
+domain wallet;
+
+/**
+ * The wallet is credited and the top-up is recorded.
+ * @source Wallet requirements 1
+ */
+Scenario postTopUp() { }
+```
+
+Stage 2 adds the participants. The quantum fields carry their meaning in doc comments, which have no runtime effect but appear in the requirements view:
+
+```spp
+Entity Wallet {
+    String code;
+    /**
+     * @bounds [0, null]
+     * @counterparty Funding.cash
+     * @position real
+     */
+    quantum long balance;
+}
+Entity Funding { String code; quantum long cash; }
+Role WalletRole short wallet;   take Wallet as WalletRole;
+Role FundingRole short funding; take Funding as FundingRole;
+```
+
+Stage 3 writes the flow and the quantum update, and leaves the check as an empty declaration to implement in stage 4:
+
+```spp
+Contract TopUp short topUp { long amount; }
+atomic check checkTopUp(TopUp) { }   // empty: implemented in stage 4
+quantum update creditWallet(FundingRole, WalletRole, TopUp) {
+    funding.cash -> wallet.balance : topUp.amount;
+}
+Scenario postTopUp(FundingRole, WalletRole, TopUp) {
+    findWallet;
+    identify(wallet);
+    checkTopUp;
+    transaction {
+        creditWallet bounds { funding.cash: [null, null]; wallet.balance: [0, null]; };
+    }
+}
+```
+
+Run `spp-basic check --stage scenarios|model|flow|full --source DIR` after each stage (`full` is the default and also validates the APP and PHY mappings). The earlier stages still run the usual language checks on what has been written: service calls, quantum assignments, debit bounds, and the rule that amounts are computed before the transfer. `spp-basic req --source DIR --lang en --out requirements.md` generates a Markdown requirements view from the same sources: scenario results, participants, the quantum ledger (bounds, counterparties, real or virtual), ordered calls and transaction boundaries, a transfer table, services that are still empty, and the cited sources with file and line. Because the document is generated, it cannot drift from the code.
 
 ## Role-Based Reuse
 
@@ -4990,7 +5230,7 @@ atomic calculate planBillPayment(BillPaymentFacts, BillPaymentAccount, BillPayme
         billPaymentPlan.outcome = BillOutcome.NOTHING_DUE;
     } else {
         billPaymentPlan.outcome = BillOutcome.ATTEMPT_PAYMENT;
-        billPaymentPlan.amount = billPaymentAccount.balance % amountModulus;
+        billPaymentPlan.amount = billPaymentAccount.balance % (DisplayBase * BillAmountWidthFactor);
     }
 }
 ```
@@ -5139,14 +5379,14 @@ Matching is then **reconciliation** of the two books. While the best bid price i
 
 ```spp
 ask.qty -> bid.qty : q;
-bid.claim -> bid.receive.balance : q - buyerFee;
-bid.claim -> market.baseFee.balance : buyerFee;
+bid.claim -> bid.receive.balance : q - fill.buyerFee;
+bid.claim -> market.baseFee.balance : fill.buyerFee;
 ask.claim -> ask.receive.balance : askNotional - feeFromClaim;
 ask.claim -> market.quoteFee.balance : feeFromClaim;
-if (p < bl.price) { market.cash -> bid.improvement : q * (bl.price - p); }
+if (fill.price < bl.price) { market.cash -> bid.improvement : q * (bl.price - fill.price); }
 ```
 
-Read the lines in order. The seller's `q` units repay the goods the market lent to the buyer's order. The buyer's claim pays out the goods, minus the buyer's fee, to the buyer's receiving account, and the fee to the market's fee account. The same happens on the seller's side with the money. If the buyer offered more than the trade price `p`, the difference (the **price improvement**) is returned from the market's cash. For every offset pair the net change of `market.cash` is zero.
+Read the lines in order. The seller's `q` units repay the goods the market lent to the buyer's order. The buyer's claim pays out the goods, minus the buyer's fee, to the buyer's receiving account, and the fee to the market's fee account. The same happens on the seller's side with the money. If the buyer offered more than the trade price `fill.price`, the difference (the **price improvement**) is returned from the market's cash. For every offset pair the net change of `market.cash` is zero.
 
 ![Figure 38.2 — One fill inside a reconciliation round](../en/figures/part-07-advanced-cases/38-one-fill.svg)
 
@@ -6167,7 +6407,7 @@ This appendix is a short reference for the main language concepts, the limits of
 |play ... by|In APP: binds a role to the entity that plays it, possibly in another domain|
 |short|Short names of a participant type: `short x, xs` (scalar, array)|
 |find... by|Read a participant by key from other participants or a constant|
-|mapsame|Inside `take`: map fields with the same name and a compatible type. It must be written; it is not the default|
+|mapsame|Inside `take`: map fields with the same name and a compatible type. It must be written; it is not the default. A quantum fact of the player is copied (its current value) into a plain role field, never the reverse|
 |takeall|Inside `take`: copy all fields of the player into the role and map them|
 |business|`business("...")` on a field that looks technical (such as `orderId`) states its business purpose and removes the `SPP_TECHNICAL_FIELD_NAME` warning|
 |query|Loads participants from storage, so that later steps have their facts and `identify` can confirm they exist|
@@ -6228,6 +6468,15 @@ mvn -pl :petstore-demo -am test -Dtest=PetstoreScenarioTest -Dsurefire.failIfNoS
 ```
 
 The first two build/compile but skip running tests. The third runs selected tests. package success alone does not prove regression. Latest Petstore acceptance records provide joint-regression commands.
+
+## Staged Checks and the Requirements View
+
+```bash
+spp-basic check --stage scenarios --source src/main/spp   # scenarios | model | flow | full
+spp-basic req --source src/main/spp --lang en --out requirements.md
+```
+
+`--stage` limits the check to the layer you have written (the default `full` also validates APP and PHY). `req` generates the requirements view from the sources. Chapter 28 describes the four-stage method that uses them.
 
 ## Local Web Application
 
@@ -6506,6 +6755,7 @@ Keyed reads use participant short names:
 |`findAccount by req;`|The key fields flow from the participant through `take`; APP declares the primary key|
 |`findX by a, b.field = CONST;`|Keys from several participants and a constant|
 |`findAccount by account.code = "X";`|A literal key|
+|`repository ticket where (owner.email == search.email) using records byOwner;`|APP: a query key may be a performer fact or a reference path; declare the indexes (Chapter 12)|
 |`unique findAccount by req else Rej.BAD;`|Exactly one row, otherwise the named rejection|
 
 ### A complete minimal domain
@@ -6667,7 +6917,7 @@ atomic calculate priceAll(Cart) {
 - `a -> b : x` is the only way to change a quantum field. `=` and `+=` on one are compile errors.
 - `->` is legal only inside a `quantum update`: not in a calculate (`QUANTUM_TRANSFER_IN_CALCULATE`) and not in a scenario. A calculate computes the amounts into facts, the quantum update moves them and the scenario calls the update inside `transaction { }`.
 - A multi-leg movement is several transfers, one per line. There is no multi-leg syntax.
-- One update is one command and every read sees the positions as they were when it started. The amount `dest.cash` in `dest.cash -> origin.hold : dest.cash;` is the value the position held when the update began, whatever the statement order. To act on the result of a transfer, read it after the update.
+- One update is one command and every read sees the positions as they were when it started. An earlier transfer of the same update does not change what a later statement reads. To act on the result of a transfer, read it after the update. Inside the update only transfers, the control flow that selects them, block-local variables and new rows that are transfer endpoints are allowed (A-534). Block-local variables read their own running value, and a `check(expr)` constraint reads the value after the update's transfers. An amount or a condition must not read a position the same update transfers, directly or through a block-local variable: `a -> b : a / 2; a -> c : a / 2;` is ambiguous (a snapshot gives `c` half of the original, a sequential read a quarter). Amounts are parameters or results computed before the transaction (compile error `QUANTUM_AMOUNT_READS_POSITION`).
 - A store that supports balance-dependent transfer amounts evaluates them against the command-start values. The typed and logical QService vote paths carry fixed deltas. Hosted VOTE evaluates the expression in each space. Chapter 20 lists the supported amount expressions and `SPP_QUANTUM_AMOUNT_UNSUPPORTED`.
 - Every debited position needs a call-site bound, `bounds { origin.cash: [0, null]; }`, where `[null, null]` means unlimited. Without it the compiler reports `SPP_QUANTUM_BOUND_REQUIRED`.
 - Reads and calculations that prepare inputs run before the transaction. A calculation followed by a quantum update on the same path inside the transaction raises `SPP_CALC_BEFORE_QUANTUM_IN_TRANSACTION` (warning by default, error with strict lint).
@@ -6684,7 +6934,7 @@ take Account as Origin;     take Account as Dest;
 Contract Transfer short transfer { long amount; }
 quantum update move(Origin, Dest, Transfer) {
     origin.cash -> dest.cash : transfer.amount;
-    dest.cash -> origin.hold : dest.cash;
+    dest.hold -> origin.hold : transfer.amount;
 }
 quantum update payBack(Origin, Dest, Transfer) {
     dest.cash -> origin.cash : transfer.amount;
@@ -6733,7 +6983,10 @@ Rules that hold for every target:
 - Spring and TypeScript run in one process with LOCAL transactions on one database. A quantum update becomes one local database transaction: rows are locked in a fixed order, the final balance of each position is checked against its bounds, and the writes and the transfer journal are committed together.
 - Spring and TypeScript lower only transfer, `if`, `each`, `pick` and block statements inside a quantum update. A quantum update that also assigns facts, creates participants, or appends to collections (as an order-matching engine does) stops the build with an error that names the statement and the quantum update. Use the native target for such a program.
 - On Spring and TypeScript a foreign key to a composite key gets one column per key part; a quantum leg on a composite-key row names every key part, and the transfer journal uses the same row name as the native runtime; several PHY repositories are accepted when they share the one JDBC datasource; a stored scalar array is one JSON `TEXT` column.
-- A target translates the `.spptest` files, so the same cases run against each backend and compare HTTP status, reply, rejection and database state.
+- A target translates the `.spptest` files, so the same cases run against each backend and compare HTTP status, reply, rejection and database state. The Nest target runs its Vitest suite with four workers so that PostgreSQL schema locks are not exhausted.
+- An APP query may use a performer fact or a reference path as its key (`owner.email == search.email`): native and Spring support it, TypeScript reports `TS_TARGET_UNSUPPORTED`. A transfer in a branch that is skipped needs no identity of its players on any target, and on Spring a composite key that is not complete names no row until its transfer executes. Role players with a composite key work on every target, TypeScript included.
+- Spring: a MyBatis query mapper named in APP must be under the `--source` directory.
+- OpenAPI: `@parameter(tag=...)` regroups operations; derived request bodies are grouped per participant, and `@payload` keeps a flat mapping (Chapter 22). A scenario may be listed in several `@parameter`/`@payload` blocks, one operation per block (`<scenario>_2`, ...); two blocks with the same method and path are a compile error. Spring and Nest need an explicit `path` and `@payload` request on each further block, and accept explicit routes to scenarios with collection participants (Chapter 22).
 - Rules change in the S++ source, never in generated files.
 
 Build the compiler on JDK 25. The Spring target emits Java 21 bytecode by default.
@@ -6847,6 +7100,8 @@ tables entities {
 ```
 
 By default every APP-mapped table carries a version column `spp_version` and a write is one versioned `UPDATE`; zero rows gives `PERSISTENCE_VERSION_CONFLICT`. `concurrency: snapshot` compares a snapshot image of the row instead, so a write by another system that does not touch a version column is still detected. Use it only for tables that other systems also write; it costs four more statements per written row. Spring keeps its revision column and TypeScript uses `spp_version` (or PostgreSQL's `xmin` for snapshot tables).
+
+Optimistic retry is set in APP: `@optimisticRetry(retries="3") { }` gives the number of replays after the initial attempt (three by default, zero disables replay). A step is replayed after `PERSISTENCE_VERSION_CONFLICT`, and a step that ends at a quantum transfer also after that transfer's `QUANTUM_BOUND_REJECTED`. `@rejectionStatus(PERSISTENCE_VERSION_CONFLICT="409") { }` maps the technical error returned when the budget is used up. This works on the native, Spring MyBatis and TypeScript Nest targets.
 
 `scenarioPath: straight;` at domain level (default `generic`, which is also the way to switch it off) generates a straight-line path for declared LOCAL transactions whose steps are lock reads of typed tables, plain calculates and versioned upserts. `scenarioPath: direct;` adds a direct body for a whole scenario made of checks, calculates, key reads, `if` and serial blocks, and a LOCAL transaction of inserts with at most one fixed-amount quantum update. Anything that does not qualify runs the generic body of the same transaction, with the same failure codes and the same rollback.
 
