@@ -1,12 +1,5 @@
 [
   {
-    "slug": "double-entry-ledger-system-design",
-    "title": "Double-Entry Ledger System Design: Conservation & Safety",
-    "description": "Design a double-entry ledger database with balanced postings, idempotency, reversals, concurrency controls and automated invariant checks.",
-    "date": "2026-12-19",
-    "file": "double-entry-ledger-system-design.md"
-  },
-  {
     "slug": "whats-new-26-12-2",
     "title": "What’s New in S++ 26.12.2",
     "description": "Released 2026-12-15. QService adds a standalone shared gateway with per-application credentials, namespace grants and isolated request keys.",
@@ -82,5 +75,12 @@
     "description": "Model business transaction boundaries, bounded funds transfers and reservation failure handling in S++, with implementation policy in APP and PHY.",
     "date": "2026-10-16",
     "file": "business-transactions-and-infrastructure.md"
+  },
+  {
+    "slug": "double-entry-ledger-system-design",
+    "title": "Double-Entry Ledger System Design: Conservation & Safety",
+    "description": "Design a double-entry ledger database with balanced postings, idempotency, reversals, concurrency controls and automated invariant checks.",
+    "date": "2026-12-19",
+    "file": "double-entry-ledger-system-design.md"
   }
 ]
