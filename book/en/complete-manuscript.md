@@ -1396,7 +1396,7 @@ Goods is an intrinsic member of OrderLine. The mapping says: the order line's `n
 
 Three shorthand forms exist:
 
-- `mapsame;` maps every field that has the same name and a compatible type in both. It must be written; an empty `take { }` block does not imply it. Loading `Product.name` does not by itself make it `Goods.name`. When the player's fact is a quantum fact (a balance) and the role's field of the same name and type is a plain one, `take Account as View { mapsame; }` copies the value the position currently holds into the plain field, which is how a role can show a balance. The copy goes one way only: a quantum fact of the role is never filled by a `take`; a balance moves only by a transfer.
+- `mapsame;` maps every field that has the same name and a compatible type in both. It must be written; an empty `take { }` block does not imply it. Loading `Product.name` does not by itself make it `Goods.name`. When the player's fact is a quantum fact (a balance) and the role's field of the same name and type is a plain one, `take Account as View { mapsame; }` copies the value the position currently holds into the plain field, which is how a role can show a balance. The copy goes one way only: a quantum fact of the role is never filled by a `take`; a balance moves only by a transfer. The same rule holds when a take is used as a value (`held = account;`): if the take would map a quantum fact of the player onto a quantum fact of the role, the compiler rejects it (`A take copies no quantum fact: ...`), because a quantum fact of a role is the position of its player, not a copy of a value. Leave that fact out of the take, or map it to a plain role fact.
 - `takeall;` imports all source properties into the role. It still works, but new models should prefer a complete role declaration, so that the facts services depend on stay visible.
 - Collections keep the identity of each element. A list of goods is not turned into one scalar player. When several members share a type, they still need explicit names.
 
@@ -2010,6 +2010,46 @@ Scenario sortOut = classify;
 ## A Reviewable Business Entry
 
 A scenario should match a named activity. A generic entry such as `processOrder(command)` that switches on a command string hides the eligibility rules and the participants of each activity inside branches. Separate entries for payment, shipping and returns each state their own participants, checks and transaction. A reviewer can read one scenario and know exactly what that activity does.
+
+## Keep a Transfer Scenario Small
+
+A scenario that moves a quantity with a quantum update should write little else. Inside its transaction it moves the quantity and records the business fact that the movement happened: the payment, the booking, the entry. That record is the business's own document, and a reviewer or auditor needs it. Every other ordinary insert or update in the same transaction needs a reason of the same kind, a business document or rule that requires the row. Without one, remove it. Each extra write is one more row that concurrent transfers have to agree on, and one more thing to roll back.
+
+The common extra write is a limit or a counter that constrains the transfer: a daily allowance, a count of uses, a free quota. Do not keep it in an ordinary row that each transfer reads, checks and updates under an optimistic version. Competing transfers then collide on that row even when they touch different accounts. Make the limit a quantum position and let the transfer consume it. The position is debited by the amount, and the bound at the call refuses the transfer that would exceed it. A tier or a counter that only grows is a position that is credited.
+
+```spp
+Entity Account { String code; quantum long cash; quantum long allowance; quantum long used; }
+Entity Entry { String ref; String payer; String payee; long amount; }
+Role Origin short origin;   Role Dest short dest;
+take Account as Origin;     take Account as Dest;
+Enum Rej { BAD_AMOUNT }
+Contract Payment short payment { String ref; long amount; }
+atomic check positive(Payment) { require(payment.amount > 0, Rej.BAD_AMOUNT); }
+atomic calculate prepareEntry(Origin, Dest, Payment, Entry) {
+    entry.ref = payment.ref;
+    entry.payer = origin.code;
+    entry.payee = dest.code;
+    entry.amount = payment.amount;
+}
+quantum update spend(Origin, Dest, Payment) {
+    origin.cash -> dest.cash : payment.amount;
+    origin.allowance -> origin.used : payment.amount;
+}
+Scenario pay(Origin, Dest, Payment, Entry) {
+    positive;
+    findOrigin; findDest;
+    identify(origin); identify(dest);
+    prepareEntry;
+    transaction {
+        spend bounds { origin.cash: [0, null]; origin.allowance: [0, null]; };
+        insertEntry;
+    }
+}
+```
+
+`spend` moves the cash and consumes the allowance in one command. The scenario states the bound on each debited position, `origin.cash` and `origin.allowance`, so a payment beyond either limit is rejected at settlement and nothing moves. The only ordinary write is `insertEntry`, the payment record. There is no allowance row to read, compare and update. Replenishing the allowance each day is another transfer, from a position that issues it.
+
+Ask of every ordinary write in a transfer scenario: which business document or rule needs this row? If the answer is "it holds a count or a limit for the transfer", model it as a quantum position with a bound. If the answer is "it records what happened", keep it as the last step of the transaction. If there is no answer, delete it.
 
 Scenarios turn combinations of services into readable business narratives. The next part explains the identity, storage, transactions and resources that make them run correctly.
 
@@ -3434,6 +3474,46 @@ For tables with `readCache: caffeine` or `readCache: valkey`, a replica query ca
 
 A custom selector declares `TechnicalService.Capability.SELECT_READ_SOURCE` and calls `event.call().useReadSource(ReadSource.primary())` or supplies `ReadSource.of(dataSource)`. Only one selector may bind to a query, in `before`, and it cannot also call `complete`. Using a pooled source inside a transaction that already holds a connection fails. The implementation owns the consistency decision.
 
+### Accept a write now, commit it later
+
+Some writes may be acknowledged as soon as they are safely recorded and committed a moment later: an audit entry, a usage record, a notification row. The S++ does not change. Which service runs this way is a technical decision, so APP names it. A compiler switch could not tell a business journal from any other write; an interception names the exact service.
+
+A scenario records an entry:
+
+```spp
+Entity Entry { String ref; long amount; }
+Contract Report short report { String ref; long amount; }
+atomic calculate prepareEntry(Report, Entry) {
+    entry.ref = report.ref;
+    entry.amount = report.amount;
+}
+Scenario record(Report, Entry) {
+    prepareEntry;
+    transaction { insertEntry; }
+}
+```
+
+Run as it stands, `insertEntry` commits inside the scenario's transaction. To accept the insert on local disk and commit it in the background, APP declares a technical service and intercepts the implicit insert before it runs.
+
+```app
+technical services { backgroundWrites; }
+intercept insertEntry { before: backgroundWrites; }
+```
+
+PHY binds the class.
+
+```phy
+technical service backgroundWrites {
+    implementation: "com.servpp.service.technical.DurableAsyncService";
+}
+```
+
+The hook appends the call's arguments to a persistent log owned by the application, hands the call to a worker pool and lets the caller continue. The worker commits the insert in its own transaction and marks the log entry done. After a restart the unfinished entries run again without waiting for another call. Remove the binding and the same S++ runs again, with the insert committing in the caller's transaction. The hook changes when the row appears, never what the business means.
+
+Know what you accept. The caller's acknowledgement means "recorded", not "committed". A later rollback or retry of the scenario cannot cancel an accepted call, and a read right after the call may not see the row yet. Delivery is at least once, so choose a key that is stable across business retries; a duplicate key is acknowledged as an insert that is already committed. The row must be self-contained: no quantum updates, no participant projections, no state that belongs to the caller. The portable binding covers a direct single-row insert with one serializable argument. Thread count, log directory and whether log writes are forced to disk are properties of the component (`spp.async.threads`, `spp.async.dir`, `spp.async.fsync`), not of APP. The log holds the arguments in plain text, so protect its directory like the database. Generated test fixtures wait for the background writes after each request, so the next assertion sees the row; production calls never wait.
+
+This is the pattern for any change of execution: asynchronous, routed, answered from a cache. A technical service intercepts the one business service concerned, and nothing in S++ or in the compiler decides which service that is.
+
 ### Implementer: A Wrapper Below
 
 An implementer is the opposite shape. The S++ declaration is the outward interface and its appearance is fixed; only the inner implementation is swapped. The declaration states the semantics, and whatever sits inside must honour them.
@@ -3546,6 +3626,28 @@ Three rules keep a cache honest:
 ![Figure 24.1 — Three cache scopes around an unchanged role query](figures/part-05-business-and-technology/24-cache-scopes.svg)
 
 *Figure 24.1 — Three cache scopes around an unchanged role query.*
+
+## Cache a Table by Key in APP
+
+A table that is read by primary key far more often than it is written, such as rates, fees or product facts, can name a cache in its APP mapping. The scenario still calls the same find. The generated code answers from the cache when it can.
+
+```app
+tables entities {
+    table FEE(Fee) {
+        readCache: caffeine;
+        primarykey(Fee.code);
+    }
+}
+```
+
+The default is no cache. The value names where the rows are kept: `invocation` (the rows one scenario call has already read), `caffeine` (all calls of this process) or `valkey` (all processes that share one server). Size, time-to-live and server address stay in the cache component's own configuration. The rules that keep it honest are the ones above, made mechanical:
+
+- **A commit invalidates exactly the tables it wrote.** The table gets a new epoch, so a row read before the commit is never found after it. A rollback invalidates nothing.
+- **A transaction sees its own writes.** Until it commits, it neither reads from the cache nor fills it for a table it has written.
+- **Locked reads and quantum positions never use the cache.** A `for update` read goes to the database, and balances are read through the quantum store as before.
+- **Only S++ writers are tracked.** A row changed by hand or by another system appears after the time-to-live, so such a table should not be cached.
+
+The table needs a primary key and the default version-column concurrency.
 
 ## On-Demand Queries Reduce Read Sets
 
@@ -6882,7 +6984,7 @@ Rules that hold for every target:
 - Spring and TypeScript lower only transfer, `if`, `each`, `pick` and block statements inside a quantum update. A quantum update that also assigns facts, creates participants, or appends to collections (as an order-matching engine does) stops the build with an error that names the statement and the quantum update. Use the native target for such a program.
 - On Spring and TypeScript a foreign key to a composite key gets one column per key part; a quantum leg on a composite-key row names every key part, and the transfer journal uses the same row name as the native runtime; several PHY repositories are accepted when they share the one JDBC datasource; a stored scalar array is one JSON `TEXT` column.
 - A target translates the `.spptest` files, so the same cases run against each backend and compare HTTP status, reply, rejection and database state. The Nest target runs its Vitest suite with four workers so that PostgreSQL schema locks are not exhausted.
-- An APP query may use a performer fact or a reference path as its key (`owner.email == search.email`): native and Spring support it, TypeScript reports `TS_TARGET_UNSUPPORTED`. A transfer in a branch that is skipped needs no identity of its players on any target, and on Spring a composite key that is not complete names no row until its transfer executes (TypeScript does not yet accept a role player with a composite key).
+- An APP query may use a performer fact or a reference path as its key (`owner.email == search.email`): native and Spring support it, TypeScript reports `TS_TARGET_UNSUPPORTED`. A transfer in a branch that is skipped needs no identity of its players on any target, and on Spring a composite key that is not complete names no row until its transfer executes. Role players with a composite key work on every target, TypeScript included.
 - Spring: a MyBatis query mapper named in APP must be under the `--source` directory.
 - OpenAPI: `@parameter(tag=...)` regroups operations; derived request bodies are grouped per participant, and `@payload` keeps a flat mapping (Chapter 22). A scenario may be listed in several `@parameter`/`@payload` blocks, one operation per block (`<scenario>_2`, ...); two blocks with the same method and path are a compile error. Spring and Nest need an explicit `path` and `@payload` request on each further block, and accept explicit routes to scenarios with collection participants (Chapter 22).
 - Rules change in the S++ source, never in generated files.
