@@ -1,14 +1,14 @@
 {
-  "revision": "813cb9d3c99aeb09709ea38edac2afe8a92ef280",
+  "revision": "e60ce52034b62560b1a3e3fe0abc8f7af57e855a",
   "branch": "main",
   "license": "Apache-2.0",
   "files": [
     {
       "path": "docs/tutorial/spp-tutorial.md",
-      "sha256": "13760e6ca6390c60ad7a8476f11241d704466e5af59eff6f09d42134310582ea",
-      "upstreamSha256": "2c089a8574e881554e07c3c735a707a2afb591f971de97dfe106ed7c5d0d13cb",
+      "sha256": "7c4d623b0fa401a89e982366c55ee50859b62e788a6a591aff272fa66f0fcd94",
+      "upstreamSha256": "0843c0dbcd009ab101224c0dba6cb717cef1c4474cd420d6aad65b725a5732c3",
       "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference.",
-      "upstreamRevision": "813cb9d3c99aeb09709ea38edac2afe8a92ef280"
+      "upstreamRevision": "e60ce52034b62560b1a3e3fe0abc8f7af57e855a"
     },
     {
       "path": "sdk-tools/docs/user-guide.md",
