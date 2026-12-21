@@ -40,7 +40,6 @@ Build the compiler on JDK 25. The Spring target emits Java 21 bytecode by defaul
 |Concurrency control of a table|APP|`concurrency: snapshot;` inside the table|
 |PostgreSQL storage parameters of a table|APP|`storage: fillfactor=70, autovacuum_vacuum_threshold=200;` inside the table|
 |Which indexes a table has|APP|`index name(a, b);` : exactly the declared indexes, none derived|
-|Scenario code path|APP|`scenarioPath: straight;` or `scenarioPath: direct;`|
 |Which environment is built|Command line or property|`--environment name`, or `-Dspp.environment=name`|
 |Pooling and statement caches of a JDBC resource|PHY|`config connectionPool = "true";` and similar keys on the backend or repository|
 
@@ -142,7 +141,7 @@ By default every APP-mapped table carries a version column `spp_version` and a w
 
 Optimistic retry is set in APP: `@optimisticRetry(retries="3") { }` gives the number of replays after the initial attempt (three by default, zero disables replay). A step is replayed after `PERSISTENCE_VERSION_CONFLICT`, and a step that ends at a quantum transfer also after that transfer's `QUANTUM_BOUND_REJECTED`. `@rejectionStatus(PERSISTENCE_VERSION_CONFLICT="409") { }` maps the technical error returned when the budget is used up. This works on the native, Spring MyBatis and TypeScript Nest targets.
 
-`scenarioPath: straight;` at domain level (default `generic`, which is also the way to switch it off) generates a straight-line path for declared LOCAL transactions whose steps are lock reads of typed tables, plain calculates and versioned upserts. `scenarioPath: direct;` adds a direct body for a whole scenario made of checks, calculates, key reads, `if` and serial blocks, and a LOCAL transaction of inserts with at most one fixed-amount quantum update. Anything that does not qualify runs the generic body of the same transaction, with the same failure codes and the same rollback.
+There is no scenario-path key. The compiler generates the code path of every scenario and every declared LOCAL transaction directly from the SPP source, with APP and PHY as inputs. No generic body, reflection or proxy path exists at run time to fall back on, and no switch brings one back. Changing APP changes the generated code, so regenerate after a change. A transaction form the compiler cannot generate is a generation error (`NGR_TRANSACTION_FORM_UNSUPPORTED`), not a slower path. The retired `scenarioPath` key is no longer read.
 
 ### Indexes and storage parameters
 
@@ -185,7 +184,6 @@ The compiler reads a `spp.*` system property only if it is listed here.
 |`spp.rule.<rule>=warning`|Turns a named migration rule error into a warning|
 |`spp.lint.<key>`|Sets a numeric lint threshold of the review lint|
 |`spp.lint.strict`|`true` makes lint findings errors|
-|`spp.straight.debug`|Prints the straight-line scenario path decisions; diagnostic only|
 |`spp.migrate.allLiterals`|The `spp-migrate` tool rewrites every literal, not only the ambiguous ones|
 
 Optimisations are never selected by a property. A guard test fails the build if the compiler reads an unlisted property.
