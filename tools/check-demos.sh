@@ -191,6 +191,7 @@ oracle_demo() {
         for u in rating endorsement claim; do tools/build-spp.sh "$u" && tools/difftest.py "$u" || return 1; done
         tools/difftest.py claim --check-bounds
     else
+        tools/build-spp.sh || { echo "build-spp.sh failed for $d"; return 1; }
         bash tools/test-spp.sh
     fi
 }
