@@ -3,14 +3,14 @@ domain bankdeposit;
 // DEP_CASH normal cash entry, distinct from the zero-amount kernel.
 
 Role BusinessDay {
-    int? date;
+    int date;
 }
 
 Role AccountEligibility {
     String accountNumber;
     AccountStatus status;
     boolean temporary;
-    int? expiresOn;
+    int expiresOn;
     boolean temporaryOpen;
     int detailCount;
     int lastTransactionDate;

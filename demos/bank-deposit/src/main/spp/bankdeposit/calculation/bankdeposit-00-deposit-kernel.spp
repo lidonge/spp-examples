@@ -14,9 +14,9 @@ Role DepositAccount {
     quantum decimal(19, 2) interestBase;
     quantum decimal(19, 2) frozenAmount;
     quantum decimal(19, 2) authorizedAmount;
-    quantum decimal(19, 2)? overdraftInterest;
-    quantum decimal(19, 2)? collectionInterest;
-    quantum decimal(19, 2)? overdraftPrincipal;
+    quantum decimal(19, 2) overdraftInterest;
+    quantum decimal(19, 2) collectionInterest;
+    quantum decimal(19, 2) overdraftPrincipal;
     decimal(19, 2) overdraftExposure;
     LoanState loanState; // Normal, BadDebt, WrittenOff: decoded business states, not deployment flags.
 }

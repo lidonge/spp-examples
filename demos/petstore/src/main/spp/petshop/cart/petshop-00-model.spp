@@ -3,7 +3,7 @@ domain petshop;
 Role CartLine {
     Buyer;
     Goods;
-    int? quantity;
+    int quantity;
 }
 
 Role Cart {
@@ -15,7 +15,7 @@ Contract CartAdditionAgreement {
     Buyer buyer;
     Cart cart;
     Goods goods;
-    int? quantity;
+    int quantity;
     Receipt receipt;
 }
 
@@ -23,7 +23,7 @@ Contract CartQuantityAgreement {
     Buyer buyer;
     Cart cart;
     Goods goods;
-    int? quantity;
+    int quantity;
     Receipt receipt;
 }
 

@@ -58,12 +58,12 @@ Contract OrderRequest short request {
     business("Public order identifier") String(64) orderId;
     long acceptNo;
     long acceptTs;
-    decimal(18,10)? price;
-    decimal(32,14)? quantity;
+    decimal(18,10) price;
+    decimal(32,14) quantity;
     TimeInForce tif;
     OrderType orderType;
     boolean defaultMarketPrice;
-    decimal(32,14)? budget;
+    decimal(32,14) budget;
 }
 
 Contract CancelRequest short cancellation {

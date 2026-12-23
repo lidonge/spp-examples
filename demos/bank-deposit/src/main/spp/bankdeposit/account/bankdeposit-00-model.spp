@@ -18,7 +18,7 @@ Role CashAccountControl {
 
 Role DepositAccrualState {
     String accountNumber;
-    int? lastProductDate;
+    int lastProductDate;
     decimal(25, 2) normalProduct;
     decimal(25, 2) overdraftProduct;
     decimal(25, 2) overdraftInterestProduct;
