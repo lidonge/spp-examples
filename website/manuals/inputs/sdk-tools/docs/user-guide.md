@@ -325,6 +325,13 @@ proxy or a browser UI. A host must install the generated deployment and runtime,
 supply its selected database/resource adapters, and expose the APP-declared
 entry points. Dependencies on Spring APIs alone do not start a server.
 
+The generated `<App>Application.main` is a ready process entry for the native target. When any service of the
+application takes runtime resources (APP `repository`/`persist` rules), or the application declares a transaction
+coordinator or a technical service that proceeds, `main` performs this same host wiring itself: it boots the local
+runtime on the PHY datasource of the application's transaction resource (`createRuntime()`), constructs the
+application on it (`local(...)`), installs it and serves the typed routes. No hand-written host class is needed for
+such an application. An application that takes no runtime resources is served unwired.
+
 For a concrete local Java host/test, follow the complete
 [custom-services example](../samples/custom-services/README.md). Its
 [`BasicPersistenceTest`](../samples/custom-services/src/test/java/example/technical/BasicPersistenceTest.java)
@@ -345,7 +352,8 @@ alone does not retroactively regenerate tracked models.
 ### Status codes and client retries
 
 The generated web server answers a business rejection with a 4xx status and its
-SPP rejection code; do not retry it unchanged. `503 SPP_INFRA_UNAVAILABLE` means
+SPP rejection code; do not retry it unchanged. A request body the server cannot decode (bad JSON, an
+unknown enum code) is answered `400`: do not retry it either. `503 SPP_INFRA_UNAVAILABLE` means
 a store, peer domain or coordinator could not be reached and nothing took effect.
 `503 SPP_OUTCOME_UNKNOWN` means the attempt may have taken effect or may still be
 completing. Both carry `Retry-After` and `"retry": "same-request-key"`: retry
@@ -878,6 +886,12 @@ in the APP for the consumer domain. The SPP role owns the business interface.
 For a role with its own APP table, a binding of ordinary fields uses a local
 SPP `Reference` to declare the provider facts. The consumer keeps its own
 table and quantum storage. Petstore uses this form for Buyer and Merchant.
+
+A field-less role inherits the provider type's facts. The generated consumer model names a collection's element
+type (`Member[] items`) in the consumer domain, so a collection whose element type the consumer domain does not declare
+stays with the provider domain: it is not inherited, mapping it in the `play` is the error
+`PLAY_COLLECTION_FIELD_UNSUPPORTED`, and the consumer reads it through a service of the provider domain. A play inside
+one domain is unchanged.
 
 A scalar consumer enum with declared wire codes can bind to a provider
 `String(n)`. For example, given `Enum ProviderOutcome { NOT_FOUND:"E1214","OLD", SUCCESS:"", UNRECOGNIZED:other }`,
