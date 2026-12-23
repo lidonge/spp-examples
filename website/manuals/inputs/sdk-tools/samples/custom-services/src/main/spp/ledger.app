@@ -38,13 +38,7 @@ technical services {
     feeReplicas;
 }
 
-intercept scenarios {
-    before: callCounter;
-    after: callCounter;
-    failure: callCounter;
-}
-
-intercept twice {
+intercept services {
     before: callCounter;
     after: callCounter;
     failure: callCounter;
