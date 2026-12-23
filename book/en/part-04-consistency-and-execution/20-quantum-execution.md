@@ -276,7 +276,7 @@ A *failure domain* is everything that fails together: a process, a machine, a po
 |At least two spaces in separate failure domains, which never fail at the same time|An acknowledged command is never lost. The surviving spaces keep serving. The failed space comes back empty and joins block by block (below).|
 |One space, or several spaces in one process or on one machine|Conservation still holds: every command is applied completely or not at all, and a restart opens at the latest consistent state. But the most recent acknowledged commands may be lost. This deployment is not fault tolerant.|
 
-Example: three spaces inside the application's process look redundant, but one `kill -9` of that process stops all three. They are one failure domain. Two spaces are enough if they are apart: space A inside the application's process and space B in another process. When the application process dies, B still holds every acknowledged command, and A rejoins from B when the application restarts. QService's own crash test works the same way: every space runs in its own process, and the test kills them one at a time, never all together.
+Example: three spaces inside the application's process look redundant, but one `kill -9` of that process stops all three. They are one failure domain. Two spaces are enough if they are apart: space A inside the application's process and space B in another process. Space A then runs in the same process as the space coordinator and is called directly. With two spaces, the first result returned decides and the reply still waits for the other; a later result that differs is corrected for that transaction only. When the application process dies, B still holds every acknowledged command, and A rejoins from B when the application restarts. QService's own crash test works the same way: every space runs in its own process, and the test kills them one at a time, never all together.
 
 ### Replica Count and Write Capacity
 
@@ -368,15 +368,21 @@ A new or recovered space joins by a block-by-block rolling snapshot. The positio
 2. It forwards the operations it holds for that block and sends the block's contents.
 3. It unfreezes the block. All other blocks keep working the whole time.
 
+The source numbers nothing itself: it sends, with each block, the highest sequence number it had received from every space coordinator at the freeze. Every operation of a space coordinator at or below that number is inside the copy; every one above it is not. Number comparison is enough because each space coordinator numbers its own commands and reaches the source over one ordered channel. The joining space caches the decisions that the space coordinators broadcast while a block is not yet online. When the block arrives it drops cached decisions at or below the number, which the copy already contains, and applies the ones above it exactly once. The space coordinators need no gate and no pause for this. The source stops forwarding when the joining space says it has the block.
+
 The joining space overwrites the block, applies the forwarded operations and answers for that block from then on. So it comes online partly before it is complete. Until all its blocks are synced it returns results only for synced blocks, and the space coordinator corrects any early result. If the source space dies, the join continues from another normal space.
 
 ![Figure 20.5 — A space joins block by block while the other blocks keep working](../figures/part-04-consistency-and-execution/20-block-join.svg)
 
 *Figure 20.5 — A space joins block by block while the other blocks keep working.*
 
+A space coordinator does five things: it dispatches commands to the spaces, counts their results, tells the spaces what was decided so that they stay in step, keeps the log, and runs the join of a new space. It does not decode business content. It sees a command as an opaque set of transfers, so it can serve any domain. A deployment may run any number of space coordinators, one per business domain or area (see Several Space Coordinators). Software does not elect one of them: its availability comes from a hot standby that the deployment supplies.
+
 The space coordinator keeps the only record of the flow: a log of every command, written before the command is sent and completed when the results return, and shipped to a hot-standby space coordinator. With no standby, the space coordinator writes the log itself. There is no space coordinator election and no lease between space coordinators; a deployment gives the application one address by ordinary hot-standby means. In the memory mode, spaces hold no log and no file of their own.
 
 ## Space Coordinator Log and Restart Recovery (S++ Enterprise)
+
+The log is append-only and sequential. Records are written in fixed-size segments, and a whole batch is appended at once, so recording a result costs almost nothing on the request path. A lookup is needed only for a retry, or for a request older than the in-memory ring, so it is the slow path and no index is kept on the hot path. A segment is indexed in the background once it is sealed, or at the first lookup that needs it, and a segment not yet indexed is scanned. A segment is dropped when its newest record is older than the idempotency validity period. After a restart the log is read back and its missing tail is recovered from the spaces (below).
 
 A client that gets no answer resends the request with the same key. The QService space coordinator uses the request key to return an existing result without applying the transfer twice. It keeps recent results in memory and appends every result to a log that a background thread writes to disk, never once per request. Seven runtime keys shape this, each documented with its default in the QService runtime-keys reference that ships with S++ Enterprise:
 
