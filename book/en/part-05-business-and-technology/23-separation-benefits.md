@@ -118,7 +118,93 @@ Why can any business service be intercepted? S++ describes all business as *b\*p
 
 The wrapper must preserve the business result. With the service hooks shown above, a read-cache handler can check for a hit in `before`. On a hit it can call `event.call().complete(cachedResponse)` to return the saved response. On a miss it lets the read run.
 
-**Planned.** A general wrapper that can rewrite service inputs or outputs is planned, with explicit opt-in for the quantum path.
+A scenario hook observes the scenario only. It gains no access to the quantum updates the scenario calls. A hook bound to a quantum update (see the compiler opt-in above) can observe the boundary but nothing else: `complete` and read-source selection fail with `QUANTUM_OBSERVATION_ONLY`.
+
+### Choose a read source for one query
+
+Suppose a fee lookup can use a slightly older amount. A ledger lookup after a posting must see the new entry. Keep both queries in SPP and bind their existing names in APP. An implicit `find` is already a query service.
+
+```app
+technical services {
+    entryPrimary;
+    feeReplicas;
+}
+intercept findEntry {
+    before: entryPrimary;
+}
+intercept findFee {
+    before: feeReplicas;
+}
+```
+
+Bind the classes in PHY.
+
+```phy
+phy {
+    technical service entryPrimary {
+        implementation: "com.servpp.service.technical.PrimaryRead";
+    }
+    technical service feeReplicas {
+        implementation: "com.servpp.service.technical.postgres.ReplicaRead";
+    }
+}
+```
+
+Regenerate the native Java services after changing either file. Each selector applies to all calls of its named query. Use `PrimaryRead` for lock reads, write decisions and any service with mixed consistency requirements. It retains the original repository and reuses its transaction connection, so an uncommitted posting is visible. Writes keep their original resource.
+
+`ReplicaRead` uses the primary in a transaction. Outside one it borrows from a read-only HikariCP pool. Put pgJDBC on the application classpath and provide `pgreplica.properties` on the classpath, or set `-Dpgreplica.hikariConfig=/path/to/pool.properties`. The URL must carry `targetServerType=secondary`. Supply credentials through deployment configuration. An example pool file contains
+
+```properties
+jdbcUrl=jdbc:postgresql://replica1:5432,replica2:5432/ledger?targetServerType=secondary&loadBalanceHosts=true
+maximumPoolSize=12
+connectionTimeout=1000
+```
+
+pgJDBC balances physical connections. Pooled requests can reuse the same standby. An absent pool file or a failed borrow sends the read to the primary before SQL runs. SQL errors propagate without a retry. Both repository hydration and MyBatis bindings keep the original parameters and result mapping.
+
+For tables with `readCache: caffeine` or `readCache: valkey`, a replica query can use a shared primary-key hit in the current table epoch. On a miss, the replica returns its own row without caching it, since it may still be behind the latest commit. `PrimaryRead` and fallback to the primary bypass both caches and reuse the open transaction connection when present.
+
+A custom selector declares `TechnicalService.Capability.SELECT_READ_SOURCE` and calls `event.call().useReadSource(ReadSource.primary())` or supplies `ReadSource.of(dataSource)`. Only one selector may bind to a query, in `before`, and it cannot also call `complete`. Using a pooled source inside a transaction that already holds a connection fails. The implementation owns the consistency decision.
+
+### Accept a write now, commit it later
+
+Some writes may be acknowledged as soon as they are safely recorded and committed a moment later: an audit entry, a usage record, a notification row. The S++ does not change. Which service runs this way is a technical decision, so APP names it. A compiler switch could not tell a business journal from any other write; an interception names the exact service.
+
+A scenario records an entry:
+
+```spp
+Entity Entry { String ref; long amount; }
+Contract Report short report { String ref; long amount; }
+atomic calculate prepareEntry(Report, Entry) {
+    entry.ref = report.ref;
+    entry.amount = report.amount;
+}
+Scenario record(Report, Entry) {
+    prepareEntry;
+    transaction { insertEntry; }
+}
+```
+
+Run as it stands, `insertEntry` commits inside the scenario's transaction. To accept the insert on local disk and commit it in the background, APP declares a technical service and intercepts the implicit insert before it runs.
+
+```app
+technical services { backgroundWrites; }
+intercept insertEntry { before: backgroundWrites; }
+```
+
+PHY binds the class.
+
+```phy
+technical service backgroundWrites {
+    implementation: "com.servpp.service.technical.DurableAsyncService";
+}
+```
+
+The hook appends the call's arguments to a persistent log owned by the application, hands the call to a worker pool and lets the caller continue. The worker commits the insert in its own transaction and marks the log entry done. After a restart the unfinished entries run again without waiting for another call. Remove the binding and the same S++ runs again, with the insert committing in the caller's transaction. The hook changes when the row appears, never what the business means.
+
+Know what you accept. The caller's acknowledgement means "recorded", not "committed". A later rollback or retry of the scenario cannot cancel an accepted call, and a read right after the call may not see the row yet. Delivery is at least once, so choose a key that is stable across business retries; a duplicate key is acknowledged as an insert that is already committed. The row must be self-contained: no quantum updates, no participant projections, no state that belongs to the caller. The portable binding covers a direct single-row insert with one serializable argument. Thread count, log directory and whether log writes are forced to disk are properties of the component (`spp.async.threads`, `spp.async.dir`, `spp.async.fsync`), not of APP. The log holds the arguments in plain text, so protect its directory like the database. Generated test fixtures wait for the background writes after each request, so the next assertion sees the row; production calls never wait.
+
+This is the pattern for any change of execution: asynchronous, routed, answered from a cache. A technical service intercepts the one business service concerned, and nothing in S++ or in the compiler decides which service that is.
 
 ### Implementer: A Wrapper Below
 
@@ -175,7 +261,7 @@ mvn -pl appframe -am -Dtest=SppLibCollectionsTest -Dsurefire.failIfNoSpecifiedTe
 | Position | Above the service, at its boundary | Below the declaration, inside |
 | Changes | What goes in or out, where it runs, whether it runs | Only how the declared semantics are realised |
 | Adds behaviour | Yes, a technical b*p | No |
-| Quantum path | Explicit opt-in planned for the general wrapper | Allowed |
+| Quantum path | Observation only, with explicit compiler opt-in | Allowed |
 | Correctness shown by | The technical b*p leaves the business result unchanged | Same business tests pass on default and bound implementation |
 
 ![Figure 23.2 — Interceptor above the service, implementer below the declaration](../figures/part-05-business-and-technology/23-interceptor-and-implementer.svg)

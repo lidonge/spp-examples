@@ -27,7 +27,8 @@ public final class StageB1 {
         String payAsset = asset.equals("CREDIT") ? "CREDIT" : asset;
         StageA.prefetch(trader + "|" + payAsset);
         Object pay = StageA.position(trader + "|" + payAsset, trader);
-        Object gateway = StageA.value("Gateway", Map.of("asset", asset, "balance", BigDecimal.ZERO, "mirror", BigDecimal.ZERO));
+        Object gateway = StageA.value("Gateway", Map.of("asset", asset, "balance", BigDecimal.ZERO));
+        StageA.set(gateway, "Mirror", StageA.position("gateway|" + asset, "gateway"));
         Object move = StageA.value("MoveRequest", Map.of("transferId", tid, "trader", trader, "asset", asset, "amount", new BigDecimal(amount)));
         Object outcome = StageA.value("MoveOutcome", Map.of());
         try {
@@ -52,18 +53,21 @@ public final class StageB1 {
         QuantumStores.process().setQuantumJournalStore(StageA.journal);
         // NGR: the generated application constructs every service with its callees; register the ones this driver calls.
         var registered = List.of(args[1].split(","));
-        // Typed wiring (no decoration hook): built unwired, as the identity deploy operator did; register what this driver calls.
-        for (var entry : new com.servpp.generated.Opexv11AppApplication(new com.servpp.generated.Opexv11AppApplication.DataSources()).services().entrySet()) {
-            String name = entry.getKey().substring(entry.getKey().indexOf('.') + 1);
+        new com.servpp.generated.Opexv11AppApplication(new com.servpp.generated.Opexv11AppApplication.DataSources()).services().forEach((qualified, service) -> {
+            String name = qualified.substring(qualified.indexOf('.') + 1);
             if (registered.contains(name)) {
-                DefaultServiceContainer.getInstance().registerService("opexv11." + name, entry.getValue());
-                DefaultServiceContainer.getInstance().registerService(name, entry.getValue());
+                DefaultServiceContainer.getInstance().registerService("opexv11." + name, service);
+                DefaultServiceContainer.getInstance().registerService(name, service);
             }
-        }
+        });
         QServiceHostedPush.install(StageB1.class.getClassLoader(), "opexv11", "OrderBook", URI.create(StageA.base), host.release,
                 Duration.ofSeconds(10), QServiceClientSecurity.insecure());
-        StageA.provision("gw1", Map.of("type", "Gateway", "key", "CREDIT", "facts", Map.of("asset", "CREDIT"), "balances", Map.of("balance", StageA.bal("0"), "mirror", StageA.bal("0"))));
-        StageA.provision("gw2", Map.of("type", "Gateway", "key", "JOY", "facts", Map.of("asset", "JOY"), "balances", Map.of("balance", StageA.bal("0"), "mirror", StageA.bal("0"))));
+        StageA.position("gateway|CREDIT", "gateway", "0");
+        StageA.provision("gw1", Map.of("type", "Gateway", "key", "CREDIT", "facts", Map.of("asset", "CREDIT"), "balances", Map.of("balance", StageA.bal("0")),
+                "references", Map.of("mirror", Map.of("type", "Position", "key", "gateway|CREDIT"))));
+        StageA.position("gateway|JOY", "gateway", "0");
+        StageA.provision("gw2", Map.of("type", "Gateway", "key", "JOY", "facts", Map.of("asset", "JOY"), "balances", Map.of("balance", StageA.bal("0")),
+                "references", Map.of("mirror", Map.of("type", "Position", "key", "gateway|JOY"))));
         StageA.position("alice|CREDIT", "alice", "0");
         StageA.position("alice|JOY", "alice", "0");
         StageA.provision("led", Map.of("type", "CreditLedger", "key", "alice", "facts", Map.of("trader", "alice"), "balances", Map.of("allowance", StageA.bal("0"))));

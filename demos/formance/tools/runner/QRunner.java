@@ -1,10 +1,9 @@
+import com.servpp.service.test.GeneratedApp;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.servpp.service.jdbc.DriverManagerJdbcDataSource;
-import com.servpp.service.runtime.GeneratedApplicationDeployment;
-import com.servpp.service.runtime.LocalGeneratedServiceRuntime;
 import com.servpp.service.transaction.DeclaredTransactionContext;
 import com.servpp.service.transaction.JdbcQuantumJournalStore;
 import com.servpp.service.transaction.TransactionMode;
@@ -24,10 +23,10 @@ public final class QRunner {
     public static void main(String[] a) throws Exception {
         var mapper = new ObjectMapper().findAndRegisterModules();
         var ds = new DriverManagerJdbcDataSource("org.h2.Driver", URL, null, null);
-        var rt = LocalGeneratedServiceRuntime.jsonSnapshots(ds, mapper, ignored -> null);
-        GeneratedApplicationDeployment.install(rt, "ledgerqApp");
-        var repo = rt.getRepository();
-        var store = rt.getQuantumJournalStore();
+        var rt = GeneratedApp.boot(ds, mapper);
+        rt.install("ledgerqApp");
+        var repo = rt.repository();
+        var store = rt.journal();
         var observer = new JdbcQuantumJournalStore(ds, "ledgerq_journal", "ledgerq_value");
         Class<?> account = Class.forName("demo.ledgerq.ledgerq.model.Account");
         Set<String> known = new HashSet<>();
@@ -78,7 +77,7 @@ public final class QRunner {
                 boolean rejected = false; String message = "";
                 try {
                     var request = mapper.convertValue(body, Class.forName("demo.ledgerq.ledgerq.model.SettlePostingsRequest"));
-                    rt.executeGeneratedService("ledgerq.settlePostings", request);
+                    rt.execute("ledgerq.settlePostings", request);
                 } catch (RuntimeException e) { rejected = true; message = String.valueOf(e); if (message.length() > 300) message = message.substring(0, 300); }
                 ObjectNode out = mapper.createObjectNode();
                 out.put("id", c.get("id").asText()); out.put("rejected", rejected); out.put("message", message);

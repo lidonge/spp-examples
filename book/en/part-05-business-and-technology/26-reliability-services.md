@@ -36,6 +36,8 @@ APP declares which facts identify such a duplicate and for how long, for example
 
 Whether an order can be paid again is SPP business eligibility. Expired technical windows do not make it payable or imply no previous settlement. Both protections cooperate.
 
+For quantum settlement in S++ Community, the JDBC journal compares a versioned SHA-256 fingerprint of the request: the same key with the same request returns the saved receipt, and a changed expression, operand or bound is rejected with `IDEMPOTENCY_PAYLOAD_MISMATCH` (Chapter 20).
+
 Current remote idempotency and UI guards are separate. Local calls do not repeat transport registration; quantum deduplication belongs to its backend. Queries do not replay through the update protocol; query caches are distinct. See [call idempotency](../../references/app-call-idempotency-and-duplicate-guard.md).
 
 ## Optimistic Locking Protects Competition Between Different Requests

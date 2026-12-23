@@ -1,6 +1,5 @@
+import com.servpp.service.test.GeneratedApp;
 import com.servpp.service.jdbc.DriverManagerJdbcDataSource;
-import com.servpp.service.runtime.GeneratedApplicationDeployment;
-import com.servpp.service.runtime.LocalGeneratedServiceRuntime;
 import java.math.BigDecimal;
 import java.util.*;
 import perf.DemoBench;
@@ -17,8 +16,8 @@ public final class XPerf implements DemoBench.Workload {
     @Override public String scenario() { return "placeOrder + closeBooks (one order per op, one trade per two orders)"; }
     @Override public void setup() throws Exception {
         var ds = new DriverManagerJdbcDataSource("org.postgresql.Driver", System.getenv("PG_URL"), null, null);
-        XRunner.rt = LocalGeneratedServiceRuntime.jsonSnapshots(ds, XRunner.M, ignored -> null);
-        GeneratedApplicationDeployment.install(XRunner.rt, "xcoreApp");
+        XRunner.rt = GeneratedApp.boot(ds, XRunner.M);
+        XRunner.rt.install("xcoreApp");
         XRunner.insert("Market", "X", Map.of("symbol", "X", "baseScaleK", 1L, "quoteScaleK", 1L, "takerFee", 0L, "makerFee", 0L));
         XRunner.seed("Market.fees", "X", BigDecimal.ZERO);
         BigDecimal big = new BigDecimal("1000000000000000");

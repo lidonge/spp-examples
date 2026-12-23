@@ -1,9 +1,8 @@
+import com.servpp.service.test.GeneratedApp;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.servpp.service.jdbc.DriverManagerJdbcDataSource;
-import com.servpp.service.runtime.GeneratedApplicationDeployment;
-import com.servpp.service.runtime.LocalGeneratedServiceRuntime;
 import java.io.*;
 import java.nio.file.*;
 import java.util.*;
@@ -22,7 +21,7 @@ public final class FormancePerf implements DemoBench.Workload {
             .configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     final List<JsonNode> txs = new ArrayList<>();   // request bodies, session by session
     final List<int[]> bounds = new ArrayList<>();   // [first tx, last tx + 1] of each session
-    LocalGeneratedServiceRuntime rt;
+    GeneratedApp rt;
     long round;
     int session, inSession;
     long nextId = 1;
@@ -41,8 +40,8 @@ public final class FormancePerf implements DemoBench.Workload {
     @Override public String scenario() { return "postTransaction (Numscript transaction, " + txs.size() + " recorded, " + bounds.size() + " ledgers)"; }
     @Override public void setup() {
         var ds = new DriverManagerJdbcDataSource("org.postgresql.Driver", System.getenv("PG_URL"), null, null);
-        rt = LocalGeneratedServiceRuntime.jsonSnapshots(ds, M, ignored -> null);
-        GeneratedApplicationDeployment.install(rt, "ledgerApp");
+        rt = GeneratedApp.boot(ds, M);
+        rt.install("ledgerApp");
     }
     @Override public DemoBench.Op[] prepare(int n) throws Exception {
         DemoBench.Op[] ops = new DemoBench.Op[n];
@@ -59,7 +58,7 @@ public final class FormancePerf implements DemoBench.Workload {
                 for (JsonNode m : req.get(k)) { ((ObjectNode) m).put("ledger", ledger); if (k.equals("txMetas")) ((ObjectNode) m).put("txId", id); }
             Object request = M.convertValue(req, type);
             nextId++;
-            ops[i] = () -> rt.executeGeneratedService("ledger.postTransaction", request);   // a business rejection returns normally (logged), as in the demo
+            ops[i] = () -> rt.execute("ledger.postTransaction", request);   // a business rejection returns normally (logged), as in the demo
         }
         return ops;
     }

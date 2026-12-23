@@ -592,6 +592,8 @@ Both parts must share one outcome: both happen, or neither does. This is the bor
 
 Stock reservation is another example. When two units are reserved, "available" goes down by two and "reserved" goes up by two, for the same item. The two changes are entangled. Dollars and units are separate dimensions, each conserved on its own: a payment of 25 USD for two units does not "balance" the two units.
 
+The same holds when one asset is exchanged for another. A customer buys 100 EUR at a rate of 1.10 and pays 110 USD. This is two transfers, each within one asset: 110 USD from the customer's USD position to the bank's USD position, and 100 EUR from the bank's EUR position to the customer's EUR position. Each asset balances on its own. The rate only decides the two amounts; it is not a conversion inside the ledger. Chapter 20 shows the quantum update.
+
 ## Combining Quantum Commands
 
 Suppose account A pays 100 to B and 200 to C. As changes per account, this is:
@@ -744,6 +746,14 @@ atomic calculate memberDiscount(Buyer, Quote) {
 *Figure 8.1 — Person and Company both play Buyer; services and scenarios written against Buyer serve both.*
 
 Substitution is valid only when the role's meaning is really satisfied. Copying a company name into the buyer's name field is not enough if companies have different credit terms, eligibility rules, delivery addresses or ownership rules. The role's contract (its facts and the rules that use them) decides compatibility, not the fact that the fields happen to fit.
+
+## Polymorphism Is Role Playing
+
+In S++, service polymorphism is role playing. A domain declares the Roles it needs and writes its business against them. It does not name who provides them. At compile time the APP layer binds each Role to a real player: another domain, an external system or a technical service. The business code does not change when the player does.
+
+So domains are fully independent during development. The decision about which domain to work with is made when the application is compiled, not when the domain is written. A service-domain architecture such as BIAN lets one service domain declare its dependence on another at design time. S++ domains can follow the same domain boundaries and offer the same kind of API, but the coupling between them moves from design time to compile time.
+
+A Role is also a message contract. Any caller or callee whose messages match the Role's definition can work with it, and neither side needs to know what the other is or how it is implemented. This matters mainly when a domain is integrated with a heterogeneous system, such as one written in another language, whose messages follow the Role definition. This book has no worked example of that case.
 
 ## Reuse at Three Levels
 
@@ -1095,6 +1105,28 @@ repository rows where (groupCode == HOME and sequence >= FIRST) homeFrom;
 
 with `const String HOME = "H";` and `const int FIRST = 2;` declared in the SPP source. The constant may be a string, a number or a boolean. It cannot be used with `in`, and there is no inline literal: declare a named `const`.
 
+A where-term may also name a fact of a role's performer, or follow a reference from one participant to another. Suppose a `Member` role plays a `Person` entity (`take Person as Member { mapsame; }`), so the member stores only its code and the current email belongs to the person, and a `Ticket` contract has an `owner` of type `Member`. Two queries find rows by those facts:
+
+```text
+repository member where (email == search.email) using records byEmail;
+repository ticket where (owner.email == search.email) using records byOwner;
+```
+
+The first finds a member by the performer's indexed email. The second follows the ticket's owner to the member and then to the same person; a longer path such as `member.account.number` follows two declared foreign keys. Every step must be single-valued. A missing link matches nothing, and an unknown path, an ambiguous performer or a missing key mapping is the compile error `QUERY_COLUMN_UNKNOWN`. The tables beside it declare the keys that make the lookup indexed:
+
+```text
+tables entities { table PEOPLE(Person) { primarykey(Person.code); unique index byContact(Person.email); } }
+tables contracts {
+    table TICKETS(Ticket) {
+        primarykey(Ticket.number);
+        foreignkey(Ticket.owner) references Member;
+        index byAssignee(Ticket.owner);
+    }
+}
+```
+
+Declare an index on the table that owns the final fact (`Person.email`) and on each referencing foreign key or mapped performer key, unless the primary key or another declared index already supplies the leading columns; a missing prefix is `QUERY_NOT_INDEXED` or `QUERY_RANGE_ORDER`. Joined keys accept `==` and `in`; range and tuple bounds stay on the result table. The result rows keep the ordering, limit and read revision of the result table, so a later update or delete of a found row is checked against the revision that was read. The native runtime and the Spring target support local foreign keys and mapped performer keys (the native runtime also a cross-domain reference on the same database); the TypeScript target stops with `TS_TARGET_UNSUPPORTED` for such a predicate.
+
 ## Drawing the Line: Three Examples
 
 - **Order numbers.** A number that the buyer sees and quotes on the phone has business use, so it can belong to SPP. An internal storage key, used only by the database, is supplied by the compiler and the runtime. The business model does not declare a technical ID for it.
@@ -1364,7 +1396,7 @@ Goods is an intrinsic member of OrderLine. The mapping says: the order line's `n
 
 Three shorthand forms exist:
 
-- `mapsame;` maps every field that has the same name and a compatible type in both. It must be written; an empty `take { }` block does not imply it. Loading `Product.name` does not by itself make it `Goods.name`.
+- `mapsame;` maps every field that has the same name and a compatible type in both. It must be written; an empty `take { }` block does not imply it. Loading `Product.name` does not by itself make it `Goods.name`. When the player's fact is a quantum fact (a balance) and the role's field of the same name and type is a plain one, `take Account as View { mapsame; }` copies the value the position currently holds into the plain field, which is how a role can show a balance. The copy goes one way only: a quantum fact of the role is never filled by a `take`; a balance moves only by a transfer. The same rule holds when a take is used as a value (`held = account;`): if the take would map a quantum fact of the player onto a quantum fact of the role, the compiler rejects it (`A take copies no quantum fact: ...`), because a quantum fact of a role is the position of its player, not a copy of a value. Leave that fact out of the take, or map it to a plain role fact.
 - `takeall;` imports all source properties into the role. It still works, but new models should prefer a complete role declaration, so that the facts services depend on stay visible.
 - Collections keep the identity of each element. A list of goods is not turned into one scalar player. When several members share a type, they still need explicit names.
 
@@ -1829,7 +1861,9 @@ atomic calculate open(Clock) {
 }
 ```
 
-An enum can carry values. They are declared once on the enum, every member gives every value as a literal, and reading one compiles to a table lookup with no runtime object. `BLANK` is the abstract empty text: `s.isBlank` means `s == BLANK`, and the application's read settings decide what BLANK matches (empty, spaces or NUL).
+An enum can carry values. Each member supplies the values as literals. Read the values through a field or an indexed array element, for example `week.days[week.n].iso`. To filter on a value carried by an enum, iterate over the elements and test the value on each element.
+
+`BLANK` is the abstract empty text. `s.isBlank` means `s == BLANK`. The application’s read settings decide which stored values match (empty, spaces or NUL). An assignment can use `BLANK` as a conditional branch, as in `n.code = n.present ? n.memo : BLANK;`. The destination field supplies its representation.
 
 ```spp
 Enum Period(int months, int days) { MONTHLY(1, 0), WEEKLY(0, 7) }
@@ -1976,6 +2010,46 @@ Scenario sortOut = classify;
 ## A Reviewable Business Entry
 
 A scenario should match a named activity. A generic entry such as `processOrder(command)` that switches on a command string hides the eligibility rules and the participants of each activity inside branches. Separate entries for payment, shipping and returns each state their own participants, checks and transaction. A reviewer can read one scenario and know exactly what that activity does.
+
+## Keep a Transfer Scenario Small
+
+A scenario that moves a quantity with a quantum update should write little else. Inside its transaction it moves the quantity and records the business fact that the movement happened: the payment, the booking, the entry. That record is the business's own document, and a reviewer or auditor needs it. Every other ordinary insert or update in the same transaction needs a reason of the same kind, a business document or rule that requires the row. Without one, remove it. Each extra write is one more row that concurrent transfers have to agree on, and one more thing to roll back.
+
+The common extra write is a limit or a counter that constrains the transfer: a daily allowance, a count of uses, a free quota. Do not keep it in an ordinary row that each transfer reads, checks and updates under an optimistic version. Competing transfers then collide on that row even when they touch different accounts. Make the limit a quantum position and let the transfer consume it. The position is debited by the amount, and the bound at the call refuses the transfer that would exceed it. A tier or a counter that only grows is a position that is credited.
+
+```spp
+Entity Account { String code; quantum long cash; quantum long allowance; quantum long used; }
+Entity Entry { String ref; String payer; String payee; long amount; }
+Role Origin short origin;   Role Dest short dest;
+take Account as Origin;     take Account as Dest;
+Enum Rej { BAD_AMOUNT }
+Contract Payment short payment { String ref; long amount; }
+atomic check positive(Payment) { require(payment.amount > 0, Rej.BAD_AMOUNT); }
+atomic calculate prepareEntry(Origin, Dest, Payment, Entry) {
+    entry.ref = payment.ref;
+    entry.payer = origin.code;
+    entry.payee = dest.code;
+    entry.amount = payment.amount;
+}
+quantum update spend(Origin, Dest, Payment) {
+    origin.cash -> dest.cash : payment.amount;
+    origin.allowance -> origin.used : payment.amount;
+}
+Scenario pay(Origin, Dest, Payment, Entry) {
+    positive;
+    findOrigin; findDest;
+    identify(origin); identify(dest);
+    prepareEntry;
+    transaction {
+        spend bounds { origin.cash: [0, null]; origin.allowance: [0, null]; };
+        insertEntry;
+    }
+}
+```
+
+`spend` moves the cash and consumes the allowance in one command. The scenario states the bound on each debited position, `origin.cash` and `origin.allowance`, so a payment beyond either limit is rejected at settlement and nothing moves. The only ordinary write is `insertEntry`, the payment record. There is no allowance row to read, compare and update. Replenishing the allowance each day is another transfer, from a position that issues it.
+
+Ask of every ordinary write in a transfer scenario: which business document or rule needs this row? If the answer is "it holds a count or a limit for the transfer", model it as a quantum position with a bound. If the answer is "it records what happened", keep it as the last step of the transaction. If there is no answer, delete it.
 
 Scenarios turn combinations of services into readable business narratives. The next part explains the identity, storage, transactions and resources that make them run correctly.
 
@@ -2148,6 +2222,12 @@ The finds that load participants are plain snapshot reads, inside or outside a t
 
 SPP has no `select for update`. The runtime locks at the write and at settlement, not at the find. Locking an ordinary record does not lock the wallet's quantum facts. The [transaction reads reference](../references/spp-transaction-reads.md) describes the earlier read-locking design; this chapter reflects the current rule.
 
+## Bounded Automatic Retry
+
+A conflict or a rejection caused by a stale read is not a business failure, so the platform replays the step instead of reporting it. When an eligible serial step ends in `PERSISTENCE_VERSION_CONFLICT`, each attempt reads the rows again, computes the plan again and runs the transaction again. A step that ends in a quantum transfer is also replayed after that transfer's own `QUANTUM_BOUND_REJECTED`. This covers the common case in which a read-compute-transfer step computed an amount from a balance that another request changed before the transfer settled: the late request is rejected only because it saw an old balance, so it recomputes from the latest value and tries again.
+
+The number of replays after the first attempt is an APP setting, three by default; zero turns replay off. When the budget is used up, the caller receives the last result, and the technical error can be mapped to a status in APP. A `require` or check that itself names `QUANTUM_BOUND_REJECTED` is a business rule and is not replayed. Native, Spring MyBatis and TypeScript Nest targets all behave this way. See Appendix H for the keys.
+
 ## LOCAL: One Resource, One Commit
 
 Petstore's develop environment selects the LOCAL mode in its APP:
@@ -2176,7 +2256,7 @@ Quantum deltas may also be merged or reordered with each other, but only within 
 
 ## Prepare Quantum Inputs Before the Boundary
 
-Inside a boundary nothing is calculated before a quantum update. The reads and calculations that produce a transfer's amount run before `transaction {`, as in `payShopOrder` above, where `preparePayment` runs outside. A refund follows the same pattern:
+Inside a boundary nothing is calculated before a quantum update. There is no exception: the compiler reports `SPP_CALC_BEFORE_QUANTUM_IN_TRANSACTION` for a calculation that runs before a quantum update on the same path inside the transaction. Reading reference or configuration data, such as a fee rate or an asset identifier, needs no lock and no calculation, so a query may stay inside the boundary ahead of the update. The reads and calculations that produce a transfer's amount run before `transaction {`, as in `payShopOrder` above, where `preparePayment` runs outside. A refund follows the same pattern:
 
 ```spp
 Scenario refundShopOrder(Buyer, Merchant, ShopOrder, RefundAgreement) {
@@ -2198,15 +2278,15 @@ Scenario refundShopOrder(Buyer, Merchant, ShopOrder, RefundAgreement) {
 
 The quantum positions are the most contended data in the system. Every step inside the boundary before the transfer would keep them waiting longer. So the boundary starts with the transfer, and the ordinary writes that must commit with it follow it.
 
-Correctness does not need the reads inside. An amount that depends on a current balance is computed by the store in the locked step (Chapter 20), and every bound is checked at settlement against the authoritative value. If a value read before the boundary has gone stale, the bound fails, the transfer is refused and the scenario fails. It is not retried behind the caller's back. If a committed transfer must be undone later, the runtime applies the reverse transfer (below).
+Every bound is checked at settlement against the authoritative value. Stores that support balance-dependent amounts compute them during execution (Chapter 20). If a value read before the boundary has gone stale, the bound fails, the transfer is refused and the scenario fails. It is not retried behind the caller's back. If a committed transfer must be undone later, the runtime applies the reverse transfer (below).
 
-A boundary that mixes transaction modes enforces this in the compiler: a calculation placed before a quantum update inside the boundary is rejected with "quantum input preparation must be outside the transaction".
+A calculation followed by a quantum update on the same path within a transaction raises `SPP_CALC_BEFORE_QUANTUM_IN_TRANSACTION`. The current compiler treats this as a warning by default and as an error with `-Dspp.lint.strict=true`. Move input preparation before the boundary. A calculation that uses settled facts belongs after the final quantum update.
 
 ## Split Storage: Phases and Reverse Transfers
 
-Outside LOCAL, the quantum positions and the ordinary tables may sit in different resources: for example a central quantum store and a separate order database. There is no single database transaction that covers both. The plan then runs in *phases*:
+When quantum positions are held in QService and ordinary tables are held in an application database, the two resources commit separately. The plan runs in *phases*:
 
-1. The quantum group settles and commits in the quantum store. The money has moved.
+1. The quantum group settles and commits in QService. The money has moved.
 2. The ordinary updates commit in their own database.
 
 Suppose step 2 fails: the order database rejects `insertReceipt`. The transfer of step 1 is already committed, and a later ordinary rollback cannot undo it. The runtime therefore *reverses* it: it applies the opposite transfer, `merchant.cash -> buyer.wallet` with the same amount, under the original request's identity, so the reversal happens once. The scenario contains no code for this. There is no undo log of old balances; the reversal is just another conserved transfer (Chapter 21 explains why this keeps later activity intact).
@@ -2219,13 +2299,23 @@ If several ordinary phases commit one after another, each in its own local trans
 
 A plan must state which recovery each phase has. A combination that has no recovery should be rejected at build or startup, not patched with invented compensation. Joint success across phases is weaker than an atomic commit in one resource, and the result reports which phases committed.
 
-Where the quantum group itself runs, a central store in the application database or the QService conservation executor, is chosen in PHY. Chapter 20 describes those execution modes.
+### Mixed transactions in S++ Community
+
+In a single process, the generated plan settles quantum transfers first. A calculation such as `confirmPetReservation` can then prepare the next ordinary write. LOCAL and XA stages on the same JDBC data source share one local transaction that commits last. AT writes on that resource join it. Community rejects a LOCAL or XA group that would need a second data source. A single-resource AT or XA block uses a local JDBC transaction. If the AT or XA block requires writes through a second data source, the SDK reports `SPP_XA_MULTI_DATASOURCE`. This can surface during deployment validation when resources are known, or at the call that attempts the conflicting write. Use one data source for the block or configure an S++ Enterprise transaction coordinator such as Seata or DTM.
+
+For each independently committed AT or SAGA stage, generated writes capture the stored row under lock before its first change and read it again just before commit. These images live only in the request. On a definite failure, the plan rolls back open work, restores committed stages and rows in reverse order, and reverses the quantum transfers. It leaves irreversible writes to business failure handling.
+
+If another writer has changed a row since commit, recovery preserves that change and reports `AT_COMPENSATION_CONFLICT` or `SAGA_COMPENSATION_CONFLICT` with outcome `UNKNOWN`. An uncertain commit also requires reconciliation. Request-local images cannot recover a process crash. Chapter 21 describes the separate Enterprise compensation rules.
+
+PHY selects the quantum execution mode. S++ Community runs in one process and keeps business data and quantum positions in the application database through the standard quantum store. Distributed deployments use QService in memory mode or Disk edition, or TCC when each domain must keep its own database. Chapter 20 describes these execution modes.
 
 ## Nested Boundaries
 
 `REQUIRED` joins the boundary that is already open. Ending the inner block does not commit anything by itself. In `payShopOrder`, the inner `transaction REQUIRED { payOrderFunds ... }` marks a logical scope for the payment. The payment does not commit before the order update; it commits with the outer boundary.
 
 `REQUIRES_NEW` opens an independent transaction that commits on its own. It does not join the outer recovery chain. Example: an account opening that must stay valid even if the rest of the request fails. If the outer transaction later fails, the opened account remains, and the business must decide what to do with it. Appendix E lists which propagation modes each example backend supports.
+
+A `NESTED` quantum block has its own conservation boundary. It settles inside its savepoint and must conserve value within the block. A failed block reverses its own transfers. After a successful block, the outer transaction takes responsibility for reversing those transfers if the outer transaction later fails.
 
 Two sibling boundaries in one scenario are independent too. The reservation example later in this chapter saves the acceptance in a first transaction, then reserves stock in a second one.
 
@@ -2306,7 +2396,7 @@ Explicit boundaries and checked deployment capabilities turn "these changes hold
 
 # Chapter 20 — Quantum Transfers, Bounds and Settlement Execution
 
-Balances and stock change under heavy competition. "There was enough when I looked" is not enough: the check must hold at the moment the value actually moves. Quantum properties and quantum services make this explicit. This chapter covers how a transfer is written, how its limits (bounds) are checked, what one command means, and where the transfers are executed: in a central store or in QService.
+Balances and stock change under heavy competition. "There was enough when I looked" is not enough: the check must hold at the moment the value actually moves. Quantum properties and quantum services make this explicit. This chapter covers how a transfer is written, how its limits (bounds) are checked, what one command means, and how the execution mode determines where transfers settle.
 
 ## Quantum Properties and Transfers
 
@@ -2323,45 +2413,102 @@ The arrow moves one amount from the first position to the second. Whatever leave
 
 - The amount is evaluated once. A negative or null amount is rejected, and zero has no effect.
 - The compiler rejects `=`, `+=` or any other direct change of a quantum field. A transfer is the only way to change one.
-- Two roles of one entity can move the same attribute between different rows. Writing the same endpoint on both sides is an error.
+- Two roles of one entity can move the same attribute between different rows. Writing the same endpoint on both sides is an error. Two different endpoints that resolve to the same stored position at run time are rejected as well, with `QUANTUM_SELF_TRANSFER`, even for a zero amount.
 - Several transfers in one service are several movements, each with its own amount. There is no multi-leg syntax: a payment with a fee is two lines.
 
 The service states the relationship: *from where, to where, how much*. It says nothing about limits. Limits are given per call, as bounds (below), so one transfer service can serve wallets with different limits.
 
 ## One Update Is One Command
 
-A `quantum update` is executed as one command. Every amount that reads a quantum field reads the value the position held when the command started, whatever the order of the statements. An earlier transfer of the same update does not change what a later statement reads:
+A `quantum update` is executed as one command. Every read inside it sees the positions as they were when the command started, whatever the order of the statements, so an earlier transfer of the same update does not change what a later statement reads. The legs net as one group:
 
 ```spp
 quantum update move(Origin, Dest, Transfer) {
     origin.cash -> dest.cash : transfer.amount;
-    dest.cash -> origin.hold : dest.cash;
+    dest.cash -> origin.hold : transfer.held;
 }
 ```
 
-With `dest.cash` equal to 30 and `transfer.amount` equal to 10, the second transfer moves 30, the old value, not 40. The legs of the command net as one group, and the bounds are checked once on the net result. To use the result of a transfer, read it after the update, in the scenario or in a later update.
+With `transfer.amount` equal to 10 and `transfer.held` equal to 30, `dest.cash` gains 10 and loses 30 in the same command, and its bound is checked once, on the net change of -20. An amount never reads a balance that the same update transfers (see Amounts That Depend on a Balance below). To use the result of a transfer, read it after the update, in the scenario or in a later update.
+
+A transfer that sits in a branch the command does not take (`if (transfer.more > 0) { origin.cash -> extra.cash : transfer.more; }` with `more` equal to 0) is skipped as a whole, so only the players of the transfers that execute need an identity. In the example the third participant may be left unidentified when `more` is 0, and the same holds on the native runtime, the Spring target and the TypeScript target. Likewise, on the native runtime and the Spring target, when a position's key has several parts and the parts are not all known yet, the key names no row until the transfer that uses it executes; a skipped transfer therefore never looks the row up. The TypeScript target does not yet accept a role player whose key has several parts.
+
+## Exchanging One Asset for Another
+
+An exchange of two assets, such as a foreign-exchange deal or an exchange order, is two transfers, each within one asset. Conservation is checked per asset. The customer buys 100 EUR at 1.10: 110 USD go to the bank's USD position and 100 EUR come from the bank's EUR position. The amounts are computed before the transaction, because a calculate may not run before a quantum update inside it.
+
+```spp
+quantum update exchange(CustomerUsd, BankUsd, BankEur, CustomerEur, Deal) {
+    customerUsd.balance -> bankUsd.balance : deal.usd;
+    bankEur.balance -> customerEur.balance : deal.eur;
+}
+```
+
+Both transfers are one command, so both happen or neither does. No transfer leaves one asset and arrives in another, and the rate does not appear in the quantum update. The debited positions take their limits in the scenario's `bounds` block, as for any transfer.
+
+## Three Exchange Patterns
+
+Before writing quantum fields, decide which exchange pattern a scenario follows. The pattern fixes the shape of the transfers.
+
+**Free transfer.** One position gives to another, and nothing comes back in the same transaction: a top-up, a payment, a repayment. The points to settle are the bound (a lower bound of 0 forbids overdraft), the counterparty position, and the reversal, which is the opposite transfer.
+
+```spp
+quantum update payOrderFunds(Buyer, Merchant, Payment) {
+    buyer.wallet -> merchant.cash : payment.amount;
+}
+```
+
+**Matching (exchange).** Every purchase, sale or swap is two transfers in two different quantities, settled in one transaction: each side gives one asset and receives the other. The legs succeed or fail together. The price and both quantities are computed before the transaction, and a fee belongs in the same transaction, as a further transfer.
+
+```spp
+quantum update settleFill(Buyer, Seller, Fill) {
+    buyer.cash -> seller.cash : fill.cashAmount;
+    seller.units -> buyer.units : fill.unitAmount;
+}
+```
+
+**In between: pre-hold.** One side first moves a quantity into a reserved (held) position and receives a right, then the hold is settled or returned according to what actually happened. It looks like matching, but the counterparty is a right or a service, not the same kind of exchange with another account. A card authorization hold is the typical case: authorization moves `available` to `held`; the final posting moves `held` to the merchant's settlement position for the actual amount and returns the remainder; expiry returns the whole hold.
+
+```spp
+quantum update authorize(Card, Authorization) {
+    card.available -> card.held : authorization.amount;
+}
+quantum update capture(Card, Merchant, Posting) {
+    card.held -> merchant.settled : posting.actualAmount;
+    card.held -> card.available : posting.releasedAmount;
+}
+```
+
+Keep the hold in its own quantum field. Settlement and release are ordinary transfers, so a timeout is also a transfer. The remainder `releasedAmount` is computed before the transaction, never inside it. A scenario that fits none of the three should state which one it is closest to and how it differs. Whatever the pattern, every position has an explicit counterparty, so each conserved quantity sums to zero.
 
 ## Transfers Stay in Quantum Services
 
 The arrow appears only in a `quantum update`. A calculate computes amounts and a check decides admission; neither moves value. The compiler rejects a transfer inside a calculate with `QUANTUM_TRANSFER_IN_CALCULATE`, and a scenario cannot contain one at all. Scenarios only orchestrate: they call the quantum update inside `transaction { }`.
 
-A quantum update may use locals, `if`, bounded `for`-each loops, `break` and `continue`. `while` is not allowed, so every service ends. Control flow may depend on quantum values read at execution time. So an amount that depends on the current balance is evaluated where the balance is held, instead of being read first and transferred later. A service may create array elements with `new`, add them to a participant array and transfer into them in the same command. Non-quantum outputs, such as a match report, are ordinary participants. The S++ Exchange (rebuilt from the open-source OPEX exchange) order book in Chapter 38 uses these forms: one reconcile round is one quantum update with many transfers.
+A quantum update may use locals, `if`, bounded `for`-each loops, `break` and `continue`. `while` is not allowed, so every service ends. Control flow may depend on values the update does not itself transfer. An amount or a condition that reads a balance the same update transfers is a compile error (see the next section). A service may create array elements with `new`, add them to a participant array and transfer into them in the same command. Non-quantum outputs, such as a match report, are ordinary participants. The S++ Exchange (rebuilt from the open-source OPEX exchange) order book in Chapter 38 uses these forms: one reconcile round is one quantum update with many transfers.
 
 ## Amounts That Depend on a Balance
 
-Sometimes the amount itself depends on a balance: sweep half of a wallet into savings, or move whatever lies above a reserve. If the application read the balance first and sent a fixed amount afterwards, two requests could both read 100 and both move 50. The wallet would end at 0, while two sweeps one after the other must leave 25.
-
-How this is carried out depends on the mode. In the central store the amount is evaluated by the store that holds the position, inside the locked step, after it has locked the positions. In QService the typed and logical vote commands carry fixed deltas. Apply, correction and retry all reuse the same delta vector, and that path has no server-side amount evaluation: an executor that has not declared the capability rejects any request that would need it. A hosted vote group instead evaluates its expressions in each space separately and compares the result codes and result bytes. An amount that depends on a balance can therefore differ between spaces, and a difference goes through correction.
+Sometimes the amount depends on a balance: sweep half of a wallet into savings, or move whatever lies above a reserve. Inside a quantum update, an amount is a parameter or a result computed before the transaction. It does not read a balance that the same update transfers. The transfers of one update are unordered and every read sees the positions as they were when the update started, so such a read has two plausible meanings:
 
 ```spp
-quantum update sweepHalf(Wallet, Savings) {
-    wallet.cash -> savings.cash : (wallet.cash / 2).roundDown(2);
+a -> b : a / 2;
+a -> c : a / 2;
+```
+
+Read as a snapshot, `c` receives half of the original `a`. Read one transfer after the other, `c` receives a quarter. S++ does not choose. The compiler rejects the code with `QUANTUM_AMOUNT_READS_POSITION`. The check follows block-local variables too: a local assigned from a transferred balance cannot be used as an amount or in an `if` or loop condition. Reading a position the update does not transfer, or a parameter, is fine.
+
+State the amounts instead. A calculate computes them before `transaction { }` and the scenario passes them in:
+
+```spp
+quantum update sweepHalf(Wallet, Savings, Sweep) {
+    wallet.cash -> savings.cash : sweep.amount;
 }
 ```
 
-With the wallet at 100.00, the first sweep moves 50.00. The second finds 50.00 and moves 25.00. As in every update, the amount reads the value the position held when the command started.
+Here `sweep.amount` is a calculate result such as `(wallet.cash / 2).roundDown(2)`. The bound on `wallet.cash` is still checked at commit against the value the position then holds, so a stale amount that would overdraw the wallet is rejected and nothing moves. The compiler property `spp.rule.QUANTUM_AMOUNT_READS_POSITION=warning` turns the error into a warning while existing code is migrated.
 
-Such an amount may use exact decimal arithmetic, the rounding methods, `min`, `max`, the numeric properties, comparisons and a conditional `c ? x : y`. Its operands are quantum fields of positions in the same command and values of the request. Anything else, such as text, an enum or a call of a calculate service, is the compile error `SPP_QUANTUM_AMOUNT_UNSUPPORTED`. At run time a negative amount is rejected with `QUANTUM_TRANSFER_INVALID_AMOUNT`. An amount with more decimals than the position stores is rejected with `QUANTUM_AMOUNT_SCALE`, so write the rounding explicitly, as above. A rejection fails the whole command.
+An amount may use exact decimal arithmetic, the rounding methods, `min`, `max`, the numeric properties, comparisons and a conditional `c ? x : y`. Its operands are request values, prepared results and facts of positions the update does not transfer. Anything else, such as text, an enum or a call of a calculate service, is the compile error `SPP_QUANTUM_AMOUNT_UNSUPPORTED`. At run time a negative amount is rejected with `QUANTUM_TRANSFER_INVALID_AMOUNT`. An amount with more decimals than the position stores is rejected with `QUANTUM_AMOUNT_SCALE`, so write the rounding explicitly, as above. A rejection fails the whole command.
 
 ### Prefab functions for longer rules
 
@@ -2400,6 +2547,10 @@ transaction {
 The settlement account is the outside world here and may go negative without limit. The wallet must not end below zero.
 
 Every position that a call can *debit* needs an entry in its `bounds` block, including the elements of a loop. An unlimited debit is written `[null, null]` on purpose; a missing entry is the compile error `SPP_QUANTUM_BOUND_REQUIRED`. Credit-only positions need no entry, but may have one, for example an upper limit.
+
+The same holds for a debit source that is not a plain parameter attribute: an element chosen with `.one` (`slots[code == k].one`) and a longer graph path such as `desk.slot.pieces` or `asks.receive.balance` are debited positions too. The bound names the path from the parameter (`bounds { asks.receive.balance: [0, null]; }`) and applies to the position that path reaches. A bound on a path is enforced at run time like any other: an overdraft through it is rejected with `QUANTUM_BOUND_REJECTED` and nothing moves.
+
+One physical position can be reached by more than one path in a call, for example as two roles of the same entity or as an element of two arrays. Each path may carry its own bounds. The runtime then intersects all the declared limits for that position: the highest lower bound and the lowest upper bound apply. If the net result falls outside the intersection, the command is rejected with `QUANTUM_BOUND_REJECTED`, whichever path declared the limit that failed and whatever the order of the declarations.
 
 Bounds are not declared on the quantum field, because the right limit depends on the business case. A normal wallet may range from 0 to 10,000 US dollars; an account with an overdraft may go down to −500. The scenario reads the limit from wherever the business keeps it, a wallet's own limit fact or the contract of this transaction, and passes it. The claims demo takes its limits from the claim itself:
 
@@ -2484,21 +2635,23 @@ If a committed transfer has to be undone, for example because a later phase fail
 
 ## Where Transfers Are Executed
 
-The same quantum services can run in three ways. They exclude each other, and the PHY profile selects one:
+The PHY profile selects where the same quantum services settle. For distributed deployments, use QService in memory mode or Disk edition. Use TCC when each domain must keep its own database.
 
 |Mode|Who applies the transfers|Idempotency and reversal|
 |---|---|---|
-|Central quantum store|One store shared by all domains of the application; cross-domain transfers are local by design|Framework idempotency store|
-|QService|A separate conservation executor receives each transaction's transfers as one command|Inside the service: request identity, audit evidence and reversal by negated deltas|
-|TCC (S++ Enterprise)|Try/confirm/cancel branches on each domain's own tables: APP names the reserved columns, the compiler generates the three phases and the open-source DTM server coordinates|DTM sub-transaction barrier in each domain database; reversal as the saga's compensating branch|
+|Single process (S++ Community)|Business data and quantum positions share the application database through the standard quantum store|Framework idempotency store|
+|QService (memory mode or Disk edition)|A separate conservation executor receives each transaction's transfers as one command|Inside the service: request identity, audit evidence and reversal by negated deltas|
+|TCC (S++ Enterprise)|Each domain keeps its own database and runs try, confirm and cancel on its own tables. APP names the reserved columns, the compiler generates the three phases and the open-source DTM server coordinates|DTM sub-transaction barrier in each domain database; reversal as the saga's compensating branch|
 
-![Figure 20.2 — Three ways to execute the same quantum services, selected in PHY](../en/figures/part-04-consistency-and-execution/20-execution-modes.svg)
+![Figure 20.2 — Single-process settlement and two distributed execution modes](../en/figures/part-04-consistency-and-execution/20-execution-modes.svg)
 
-*Figure 20.2 — Three ways to execute the same quantum services, selected in PHY.*
+*Figure 20.2 — Single-process settlement and two distributed execution modes.*
 
 *Idempotency* means that a request sent twice has its effect once; the second attempt gets the first result. *TCC* (try, confirm, cancel) is a distributed-transaction pattern: each participant first reserves the change (try), then makes it final (confirm) or releases it (cancel).
 
-Switching mode replaces only the PHY profile (TCC also names its reserved columns in the APP tables). The SPP models and the APP conservation declarations stay the same, and the same tests must agree on every mode. A distributed transaction coordinator, open source where possible, is likewise a PHY choice. S++ Community, the open-source edition, runs an application in one process with the standard central quantum store in the application database. QService, the high-performance central quantum store, multi-process deployment and the distributed transaction engines are S++ Enterprise modules.
+In S++ Community the standard JDBC quantum store keeps a journal of settlements. A retry with the same request key and the same request returns the saved receipt, even when the amount was evaluated inside the lock and the balances have since changed. The store recognizes "the same request" by a versioned SHA-256 fingerprint of the request, taken before any balance is read. If the key is reused with a changed amount expression, operand or bound, the retry is rejected with `IDEMPOTENCY_PAYLOAD_MISMATCH` and nothing is applied. Journal rows written before the fingerprint existed are compared by their deltas. The journal also records the limits each settlement was applied with, and an automatic reversal is checked against them. A journal row written before the limits were recorded cannot be reversed automatically: the reversal returns `BUSINESS_FAILED` with `ORIGINAL_BOUNDS_MISSING` and is left to recovery. A PostgreSQL journal created by an older release needs one `ALTER TABLE` migration (two nullable columns, no backfill) before the new store starts; the steps are in `docs/quantum-journal-postgresql-upgrade.md` of the Basic repository.
+
+Switching mode replaces only the PHY profile (TCC also names its reserved columns in the APP tables). The SPP models and the APP conservation declarations stay the same, and the same tests must agree on every mode. A distributed transaction coordinator, open source where possible, is likewise a PHY choice. S++ Community, the open-source edition, runs an application in one process with the standard central quantum store in the application database. Multi-process deployment and the distributed transaction engines are S++ Enterprise modules. Several application processes can use QService, each with a dedicated space coordinator or through a shared gateway.
 
 With S++ Enterprise, several domains can share one QService. The application binds every domain's quantum store to the same endpoint and namespace. A consumer domain whose quantum roles are all played by other domains declares no store of its own. One transaction then reaches the service as one command, covering every store it touches. Stores bound to a different service are still reported as a distributed transfer, which is not yet supported. Each domain contributes its own quantum definitions to the shared store; an attribute declared by several domains must be declared identically, or deployment fails with `QUANTUM_DEFINITION_CONFLICT`, naming both domains. A play that moves no quantum needs no transaction coordinator in any transaction mode, because the consumer only reads the provider's record. The service enforces call bounds itself, inside the command, so no leg is applied when a bound is violated. The committed value of a position can also be read from the service without a transaction. The client reads the quantum facts of repository objects through that committed read, so a scenario sees its own settled commands. A position is opened, idempotently, once its owner object has committed.
 
@@ -2519,11 +2672,11 @@ A *failure domain* is everything that fails together: a process, a machine, a po
 
 Example: three spaces inside the application's process look redundant, but one `kill -9` of that process stops all three. They are one failure domain. Two spaces are enough if they are apart: space A inside the application's process and space B in another process. When the application process dies, B still holds every acknowledged command, and A rejoins from B when the application restarts. QService's own crash test works the same way: every space runs in its own process, and the test kills them one at a time, never all together.
 
-### More spaces do not add throughput
+### Replica Count and Write Capacity
 
-QService never partitions accounts across space groups. A transfer between two groups could not be made conserved, so every space of a group holds all positions and every command runs on every space. Adding a space therefore adds a replica and fault tolerance, not throughput.
+The *ledger core* is the part of the system that applies conserved changes to balances and other positions. QService never partitions that ledger across space groups. All accounts that can transfer value to one another belong to the same group. Each space holds a complete copy of that group’s positions and executes its commands. Adding spaces adds copies and improves fault tolerance. Write throughput grows with the capacity of the machines running those copies.
 
-Write capacity grows by scaling up, with a rolling replacement. A bigger machine joins as a new space, block by block (below). When it is online, an old space is drained and removed: both steps are administrator-signed membership changes. Repeating them replaces the spaces one at a time, and the group serves throughout. Keep at least two spaces in separate failure domains during the replacement. This release has the two operations (add a space, drain and remove a space) but no single "replace" command. Reads and ordinary writes outside QService scale out with replicated databases.
+Scale up with a rolling replacement in a managed space group. Start the new space on a bigger machine and add it with a signed membership change. Wait until its block-by-block join is complete and it is serving. Then remove the old space with a second signed change. Repeat one space at a time while preserving the redundancy required by the deployment tier below. Chapter 27 shows the admin commands. Reads and ordinary writes outside QService can scale out independently.
 
 ### Three deployment tiers
 
@@ -2541,7 +2694,7 @@ Two spaces in separate failure domains already survive the loss of either one (a
 
 - If the follower is unavailable, the primary cannot confirm. New transactions are answered "in doubt", and an alert reports that only one copy exists. The caller retries with the same request key once the follower has caught up; the retry returns the first result and never applies twice.
 - On restart each machine checks the chain of digests over its own log, then the two compare and copy only the missing records. A damaged flushed region or two different histories stop the recovery instead of guessing.
-- The cost is latency: every reply waits for a flush on two machines, so the disk sets the pace. Enterprise SSDs with power-loss protection flush much faster than consumer drives and lower it. Throughput grows with concurrency, because more transactions share each flush.
+- Every success reply waits for a flush on both machines. Throughput grows with concurrency as more transactions share each flush.
 - This tier suits small and mid-size companies: two ordinary machines and durable replies.
 
 **Running on Kubernetes (guidance).** This is deployment guidance, not a packaged chart in this release. Run the spaces as a StatefulSet with pod anti-affinity, so no two spaces share a node and, where possible, a zone. Allow only one disruption at a time. Mark a space ready only after it has caught up: a space that is still joining takes no traffic and does not count as a confirmation. Kubernetes only restarts processes; it does not choose the primary. QService decides that from its own membership table and generation, so a process that Kubernetes believes dead but that is still running is fenced by QService, not trusted.
@@ -2579,8 +2732,10 @@ Only the arbitration step, the choice of which result counts, differs between th
 
 |Mode|Which result wins|A space that differs|Used for|
 |---|---|---|---|
-|Vote mode|The majority of spaces|Corrected as a whole transfer group: reversed or redone in that space to match the authoritative result (below)|Quantum services in general, including push groups other than order books|
+|Vote mode|A majority vote. With two spaces, the first result wins|Corrected as a whole transfer group: reversed or redone in that space to match the authoritative result (below)|Quantum services in general, including push groups other than order books|
 |Primary-space mode|The primary space, called space A; there is no vote|Does not arise: the others apply what space A decided|Order books (order entry and matching), where spaces would often conflict|
+
+**When the caller gets a reply.** In vote mode, the space coordinator waits for each live space to return for the command, up to the dispatch timeout. With two spaces, the first returned result decides the outcome and the space coordinator still waits for the other return or its timeout. A space that times out sits out that command. A disagreement can add a correction round before the space coordinator replies.
 
 **What the vote compares.** For every leg of a command, the vote compares its outcome in each space: applied, or refused by a bound. It does not compare the balances after the transfer, because those can differ legitimately. With several callers at once, each space applies the commands in its own order. Example: a wallet holds 100, and payment P takes 30 while payment Q takes 10. Space S1 applies P first and reports 70 after P. Space S2 applies Q first and reports 60 after P. Both applied P, so they agree, and both end at 60. The caller gets the balance reported by the winning space.
 
@@ -2595,9 +2750,9 @@ Only the arbitration step, the choice of which result counts, differs between th
 
 The balance depends only on which groups were applied, not on their order. So S3 reverses the group of T2 and redoes the group of T1, in any order and with no bound checks in between. It ends with the same set as the majority, hence the same value, and that value is within the bounds because the majority reached it through legal steps. Every quantum value travels with its authoritative result; a position that does not match stays locked until a later result matches. A space that still differs shows a program defect and raises an alert.
 
-**Why the reply waits.** A majority per transaction alone is unsafe. Wallet X holds 2 with a lower bound of 0, and three transactions each take 1. Each of three spaces happens to refuse a different one, so every transaction is applied by a majority and all three would succeed, yet X would reach -1. No space produced that set. So when spaces disagree, the reply waits for the correction, and if the corrected final state would break a bound, the transaction is rejected and decided again by dependency voting. Transactions on which all spaces agree wait for nothing extra.
+**Why the reply waits.** A majority per transaction alone is unsafe. Wallet X holds 2 with a lower bound of 0, and three transactions each take 1. Each of three spaces happens to refuse a different one, so every transaction is applied by a majority and all three would succeed, yet X would reach -1. No space produced that set. So when spaces disagree, the reply waits for the correction, and if the corrected final state would break a bound, the transaction is rejected and decided again by dependency voting. When every space agrees, the initial dispatch completes the reply path.
 
-**Why a primary for order books.** When many orders arrive at the same moment, two spaces that match them on their own could take them in a different order and produce different fills. Both results would be valid, and a vote would only show that they disagree. So for an order book one space decides and the others follow. Space A matches the orders and returns, with each round, the transfer groups it decided. The others apply them as they are and do not match, so corrections work as in vote mode. The order within one price level is not reconciled between spaces. A success reply needs at least one other space to hold the round: a follower that is live, has applied the round and is not still joining. Otherwise the answer is "in doubt". A round answered as success is therefore held by at least one space other than the primary. Losing the primary together with its space coordinator does not lose it: on takeover, the successor catches up from that space before it serves. The takeover seals the old generation at the end of the most advanced copy whose history it can verify, and a confirmed round is never left outside the seal. If no surviving space can prove where the old generation ended, the successor refuses to serve rather than guess. The PHY keys `hosted.replication` and `hosted.spaces` select the replication mode and the number of spaces of a push group.
+**Why a primary for order books.** When many orders arrive at the same moment, two spaces that match them on their own could take them in a different order and produce different fills. Both results would be valid, and a vote would only show that they disagree. So for an order book one space decides and the others follow. Space A matches the orders and returns, with each round, the transfer groups it decided. The others apply them as they are and do not match, so corrections work as in vote mode. The order within one price level is not reconciled between spaces. In a replicated order-book group, success requires a receipt from a live follower that has applied the round and finished joining. Otherwise the answer is "in doubt". A round answered as success is therefore held by at least one space other than the primary. Losing the primary together with its space coordinator does not lose it: on takeover, the successor catches up from that space before it serves. The takeover seals the old generation at the end of the most advanced copy whose history it can verify, and a confirmed round is never left outside the seal. If no surviving space can prove where the old generation ended, the successor refuses to serve rather than guess. The PHY keys `hosted.replication` and `hosted.spaces` select the replication mode and the number of spaces of a push group.
 
 ### Joining a space and the space coordinator log
 
@@ -2615,9 +2770,9 @@ The joining space overwrites the block, applies the forwarded operations and ans
 
 The space coordinator keeps the only record of the flow: a log of every command, written before the command is sent and completed when the results return, and shipped to a hot-standby space coordinator. With no standby, the space coordinator writes the log itself. There is no space coordinator election and no lease between space coordinators; a deployment gives the application one address by ordinary hot-standby means. In the memory mode, spaces hold no log and no file of their own.
 
-## Space coordinator Log and Restart Recovery (S++ Enterprise)
+## Space Coordinator Log and Restart Recovery (S++ Enterprise)
 
-A client that gets no answer sends the request again. The QService space coordinator answers such a retry with the result of the first attempt, so the transfer is not applied twice. It keeps recent results in memory and appends every result to a log that a background thread writes to disk, never once per request. Seven runtime keys shape this, each documented with its default in the QService runtime-keys reference that ships with S++ Enterprise:
+A client that gets no answer resends the request with the same key. The QService space coordinator uses the request key to return an existing result without applying the transfer twice. It keeps recent results in memory and appends every result to a log that a background thread writes to disk, never once per request. Seven runtime keys shape this, each documented with its default in the QService runtime-keys reference that ships with S++ Enterprise:
 
 |Key|Default|Effect|
 |---|---|---|
@@ -2633,15 +2788,17 @@ After a restart the space coordinator reads its log files, so retries are answer
 
 There is one documented window. If both space coordinators die together within the last `qservice.log.flushMillis`, the guarantee is best effort. A retry from a sender the log knows, whose number lies just above its last flushed number, is answered `IDEMPOTENCY_IN_DOUBT` and is not executed. The guard answers at most as often as the unflushed tail is long, so a genuinely new request in that range can be refused the same way, but never executed. A sender the log has never seen, whose first requests fell inside the unflushed tail, is not guarded, and its retry can be executed again. The window is at most `qservice.log.flushMillis` of traffic.
 
+On QService main after 26.12.1, the hosted push endpoint carries an uncertain result in the response body even when the HTTP status is 200. For example, the response can be `{"error":{"code":"IDEMPOTENCY_IN_DOUBT"},"key":"c9-77"}`. `HOSTED_STALE_GENERATION` uses the same envelope and tells the caller to contact the new primary. Resend with the original request key in either case so QService can identify the original command.
+
 ## Several Space Coordinators
 
 A QService deployment can have more than one space coordinator. This section explains why, how the work is divided, and why the space coordinators never disagree. A space coordinator is not a transaction coordinator. Transaction coordinators such as Seata or DTM run distributed transactions across domain databases (TCC mode). A space coordinator only sends quantum commands to the spaces and decides which result counts.
 
 ### Why there are several
 
-A space coordinator usually runs inside the application process (topology T1); only the spaces run in their own processes. In topology T2 it runs as a sidecar process next to the application. Either way, each application process talks only to its own space coordinator. The S++ PHY only says how to reach QService; the number and place of the spaces are QService's own deployment configuration.
+A dedicated space coordinator can run inside the application process (topology T1) or as a sidecar next to it (topology T2). Several low-volume applications can also connect to one standalone space coordinator that serves as a shared gateway to a space group. The S++ PHY only says how to reach QService; the number and place of the spaces are QService's own deployment configuration.
 
-So two applications on one space group, or two processes of one application, mean two space coordinators writing to the same spaces at the same time. The work is divided by deployment, for example one application process per market or per business area. There is no assignment protocol, no leader and no election between space coordinators.
+With a dedicated deployment, two application processes can each use their own space coordinator to write concurrently to the same space group. With a shared gateway, both processes can use the same space coordinator. The work is divided by deployment, for example one application process per market or per business area. There is no assignment protocol, no leader and no election between space coordinators.
 
 ### What they share
 
@@ -2650,7 +2807,7 @@ All space coordinators of a space group share one fact: the *membership table*. 
 - The spaces hold the table. A space coordinator reads it from the spaces at start, not from a local file. The startup configuration only creates the first table of a new group.
 - Every command carries the epoch. A space refuses a command with an old epoch. The space coordinator then reads the table again and resends.
 - A change, such as adding a space or admitting a space coordinator, must be signed with the administrator's key. Any space coordinator can relay it; none can sign it. A change based on an old epoch is refused, so two changes at once cannot both win.
-- A space accepts only the space coordinators named in the table, each with its key. Links between processes use mutual TLS. An entry can limit the namespaces a space coordinator may write to.
+- The shared gateway checks each application's bearer token and namespace allowlist. Remote spaces identify the space coordinator by mutual TLS and check the namespace of each business command against its admission in the membership table. For a space coordinator with a restricted entry, the space rejects commands with a missing or unauthorized namespace.
 
 Everything else is local to each space coordinator: its numbering, its log, its requests in flight and its vote counts.
 
@@ -2688,7 +2845,7 @@ The primary is chosen without an election:
 - A space that comes back joins at the end of the order. It never takes primacy back.
 - A space coordinator serves only its own generation. Once the generation moves, it is fenced for good: its callers get `HOSTED_STALE_GENERATION` and retry the same key at the new primary, and it stops sending to other spaces.
 
-The primary's space coordinator answers a caller after every live space has returned that item. A space that does not return in time sits out that item and is corrected when it answers, but a success answer still needs at least one other space to hold the round; otherwise the answer is "in doubt". Only a follower that the membership table shows as live, that has applied the round and that is not still joining counts. So an answered order is held by at least one space besides the primary, and the successor catches up from that space before it serves. After three timeouts in a row (`qservice.spaces.deadAfterTimeouts`) it is dead and later rejoins by the block join. Because it sat out the item, it may not hold that result when the caller is answered. Starting the successor's space coordinator is deployment wiring; QService does not start it.
+The primary’s space coordinator waits for every live space to return that item or reach its timeout. A space that times out sits out that item and is corrected when it answers. A replicated order-book request still needs a follower receipt to succeed. Without one, the answer is "in doubt". Only a follower that the membership table shows as live, that has applied the round and that is not still joining counts. So an answered order is held by at least one space besides the primary, and the successor catches up from that space before it serves. After three timeouts in a row (`qservice.spaces.deadAfterTimeouts`) it is dead and later rejoins by the block join. Because it sat out the item, it may not hold that result when the caller is answered. Starting the successor's space coordinator is deployment wiring; QService does not start it.
 
 The fence also lives in the spaces. Every command from the space coordinator to a space of a push group carries the generation. A space, local or remote, refuses a command with a generation older than the newest it has accepted, or older than the one in its membership table. The refusal is `HOSTED_STALE_GENERATION`; it changes nothing and is not a death. The old primary, even one cut off from the table, stops serving at the first refusal.
 
@@ -2714,9 +2871,9 @@ The East order book is a push group with its own three spaces, B1, B2 and B3, in
 |---|---|
 |Which spaces are in the group, and the epoch|The table held by the spaces; changed only by an administrator-signed operation that any space coordinator relays|
 |Which space coordinators may connect|The same table: a key per space coordinator, checked with mutual TLS|
-|Which space coordinator an application uses|The deployment: each application process uses its own|
+|Which space coordinator an application uses|The deployment gives an application its own space coordinator or connects several applications to a shared gateway|
 |Which result of a command wins|The space coordinator that sent it, by the shared vote rule|
-|Whether a command was already applied|The sending space coordinator's log, and each space's window for that space coordinator|
+|Whether a command was already applied|The sending space coordinator's log and each space's window for that space coordinator. The shared gateway uses application ID, namespace and request key to distinguish retries, receipt queries and linked reversals. Accounts in the same namespace can still be shared.|
 |Which space is the primary of an order book, and its generation|The liveness service, by the fixed successor order|
 |Whether a space is dead in primary-space mode|The liveness service, as one shared fact|
 |Whether a space is late for one item|The space coordinator that sent it; three timeouts in a row (`qservice.spaces.deadAfterTimeouts`) make the space dead|
@@ -2956,6 +3113,52 @@ Interface technology never appears in SPP. A scenario is business behavior; its 
 
 `@parameter` selects the method (GET, POST, PUT, PATCH or DELETE; PUT without it), `@payload` maps path, query and body names to participant fields and back, and `@rejectionStatus` maps the rejection codes of a domain to statuses, with technical failures always 500. Names are checked at compile time. The generated OpenAPI carries the declared methods, query parameters and statuses, and a runtime dispatcher serves them. For the other direction, a PHY `remote` declaration with `adapter openApiClient` calls another REST service while the remote atomic stays unchanged in SPP and APP; business outcomes such as an absent party are mapped from status codes. Money travels as a plain decimal with its scale preserved (120.00 stays 120.00) in requests, responses and path or query values.
 
+### The generated OpenAPI contract
+
+Every target describes the operations the front end may call: the native runtime writes `openapi/<domain>.spp.yaml`, the Spring target serves `/v3/api-docs`, and the Nest target writes a static `openapi.json` without a Swagger runtime dependency.
+
+- **Tags.** Operations are grouped by SPP domain. `@parameter(tag="Deposits") { initiateDeposit; }` overrides the group of one operation without changing its verb, path, payload or service name; the key may sit beside `method` and `path`. A blank tag keeps the domain.
+- **Errors.** A rejected request is returned as `application/problem+json` with a stable `code`. The documented responses are listed by status, and each description names the codes that the reachable checks can produce (a dynamic enum contributes its possible members; without static codes the codes of the `@rejectionStatus` table are used). The list is an approximation: a scenario can catch a rejection, and an external provider can answer another code. A malformed body or path value is `400` with `MALFORMED_REQUEST`.
+- **Parameters, required fields and descriptions.** Query parameters are declared per operation. Field descriptions come from `business("...")` first, then from the adjacent `/** ... */` comment, and the operation description from the scenario's own comment. Fields are marked required unless they are nullable (`int?`, `long?`, `decimal(...)?` or an APP `nullable` declaration). This is documentation only: default values and calculation rules are unchanged.
+- **Request bodies are grouped by participant (a change in this release).** For a derived route the JSON body holds one object per participant, named by the participant's wire name: `{"debit":{"amount":5},"credit":{"amount":5}}`. Path keys, facts loaded for an identified participant, and scalar facts that a rule assigns before they are read stay out of the body, and a participant with nothing left to send is omitted. Replies keep their flat names.
+- **Reads.** A read-only operation with only path keys (or no input) is a `GET`; with further inputs it is a `POST` with a participant body. On Spring the earlier `GET` with query parameters stays callable as a compatibility route but is hidden from the OpenAPI document; the Nest document omits it.
+- **Resource names.** Spring and Nest write kebab-case plural names (`BillingTerms` becomes `billing-terms`, `Analysis` becomes `analyses`). `@parameter(path="...")` pins an irregular name or an earlier spelling and always wins over the derived route.
+
+**Migrating existing clients.** A client that sent the earlier flat body must either move its values under the participant names or keep the original wire mapping: an explicit `@payload(request = "...")` on that scenario retains the mapping you wrote. A `GET` read with query parameters can be moved to the `POST` form one operation at a time (`GET /transfercase/preview-payment?gross=10` becomes `POST /transfercase/preview-payment` with `{"payment":{"gross":10}}`). A route whose plural changed needs the new path, or a `@parameter(path=...)` that pins the old one.
+
+### Several routes for one scenario
+
+A scenario may appear in more than one `@parameter`/`@payload` block. Each block is its own operation with its own path, method, tag and request and response projection, so one behavior can be served under several resources without touching the SPP:
+
+```text
+@parameter(path="Member/{memberId}/Loan/{loanId}/Retrieve", method="GET", tag="Member")
+@payload(request="Loan.memberNo=path.memberId, Loan.loanNo=path.loanId", response="LoanReference=Loan.loanNo")
+{ viewLoan; }
+
+@parameter(path="LoanDesk/{loanId}/Retrieve", method="GET", tag="LoanDesk")
+@payload(request="Loan.loanNo=path.loanId", response="LoanRecord.LoanReference=Loan.loanNo")
+{ viewLoan; }
+```
+
+- The first block is the primary operation. It keeps the scenario name as operation id and handler name, and its response projection is the one applied to in-process replies and `.spptest` replies.
+- A further block becomes operation `viewLoan_2`, then `viewLoan_3`, and so on. The native OpenAPI file marks each with `x-spp-scenario`, and the generated interface catalogue lists every block.
+- On the Spring and Nest targets a further block is emitted as a projected route, so it must state its `path` and a `@payload` request. Without them the target reports the block as unsupported.
+- Two blocks of one scenario that resolve to the same method and path are a compile error (the names of the placeholders do not matter). Earlier compilers ignored the second block silently. A block that declares only a `tag` is grouping, not an operation, and does not count.
+
+### Routes to scenarios with collection participants
+
+An explicit projection may target a scenario whose participants include a collection, such as `Scenario listOverdue(Member, Loan[])`. Request entries address single participants only. The route starts each collection participant empty and the scenario fills it with its own `find ... into`, exactly as on the native target. Without a response mapping the reply is the whole result, collections included. This works on the native, Spring/MyBatis and TypeScript Nest targets.
+
+### Exposing a standard API as a technical service
+
+Industries publish API catalogues of their own: resource-style paths, fixed wire names and a fixed grouping. S++ treats such a catalogue as a technical service, not as business logic. The route, the field mapping and the status mapping are all bound in APP, which intercepts the business scenario from outside (every business service is a `b*p`, and a technical service is another `b*p` placed around it). Three consequences follow:
+
+- The business `.spp` files do not change. The scenario keeps its business names and its rules; only APP knows the catalogue's vocabulary.
+- A catalogue that offers the same behavior under several resources is served by several blocks on the same scenario, as above, and a catalogue that returns lists is served by the collection routes above.
+- The catalogue's wire shapes come from `@payload` projections and its error statuses from `@rejectionStatus`, so the generated OpenAPI describes the catalogue's shapes while the logic underneath stays the one that the rest of the application uses.
+
+A facade built this way implements the catalogue's semantic API shapes for the operations it lists; it makes no claim of certification or conformance. Publish the list of covered operations next to the facade so that clients can see what is and is not served.
+
 ## Sharing PHY Settings Across Domains
 
 An application of several domains usually runs them on the same facilities: one database, one quantum store, one transaction engine. Instead of repeating those settings in every domain's PHY, declare them once in a *shared environment* and let each domain inherit it:
@@ -2998,13 +3201,15 @@ The rules are deliberately strict:
 Normally the application process runs a service and sends only the resulting transfers to QService. Some quantum services, however, read and change a structure that lives next to the balances, such as an exchange order book. Each new order must look at the resting orders, match, and move money and goods. Doing that from the application would cost a network round trip for every look at the book. APP can therefore declare such services a *push group*: they execute inside QService (an S++ Enterprise module), next to the data, and the application sends one command per request. From the S++ Exchange (rebuilt from the open-source OPEX exchange) case:
 
 ```app
-push group OrderBook services recordBuy, recordSell, reconcile, cancelOrder;
+push group OrderBook services recordBuy, recordSell, matchBooks, settleBooks, closeOrders, cancelOrder;
 check pushdown strict;
 group value OrderBook Market on MarketAccount.symbol;
-schedule reconcile(config, market, report) after recordBuy, recordSell;
+schedule matchBooks(config, market, report) after recordBuy, recordSell;
+schedule settleBooks(market, report) after matchBooks;
+schedule closeOrders(market) after settleBooks;
 ```
 
-Services that share a non-quantum structure move together; the compiler warns when a group is incomplete and `check pushdown strict` makes that an error. The scenario sends parameters in one command and receives the report or ticket in the reply; configuration, logs and history stay in the application. `schedule` declares that a reconcile round follows each entry; S++ source itself contains no endless loop.
+Services that share a non-quantum structure move together; the compiler warns when a group is incomplete and `check pushdown strict` makes that an error. The scenario sends parameters in one command and receives the report or ticket in the reply; configuration, logs and history stay in the application. `schedule` declares the steps that follow each entry (match, settle, close) and their order; a scheduled calculate may be a group member; S++ source itself contains no endless loop.
 
 ![Figure 22.2 — Normal execution versus a push group hosted in QService](../en/figures/part-04-consistency-and-execution/22-hosted-pushdown.svg)
 
@@ -3024,6 +3229,8 @@ The business source stays the same when the runtime changes. The compiler takes 
 
 **Choosing a target.** Take the native runtime when the application needs several domains in one process, role performers, hosted services or the native test runner. Take `spring-mybatis` when the maintainers will own a plain Spring Boot and MyBatis project, and `ts-nest` when they will own a Node 22 and PostgreSQL project; both emit ordinary code that needs no S++ runtime library. Anything distributed is S++ Enterprise whatever the target. Technical settings that are not business rules, such as implementation bindings, 64-bit decimal storage, hosted keys and the concurrency mode of a table, are APP declarations and never compiler switches; [Appendix H](#section-54) lists them with the commands.
 
+Two practical notes. On the Spring target a MyBatis query mapper named in APP (`query tots using mybatis "mappers/x.xml#totals" totalsFor;`) must live under the `--source` directory (for example `<source>/mappers/x.xml`); a mapper elsewhere stops the build with "unreadable APP MyBatis query mapper". The generated Vitest suite of the Nest target runs with four workers, because every worker holds PostgreSQL schema locks and more workers exhaust the shared lock table.
+
 The message is that **S++ is the source and Spring or Nest is a target**. The emitted project is ordinary code in a widely used stack, and it needs no S++ runtime library. Leaving S++ is therefore always possible; that is a statement of trust, not a recommendation. Rules still change in the S++ source, never in generated files.
 
 Every `check`, `calculate`, `query`, `update`, quantum update, role projection, enum, date and decimal operation is lowered independently for each target, so the target never reinterprets the business meaning. A construct a target cannot yet express is a build error that names it; the build never publishes a half-translated project. A quantum update becomes one local database transaction: rows are locked in a fixed table and key order, the legs are staged, each position's final balance is checked against its declared bounds, and only then are the writes and the transfer journal committed. A bound violation rolls back and returns the same business rejection as the native runtime.
@@ -3042,7 +3249,7 @@ Two decisions are kept apart, and the transaction coordinator and space coordina
 |LOCAL (S++ Community)|Supported source shapes|Supported source shapes|
 |Seata TCC and AT; DTM TCC (S++ Enterprise)|Implemented for the Petstore slice; reverse-transfer TCC planned|Seata has no Node client and is not offered; DTM is in development|
 |QService, topology T2 (S++ Enterprise)|Planned generated wiring|Available in 26.12: the target emits the Nest client and the sidecar configuration from PHY; a Java space-coordinator sidecar runs on the same host over loopback TLS 1.3. One application and memory spaces in this release|
-|Central quantum store, SAGA, Temporal|Planned|Planned|
+|SAGA, Temporal|Planned|Planned|
 
 ![Figure 22.3 — Where the space coordinator runs: inside the application or as a sidecar (T2)](../en/figures/part-04-consistency-and-execution/22-coordinator-topologies.svg)
 
@@ -3073,7 +3280,7 @@ Each target runs the same business cases as the native runtime. The cases transl
 
 The NestJS target is newer: the acceptance gate defined for it is the same Invoicing and Wallet ledger cases on PostgreSQL 16, and the book gives no TypeScript count for those cases until that run is published; the credit card case below is the only TypeScript count reported. The Spring parity run covers one database per application; multiple databases, network failures and the distributed modes above are outside it.
 
-> **Case: an open credit card platform.** [`spp-credit-card`](https://github.com/lidonge/spp-credit-card) is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its fifteen Community domain packages hold 114 scenarios, and the S++ sources are the requirements: no separate rule catalogue exists. It has 291 native S++ test cases, built and run in CI against the public S++ Community SDK. It runs on the native S++ Community runtime, and the same 291 tests pass on the TypeScript target (Node 22 with PostgreSQL 16) and on the Spring Boot with MyBatis target (H2 and PostgreSQL 16, none skipped). A cross-domain call that has neither a fake nor a locally deployed provider fails loudly instead of passing. The S++ Enterprise deployment is planned, not yet available.
+> **Case: an open credit card platform.** [`spp-credit-card`](https://github.com/lidonge/spp-credit-card) is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its 24 Community domain packages hold 138 scenarios. The S++ sources are the requirements. The project reports all 347 cases from 35 `.spptest` files passing on native Java, Spring Boot with MyBatis (H2) and TypeScript (Node 22 with PostgreSQL 16), with zero failures or skips. CI runs the native suite against the public S++ Community SDK. A cross-domain call that has neither a fake nor a locally deployed provider fails loudly instead of passing. The S++ Enterprise deployment is planned, not yet available.
 
 ## Numbers and Environments
 
@@ -3219,7 +3426,93 @@ Why can any business service be intercepted? S++ describes all business as *b\*p
 
 The wrapper must preserve the business result. With the service hooks shown above, a read-cache handler can check for a hit in `before`. On a hit it can call `event.call().complete(cachedResponse)` to return the saved response. On a miss it lets the read run.
 
-**Planned.** A general wrapper that can rewrite service inputs or outputs is planned, with explicit opt-in for the quantum path.
+A scenario hook observes the scenario only. It gains no access to the quantum updates the scenario calls. A hook bound to a quantum update (see the compiler opt-in above) can observe the boundary but nothing else: `complete` and read-source selection fail with `QUANTUM_OBSERVATION_ONLY`.
+
+### Choose a read source for one query
+
+Suppose a fee lookup can use a slightly older amount. A ledger lookup after a posting must see the new entry. Keep both queries in SPP and bind their existing names in APP. An implicit `find` is already a query service.
+
+```app
+technical services {
+    entryPrimary;
+    feeReplicas;
+}
+intercept findEntry {
+    before: entryPrimary;
+}
+intercept findFee {
+    before: feeReplicas;
+}
+```
+
+Bind the classes in PHY.
+
+```phy
+phy {
+    technical service entryPrimary {
+        implementation: "com.servpp.service.technical.PrimaryRead";
+    }
+    technical service feeReplicas {
+        implementation: "com.servpp.service.technical.postgres.ReplicaRead";
+    }
+}
+```
+
+Regenerate the native Java services after changing either file. Each selector applies to all calls of its named query. Use `PrimaryRead` for lock reads, write decisions and any service with mixed consistency requirements. It retains the original repository and reuses its transaction connection, so an uncommitted posting is visible. Writes keep their original resource.
+
+`ReplicaRead` uses the primary in a transaction. Outside one it borrows from a read-only HikariCP pool. Put pgJDBC on the application classpath and provide `pgreplica.properties` on the classpath, or set `-Dpgreplica.hikariConfig=/path/to/pool.properties`. The URL must carry `targetServerType=secondary`. Supply credentials through deployment configuration. An example pool file contains
+
+```properties
+jdbcUrl=jdbc:postgresql://replica1:5432,replica2:5432/ledger?targetServerType=secondary&loadBalanceHosts=true
+maximumPoolSize=12
+connectionTimeout=1000
+```
+
+pgJDBC balances physical connections. Pooled requests can reuse the same standby. An absent pool file or a failed borrow sends the read to the primary before SQL runs. SQL errors propagate without a retry. Both repository hydration and MyBatis bindings keep the original parameters and result mapping.
+
+For tables with `readCache: caffeine` or `readCache: valkey`, a replica query can use a shared primary-key hit in the current table epoch. On a miss, the replica returns its own row without caching it, since it may still be behind the latest commit. `PrimaryRead` and fallback to the primary bypass both caches and reuse the open transaction connection when present.
+
+A custom selector declares `TechnicalService.Capability.SELECT_READ_SOURCE` and calls `event.call().useReadSource(ReadSource.primary())` or supplies `ReadSource.of(dataSource)`. Only one selector may bind to a query, in `before`, and it cannot also call `complete`. Using a pooled source inside a transaction that already holds a connection fails. The implementation owns the consistency decision.
+
+### Accept a write now, commit it later
+
+Some writes may be acknowledged as soon as they are safely recorded and committed a moment later: an audit entry, a usage record, a notification row. The S++ does not change. Which service runs this way is a technical decision, so APP names it. A compiler switch could not tell a business journal from any other write; an interception names the exact service.
+
+A scenario records an entry:
+
+```spp
+Entity Entry { String ref; long amount; }
+Contract Report short report { String ref; long amount; }
+atomic calculate prepareEntry(Report, Entry) {
+    entry.ref = report.ref;
+    entry.amount = report.amount;
+}
+Scenario record(Report, Entry) {
+    prepareEntry;
+    transaction { insertEntry; }
+}
+```
+
+Run as it stands, `insertEntry` commits inside the scenario's transaction. To accept the insert on local disk and commit it in the background, APP declares a technical service and intercepts the implicit insert before it runs.
+
+```app
+technical services { backgroundWrites; }
+intercept insertEntry { before: backgroundWrites; }
+```
+
+PHY binds the class.
+
+```phy
+technical service backgroundWrites {
+    implementation: "com.servpp.service.technical.DurableAsyncService";
+}
+```
+
+The hook appends the call's arguments to a persistent log owned by the application, hands the call to a worker pool and lets the caller continue. The worker commits the insert in its own transaction and marks the log entry done. After a restart the unfinished entries run again without waiting for another call. Remove the binding and the same S++ runs again, with the insert committing in the caller's transaction. The hook changes when the row appears, never what the business means.
+
+Know what you accept. The caller's acknowledgement means "recorded", not "committed". A later rollback or retry of the scenario cannot cancel an accepted call, and a read right after the call may not see the row yet. Delivery is at least once, so choose a key that is stable across business retries; a duplicate key is acknowledged as an insert that is already committed. The row must be self-contained: no quantum updates, no participant projections, no state that belongs to the caller. The portable binding covers a direct single-row insert with one serializable argument. Thread count, log directory and whether log writes are forced to disk are properties of the component (`spp.async.threads`, `spp.async.dir`, `spp.async.fsync`), not of APP. The log holds the arguments in plain text, so protect its directory like the database. Generated test fixtures wait for the background writes after each request, so the next assertion sees the row; production calls never wait.
+
+This is the pattern for any change of execution: asynchronous, routed, answered from a cache. A technical service intercepts the one business service concerned, and nothing in S++ or in the compiler decides which service that is.
 
 ### Implementer: A Wrapper Below
 
@@ -3276,7 +3569,7 @@ mvn -pl appframe -am -Dtest=SppLibCollectionsTest -Dsurefire.failIfNoSpecifiedTe
 | Position | Above the service, at its boundary | Below the declaration, inside |
 | Changes | What goes in or out, where it runs, whether it runs | Only how the declared semantics are realised |
 | Adds behaviour | Yes, a technical b*p | No |
-| Quantum path | Explicit opt-in planned for the general wrapper | Allowed |
+| Quantum path | Observation only, with explicit compiler opt-in | Allowed |
 | Correctness shown by | The technical b*p leaves the business result unchanged | Same business tests pass on default and bound implementation |
 
 ![Figure 23.2 — Interceptor above the service, implementer below the declaration](../en/figures/part-05-business-and-technology/23-interceptor-and-implementer.svg)
@@ -3334,6 +3627,28 @@ Three rules keep a cache honest:
 
 *Figure 24.1 — Three cache scopes around an unchanged role query.*
 
+## Cache a Table by Key in APP
+
+A table that is read by primary key far more often than it is written, such as rates, fees or product facts, can name a cache in its APP mapping. The scenario still calls the same find. The generated code answers from the cache when it can.
+
+```app
+tables entities {
+    table FEE(Fee) {
+        readCache: caffeine;
+        primarykey(Fee.code);
+    }
+}
+```
+
+The default is no cache. The value names where the rows are kept: `invocation` (the rows one scenario call has already read), `caffeine` (all calls of this process) or `valkey` (all processes that share one server). Size, time-to-live and server address stay in the cache component's own configuration. The rules that keep it honest are the ones above, made mechanical:
+
+- **A commit invalidates exactly the tables it wrote.** The table gets a new epoch, so a row read before the commit is never found after it. A rollback invalidates nothing.
+- **A transaction sees its own writes.** Until it commits, it neither reads from the cache nor fills it for a table it has written.
+- **Locked reads and quantum positions never use the cache.** A `for update` read goes to the database, and balances are read through the quantum store as before.
+- **Only S++ writers are tracked.** A row changed by hand or by another system appears after the time-to-live, so such a table should not be cached.
+
+The table needs a primary key and the default version-column concurrency.
+
 ## On-Demand Queries Reduce Read Sets
 
 A role can expose many facts while one service needs only a few. Because the compiler sees every service that uses a role, it can work out which facts are actually needed, and the query can fetch only those. This is a design (Appendix C13), not a finished feature.
@@ -3373,7 +3688,7 @@ Take a card authorization:
 
 Steps 1, 2 and 4 grow with more instances and more partitions. Step 3 sets the ceiling for the whole system. The authorization record stays an ordinary business entity; it is not folded into the quantum log, so it can be partitioned like any other table.
 
-Two consequences follow. A single-node benchmark of one business service does not measure the system's throughput, because its scalable parts were not scaled. And performance work belongs first to the quantum core, the central store or QService, while the rest is a deployment choice made in APP and PHY: partitions, replicas and instance counts.
+Two consequences follow. A single-node benchmark of one business service does not measure the system's throughput, because its scalable parts were not scaled. And performance work belongs first to the quantum core, such as the standard quantum store in the application database or QService, while the rest is a deployment choice made in APP and PHY: partitions, replicas and instance counts.
 
 ## Optimisation Layers
 
@@ -3513,6 +3828,8 @@ Idempotency recognizes one request sent twice. A duplicate guard recognizes two 
 APP declares which facts identify such a duplicate and for how long, for example "same buyer, same goods, same quantity within 2 seconds". After the window ends, the same addition can be legitimate again: the buyer may really want two. So the rejection must never be permanent.
 
 Whether an order can be paid again is SPP business eligibility. Expired technical windows do not make it payable or imply no previous settlement. Both protections cooperate.
+
+For quantum settlement in S++ Community, the JDBC journal compares a versioned SHA-256 fingerprint of the request: the same key with the same request returns the saved receipt, and a changed expression, operand or bound is rejected with `IDEMPOTENCY_PAYLOAD_MISMATCH` (Chapter 20).
 
 Current remote idempotency and UI guards are separate. Local calls do not repeat transport registration; quantum deduplication belongs to its backend. Queries do not replay through the update protocol; query caches are distinct. See [call idempotency](../references/app-call-idempotency-and-duplicate-guard.md).
 
@@ -3686,7 +4003,9 @@ qsvc-admin --url https://qsvc-1:8443 <tls and token options> resume
 
 `drain` returns once nothing is in flight; if the timeout passes first, it reports how many requests remain and the command exits with status 1. `health` exits with 0 only when the space coordinator is ready.
 
-Changes to the space group, such as adding a space, removing one or rejoining a dead space, use a separate admin port with its own page (`qservice.admin.port`, bound to the local address by default). It is never the business port. A membership change also needs the administrator's signature, which no space coordinator can produce on its own (Chapter 20). The space topology is QService's own deployment configuration; an S++ application's PHY only says how to reach QService.
+Use the group management endpoint on the separate admin port (`qservice.admin.port`) for space membership. It binds to the local address by default. The administrator signs membership changes locally. The space coordinator relays them.
+
+To scale up a managed space group, start the replacement space on the larger machine. Use `qsvc-admin group op --key <admin-key> add-space <new-space-spec>`, with the group admin URL and token file. Use `qsvc-admin group status` to wait until the new space has finished joining and is serving. Then use `qsvc-admin group op --key <admin-key> remove-space <old-space-id>`. The space coordinator that relays the operation waits for its in-flight commands when switching to the new membership. Other space coordinators refresh their membership when they encounter the new epoch. The deployment configures the space group. The application PHY specifies how to reach QService.
 
 ## Conversion and Environment Adaptation
 
@@ -3800,7 +4119,7 @@ For each chapter, ask four questions. Is the activity complete? Are the inputs o
 
 Part VI follows one illustrative Petstore journey from start to finish. A VIP buyer adds 500 USD to a shop wallet, buys two units of one product at 60 USD each, pays, and receives the shipment. These amounts are chosen for the book so that every step can be checked by hand. They are not fixed seed data in the demo.
 
-This chapter does the modeling work before any code runs. It turns the requirement into activities, then into entities, roles and contracts, and finally into the services that a scenario calls.
+This chapter does the modeling work before any code runs. It turns the requirement into activities, then into participants and roles together with the conserved quantities they carry (which role facts are `quantum`, their bounds and their counterparties), then into the services of each scenario, and last into the quantum services that move the conserved quantities.
 
 ## Describe Complete Activities First
 
@@ -3838,6 +4157,8 @@ Role Buyer {
     quantum decimal(19, 2) wallet;
 }
 ```
+
+Identify the conserved quantities here, together with the participants and roles, and not later when a service needs them. The buyer's `wallet` is a quantum fact. Ask three questions for each one: how far may it go (the wallet must not go below zero), which fact is on the other side of every change (the merchant's cash, or the settlement source when the wallet is funded), and which activity moves it (funding, payment, refund). Chapter 29 shows the bounds in use.
 
 The `Person` of the customer domain plays this role. Name, email and address come from `Person`; tier and wallet are the shop's own facts. The APP file binds the role to its player with `play Buyer by customer.Person { ... }`. In the same way, `Product` plays `Goods`.
 
@@ -3884,6 +4205,8 @@ A scenario is the entry point for one activity. It calls small services, each wi
 
 *Figure 28.2 — The payment scenario, step by step and by kind of service.*
 
+Design the quantum services last. By then the scenario already lists the queries, checks and calculations, so each quantum service reduces to its transfers: a source, a destination, an amount and bounds. Any value the amount depends on is computed before the transfer, as `paymentAmount` is here.
+
 Developers write the calculations, checks and scenarios. Queries such as `findBuyer` and ordinary saves such as `updateShopOrder` come with every entity; you do not write them. The quantum update is one line:
 
 ```spp
@@ -3893,6 +4216,64 @@ quantum update payOrderFunds(Buyer, Merchant, PaymentAgreement) {
 ```
 
 Notice what this update does not do. It does not look up the order total and it does not compute a discount. A calculation has already put the amount into `paymentAgreement.paymentAmount`. All rules sit in visible calculations and checks, in the order the scenario lists them. The updates only store or move what was prepared, so they can be implemented and tuned separately.
+
+## Model Top Down, One Stage at a Time
+
+The steps above can be written as S++ while you analyse, so the compiler checks each step. This is *recursive descent modelling*. Like a recursive descent parser, it starts at the top rule, here the scenario names, and every level expands the empty definitions left by the level above, until every service has an implementation. At the end of each stage the source files are the conclusion of that stage, and a requirements document can be generated from them.
+
+1. **Scenarios and results.** Write the `domain` and every scenario as an empty definition with no parameters. Describe the completion result in a doc comment and cite the requirement with `@source`.
+2. **Participants, roles and quantum fields.** Define the entities and roles. Ordinary fields can stay incomplete, but the quantum fields must be complete: type, bounds, counterparty, and whether the position is real or virtual.
+3. **Service flow.** Give each scenario its parameters, and write its internal flow: call order and transaction boundary. Write the quantum updates in full. Other atomic services are declared with empty bodies. Add only the ordinary fields that the flow needs, such as lookup keys.
+4. **The remaining services.** Fill in the calculations and checks, one rule at a time, citing the source of each rule, and complete the ordinary fields (type, precision, nullability).
+
+A wallet top-up shows the first three stages. Stage 1 is only a name and a result:
+
+```spp
+domain wallet;
+
+/**
+ * The wallet is credited and the top-up is recorded.
+ * @source Wallet requirements 1
+ */
+Scenario postTopUp() { }
+```
+
+Stage 2 adds the participants. The quantum fields carry their meaning in doc comments, which have no runtime effect but appear in the requirements view:
+
+```spp
+Entity Wallet {
+    String code;
+    /**
+     * @bounds [0, null]
+     * @counterparty Funding.cash
+     * @position real
+     */
+    quantum long balance;
+}
+Entity Funding { String code; quantum long cash; }
+Role WalletRole short wallet;   take Wallet as WalletRole;
+Role FundingRole short funding; take Funding as FundingRole;
+```
+
+Stage 3 writes the flow and the quantum update, and leaves the check as an empty declaration to implement in stage 4:
+
+```spp
+Contract TopUp short topUp { long amount; }
+atomic check checkTopUp(TopUp) { }   // empty: implemented in stage 4
+quantum update creditWallet(FundingRole, WalletRole, TopUp) {
+    funding.cash -> wallet.balance : topUp.amount;
+}
+Scenario postTopUp(FundingRole, WalletRole, TopUp) {
+    findWallet;
+    identify(wallet);
+    checkTopUp;
+    transaction {
+        creditWallet bounds { funding.cash: [null, null]; wallet.balance: [0, null]; };
+    }
+}
+```
+
+Run `spp-basic check --stage scenarios|model|flow|full --source DIR` after each stage (`full` is the default and also validates the APP and PHY mappings). The earlier stages still run the usual language checks on what has been written: service calls, quantum assignments, debit bounds, and the rule that amounts are computed before the transfer. `spp-basic req --source DIR --lang en --out requirements.md` generates a Markdown requirements view from the same sources: scenario results, participants, the quantum ledger (bounds, counterparties, real or virtual), ordered calls and transaction boundaries, a transfer table, services that are still empty, and the cited sources with file and line. Because the document is generated, it cannot drift from the code.
 
 ## Role-Based Reuse
 
@@ -4424,6 +4805,15 @@ The Petstore showed the method on a simple shop. The bank deposit case tests it 
 
 This chapter uses the repository's [bank deposit case study](../../demos/bank-deposit/README.md). All business logic is written in SPP, APP and PHY; the tools generate the production Java code. The tests only prepare inputs, call the generated services, check the outcomes and inject technical faults. The business rules and the demo configuration come from different sources, and the case does not claim to cover every policy of the original bank system.
 
+## Two Cores in a Bank: the Ledger Core and the Service Core
+
+A bank core system does two different jobs, and S++ separates them.
+
+- The **ledger core** holds balances and applies every movement of value. It is made of quantum positions and quantum transfers, backed by the standard quantum store or by QService. It has one task: keep conservation and the bounds right, quickly. It knows only numbers. Currencies, exchange rates and the rule that a transfer stays within one currency belong to the service core; each currency of an account is a separate position in the ledger core.
+- The **service core** holds everything else: customers, product terms, the contract life cycle, interest and fee calculation, rule checks and queries. Its services correspond to the service domains of a bank architecture such as BIAN. Because they only read facts and write ordinary records, they can run in parallel and scale out.
+
+A deposit or a repayment is a scenario in the service core that ends in one quantum update on the ledger core. The chapters on quantum execution (Chapter 20) describe the ledger core; this chapter's rules about admission, authorization and allocation live in the service core.
+
 ## Facts That Look Alike but Mean Different Things
 
 Many facts take part in a deposit: accounts, debts, product policies, the business date, authorization evidence, funding sources, processing plans and original transactions. Several of them are amounts:
@@ -4840,7 +5230,7 @@ atomic calculate planBillPayment(BillPaymentFacts, BillPaymentAccount, BillPayme
         billPaymentPlan.outcome = BillOutcome.NOTHING_DUE;
     } else {
         billPaymentPlan.outcome = BillOutcome.ATTEMPT_PAYMENT;
-        billPaymentPlan.amount = billPaymentAccount.balance % amountModulus;
+        billPaymentPlan.amount = billPaymentAccount.balance % (DisplayBase * BillAmountWidthFactor);
     }
 }
 ```
@@ -4989,14 +5379,14 @@ Matching is then **reconciliation** of the two books. While the best bid price i
 
 ```spp
 ask.qty -> bid.qty : q;
-bid.claim -> bid.receive.balance : q - buyerFee;
-bid.claim -> market.baseFee.balance : buyerFee;
+bid.claim -> bid.receive.balance : q - fill.buyerFee;
+bid.claim -> market.baseFee.balance : fill.buyerFee;
 ask.claim -> ask.receive.balance : askNotional - feeFromClaim;
 ask.claim -> market.quoteFee.balance : feeFromClaim;
-if (p < bl.price) { market.cash -> bid.improvement : q * (bl.price - p); }
+if (fill.price < bl.price) { market.cash -> bid.improvement : q * (bl.price - fill.price); }
 ```
 
-Read the lines in order. The seller's `q` units repay the goods the market lent to the buyer's order. The buyer's claim pays out the goods, minus the buyer's fee, to the buyer's receiving account, and the fee to the market's fee account. The same happens on the seller's side with the money. If the buyer offered more than the trade price `p`, the difference (the **price improvement**) is returned from the market's cash. For every offset pair the net change of `market.cash` is zero.
+Read the lines in order. The seller's `q` units repay the goods the market lent to the buyer's order. The buyer's claim pays out the goods, minus the buyer's fee, to the buyer's receiving account, and the fee to the market's fee account. The same happens on the seller's side with the money. If the buyer offered more than the trade price `fill.price`, the difference (the **price improvement**) is returned from the market's cash. For every offset pair the net change of `market.cash` is zero.
 
 ![Figure 38.2 — One fill inside a reconciliation round](../en/figures/part-07-advanced-cases/38-one-fill.svg)
 
@@ -5048,7 +5438,7 @@ The multi-market rows were measured on AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 3
 |16 threads|about 908 million|measured (median of 3 runs)|
 |32 threads|about 1.69 billion|measured (median of 3 runs, spread 14%)|
 
-Hardware for the transfer table: AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), one JVM. Throughput rises as more threads run in parallel; above 8 threads the run reaches into a second cache group and each added thread gains a little less. S++ Enterprise will add GPU-accelerated matching in the next release.
+Hardware for the transfer table: AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), one JVM. Throughput rises as more threads run in parallel; above 8 threads the run reaches into a second cache group and each added thread gains a little less.
 
 Known limits, a CPU ladder (estimated, not measured), correctness counts and data files are on the public page <https://servpp.com/performance/>.
 
@@ -5097,7 +5487,7 @@ A move in transfers from the gateway's `mirror` into `allowance`; a move out tra
 
 **Claim:** rules such as matching and fees can execute inside QService next to the data; the published numbers come from generated code; deployment does not change semantics.
 
-The order book is four quantum services in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated order matching on one thread measured 1.56 million orders/s (JVM default G1: 880,000) on AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU, JDK 25, a cloud host with about ±20% variation, with no hand-written server code (Chapter 38 gives the table and its hardware line).
+The order book is four quantum updates and two scheduled calculates in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated order matching on one thread measured 1.56 million orders/s (JVM default G1: 880,000) on AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU, JDK 25, a cloud host with about ±20% variation, with no hand-written server code (Chapter 38 gives the table and its hardware line).
 
 The tables, raw files and test counts behind this chapter are published at <https://servpp.com/performance/>.
 
@@ -6017,7 +6407,7 @@ This appendix is a short reference for the main language concepts, the limits of
 |play ... by|In APP: binds a role to the entity that plays it, possibly in another domain|
 |short|Short names of a participant type: `short x, xs` (scalar, array)|
 |find... by|Read a participant by key from other participants or a constant|
-|mapsame|Inside `take`: map fields with the same name and a compatible type. It must be written; it is not the default|
+|mapsame|Inside `take`: map fields with the same name and a compatible type. It must be written; it is not the default. A quantum fact of the player is copied (its current value) into a plain role field, never the reverse|
 |takeall|Inside `take`: copy all fields of the player into the role and map them|
 |business|`business("...")` on a field that looks technical (such as `orderId`) states its business purpose and removes the `SPP_TECHNICAL_FIELD_NAME` warning|
 |query|Loads participants from storage, so that later steps have their facts and `identify` can confirm they exist|
@@ -6078,6 +6468,15 @@ mvn -pl :petstore-demo -am test -Dtest=PetstoreScenarioTest -Dsurefire.failIfNoS
 ```
 
 The first two build/compile but skip running tests. The third runs selected tests. package success alone does not prove regression. Latest Petstore acceptance records provide joint-regression commands.
+
+## Staged Checks and the Requirements View
+
+```bash
+spp-basic check --stage scenarios --source src/main/spp   # scenarios | model | flow | full
+spp-basic req --source src/main/spp --lang en --out requirements.md
+```
+
+`--stage` limits the check to the layer you have written (the default `full` also validates APP and PHY). `req` generates the requirements view from the sources. Chapter 28 describes the four-stage method that uses them.
 
 ## Local Web Application
 
@@ -6291,7 +6690,7 @@ The same `.spptest` suites can run against every emit target (Appendix H). The t
 |IBM GENAPP|842|842|842|842|
 |Bank deposit|90|90|90|90|
 |Petstore|42 (+1 skipped)|68|68|28|
-|Credit card platform|291|291|291|291|
+|Credit card platform|347|347|291 (earlier suite)|347|
 
 Petstore counts differ per runtime because each runtime's suite has its own test set; they are not meant to be equal. GENAPP's generated project uses no database tables, so the PostgreSQL run verifies datasource wiring, not DB-backed logic.
 
@@ -6356,6 +6755,7 @@ Keyed reads use participant short names:
 |`findAccount by req;`|The key fields flow from the participant through `take`; APP declares the primary key|
 |`findX by a, b.field = CONST;`|Keys from several participants and a constant|
 |`findAccount by account.code = "X";`|A literal key|
+|`repository ticket where (owner.email == search.email) using records byOwner;`|APP: a query key may be a performer fact or a reference path; declare the indexes (Chapter 12)|
 |`unique findAccount by req else Rej.BAD;`|Exactly one row, otherwise the named rejection|
 
 ### A complete minimal domain
@@ -6440,7 +6840,7 @@ There is no function library: text, dates and math are operators.
 |Array filter|`lines[status == Status.OPEN]`: inside `[]` a bare name is an element field and `==` is the only equality|
 |Filter terminals|`.first`, `.last` (no value when nothing matches), `.one` (exactly one, else rejected), `.exists`, `.empty`, `.length`|
 |Projection and aggregates|`lines.amount` (array of the field), `lines[cond].amount.sum` (exact decimal, 0 when empty), `.min`, `.max` (no value when empty: guard with `.exists`). Every chain is one loop|
-|String|`s<i>` one character, `s<i:j>` from i inclusive to j exclusive, `s<:j>`, `s<i:>`, `s.length`, `a + b`, `s.isDigital`, `#s` (text as number), `s.isBlank`|
+|String|`s<i>` one character, `s<i:j>` from i inclusive to j exclusive, `s<:j>`, `s<i:>`, `s.length`, `a + b`, `s.isDigital`, `#s` (text as number), `s.isBlank`, `s.lower`, `s.upper`|
 |Date|`d + 5 days`, `d - 2 months`, `d + 1 year`, `(b - a) / 1 day` (or `month`, `year`), `d.monthEnd`, `d.monthStart`, `d.yearEnd`, `d.daysInMonth`, `d.year`, `d.month`, `d.day`, `d.dayOfWeek`, `d.isLeapYear`|
 |Array|`xs.length`, `xs += {amount: 5, code: "FEE"}` (new element, other fields default, quantum fields 0), `xs += x`, `xs -= x`, `x.copy` (snapshot), `for (Line l : xs) { }`, position `xs[i]` (from 0)|
 |Flow in a calculate|`long n = 0;`, `Line l = new Line();`, `if else while for switch break continue`|
@@ -6463,7 +6863,7 @@ atomic calculate sample(Doc) {
 }
 ```
 
-`s<i>` and `s<i:j>` are String operators (zero-based code points; out of range rejects `SPP_TEXT_RANGE`); arrays have no slice. Write a space in `s<i> == t`. `#s` rejects `SPP_TEXT_NOT_NUMBER` unless guarded by `s.isDigital`. A date needs a unit: `d + 5`, `5 days + d` and `d += 5 days` are errors, and string and date operators are compile errors in quantum amounts. The brackets of `xs[...]` hold a filter when the expression is boolean and a position when it is a number; a position outside the array rejects `SPP_ARRAY_RANGE`, so test `xs.length` first. `xs[i] = v` is not supported.
+`s<i>` and `s<i:j>` are String operators (zero-based code points; out of range rejects `SPP_TEXT_RANGE`); arrays have no slice. Write a space in `s<i> == t`. `#s` rejects `SPP_TEXT_NOT_NUMBER` unless guarded by `s.isDigital`. `s.lower` and `s.upper` return the text with the ASCII letters A-Z (or a-z) converted and every other character, including accented letters, `ß` and Chinese, unchanged, as `a ~= b` ignores ASCII case only; an unset text is the empty text, as for `s.length`. A date needs a unit: `d + 5`, `5 days + d` and `d += 5 days` are errors, and string and date operators are compile errors in quantum amounts. The brackets of `xs[...]` hold a filter when the expression is boolean and a position when it is a number; a position outside the array rejects `SPP_ARRAY_RANGE`, so test `xs.length` first. `xs[i] = v` is not supported.
 
 Absent values: `d == null` and `x != null` work, also inside a filter (`xs[note != null]`); dates accept only `==` and `!=`; an unset `boolean` is `false`; a missing number defaults to `0` unless its field has `?`, which preserves null for requests, stored rows and list literals; a list left out of a request is an empty list, never null.
 
@@ -6517,10 +6917,11 @@ atomic calculate priceAll(Cart) {
 - `a -> b : x` is the only way to change a quantum field. `=` and `+=` on one are compile errors.
 - `->` is legal only inside a `quantum update`: not in a calculate (`QUANTUM_TRANSFER_IN_CALCULATE`) and not in a scenario. A calculate computes the amounts into facts, the quantum update moves them and the scenario calls the update inside `transaction { }`.
 - A multi-leg movement is several transfers, one per line. There is no multi-leg syntax.
-- One update is one command and every read sees the positions as they were when it started. The amount `dest.cash` in `dest.cash -> origin.hold : dest.cash;` is the value the position held when the update began, whatever the statement order. To act on the result of a transfer, read it after the update.
-- An amount that reads a quantum field is evaluated by the store inside the locked step, in every mode. It may use exact arithmetic, rounding, `min`, `max`, comparisons, a conditional and prefab calls; anything else is `SPP_QUANTUM_AMOUNT_UNSUPPORTED` (Chapter 20).
+- One update is one command and every read sees the positions as they were when it started. An earlier transfer of the same update does not change what a later statement reads. To act on the result of a transfer, read it after the update. Inside the update only transfers, the control flow that selects them, block-local variables and new rows that are transfer endpoints are allowed (A-534). Block-local variables read their own running value, and a `check(expr)` constraint reads the value after the update's transfers. An amount or a condition must not read a position the same update transfers, directly or through a block-local variable: `a -> b : a / 2; a -> c : a / 2;` is ambiguous (a snapshot gives `c` half of the original, a sequential read a quarter). Amounts are parameters or results computed before the transaction (compile error `QUANTUM_AMOUNT_READS_POSITION`).
+- A store that supports balance-dependent transfer amounts evaluates them against the command-start values. The typed and logical QService vote paths carry fixed deltas. Hosted VOTE evaluates the expression in each space. Chapter 20 lists the supported amount expressions and `SPP_QUANTUM_AMOUNT_UNSUPPORTED`.
 - Every debited position needs a call-site bound, `bounds { origin.cash: [0, null]; }`, where `[null, null]` means unlimited. Without it the compiler reports `SPP_QUANTUM_BOUND_REQUIRED`.
-- Inside `transaction { }` nothing is calculated before a quantum update. Reads and calculations that prepare its inputs run before the boundary (Chapter 19).
+- Reads and calculations that prepare inputs run before the transaction. A calculation followed by a quantum update on the same path inside the transaction raises `SPP_CALC_BEFORE_QUANTUM_IN_TRANSACTION` (warning by default, error with strict lint).
+- `SPP_XA_MULTI_DATASOURCE` reports a Community AT or XA block that requires writes through more than one data source. Use one data source or an S++ Enterprise transaction coordinator (Chapter 19).
 - Two positions of one entity are two Roles of it. The same endpoint on both sides is an error; different fields of one object are fine (`origin.cash -> origin.hold`).
 - Across domains the provider domain owns the position. The consumer declares a field-less role and plays it in APP, so one update moves both domains' quanta and is checked as a whole.
 - Rollback is the reverse of the executed transfers: there is no undo log of values and no two-phase protocol. A business reversal (冲正) is its own quantum update with the arrows flipped.
@@ -6533,7 +6934,7 @@ take Account as Origin;     take Account as Dest;
 Contract Transfer short transfer { long amount; }
 quantum update move(Origin, Dest, Transfer) {
     origin.cash -> dest.cash : transfer.amount;
-    dest.cash -> origin.hold : dest.cash;
+    dest.hold -> origin.hold : transfer.amount;
 }
 quantum update payBack(Origin, Dest, Transfer) {
     dest.cash -> origin.cash : transfer.amount;
@@ -6580,7 +6981,12 @@ Rules that hold for every target:
 - The target lowers each construct independently (a `check`, a `calculate`, a role projection, a date or decimal operation). It never reinterprets the business meaning.
 - A construct a target cannot yet express is a build error that names it. A half-translated project is never published.
 - Spring and TypeScript run in one process with LOCAL transactions on one database. A quantum update becomes one local database transaction: rows are locked in a fixed order, the final balance of each position is checked against its bounds, and the writes and the transfer journal are committed together.
-- A target translates the `.spptest` files, so the same cases run against each backend and compare HTTP status, reply, rejection and database state.
+- Spring and TypeScript lower only transfer, `if`, `each`, `pick` and block statements inside a quantum update. A quantum update that also assigns facts, creates participants, or appends to collections (as an order-matching engine does) stops the build with an error that names the statement and the quantum update. Use the native target for such a program.
+- On Spring and TypeScript a foreign key to a composite key gets one column per key part; a quantum leg on a composite-key row names every key part, and the transfer journal uses the same row name as the native runtime; several PHY repositories are accepted when they share the one JDBC datasource; a stored scalar array is one JSON `TEXT` column.
+- A target translates the `.spptest` files, so the same cases run against each backend and compare HTTP status, reply, rejection and database state. The Nest target runs its Vitest suite with four workers so that PostgreSQL schema locks are not exhausted.
+- An APP query may use a performer fact or a reference path as its key (`owner.email == search.email`): native and Spring support it, TypeScript reports `TS_TARGET_UNSUPPORTED`. A transfer in a branch that is skipped needs no identity of its players on any target, and on Spring a composite key that is not complete names no row until its transfer executes. Role players with a composite key work on every target, TypeScript included.
+- Spring: a MyBatis query mapper named in APP must be under the `--source` directory.
+- OpenAPI: `@parameter(tag=...)` regroups operations; derived request bodies are grouped per participant, and `@payload` keeps a flat mapping (Chapter 22). A scenario may be listed in several `@parameter`/`@payload` blocks, one operation per block (`<scenario>_2`, ...); two blocks with the same method and path are a compile error. Spring and Nest need an explicit `path` and `@payload` request on each further block, and accept explicit routes to scenarios with collection participants (Chapter 22).
 - Rules change in the S++ source, never in generated files.
 
 Build the compiler on JDK 25. The Spring target emits Java 21 bytecode by default.
@@ -6640,7 +7046,7 @@ bind Position rows implementation "spp.lib.LongColumnStore" { columns: "balance"
 - `bind MarketAccount.fresh : ring;` selects the default ring without generating a collection interface.
 - A collection bound with `implementation` gets a generated Java interface named `<Owner><Field>Collection` that carries the binding. A hand-written class may implement it.
 - The system library `spp.lib` holds `MonotonicFifoRing` (the order key only grows, every insert is an append, a lower key fails with `SPP_COLLECTION_NOT_MONOTONIC`), `SteppedOrderedMap` (a unique decimal key on a grid is addressed directly, any other key goes to a sorted fallback, so it is correct for any keys) and `LongColumnStore` (fixed-capacity 64-bit fields with reusable row positions).
-- A ladder (`SteppedOrderedMap`) holding queues (`MonotonicFifoRing`) lets the hosted lane store the book as per-level rings of record words. The compiler chooses by capability, never by class name or business field name. All bound ladders share `step`, `low` and `slots`; the queue takes `capacity` and the layout hints `layoutCold`, `layoutColdArrays`, `layoutOrderIndex`, `layoutOrderIndexCapacity` and `layoutRingGrowth`.
+- A ladder (`SteppedOrderedMap`) holding queues (`MonotonicFifoRing`) lets the hosted lane store the book as per-level rings of record words. Size the heap for each executor’s active levels and queue capacities. Each replica has its own rings. The ladder’s `slots` sets the initial price directory and the queue’s `capacity` sets the initial slots per level ring. The compiler chooses by capability, never by class name or business field name. All bound ladders share `step`, `low` and `slots`; the queue takes `capacity` and the layout hints `layoutCold`, `layoutColdArrays`, `layoutOrderIndex`, `layoutOrderIndexCapacity` and `layoutRingGrowth`.
 - `bind Type rows implementation ...` binds the row store of a participant. Each column must be a scalar quantum decimal with explicit 64-bit storage. A full store fails with `PUSH_ROW_COLUMNS_FULL`.
 - [Appendix I](#section-55) shows how to write your own collection or row-store class, test it against the default and bind it, with S++ Exchange as the worked example.
 
@@ -6650,14 +7056,14 @@ bind Position rows implementation "spp.lib.LongColumnStore" { columns: "balance"
 
 ## H5 Hosted Keys
 
+On QService main after 26.12.1, check `error.code` even when the hosted push response has HTTP status 200. If it carries `IDEMPOTENCY_IN_DOUBT`, resend with the same request key. If it carries `HOSTED_STALE_GENERATION`, resend that same key to the new primary. The envelope includes the original `key`.
+
 A hosted setting is one line in APP: `hosted.` followed by a dotted name, `=`, a value and `;`. An unknown key under the prefix is a generation error. The supported keys are:
 
 |Key|Values (default first)|Effect|
 |---|---|---|
 |`hosted.reports`|`rows`, `tuples`|Report rows are written as fixed tuples in per-round buffers|
 |`hosted.reports.async`|`false`, `true`|A report thread encodes replies from committed outputs|
-|`hosted.lanes.capacity`|`0` (off), or a positive integer|Gives each caller thread a single-producer lane per market|
-|`hosted.lanes.round`|`true`, `false`|The round processes typed lane records in place|
 |`hosted.lanes.fused`|`false`, `true`|The round reads only the lane participants it needs|
 |`hosted.calls.typed`|`true`, `false`|Typed lane entry per service|
 |`hosted.entry.cells`|`Type.field, ...` (empty)|Folded per-caller cells for clearing fields|
@@ -6680,7 +7086,7 @@ Lanes (`hosted.lanes.capacity`) and the matcher are threads, and where the opera
 - **Pin the process to one group.** Restrict the QService process to the cores of one L3 group (for example with `taskset -c` or a systemd `CPUAffinity=` setting, or by sizing a container to that group). Check the group layout with `lscpu -e=CPU,CORE,CACHE` or `lstopo`.
 - **Machines with one L3 for all cores** (a single shared last-level cache) have no other group to fall into, so this rule does not apply; measure before choosing the lane count.
 
-This is deployment guidance, not an APP key: the S++ and APP source do not change, and results, replies and committed state are identical wherever the threads run.
+Configure `hosted.lanes.capacity` (the per-lane capacity, with zero disabling lanes) and `hosted.lanes.round` (whether a round processes typed lane records in place) in the QService deployment. CPU placement changes scheduling. The S++ rules and the committed results stay the same.
 
 ## H6 Table and Scenario Keys
 
@@ -6695,6 +7101,8 @@ tables entities {
 
 By default every APP-mapped table carries a version column `spp_version` and a write is one versioned `UPDATE`; zero rows gives `PERSISTENCE_VERSION_CONFLICT`. `concurrency: snapshot` compares a snapshot image of the row instead, so a write by another system that does not touch a version column is still detected. Use it only for tables that other systems also write; it costs four more statements per written row. Spring keeps its revision column and TypeScript uses `spp_version` (or PostgreSQL's `xmin` for snapshot tables).
 
+Optimistic retry is set in APP: `@optimisticRetry(retries="3") { }` gives the number of replays after the initial attempt (three by default, zero disables replay). A step is replayed after `PERSISTENCE_VERSION_CONFLICT`, and a step that ends at a quantum transfer also after that transfer's `QUANTUM_BOUND_REJECTED`. `@rejectionStatus(PERSISTENCE_VERSION_CONFLICT="409") { }` maps the technical error returned when the budget is used up. This works on the native, Spring MyBatis and TypeScript Nest targets.
+
 `scenarioPath: straight;` at domain level (default `generic`, which is also the way to switch it off) generates a straight-line path for declared LOCAL transactions whose steps are lock reads of typed tables, plain calculates and versioned upserts. `scenarioPath: direct;` adds a direct body for a whole scenario made of checks, calculates, key reads, `if` and serial blocks, and a LOCAL transaction of inserts with at most one fixed-amount quantum update. Anything that does not qualify runs the generic body of the same transaction, with the same failure codes and the same rollback.
 
 ### Indexes and storage parameters
@@ -6704,11 +7112,13 @@ The compiler creates exactly the indexes the APP declares, plus the primary key 
 `storage:` sets PostgreSQL table storage parameters; the compiler emits one `ALTER TABLE ... SET (...)` after the table is created. Other databases ignore the key, and the compiler notes this (`APP_TABLE_STORAGE_POSTGRES_ONLY`).
 
 ```app
-table BOOK_ORDERS(Order) {
-    primarykey(Order.seq);
-    index bookPrice(Order.side, Order.live, Order.price);
-    storage: fillfactor=70, autovacuum_vacuum_scale_factor=0, autovacuum_vacuum_threshold=200,
-        autovacuum_analyze_scale_factor=0, autovacuum_analyze_threshold=200;
+tables entities {
+    table BOOK_ORDERS(Order) {
+        primarykey(Order.seq);
+        index bookPrice(Order.side, Order.live, Order.price);
+        storage: fillfactor=70, autovacuum_vacuum_scale_factor=0, autovacuum_vacuum_threshold=200,
+            autovacuum_analyze_scale_factor=0, autovacuum_analyze_threshold=200;
+    }
 }
 ```
 
@@ -6748,7 +7158,7 @@ Optimisations are never selected by a property. A guard test fails the build if 
 |Compiler, language, all three emit targets|Yes, unrestricted|Same compiler|
 |Process model|One process, LOCAL transactions, one database|Several processes and databases|
 |Distributed transactions (Seata AT and TCC, DTM TCC, Saga)|Not offered|Open-source engines with generated fences and compensation|
-|QService (space coordinator, central quantum store, hosted pushdown)|Not included|Yes|
+|QService (memory mode or Disk edition, with space coordinator and hosted pushdown)|Not included|Yes|
 |Hosted `hosted.*` keys and lane entry|The services run through general translation, same semantics|Yes|
 
 The compiler is never crippled in Community: limits apply only to the distributed and high-performance modules.
@@ -7061,14 +7471,16 @@ decimal default (32,14) as long128;
 decimal (18,10) as long;
 decimal MarketAccount.cash, QueueItem.budget, QueueItem.qty, QueueItem.claim, QueueItem.improvement, OrderRequest.quantity, OrderRequest.budget, Position.balance, Market.quantityTick, Market.minOrder, Market.maxOrder, Fill.quantity, Fill.buyerFee, Fill.sellerFee, Remainder.quantity as long(19,10);
 application opexv11App { deploy opexv11; }
-push group OrderBook services recordBuy, recordSell, reconcile, cancelOrder;
+push group OrderBook services recordBuy, recordSell, matchBooks, settleBooks, closeOrders, cancelOrder;
 check pushdown strict;
 bind MarketAccount.bids implementation "spp.lib.SteppedOrderedMap" { step: "0.01"; low: "50.00"; slots: "10000"; };
 bind MarketAccount.asks implementation "spp.lib.SteppedOrderedMap" { step: "0.01"; low: "50.00"; slots: "10000"; };
 bind BookQueue.items implementation "spp.lib.MonotonicFifoRing" { capacity: "64"; layoutCold: "QueueItem.price"; layoutColdArrays: "true"; };
 bind MarketAccount.fresh : ring;
 group value OrderBook Market on MarketAccount.symbol;
-schedule reconcile(config, market, report) after recordBuy, recordSell;
+schedule matchBooks(config, market, report) after recordBuy, recordSell;
+schedule settleBooks(market, report) after matchBooks;
+schedule closeOrders(market) after settleBooks;
 /* quantumStore localValues { ... } and primary { ... } declare local quantum attributes and primary keys; they are not performance keys */
 hosted.reconcile.fresh = single;
 hosted.atomic.typedTransfers = true;
@@ -7085,7 +7497,7 @@ Everything from `push group` onward is the S++ Enterprise hosted path (QService)
 |APP item|What it does|Precondition and guarantee|
 |---|---|---|
 |`decimal ... as long(19,10)`; `decimal (18,10) as long`|Stores the named decimals in one 64-bit word at scale 10; a quantum transfer is one word update per side|The business declaration is unchanged. A value out of precision fails with `DECIMAL_OVERFLOW`; nothing is rounded. The base for most items below|
-|`push group OrderBook ...`; `check pushdown strict`|Pushes the four quantum services to the hosted path, one market after another on one matching thread; `strict` turns pushdown warnings into generation errors|`group value OrderBook Market on MarketAccount.symbol` groups by market|
+|`push group OrderBook ...`; `check pushdown strict`|Pushes the six services of the group to the hosted path; `matchBooks`, `settleBooks` and `closeOrders` run as scheduled steps in the order of the `schedule` lines, one market after another on one matching thread; `strict` turns pushdown warnings into generation errors|`group value OrderBook Market on MarketAccount.symbol` groups by market|
 |`bind ...bids/asks implementation "spp.lib.SteppedOrderedMap" {step, low, slots}`|A price ladder: a price on the grid `low + n*step` is addressed directly|Needs `ordered by price unique`. A price off the grid is correct on the ordinary path (sorted fallback) and is rejected on the hosted static book with `PUSH_STATIC_BOOK_OFF_TICK`, never rounded. All ladders share one `step/low/slots`|
 |`bind BookQueue.items implementation "spp.lib.MonotonicFifoRing" {capacity, layoutCold, layoutColdArrays}`|One FIFO ring per price level; an insert is an append|`ordered by acceptNo` must only grow; a smaller key fails with `SPP_COLLECTION_NOT_MONOTONIC`. `layoutCold` keeps a field on the stable row; `layoutColdArrays` keeps the column positions of the cold references in arrays parallel to the ring|
 |`hosted.reconcile.fresh = single`|The unordered `fresh` array becomes one hidden slot|At most one append between clears; a second one fails with `PUSH_FRESH_NOT_SINGLE`|

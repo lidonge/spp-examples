@@ -20,7 +20,12 @@ Rules that hold for every target:
 - The target lowers each construct independently (a `check`, a `calculate`, a role projection, a date or decimal operation). It never reinterprets the business meaning.
 - A construct a target cannot yet express is a build error that names it. A half-translated project is never published.
 - Spring and TypeScript run in one process with LOCAL transactions on one database. A quantum update becomes one local database transaction: rows are locked in a fixed order, the final balance of each position is checked against its bounds, and the writes and the transfer journal are committed together.
-- A target translates the `.spptest` files, so the same cases run against each backend and compare HTTP status, reply, rejection and database state.
+- Spring and TypeScript lower only transfer, `if`, `each`, `pick` and block statements inside a quantum update. A quantum update that also assigns facts, creates participants, or appends to collections (as an order-matching engine does) stops the build with an error that names the statement and the quantum update. Use the native target for such a program.
+- On Spring and TypeScript a foreign key to a composite key gets one column per key part; a quantum leg on a composite-key row names every key part, and the transfer journal uses the same row name as the native runtime; several PHY repositories are accepted when they share the one JDBC datasource; a stored scalar array is one JSON `TEXT` column.
+- A target translates the `.spptest` files, so the same cases run against each backend and compare HTTP status, reply, rejection and database state. The Nest target runs its Vitest suite with four workers so that PostgreSQL schema locks are not exhausted.
+- An APP query may use a performer fact or a reference path as its key (`owner.email == search.email`): native and Spring support it, TypeScript reports `TS_TARGET_UNSUPPORTED`. A transfer in a branch that is skipped needs no identity of its players on any target, and on Spring a composite key that is not complete names no row until its transfer executes. Role players with a composite key work on every target, TypeScript included.
+- Spring: a MyBatis query mapper named in APP must be under the `--source` directory.
+- OpenAPI: `@parameter(tag=...)` regroups operations; derived request bodies are grouped per participant, and `@payload` keeps a flat mapping (Chapter 22). A scenario may be listed in several `@parameter`/`@payload` blocks, one operation per block (`<scenario>_2`, ...); two blocks with the same method and path are a compile error. Spring and Nest need an explicit `path` and `@payload` request on each further block, and accept explicit routes to scenarios with collection participants (Chapter 22).
 - Rules change in the S++ source, never in generated files.
 
 Build the compiler on JDK 25. The Spring target emits Java 21 bytecode by default.
@@ -35,7 +40,6 @@ Build the compiler on JDK 25. The Spring target emits Java 21 bytecode by defaul
 |Concurrency control of a table|APP|`concurrency: snapshot;` inside the table|
 |PostgreSQL storage parameters of a table|APP|`storage: fillfactor=70, autovacuum_vacuum_threshold=200;` inside the table|
 |Which indexes a table has|APP|`index name(a, b);` : exactly the declared indexes, none derived|
-|Scenario code path|APP|`scenarioPath: straight;` or `scenarioPath: direct;`|
 |Which environment is built|Command line or property|`--environment name`, or `-Dspp.environment=name`|
 |Pooling and statement caches of a JDBC resource|PHY|`config connectionPool = "true";` and similar keys on the backend or repository|
 
@@ -80,7 +84,7 @@ bind Position rows implementation "spp.lib.LongColumnStore" { columns: "balance"
 - `bind MarketAccount.fresh : ring;` selects the default ring without generating a collection interface.
 - A collection bound with `implementation` gets a generated Java interface named `<Owner><Field>Collection` that carries the binding. A hand-written class may implement it.
 - The system library `spp.lib` holds `MonotonicFifoRing` (the order key only grows, every insert is an append, a lower key fails with `SPP_COLLECTION_NOT_MONOTONIC`), `SteppedOrderedMap` (a unique decimal key on a grid is addressed directly, any other key goes to a sorted fallback, so it is correct for any keys) and `LongColumnStore` (fixed-capacity 64-bit fields with reusable row positions).
-- A ladder (`SteppedOrderedMap`) holding queues (`MonotonicFifoRing`) lets the hosted lane store the book as per-level rings of record words. The compiler chooses by capability, never by class name or business field name. All bound ladders share `step`, `low` and `slots`; the queue takes `capacity` and the layout hints `layoutCold`, `layoutColdArrays`, `layoutOrderIndex`, `layoutOrderIndexCapacity` and `layoutRingGrowth`.
+- A ladder (`SteppedOrderedMap`) holding queues (`MonotonicFifoRing`) lets the hosted lane store the book as per-level rings of record words. Size the heap for each executor’s active levels and queue capacities. Each replica has its own rings. The ladder’s `slots` sets the initial price directory and the queue’s `capacity` sets the initial slots per level ring. The compiler chooses by capability, never by class name or business field name. All bound ladders share `step`, `low` and `slots`; the queue takes `capacity` and the layout hints `layoutCold`, `layoutColdArrays`, `layoutOrderIndex`, `layoutOrderIndexCapacity` and `layoutRingGrowth`.
 - `bind Type rows implementation ...` binds the row store of a participant. Each column must be a scalar quantum decimal with explicit 64-bit storage. A full store fails with `PUSH_ROW_COLUMNS_FULL`.
 - [Appendix I](i-sinking-and-implementation.md) shows how to write your own collection or row-store class, test it against the default and bind it, with S++ Exchange as the worked example.
 
@@ -90,14 +94,14 @@ bind Position rows implementation "spp.lib.LongColumnStore" { columns: "balance"
 
 ## H5 Hosted Keys
 
+On QService main after 26.12.1, check `error.code` even when the hosted push response has HTTP status 200. If it carries `IDEMPOTENCY_IN_DOUBT`, resend with the same request key. If it carries `HOSTED_STALE_GENERATION`, resend that same key to the new primary. The envelope includes the original `key`.
+
 A hosted setting is one line in APP: `hosted.` followed by a dotted name, `=`, a value and `;`. An unknown key under the prefix is a generation error. The supported keys are:
 
 |Key|Values (default first)|Effect|
 |---|---|---|
 |`hosted.reports`|`rows`, `tuples`|Report rows are written as fixed tuples in per-round buffers|
 |`hosted.reports.async`|`false`, `true`|A report thread encodes replies from committed outputs|
-|`hosted.lanes.capacity`|`0` (off), or a positive integer|Gives each caller thread a single-producer lane per market|
-|`hosted.lanes.round`|`true`, `false`|The round processes typed lane records in place|
 |`hosted.lanes.fused`|`false`, `true`|The round reads only the lane participants it needs|
 |`hosted.calls.typed`|`true`, `false`|Typed lane entry per service|
 |`hosted.entry.cells`|`Type.field, ...` (empty)|Folded per-caller cells for clearing fields|
@@ -120,7 +124,7 @@ Lanes (`hosted.lanes.capacity`) and the matcher are threads, and where the opera
 - **Pin the process to one group.** Restrict the QService process to the cores of one L3 group (for example with `taskset -c` or a systemd `CPUAffinity=` setting, or by sizing a container to that group). Check the group layout with `lscpu -e=CPU,CORE,CACHE` or `lstopo`.
 - **Machines with one L3 for all cores** (a single shared last-level cache) have no other group to fall into, so this rule does not apply; measure before choosing the lane count.
 
-This is deployment guidance, not an APP key: the S++ and APP source do not change, and results, replies and committed state are identical wherever the threads run.
+Configure `hosted.lanes.capacity` (the per-lane capacity, with zero disabling lanes) and `hosted.lanes.round` (whether a round processes typed lane records in place) in the QService deployment. CPU placement changes scheduling. The S++ rules and the committed results stay the same.
 
 ## H6 Table and Scenario Keys
 
@@ -135,7 +139,9 @@ tables entities {
 
 By default every APP-mapped table carries a version column `spp_version` and a write is one versioned `UPDATE`; zero rows gives `PERSISTENCE_VERSION_CONFLICT`. `concurrency: snapshot` compares a snapshot image of the row instead, so a write by another system that does not touch a version column is still detected. Use it only for tables that other systems also write; it costs four more statements per written row. Spring keeps its revision column and TypeScript uses `spp_version` (or PostgreSQL's `xmin` for snapshot tables).
 
-`scenarioPath: straight;` at domain level (default `generic`, which is also the way to switch it off) generates a straight-line path for declared LOCAL transactions whose steps are lock reads of typed tables, plain calculates and versioned upserts. `scenarioPath: direct;` adds a direct body for a whole scenario made of checks, calculates, key reads, `if` and serial blocks, and a LOCAL transaction of inserts with at most one fixed-amount quantum update. Anything that does not qualify runs the generic body of the same transaction, with the same failure codes and the same rollback.
+Optimistic retry is set in APP: `@optimisticRetry(retries="3") { }` gives the number of replays after the initial attempt (three by default, zero disables replay). A step is replayed after `PERSISTENCE_VERSION_CONFLICT`, and a step that ends at a quantum transfer also after that transfer's `QUANTUM_BOUND_REJECTED`. `@rejectionStatus(PERSISTENCE_VERSION_CONFLICT="409") { }` maps the technical error returned when the budget is used up. This works on the native, Spring MyBatis and TypeScript Nest targets.
+
+There is no scenario-path key. The compiler generates the code path of every scenario and every declared LOCAL transaction directly from the SPP source, with APP and PHY as inputs. No generic body, reflection or proxy path exists at run time to fall back on, and no switch brings one back. Changing APP changes the generated code, so regenerate after a change. A transaction form the compiler cannot generate is a generation error (`NGR_TRANSACTION_FORM_UNSUPPORTED`), not a slower path. The retired `scenarioPath` key is no longer read.
 
 ### Indexes and storage parameters
 
@@ -144,11 +150,13 @@ The compiler creates exactly the indexes the APP declares, plus the primary key 
 `storage:` sets PostgreSQL table storage parameters; the compiler emits one `ALTER TABLE ... SET (...)` after the table is created. Other databases ignore the key, and the compiler notes this (`APP_TABLE_STORAGE_POSTGRES_ONLY`).
 
 ```app
-table BOOK_ORDERS(Order) {
-    primarykey(Order.seq);
-    index bookPrice(Order.side, Order.live, Order.price);
-    storage: fillfactor=70, autovacuum_vacuum_scale_factor=0, autovacuum_vacuum_threshold=200,
-        autovacuum_analyze_scale_factor=0, autovacuum_analyze_threshold=200;
+tables entities {
+    table BOOK_ORDERS(Order) {
+        primarykey(Order.seq);
+        index bookPrice(Order.side, Order.live, Order.price);
+        storage: fillfactor=70, autovacuum_vacuum_scale_factor=0, autovacuum_vacuum_threshold=200,
+            autovacuum_analyze_scale_factor=0, autovacuum_analyze_threshold=200;
+    }
 }
 ```
 
@@ -176,7 +184,6 @@ The compiler reads a `spp.*` system property only if it is listed here.
 |`spp.rule.<rule>=warning`|Turns a named migration rule error into a warning|
 |`spp.lint.<key>`|Sets a numeric lint threshold of the review lint|
 |`spp.lint.strict`|`true` makes lint findings errors|
-|`spp.straight.debug`|Prints the straight-line scenario path decisions; diagnostic only|
 |`spp.migrate.allLiterals`|The `spp-migrate` tool rewrites every literal, not only the ambiguous ones|
 
 Optimisations are never selected by a property. A guard test fails the build if the compiler reads an unlisted property.
@@ -188,7 +195,7 @@ Optimisations are never selected by a property. A guard test fails the build if 
 |Compiler, language, all three emit targets|Yes, unrestricted|Same compiler|
 |Process model|One process, LOCAL transactions, one database|Several processes and databases|
 |Distributed transactions (Seata AT and TCC, DTM TCC, Saga)|Not offered|Open-source engines with generated fences and compensation|
-|QService (space coordinator, central quantum store, hosted pushdown)|Not included|Yes|
+|QService (memory mode or Disk edition, with space coordinator and hosted pushdown)|Not included|Yes|
 |Hosted `hosted.*` keys and lane entry|The services run through general translation, same semantics|Yes|
 
 The compiler is never crippled in Community: limits apply only to the distributed and high-performance modules.

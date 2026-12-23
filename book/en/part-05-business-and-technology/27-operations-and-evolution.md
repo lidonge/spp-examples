@@ -137,7 +137,9 @@ qsvc-admin --url https://qsvc-1:8443 <tls and token options> resume
 
 `drain` returns once nothing is in flight; if the timeout passes first, it reports how many requests remain and the command exits with status 1. `health` exits with 0 only when the space coordinator is ready.
 
-Changes to the space group, such as adding a space, removing one or rejoining a dead space, use a separate admin port with its own page (`qservice.admin.port`, bound to the local address by default). It is never the business port. A membership change also needs the administrator's signature, which no space coordinator can produce on its own (Chapter 20). The space topology is QService's own deployment configuration; an S++ application's PHY only says how to reach QService.
+Use the group management endpoint on the separate admin port (`qservice.admin.port`) for space membership. It binds to the local address by default. The administrator signs membership changes locally. The space coordinator relays them.
+
+To scale up a managed space group, start the replacement space on the larger machine. Use `qsvc-admin group op --key <admin-key> add-space <new-space-spec>`, with the group admin URL and token file. Use `qsvc-admin group status` to wait until the new space has finished joining and is serving. Then use `qsvc-admin group op --key <admin-key> remove-space <old-space-id>`. The space coordinator that relays the operation waits for its in-flight commands when switching to the new membership. Other space coordinators refresh their membership when they encounter the new epoch. The deployment configures the space group. The application PHY specifies how to reach QService.
 
 ## Conversion and Environment Adaptation
 

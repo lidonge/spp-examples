@@ -56,14 +56,14 @@ Matching is then **reconciliation** of the two books. While the best bid price i
 
 ```spp
 ask.qty -> bid.qty : q;
-bid.claim -> bid.receive.balance : q - buyerFee;
-bid.claim -> market.baseFee.balance : buyerFee;
+bid.claim -> bid.receive.balance : q - fill.buyerFee;
+bid.claim -> market.baseFee.balance : fill.buyerFee;
 ask.claim -> ask.receive.balance : askNotional - feeFromClaim;
 ask.claim -> market.quoteFee.balance : feeFromClaim;
-if (p < bl.price) { market.cash -> bid.improvement : q * (bl.price - p); }
+if (fill.price < bl.price) { market.cash -> bid.improvement : q * (bl.price - fill.price); }
 ```
 
-Read the lines in order. The seller's `q` units repay the goods the market lent to the buyer's order. The buyer's claim pays out the goods, minus the buyer's fee, to the buyer's receiving account, and the fee to the market's fee account. The same happens on the seller's side with the money. If the buyer offered more than the trade price `p`, the difference (the **price improvement**) is returned from the market's cash. For every offset pair the net change of `market.cash` is zero.
+Read the lines in order. The seller's `q` units repay the goods the market lent to the buyer's order. The buyer's claim pays out the goods, minus the buyer's fee, to the buyer's receiving account, and the fee to the market's fee account. The same happens on the seller's side with the money. If the buyer offered more than the trade price `fill.price`, the difference (the **price improvement**) is returned from the market's cash. For every offset pair the net change of `market.cash` is zero.
 
 ![Figure 38.2 — One fill inside a reconciliation round](../figures/part-07-advanced-cases/38-one-fill.svg)
 
@@ -115,7 +115,7 @@ The multi-market rows were measured on AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 3
 |16 threads|about 908 million|measured (median of 3 runs)|
 |32 threads|about 1.69 billion|measured (median of 3 runs, spread 14%)|
 
-Hardware for the transfer table: AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), one JVM. Throughput rises as more threads run in parallel; above 8 threads the run reaches into a second cache group and each added thread gains a little less. S++ Enterprise will add GPU-accelerated matching in the next release.
+Hardware for the transfer table: AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), one JVM. Throughput rises as more threads run in parallel; above 8 threads the run reaches into a second cache group and each added thread gains a little less.
 
 Known limits, a CPU ladder (estimated, not measured), correctness counts and data files are on the public page <https://servpp.com/performance/>.
 

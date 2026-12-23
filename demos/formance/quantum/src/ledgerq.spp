@@ -81,8 +81,8 @@ quantum update settleLegs(Settlement, Ordinary[], Reserve[]) {
 }
 
 Scenario settlePostings(Settlement, Ordinary[], Reserve[]) {
+    keySettlement(settlement, ordinaries, reserves);
     transaction {
-        keySettlement(settlement, ordinaries, reserves);
         findOrdinaries(ordinaries);
         findReserves(reserves);
         settleLegs(settlement, ordinaries, reserves) bounds {

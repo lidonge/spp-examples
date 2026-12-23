@@ -38,12 +38,15 @@ quantumStore values { attribute Position.balance; attribute Order.hold; attribut
 scope {
     local {
         repository market where (symbol == cmd.symbol) using orderPool for update optional findMarket;
-        repository market where (symbol == range.symbol) using orderPool for update optional findBookMarket;
+        repository market where (symbol == cmd.symbol) using orderPool optional findOrderMarket;
+        findStoredMarket;
+        repository book where (symbol == cmd.symbol) using orderPool for update optional lockOrderBook;
+        repository market where (symbol == range.symbol) using orderPool findMatchMarket;
         repository pay where (uid == cmd.uid and currency == cmd.payCurrency) using orderPool optional findPayPosition;
         repository receive where (uid == cmd.uid and currency == cmd.receiveCurrency) using orderPool optional findReceivePosition;
         repository rest where (orderId == cmd.orderId and live == cmd.live) using orderPool for update optional findResting;
-        repository asks where (side == range.askSide and live == range.live and price >= range.low) first 256 using orderPool for update findAsks;
-        repository bids where (side == range.bidSide and live == range.live and price <= range.high) first 256 descending using orderPool for update findBids;
+        repository asks where (side == range.askSide and live == range.live and price >= range.low) first 256 using orderPool findAsks;
+        repository bids where (side == range.bidSide and live == range.live and price <= range.high) first 256 descending using orderPool findBids;
         persist asks update keys (seq) updateAsks;
         persist bids update keys (seq) updateBids;
         persist rest update keys (seq) updateResting;

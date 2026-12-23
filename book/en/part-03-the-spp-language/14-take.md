@@ -105,7 +105,7 @@ Goods is an intrinsic member of OrderLine. The mapping says: the order line's `n
 
 Three shorthand forms exist:
 
-- `mapsame;` maps every field that has the same name and a compatible type in both. It must be written; an empty `take { }` block does not imply it. Loading `Product.name` does not by itself make it `Goods.name`.
+- `mapsame;` maps every field that has the same name and a compatible type in both. It must be written; an empty `take { }` block does not imply it. Loading `Product.name` does not by itself make it `Goods.name`. When the player's fact is a quantum fact (a balance) and the role's field of the same name and type is a plain one, `take Account as View { mapsame; }` copies the value the position currently holds into the plain field, which is how a role can show a balance. The copy goes one way only: a quantum fact of the role is never filled by a `take`; a balance moves only by a transfer. The same rule holds when a take is used as a value (`held = account;`): if the take would map a quantum fact of the player onto a quantum fact of the role, the compiler rejects it (`A take copies no quantum fact: ...`), because a quantum fact of a role is the position of its player, not a copy of a value. Leave that fact out of the take, or map it to a plain role fact.
 - `takeall;` imports all source properties into the role. It still works, but new models should prefer a complete role declaration, so that the facts services depend on stay visible.
 - Collections keep the identity of each element. A list of goods is not turned into one scalar player. When several members share a type, they still need explicit names.
 

@@ -111,7 +111,7 @@ final class Exchange {
         BigDecimal balance = e.balance(account);
         Object pay = e.position(account, trader(name), balance);
         Object move = OpexEngine.value("MoveRequest", Map.of("transferId", reference, "trader", trader(name), "asset", asset, "amount", new BigDecimal(amount)));
-        Object gateway = OpexEngine.value("Gateway", Map.of("asset", asset, "balance", BigDecimal.ZERO, "mirror", BigDecimal.ZERO));
+        Object gateway = e.gateway(asset);
         Object ledger = OpexEngine.value("CreditLedger", Map.of("trader", trader(name), "allowance", e.ledgerAllowance(trader(name))));
         Object outcome = OpexEngine.value("MoveOutcome", Map.of());
         String diagnostic = e.execute(scenario, "move", move, "gateway", gateway, "pay", pay, "ledger", ledger, "outcome", outcome);

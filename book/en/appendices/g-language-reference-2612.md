@@ -37,6 +37,7 @@ Keyed reads use participant short names:
 |`findAccount by req;`|The key fields flow from the participant through `take`; APP declares the primary key|
 |`findX by a, b.field = CONST;`|Keys from several participants and a constant|
 |`findAccount by account.code = "X";`|A literal key|
+|`repository ticket where (owner.email == search.email) using records byOwner;`|APP: a query key may be a performer fact or a reference path; declare the indexes (Chapter 12)|
 |`unique findAccount by req else Rej.BAD;`|Exactly one row, otherwise the named rejection|
 
 ### A complete minimal domain
@@ -121,7 +122,7 @@ There is no function library: text, dates and math are operators.
 |Array filter|`lines[status == Status.OPEN]`: inside `[]` a bare name is an element field and `==` is the only equality|
 |Filter terminals|`.first`, `.last` (no value when nothing matches), `.one` (exactly one, else rejected), `.exists`, `.empty`, `.length`|
 |Projection and aggregates|`lines.amount` (array of the field), `lines[cond].amount.sum` (exact decimal, 0 when empty), `.min`, `.max` (no value when empty: guard with `.exists`). Every chain is one loop|
-|String|`s<i>` one character, `s<i:j>` from i inclusive to j exclusive, `s<:j>`, `s<i:>`, `s.length`, `a + b`, `s.isDigital`, `#s` (text as number), `s.isBlank`|
+|String|`s<i>` one character, `s<i:j>` from i inclusive to j exclusive, `s<:j>`, `s<i:>`, `s.length`, `a + b`, `s.isDigital`, `#s` (text as number), `s.isBlank`, `s.lower`, `s.upper`|
 |Date|`d + 5 days`, `d - 2 months`, `d + 1 year`, `(b - a) / 1 day` (or `month`, `year`), `d.monthEnd`, `d.monthStart`, `d.yearEnd`, `d.daysInMonth`, `d.year`, `d.month`, `d.day`, `d.dayOfWeek`, `d.isLeapYear`|
 |Array|`xs.length`, `xs += {amount: 5, code: "FEE"}` (new element, other fields default, quantum fields 0), `xs += x`, `xs -= x`, `x.copy` (snapshot), `for (Line l : xs) { }`, position `xs[i]` (from 0)|
 |Flow in a calculate|`long n = 0;`, `Line l = new Line();`, `if else while for switch break continue`|
@@ -144,7 +145,7 @@ atomic calculate sample(Doc) {
 }
 ```
 
-`s<i>` and `s<i:j>` are String operators (zero-based code points; out of range rejects `SPP_TEXT_RANGE`); arrays have no slice. Write a space in `s<i> == t`. `#s` rejects `SPP_TEXT_NOT_NUMBER` unless guarded by `s.isDigital`. A date needs a unit: `d + 5`, `5 days + d` and `d += 5 days` are errors, and string and date operators are compile errors in quantum amounts. The brackets of `xs[...]` hold a filter when the expression is boolean and a position when it is a number; a position outside the array rejects `SPP_ARRAY_RANGE`, so test `xs.length` first. `xs[i] = v` is not supported.
+`s<i>` and `s<i:j>` are String operators (zero-based code points; out of range rejects `SPP_TEXT_RANGE`); arrays have no slice. Write a space in `s<i> == t`. `#s` rejects `SPP_TEXT_NOT_NUMBER` unless guarded by `s.isDigital`. `s.lower` and `s.upper` return the text with the ASCII letters A-Z (or a-z) converted and every other character, including accented letters, `ß` and Chinese, unchanged, as `a ~= b` ignores ASCII case only; an unset text is the empty text, as for `s.length`. A date needs a unit: `d + 5`, `5 days + d` and `d += 5 days` are errors, and string and date operators are compile errors in quantum amounts. The brackets of `xs[...]` hold a filter when the expression is boolean and a position when it is a number; a position outside the array rejects `SPP_ARRAY_RANGE`, so test `xs.length` first. `xs[i] = v` is not supported.
 
 Absent values: `d == null` and `x != null` work, also inside a filter (`xs[note != null]`); dates accept only `==` and `!=`; an unset `boolean` is `false`; a missing number defaults to `0` unless its field has `?`, which preserves null for requests, stored rows and list literals; a list left out of a request is an empty list, never null.
 
@@ -198,10 +199,11 @@ atomic calculate priceAll(Cart) {
 - `a -> b : x` is the only way to change a quantum field. `=` and `+=` on one are compile errors.
 - `->` is legal only inside a `quantum update`: not in a calculate (`QUANTUM_TRANSFER_IN_CALCULATE`) and not in a scenario. A calculate computes the amounts into facts, the quantum update moves them and the scenario calls the update inside `transaction { }`.
 - A multi-leg movement is several transfers, one per line. There is no multi-leg syntax.
-- One update is one command and every read sees the positions as they were when it started. The amount `dest.cash` in `dest.cash -> origin.hold : dest.cash;` is the value the position held when the update began, whatever the statement order. To act on the result of a transfer, read it after the update.
-- An amount that reads a quantum field is evaluated by the store inside the locked step, in every mode. It may use exact arithmetic, rounding, `min`, `max`, comparisons, a conditional and prefab calls; anything else is `SPP_QUANTUM_AMOUNT_UNSUPPORTED` (Chapter 20).
+- One update is one command and every read sees the positions as they were when it started. An earlier transfer of the same update does not change what a later statement reads. To act on the result of a transfer, read it after the update. Inside the update only transfers, the control flow that selects them, block-local variables and new rows that are transfer endpoints are allowed (A-534). Block-local variables read their own running value, and a `check(expr)` constraint reads the value after the update's transfers. An amount or a condition must not read a position the same update transfers, directly or through a block-local variable: `a -> b : a / 2; a -> c : a / 2;` is ambiguous (a snapshot gives `c` half of the original, a sequential read a quarter). Amounts are parameters or results computed before the transaction (compile error `QUANTUM_AMOUNT_READS_POSITION`).
+- A store that supports balance-dependent transfer amounts evaluates them against the command-start values. The typed and logical QService vote paths carry fixed deltas. Hosted VOTE evaluates the expression in each space. Chapter 20 lists the supported amount expressions and `SPP_QUANTUM_AMOUNT_UNSUPPORTED`.
 - Every debited position needs a call-site bound, `bounds { origin.cash: [0, null]; }`, where `[null, null]` means unlimited. Without it the compiler reports `SPP_QUANTUM_BOUND_REQUIRED`.
-- Inside `transaction { }` nothing is calculated before a quantum update. Reads and calculations that prepare its inputs run before the boundary (Chapter 19).
+- Reads and calculations that prepare inputs run before the transaction. A calculation followed by a quantum update on the same path inside the transaction raises `SPP_CALC_BEFORE_QUANTUM_IN_TRANSACTION` (warning by default, error with strict lint).
+- `SPP_XA_MULTI_DATASOURCE` reports a Community AT or XA block that requires writes through more than one data source. Use one data source or an S++ Enterprise transaction coordinator (Chapter 19).
 - Two positions of one entity are two Roles of it. The same endpoint on both sides is an error; different fields of one object are fine (`origin.cash -> origin.hold`).
 - Across domains the provider domain owns the position. The consumer declares a field-less role and plays it in APP, so one update moves both domains' quanta and is checked as a whole.
 - Rollback is the reverse of the executed transfers: there is no undo log of values and no two-phase protocol. A business reversal (冲正) is its own quantum update with the arrows flipped.
@@ -214,7 +216,7 @@ take Account as Origin;     take Account as Dest;
 Contract Transfer short transfer { long amount; }
 quantum update move(Origin, Dest, Transfer) {
     origin.cash -> dest.cash : transfer.amount;
-    dest.cash -> origin.hold : dest.cash;
+    dest.hold -> origin.hold : transfer.amount;
 }
 quantum update payBack(Origin, Dest, Transfer) {
     dest.cash -> origin.cash : transfer.amount;

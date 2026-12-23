@@ -109,7 +109,7 @@ Where S++ is still longer than it should be:
 | Self posting `a → a` | Journaled (it counts in both volumes) but no transfer: it moves nothing |
 
 The calculations never move value. Only `settleLegs`, a quantum update, contains `->`. The same quantum update is what a
-deployment routes to a central quantum store (QService, S++ Enterprise). This demo runs it on the local H2 quantum store only.
+deployment routes settlement to QService (S++ Enterprise). This demo runs it on the local H2 quantum store only.
 
 The scenario `postTransaction` does in S++ what the ledger does when it creates a transaction:
 

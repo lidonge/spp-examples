@@ -59,4 +59,4 @@ QService recovery images and probes use a new format (QSR v4), and the space pro
 
 ## Editions
 
-S++ Community is open source under Apache-2.0 and contains the whole compiler. S++ Enterprise adds distributed deployment, QService and the high-performance central quantum store. See [Editions](/editions/).
+S++ Community is open source under Apache-2.0 and contains the whole compiler. S++ Enterprise adds distributed deployment and transaction coordination. Distributed quantum execution uses QService in memory mode or Disk edition, or TCC when each domain must keep its own database. See [Editions](/editions/).

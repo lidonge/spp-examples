@@ -55,6 +55,12 @@ The finds that load participants are plain snapshot reads, inside or outside a t
 
 SPP has no `select for update`. The runtime locks at the write and at settlement, not at the find. Locking an ordinary record does not lock the wallet's quantum facts. The [transaction reads reference](../../references/spp-transaction-reads.md) describes the earlier read-locking design; this chapter reflects the current rule.
 
+## Bounded Automatic Retry
+
+A conflict or a rejection caused by a stale read is not a business failure, so the platform replays the step instead of reporting it. When an eligible serial step ends in `PERSISTENCE_VERSION_CONFLICT`, each attempt reads the rows again, computes the plan again and runs the transaction again. A step that ends in a quantum transfer is also replayed after that transfer's own `QUANTUM_BOUND_REJECTED`. This covers the common case in which a read-compute-transfer step computed an amount from a balance that another request changed before the transfer settled: the late request is rejected only because it saw an old balance, so it recomputes from the latest value and tries again.
+
+The number of replays after the first attempt is an APP setting, three by default; zero turns replay off. When the budget is used up, the caller receives the last result, and the technical error can be mapped to a status in APP. A `require` or check that itself names `QUANTUM_BOUND_REJECTED` is a business rule and is not replayed. Native, Spring MyBatis and TypeScript Nest targets all behave this way. See Appendix H for the keys.
+
 ## LOCAL: One Resource, One Commit
 
 Petstore's develop environment selects the LOCAL mode in its APP:
@@ -83,7 +89,7 @@ Quantum deltas may also be merged or reordered with each other, but only within 
 
 ## Prepare Quantum Inputs Before the Boundary
 
-Inside a boundary nothing is calculated before a quantum update. The reads and calculations that produce a transfer's amount run before `transaction {`, as in `payShopOrder` above, where `preparePayment` runs outside. A refund follows the same pattern:
+Inside a boundary nothing is calculated before a quantum update. There is no exception: the compiler reports `SPP_CALC_BEFORE_QUANTUM_IN_TRANSACTION` for a calculation that runs before a quantum update on the same path inside the transaction. Reading reference or configuration data, such as a fee rate or an asset identifier, needs no lock and no calculation, so a query may stay inside the boundary ahead of the update. The reads and calculations that produce a transfer's amount run before `transaction {`, as in `payShopOrder` above, where `preparePayment` runs outside. A refund follows the same pattern:
 
 ```spp
 Scenario refundShopOrder(Buyer, Merchant, ShopOrder, RefundAgreement) {
@@ -105,15 +111,15 @@ Scenario refundShopOrder(Buyer, Merchant, ShopOrder, RefundAgreement) {
 
 The quantum positions are the most contended data in the system. Every step inside the boundary before the transfer would keep them waiting longer. So the boundary starts with the transfer, and the ordinary writes that must commit with it follow it.
 
-Correctness does not need the reads inside. An amount that depends on a current balance is computed by the store in the locked step (Chapter 20), and every bound is checked at settlement against the authoritative value. If a value read before the boundary has gone stale, the bound fails, the transfer is refused and the scenario fails. It is not retried behind the caller's back. If a committed transfer must be undone later, the runtime applies the reverse transfer (below).
+Every bound is checked at settlement against the authoritative value. Stores that support balance-dependent amounts compute them during execution (Chapter 20). If a value read before the boundary has gone stale, the bound fails, the transfer is refused and the scenario fails. It is not retried behind the caller's back. If a committed transfer must be undone later, the runtime applies the reverse transfer (below).
 
-A boundary that mixes transaction modes enforces this in the compiler: a calculation placed before a quantum update inside the boundary is rejected with "quantum input preparation must be outside the transaction".
+A calculation followed by a quantum update on the same path within a transaction raises `SPP_CALC_BEFORE_QUANTUM_IN_TRANSACTION`. The current compiler treats this as a warning by default and as an error with `-Dspp.lint.strict=true`. Move input preparation before the boundary. A calculation that uses settled facts belongs after the final quantum update.
 
 ## Split Storage: Phases and Reverse Transfers
 
-Outside LOCAL, the quantum positions and the ordinary tables may sit in different resources: for example a central quantum store and a separate order database. There is no single database transaction that covers both. The plan then runs in *phases*:
+When quantum positions are held in QService and ordinary tables are held in an application database, the two resources commit separately. The plan runs in *phases*:
 
-1. The quantum group settles and commits in the quantum store. The money has moved.
+1. The quantum group settles and commits in QService. The money has moved.
 2. The ordinary updates commit in their own database.
 
 Suppose step 2 fails: the order database rejects `insertReceipt`. The transfer of step 1 is already committed, and a later ordinary rollback cannot undo it. The runtime therefore *reverses* it: it applies the opposite transfer, `merchant.cash -> buyer.wallet` with the same amount, under the original request's identity, so the reversal happens once. The scenario contains no code for this. There is no undo log of old balances; the reversal is just another conserved transfer (Chapter 21 explains why this keeps later activity intact).
@@ -128,19 +134,21 @@ A plan must state which recovery each phase has. A combination that has no recov
 
 ### Mixed transactions in S++ Community
 
-In a single process, the generated plan settles quantum transfers first. A calculation such as `confirmPetReservation` can then prepare the next ordinary write. LOCAL and XA stages on the same JDBC data source share one local transaction that commits last. AT writes on that resource join it. Community rejects a LOCAL or XA group that would need a second data source. It offers no two-phase commit across databases.
+In a single process, the generated plan settles quantum transfers first. A calculation such as `confirmPetReservation` can then prepare the next ordinary write. LOCAL and XA stages on the same JDBC data source share one local transaction that commits last. AT writes on that resource join it. Community rejects a LOCAL or XA group that would need a second data source. A single-resource AT or XA block uses a local JDBC transaction. If the AT or XA block requires writes through a second data source, the SDK reports `SPP_XA_MULTI_DATASOURCE`. This can surface during deployment validation when resources are known, or at the call that attempts the conflicting write. Use one data source for the block or configure an S++ Enterprise transaction coordinator such as Seata or DTM.
 
 For each independently committed AT or SAGA stage, generated writes capture the stored row under lock before its first change and read it again just before commit. These images live only in the request. On a definite failure, the plan rolls back open work, restores committed stages and rows in reverse order, and reverses the quantum transfers. It leaves irreversible writes to business failure handling.
 
 If another writer has changed a row since commit, recovery preserves that change and reports `AT_COMPENSATION_CONFLICT` or `SAGA_COMPENSATION_CONFLICT` with outcome `UNKNOWN`. An uncertain commit also requires reconciliation. Request-local images cannot recover a process crash. Chapter 21 describes the separate Enterprise compensation rules.
 
-Where the quantum group itself runs, a central store in the application database or the QService conservation executor, is chosen in PHY. Chapter 20 describes those execution modes.
+PHY selects the quantum execution mode. S++ Community runs in one process and keeps business data and quantum positions in the application database through the standard quantum store. Distributed deployments use QService in memory mode or Disk edition, or TCC when each domain must keep its own database. Chapter 20 describes these execution modes.
 
 ## Nested Boundaries
 
 `REQUIRED` joins the boundary that is already open. Ending the inner block does not commit anything by itself. In `payShopOrder`, the inner `transaction REQUIRED { payOrderFunds ... }` marks a logical scope for the payment. The payment does not commit before the order update; it commits with the outer boundary.
 
 `REQUIRES_NEW` opens an independent transaction that commits on its own. It does not join the outer recovery chain. Example: an account opening that must stay valid even if the rest of the request fails. If the outer transaction later fails, the opened account remains, and the business must decide what to do with it. Appendix E lists which propagation modes each example backend supports.
+
+A `NESTED` quantum block has its own conservation boundary. It settles inside its savepoint and must conserve value within the block. A failed block reverses its own transfers. After a successful block, the outer transaction takes responsibility for reversing those transfers if the outer transaction later fails.
 
 Two sibling boundaries in one scenario are independent too. The reservation example later in this chapter saves the acceptance in a first transaction, then reserves stock in a second one.
 

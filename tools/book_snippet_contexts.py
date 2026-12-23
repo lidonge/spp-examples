@@ -27,6 +27,17 @@ LEDGER_PHY = '''phy { environment develop {
 } }
 '''
 
+ASYNC_SPP = 'Entity Entry { String ref; long amount; }\nContract Report short report { String ref; long amount; }\natomic calculate prepareEntry(Report, Entry) { entry.ref = report.ref; entry.amount = report.amount; }\nScenario record(Report, Entry) { prepareEntry; transaction { insertEntry; } }\n'
+ASYNC_APP_BASE = 'application bkApp { environment develop { deploy bk; transactions { mode: LOCAL; resource: bkRes; } } }\ntables entities { table ENTRY(Entry) { primarykey(Entry.ref); } }\ntransactions { default at resource bkRes; }\nscope { local { persist entry insert keys (ref) insertEntry; record; } }\n'
+ASYNC_HOOK = 'technical services { backgroundWrites; }\nintercept insertEntry { before: backgroundWrites; }\n'
+ASYNC_PHY_HEAD = '''phy { environment develop {
+    repository records { adapter jdbcObjectRepository; config default = true; config appDdlTables = true;
+        config datasourceUrl = "jdbc:h2:mem:l;DB_CLOSE_DELAY=-1"; config driverClassName = "org.h2.Driver"; config table = "records"; }
+    backend ledgerDb { adapter localJdbc; at bkRes; repository records;
+        config datasourceUrl = "jdbc:h2:mem:l;DB_CLOSE_DELAY=-1"; config driverClassName = "org.h2.Driver"; }
+'''
+ASYNC_PHY_BIND = '    technical service backgroundWrites { implementation: "com.servpp.service.technical.DurableAsyncService"; }\n} }\n'
+
 MARKET_APP = ledger_app('table MARKET(MarketAccount) { primarykey(MarketAccount.symbol); } table POT(Pot) { primarykey(Pot.code); }',
                         repos='repository market where (symbol == market.symbol) using records findMarketAccount;\n'
                               '        repository pot where (code == pot.code) using records findPot;')
@@ -141,6 +152,27 @@ FEE = ('Enum Rej { NO_AMOUNT, OVER_LIMIT, NO_FEE }\nEntity Account { String code
        'quantum update move(Origin, Dest, Transfer) { origin.cash -> dest.cash : transfer.amount; }\n'
        'quantum update chargeFee(Origin, Dest, Transfer) { origin.cash -> dest.hold : transfer.fee; }\n')
 
+FX = ('Entity Account { String code; quantum decimal(19,2) balance; }\n'
+      'Role CustomerUsd short customerUsd;   Role BankUsd short bankUsd;   Role BankEur short bankEur;   Role CustomerEur short customerEur;\n'
+      'take Account as CustomerUsd;   take Account as BankUsd;   take Account as BankEur;   take Account as CustomerEur;\n'
+      'Contract Deal short deal { decimal(19,2) usd; decimal(19,2) eur; }\n')
+FX_APP = ledger_app('table ACCOUNT(Account) { primarykey(Account.code); }',
+                    repos='repository account where (code == account.code) using records findAccount;',
+                    plays=''.join(f'play {r} by bk.Account {{ code = code; balance = balance; }}\n' for r in ('CustomerUsd', 'BankUsd', 'BankEur', 'CustomerEur')))
+READ_SOURCE_SPP = ('Entity Entry short entry { String code; decimal(15,2) amount; }\nEntity Fee short fee { String code; decimal(15,2) amount; }\n'
+                   'readonly Scenario show(Entry, Fee) { findEntry by entry.code = "E"; findFee by fee.code = "F"; }\n')
+READ_SOURCE_APP = ('tables entities { table ENTRY(Entry) { primarykey(Entry.code); } table FEE(Fee) { primarykey(Fee.code); } }\n'
+                   'scope { local { repository entry where (code == entry.code) using records findEntry;\n'
+                   '        repository fee where (code == fee.code) using records findFee; } }\n')
+READ_SOURCE_PHY = ('phy { repository records { adapter jdbcObjectRepository; config default = true; config appDdlTables = true; '
+                   'config datasourceUrl = "jdbc:h2:mem:reads"; config driverClassName = "org.h2.Driver"; } }\n')
+BILL_SPP = ('const long DisplayBase = 10;\nconst long BillAmountWidthFactor = 100000000;\n'
+            'Enum BillOutcome { MISSING_ACCOUNT_ID, CANCELLED, MISSING_ACCOUNT, NOTHING_DUE, ATTEMPT_PAYMENT }\n'
+            'Enum BillConfirmation { YES, NO }\nEnum BillAccountLookup { FOUND, NOT_FOUND }\n'
+            'Role BillPaymentFacts { boolean accountIdPresent; BillConfirmation confirmation; BillAccountLookup lookup; }\n'
+            'Role BillPaymentAccount { long balance; }\nRole BillPaymentPlan { BillOutcome outcome; long amount; }\n'
+            'readonly Scenario assess = planBillPayment;\n')
+
 CONTEXTS = {
     'java.md#0': {'demo': 'examples/tutorial-30min/src', 'environment': 'develop',
         'files': {'spp': 'transfer.spp'}, 'compile': True},
@@ -182,9 +214,9 @@ CONTEXTS = {
         'phy': LEDGER_PHY},
     '19-transactions.md#3': {'demo': 'demos/petstore/src/main/spp', 'domain': 'petshop', 'files': {'spp': 'petshop/reservation/petshop-scene-reserveShopPet.spp'},
         'wrap': 'Scenario reserveShopPet(Buyer, Goods, StockLine[], PetReservationAgreement) {\n{code}\n}'},
-    '20-quantum-execution.md#6': {'spp': SLIP + SLIP_SCENARIO, 'app': SLIP_APP, 'phy': LEDGER_PHY},
-    '20-quantum-execution.md#7': {'spp': SLIP + SLIP_SCENARIO, 'app': SLIP_APP, 'phy': LEDGER_PHY},
-    '20-quantum-execution.md#1': {'spp': MOVE + 'Scenario host(Origin, Dest, Transfer) { transaction { move bounds { origin.cash: [0, null]; dest.cash: [0, null]; }; } }\n',
+    '20-quantum-execution.md#11': {'spp': SLIP + SLIP_SCENARIO, 'app': SLIP_APP, 'phy': LEDGER_PHY},
+    '20-quantum-execution.md#12': {'spp': SLIP + SLIP_SCENARIO, 'app': SLIP_APP, 'phy': LEDGER_PHY},
+    '20-quantum-execution.md#1': {'spp': MOVE.replace('long amount;', 'long amount; long held;') + 'Scenario host(Origin, Dest, Transfer) { transaction { move bounds { origin.cash: [0, null]; dest.cash: [0, null]; }; } }\n',
                                   'app': MOVE_APP, 'phy': LEDGER_PHY},
     '21-recovery.md#1': {'skip': 'S++ Enterprise example: APP compensation rules are refused by the Community CLI', 'spp': 'Contract Wallet short wallet { long credit; }\nContract Stock short stock { long available; }\nContract SalesOrder short salesOrder { long total; }\n'
                                 + ''.join(f'atomic update {n}({p});\n' for n, p in (('reserveCredit', 'Wallet'), ('releaseCredit', 'Wallet'), ('deductInventory', 'Stock'), ('restoreInventory', 'Stock'), ('openSalesOrder', 'SalesOrder'), ('cancelSalesOrder', 'SalesOrder'))),
@@ -197,22 +229,31 @@ CONTEXTS = {
                                        'phy': PLAIN_PHY},
     '22-generation-and-runtime.md#3': {'basic': 'generator/src/test/resources/opex-trading-v011', 'domain': 'opexv11', 'files': {'app': 'opexv11.app'},
                                        'app': OPEX_APP_HEAD + OPEX_APP_TAIL},
-    '23-separation-benefits.md#5': {'siblings': ['23-separation-benefits.md#4']},
+    '17-scenarios.md#3': {'app': ledger_app('table ACCOUNT(Account) { primarykey(Account.code); } table ENTRY(Entry) { primarykey(Entry.ref); }', repos='pay;',
+                                            plays='play Origin by bk.Account { code = code; cash = cash; allowance = allowance; used = used; }\nplay Dest by bk.Account { code = code; cash = cash; allowance = allowance; used = used; }'),
+                          'phy': LEDGER_PHY},
+    '23-separation-benefits.md#4': {'spp': READ_SOURCE_SPP, 'app': READ_SOURCE_APP, 'phy': READ_SOURCE_PHY, 'siblings': ['23-separation-benefits.md#5']},
+    '23-separation-benefits.md#5': {'spp': READ_SOURCE_SPP, 'app': READ_SOURCE_APP, 'phy': READ_SOURCE_PHY, 'siblings': ['23-separation-benefits.md#4']},
+    '23-separation-benefits.md#10': {'siblings': ['23-separation-benefits.md#9']},
+    '23-separation-benefits.md#6': {'app': ASYNC_APP_BASE + ASYNC_HOOK, 'phy': ASYNC_PHY_HEAD + ASYNC_PHY_BIND},
+    '23-separation-benefits.md#7': {'spp': ASYNC_SPP, 'app': ASYNC_APP_BASE, 'phy': ASYNC_PHY_HEAD + ASYNC_PHY_BIND},
+    '23-separation-benefits.md#8': {'spp': ASYNC_SPP, 'app': ASYNC_APP_BASE + ASYNC_HOOK, 'phy': ASYNC_PHY_HEAD, 'wrap': '{code}\n} }'},
+    '24-performance-services.md#0': {'spp': 'Entity Fee { String code; decimal(15,2) rate; }\nContract Ask short ask { String code; }\nScenario lookup(Fee, Ask) { findFee; identify(fee); transaction { updateFee; } }\n',
+                                     'app': 'application bkApp { environment develop { deploy bk; transactions { mode: LOCAL; resource: bkRes; } } }\ntransactions { default at resource bkRes; }\nscope { local { repository fee where (code == fee.code) using records findFee; lookup; } }\n',
+                                     'phy': ASYNC_PHY_HEAD + '} }\n'},
     '27-operations-and-evolution.md#0': {'spp': TECH_SPP, 'siblings': ['27-operations-and-evolution.md#1']},
     '27-operations-and-evolution.md#1': {'spp': TECH_SPP, 'siblings': ['27-operations-and-evolution.md#0']},
     '36-carddemo.md#1': {'by_line': True},
+    # Chapter 38 quotes the OPEX demo core (demos/opex-exchange/qsvc): pass that directory as an --excerpt-root.
+    '38-opex.md#0': {'by_line': True},
     '38-opex.md#1': {'by_line': True},
-    '38-opex.md#2': {'basic': 'generator/src/test/resources/opex-trading-v011', 'domain': 'opexv11', 'files': {'app': 'opexv11.app'},
-                     'app': 'application opexv11App { deploy opexv11; }\npush group OrderBook services recordBuy, recordSell, reconcile, cancelOrder;\ncheck pushdown strict;\n'
-                            'bind MarketAccount.fresh : ring;\ngroup value OrderBook Market on MarketAccount.symbol;\nschedule reconcile(config, market, report) after recordBuy, recordSell;\n'
-                            'quantumStore localValues {\n    attribute MarketAccount.cash;\n    attribute QueueItem.qty;\n    attribute QueueItem.claim;\n    attribute QueueItem.improvement;\n    attribute Position.balance;\n}\n'
-                            'primary {\n    MarketAccount.symbol;\n    QueueItem.orderId;\n    Position.account;\n}\n'},
+    '38-opex.md#2': {'by_line': True},
     '39-claims-and-evidence.md#0': {'spp': 'Role TransferReceipt { String transferId; long amount; }\n', 'app': q_app(['CreditLedger.allowance']) + 'primary { CreditLedger.trader; }\n', 'phy': Q_PHY},
     'g-language-reference-2612.md#0': {'siblings': ['g-language-reference-2612.md#1', 'g-language-reference-2612.md#2']},
     'g-language-reference-2612.md#1': {'siblings': ['g-language-reference-2612.md#0', 'g-language-reference-2612.md#2']},
     'g-language-reference-2612.md#2': {'siblings': ['g-language-reference-2612.md#0', 'g-language-reference-2612.md#1']},
     'g-language-reference-2612.md#6': {'extra': {
-        'host.spp': 'domain quantumdemo;\nScenario host(Origin, Dest, Transfer) { transaction { move bounds { origin.cash: [0, null]; dest.cash: [0, null]; }; } }\n',
+        'host.spp': 'domain quantumdemo;\nScenario host(Origin, Dest, Transfer) { transaction { move bounds { origin.cash: [0, null]; dest.hold: [0, null]; }; } }\n',
         'quantumdemo.app': 'domain quantumdemo;\n' + MOVE_APP.replace('bk', 'quantumdemo'),
         'quantumdemo.phy': 'domain quantumdemo;\n' + LEDGER_PHY.replace('bk', 'quantumdemo')}},
     'h-app-keys-and-targets.md#0': {'extra': {
@@ -222,6 +263,7 @@ CONTEXTS = {
         'exchange-store.app': 'domain exchange;\napplication exchangeApp { deploy exchange; }\nquantumStore q { attribute MarketAccount.cash; attribute QueueItem.qty; attribute Position.balance; }\nprimary { MarketAccount.symbol; Position.code; }\n',
         'exchange.phy': 'domain exchange;\n' + Q_PHY}},
     'h-app-keys-and-targets.md#2': {'spp': 'Entity CardAccountUpdateRow { String id; long balance; }\n'},
+    'h-app-keys-and-targets.md#3': {'spp': 'Entity Order { long seq; String side; boolean live; decimal(18,10) price; }\n'},
     '16-calculation-and-rules.md#10': {'spp': 'Role Clock { Date day; Date end; boolean valid; int y; int m; int d; }\n'},
 }
 
@@ -241,7 +283,7 @@ REFUND_APP = ledger_app('table BUYER(Buyer) { primarykey(Buyer.no); } table MERC
                               '        repository merchant where (no == merchant.no) using records findMerchant;\n'
                               '        repository shopOrder where (no == shopOrder.no) using records findShopOrder;')
 SWEEP = ('Entity Account { String code; quantum decimal(19,2) cash; }\nRole Wallet short wallet;   Role Savings short savings;\n'
-         'take Account as Wallet;     take Account as Savings;\nContract Sweep short sweep { String note; }\n')
+         'take Account as Wallet;     take Account as Savings;\nContract Sweep short sweep { decimal(19,2) amount; }\n')
 SWEEP_APP = ledger_app('table ACCOUNT(Account) { primarykey(Account.code); }',
                        repos='repository account where (code == account.code) using records findAccount;',
                        plays='play Wallet by bk.Account { code = code; cash = cash; }\nplay Savings by bk.Account { code = code; cash = cash; }')
@@ -270,14 +312,47 @@ CONTEXTS.update({
     '14-take.md#7': {'domain': 'shop', 'siblings': ['14-take.md#8'], 'app': PLAYED_APP, 'phy': PLAYED_PHY},
     '14-take.md#8': {'domain': 'shop', 'siblings': ['14-take.md#7'], 'app': PLAYED_APP, 'phy': PLAYED_PHY},
     '19-transactions.md#2': {'spp': REFUND, 'app': REFUND_APP, 'phy': LEDGER_PHY},
-    '20-quantum-execution.md#2': {'spp': SWEEP, 'app': SWEEP_APP, 'phy': LEDGER_PHY,
+    '20-quantum-execution.md#2': {'spp': FX, 'app': FX_APP, 'phy': LEDGER_PHY,
+        'wrap': '{code}\nScenario host(CustomerUsd, BankUsd, BankEur, CustomerEur, Deal) { transaction { exchange bounds { customerUsd.balance: [0, null]; bankEur.balance: [0, null]; }; } }'},
+    '20-quantum-execution.md#6': {'reject': 'QUANTUM_AMOUNT_READS_POSITION', 'spp': 'Entity Account { String code; quantum long a; quantum long b; quantum long c; }\nContract Req short req { long n; }\n',
+        'app': ledger_app('table ACCOUNT(Account) { primarykey(Account.code); }', repos='repository account where (code == account.code) using records findAccount;'), 'phy': LEDGER_PHY,
+        'wrap': 'quantum update split(Account, Req) {\n{code}\n}\nScenario host(Account, Req) { transaction { split bounds { account.a: [0, null]; }; } }',
+        'rewrite': [('a ->', 'account.a ->'), ('-> b', '-> account.b'), ('-> c', '-> account.c'), (': a /', ': account.a /')]},
+    '20-quantum-execution.md#7': {'spp': SWEEP, 'app': SWEEP_APP, 'phy': LEDGER_PHY,
         'wrap': '{code}\nScenario host(Wallet, Savings, Sweep) { transaction { sweepHalf bounds { wallet.cash: [0, null]; }; } }'},
-    '20-quantum-execution.md#3': {'spp': FEE_PAY, 'app': FEE_PAY_APP, 'phy': LEDGER_PHY,
+    '20-quantum-execution.md#8': {'spp': FEE_PAY, 'app': FEE_PAY_APP, 'phy': LEDGER_PHY,
         'wrap': '{code}\nScenario host(Origin, Dest, Bank, Payment) { transaction { payWithFee bounds { origin.cash: [0, null]; }; } }'},
     '22-generation-and-runtime.md#1': {'spp': SHARED_ENV_SPP, 'app': SHARED_ENV_APP, 'siblings': ['22-generation-and-runtime.md#2'], 'environment': 'develop'},
     '22-generation-and-runtime.md#2': {'spp': SHARED_ENV_SPP, 'app': SHARED_ENV_APP, 'siblings': ['22-generation-and-runtime.md#1'], 'environment': 'develop'},
+    '36-carddemo.md#1': {'spp': BILL_SPP},
     '23-separation-benefits.md#2': {'spp': SERIAL_SPP, 'siblings': ['23-separation-benefits.md#3']},
     '23-separation-benefits.md#3': {'spp': SERIAL_SPP, 'siblings': ['23-separation-benefits.md#2']},
     '27-operations-and-evolution.md#2': {'spp': LOAN_SPP, 'phy': 'phy { i18n { resources: "."; } }\n',
         'extra': {'zh-CN.properties': 'LOAN_ISSUED=贷款 {account} 已发放 {amount} 元\n'}},
+})
+
+# Exchange patterns (chapter 20) and the staged-modelling example (chapter 28)
+PATTERN_SPP = ('Entity Party { String code; quantum long wallet; quantum long cash; quantum long units; quantum long available; quantum long held; quantum long settled; }\n'
+               'Role Buyer short buyer;   Role Merchant short merchant;   Role Seller short seller;   Role Card short card;\n'
+               'take Party as Buyer;   take Party as Merchant;   take Party as Seller;   take Party as Card;\n'
+               'Contract Payment short payment { long amount; }\n'
+               'Contract Fill short fill { long cashAmount; long unitAmount; }\n'
+               'Contract Authorization short authorization { long amount; }\n'
+               'Contract Posting short posting { long actualAmount; long releasedAmount; }\n')
+PATTERN_APP = ledger_app('table PARTY(Party) { primarykey(Party.code); }',
+                         repos='repository party where (code == party.code) using records findParty;',
+                         plays=''.join(f'play {r} by bk.Party {{ code = code; wallet = wallet; cash = cash; units = units; available = available; held = held; settled = settled; }}\n'
+                                       for r in ('Buyer', 'Merchant', 'Seller', 'Card')))
+WALLET_APP = ledger_app('table WALLET(Wallet) { primarykey(Wallet.code); } table FUNDING(Funding) { primarykey(Funding.code); }',
+                        repos='repository wallet where (code == wallet.code) using records findWallet;\n        repository funding where (code == funding.code) using records findFunding;',
+                        plays='play WalletRole by bk.Wallet { code = code; balance = balance; }\nplay FundingRole by bk.Funding { code = code; cash = cash; }')
+CONTEXTS.update({
+    '20-quantum-execution.md#3': {'spp': PATTERN_SPP, 'app': PATTERN_APP, 'phy': LEDGER_PHY,
+        'wrap': '{code}\nScenario host(Buyer, Merchant, Payment) { transaction { payOrderFunds bounds { buyer.wallet: [0, null]; }; } }'},
+    '20-quantum-execution.md#4': {'spp': PATTERN_SPP, 'app': PATTERN_APP, 'phy': LEDGER_PHY,
+        'wrap': '{code}\nScenario host(Buyer, Seller, Fill) { transaction { settleFill bounds { buyer.cash: [0, null]; seller.units: [0, null]; }; } }'},
+    '20-quantum-execution.md#5': {'spp': PATTERN_SPP, 'app': PATTERN_APP, 'phy': LEDGER_PHY,
+        'wrap': '{code}\nScenario host(Card, Merchant, Authorization, Posting) { transaction { authorize bounds { card.available: [0, null]; }; capture bounds { card.held: [0, null]; }; } }'},
+    '28-petstore-modeling.md#5': {'siblings': ['28-petstore-modeling.md#6'], 'app': WALLET_APP, 'phy': LEDGER_PHY},
+    '28-petstore-modeling.md#6': {'siblings': ['28-petstore-modeling.md#5'], 'app': WALLET_APP, 'phy': LEDGER_PHY},
 })

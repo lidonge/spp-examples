@@ -10,7 +10,6 @@ site_markdown=(
  ROOT/'website/articles',
  ROOT/'website/policies',
  ROOT/'website/walkthroughs',
- ROOT/'book/en/quickstarts',
 )
 errors=violations(ROOT)
 ignored={'.git','target','__pycache__','.venv'}
@@ -37,6 +36,8 @@ for p in files:
    path=unquote(parsed.path.split(' "',1)[0])
    # These pages use public site routes, checked after rendering by check_site.py.
    if path.startswith('/') and any(p.is_relative_to(section) for section in site_markdown):continue
+   # Pinned SDK manual inputs are checksum-verified copies; their rendered links are checked by check_site.py.
+   if p.is_relative_to(ROOT/'website/manuals/inputs'):continue
    if not (p.parent/path).resolve().exists():
     errors.append(f'{rel}: missing local link {href}')
 for private in ['generator','lang','appframe','appframe-seata']:

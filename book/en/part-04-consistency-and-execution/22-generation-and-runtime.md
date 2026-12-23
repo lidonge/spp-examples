@@ -57,6 +57,52 @@ Interface technology never appears in SPP. A scenario is business behavior; its 
 
 `@parameter` selects the method (GET, POST, PUT, PATCH or DELETE; PUT without it), `@payload` maps path, query and body names to participant fields and back, and `@rejectionStatus` maps the rejection codes of a domain to statuses, with technical failures always 500. Names are checked at compile time. The generated OpenAPI carries the declared methods, query parameters and statuses, and a runtime dispatcher serves them. For the other direction, a PHY `remote` declaration with `adapter openApiClient` calls another REST service while the remote atomic stays unchanged in SPP and APP; business outcomes such as an absent party are mapped from status codes. Money travels as a plain decimal with its scale preserved (120.00 stays 120.00) in requests, responses and path or query values.
 
+### The generated OpenAPI contract
+
+Every target describes the operations the front end may call: the native runtime writes `openapi/<domain>.spp.yaml`, the Spring target serves `/v3/api-docs`, and the Nest target writes a static `openapi.json` without a Swagger runtime dependency.
+
+- **Tags.** Operations are grouped by SPP domain. `@parameter(tag="Deposits") { initiateDeposit; }` overrides the group of one operation without changing its verb, path, payload or service name; the key may sit beside `method` and `path`. A blank tag keeps the domain.
+- **Errors.** A rejected request is returned as `application/problem+json` with a stable `code`. The documented responses are listed by status, and each description names the codes that the reachable checks can produce (a dynamic enum contributes its possible members; without static codes the codes of the `@rejectionStatus` table are used). The list is an approximation: a scenario can catch a rejection, and an external provider can answer another code. A malformed body or path value is `400` with `MALFORMED_REQUEST`.
+- **Parameters, required fields and descriptions.** Query parameters are declared per operation. Field descriptions come from `business("...")` first, then from the adjacent `/** ... */` comment, and the operation description from the scenario's own comment. Fields are marked required unless they are nullable (`int?`, `long?`, `decimal(...)?` or an APP `nullable` declaration). This is documentation only: default values and calculation rules are unchanged.
+- **Request bodies are grouped by participant (a change in this release).** For a derived route the JSON body holds one object per participant, named by the participant's wire name: `{"debit":{"amount":5},"credit":{"amount":5}}`. Path keys, facts loaded for an identified participant, and scalar facts that a rule assigns before they are read stay out of the body, and a participant with nothing left to send is omitted. Replies keep their flat names.
+- **Reads.** A read-only operation with only path keys (or no input) is a `GET`; with further inputs it is a `POST` with a participant body. On Spring the earlier `GET` with query parameters stays callable as a compatibility route but is hidden from the OpenAPI document; the Nest document omits it.
+- **Resource names.** Spring and Nest write kebab-case plural names (`BillingTerms` becomes `billing-terms`, `Analysis` becomes `analyses`). `@parameter(path="...")` pins an irregular name or an earlier spelling and always wins over the derived route.
+
+**Migrating existing clients.** A client that sent the earlier flat body must either move its values under the participant names or keep the original wire mapping: an explicit `@payload(request = "...")` on that scenario retains the mapping you wrote. A `GET` read with query parameters can be moved to the `POST` form one operation at a time (`GET /transfercase/preview-payment?gross=10` becomes `POST /transfercase/preview-payment` with `{"payment":{"gross":10}}`). A route whose plural changed needs the new path, or a `@parameter(path=...)` that pins the old one.
+
+### Several routes for one scenario
+
+A scenario may appear in more than one `@parameter`/`@payload` block. Each block is its own operation with its own path, method, tag and request and response projection, so one behavior can be served under several resources without touching the SPP:
+
+```text
+@parameter(path="Member/{memberId}/Loan/{loanId}/Retrieve", method="GET", tag="Member")
+@payload(request="Loan.memberNo=path.memberId, Loan.loanNo=path.loanId", response="LoanReference=Loan.loanNo")
+{ viewLoan; }
+
+@parameter(path="LoanDesk/{loanId}/Retrieve", method="GET", tag="LoanDesk")
+@payload(request="Loan.loanNo=path.loanId", response="LoanRecord.LoanReference=Loan.loanNo")
+{ viewLoan; }
+```
+
+- The first block is the primary operation. It keeps the scenario name as operation id and handler name, and its response projection is the one applied to in-process replies and `.spptest` replies.
+- A further block becomes operation `viewLoan_2`, then `viewLoan_3`, and so on. The native OpenAPI file marks each with `x-spp-scenario`, and the generated interface catalogue lists every block.
+- On the Spring and Nest targets a further block is emitted as a projected route, so it must state its `path` and a `@payload` request. Without them the target reports the block as unsupported.
+- Two blocks of one scenario that resolve to the same method and path are a compile error (the names of the placeholders do not matter). Earlier compilers ignored the second block silently. A block that declares only a `tag` is grouping, not an operation, and does not count.
+
+### Routes to scenarios with collection participants
+
+An explicit projection may target a scenario whose participants include a collection, such as `Scenario listOverdue(Member, Loan[])`. Request entries address single participants only. The route starts each collection participant empty and the scenario fills it with its own `find ... into`, exactly as on the native target. Without a response mapping the reply is the whole result, collections included. This works on the native, Spring/MyBatis and TypeScript Nest targets.
+
+### Exposing a standard API as a technical service
+
+Industries publish API catalogues of their own: resource-style paths, fixed wire names and a fixed grouping. S++ treats such a catalogue as a technical service, not as business logic. The route, the field mapping and the status mapping are all bound in APP, which intercepts the business scenario from outside (every business service is a `b*p`, and a technical service is another `b*p` placed around it). Three consequences follow:
+
+- The business `.spp` files do not change. The scenario keeps its business names and its rules; only APP knows the catalogue's vocabulary.
+- A catalogue that offers the same behavior under several resources is served by several blocks on the same scenario, as above, and a catalogue that returns lists is served by the collection routes above.
+- The catalogue's wire shapes come from `@payload` projections and its error statuses from `@rejectionStatus`, so the generated OpenAPI describes the catalogue's shapes while the logic underneath stays the one that the rest of the application uses.
+
+A facade built this way implements the catalogue's semantic API shapes for the operations it lists; it makes no claim of certification or conformance. Publish the list of covered operations next to the facade so that clients can see what is and is not served.
+
 ## Sharing PHY Settings Across Domains
 
 An application of several domains usually runs them on the same facilities: one database, one quantum store, one transaction engine. Instead of repeating those settings in every domain's PHY, declare them once in a *shared environment* and let each domain inherit it:
@@ -99,13 +145,15 @@ The rules are deliberately strict:
 Normally the application process runs a service and sends only the resulting transfers to QService. Some quantum services, however, read and change a structure that lives next to the balances, such as an exchange order book. Each new order must look at the resting orders, match, and move money and goods. Doing that from the application would cost a network round trip for every look at the book. APP can therefore declare such services a *push group*: they execute inside QService (an S++ Enterprise module), next to the data, and the application sends one command per request. From the S++ Exchange (rebuilt from the open-source OPEX exchange) case:
 
 ```app
-push group OrderBook services recordBuy, recordSell, reconcile, cancelOrder;
+push group OrderBook services recordBuy, recordSell, matchBooks, settleBooks, closeOrders, cancelOrder;
 check pushdown strict;
 group value OrderBook Market on MarketAccount.symbol;
-schedule reconcile(config, market, report) after recordBuy, recordSell;
+schedule matchBooks(config, market, report) after recordBuy, recordSell;
+schedule settleBooks(market, report) after matchBooks;
+schedule closeOrders(market) after settleBooks;
 ```
 
-Services that share a non-quantum structure move together; the compiler warns when a group is incomplete and `check pushdown strict` makes that an error. The scenario sends parameters in one command and receives the report or ticket in the reply; configuration, logs and history stay in the application. `schedule` declares that a reconcile round follows each entry; S++ source itself contains no endless loop.
+Services that share a non-quantum structure move together; the compiler warns when a group is incomplete and `check pushdown strict` makes that an error. The scenario sends parameters in one command and receives the report or ticket in the reply; configuration, logs and history stay in the application. `schedule` declares the steps that follow each entry (match, settle, close) and their order; a scheduled calculate may be a group member; S++ source itself contains no endless loop.
 
 ![Figure 22.2 — Normal execution versus a push group hosted in QService](../figures/part-04-consistency-and-execution/22-hosted-pushdown.svg)
 
@@ -125,6 +173,8 @@ The business source stays the same when the runtime changes. The compiler takes 
 
 **Choosing a target.** Take the native runtime when the application needs several domains in one process, role performers, hosted services or the native test runner. Take `spring-mybatis` when the maintainers will own a plain Spring Boot and MyBatis project, and `ts-nest` when they will own a Node 22 and PostgreSQL project; both emit ordinary code that needs no S++ runtime library. Anything distributed is S++ Enterprise whatever the target. Technical settings that are not business rules, such as implementation bindings, 64-bit decimal storage, hosted keys and the concurrency mode of a table, are APP declarations and never compiler switches; [Appendix H](../appendices/h-app-keys-and-targets.md) lists them with the commands.
 
+Two practical notes. On the Spring target a MyBatis query mapper named in APP (`query tots using mybatis "mappers/x.xml#totals" totalsFor;`) must live under the `--source` directory (for example `<source>/mappers/x.xml`); a mapper elsewhere stops the build with "unreadable APP MyBatis query mapper". The generated Vitest suite of the Nest target runs with four workers, because every worker holds PostgreSQL schema locks and more workers exhaust the shared lock table.
+
 The message is that **S++ is the source and Spring or Nest is a target**. The emitted project is ordinary code in a widely used stack, and it needs no S++ runtime library. Leaving S++ is therefore always possible; that is a statement of trust, not a recommendation. Rules still change in the S++ source, never in generated files.
 
 Every `check`, `calculate`, `query`, `update`, quantum update, role projection, enum, date and decimal operation is lowered independently for each target, so the target never reinterprets the business meaning. A construct a target cannot yet express is a build error that names it; the build never publishes a half-translated project. A quantum update becomes one local database transaction: rows are locked in a fixed table and key order, the legs are staged, each position's final balance is checked against its declared bounds, and only then are the writes and the transfer journal committed. A bound violation rolls back and returns the same business rejection as the native runtime.
@@ -143,7 +193,7 @@ Two decisions are kept apart, and the transaction coordinator and space coordina
 |LOCAL (S++ Community)|Supported source shapes|Supported source shapes|
 |Seata TCC and AT; DTM TCC (S++ Enterprise)|Implemented for the Petstore slice; reverse-transfer TCC planned|Seata has no Node client and is not offered; DTM is in development|
 |QService, topology T2 (S++ Enterprise)|Planned generated wiring|Available in 26.12: the target emits the Nest client and the sidecar configuration from PHY; a Java space-coordinator sidecar runs on the same host over loopback TLS 1.3. One application and memory spaces in this release|
-|Central quantum store, SAGA, Temporal|Planned|Planned|
+|SAGA, Temporal|Planned|Planned|
 
 ![Figure 22.3 — Where the space coordinator runs: inside the application or as a sidecar (T2)](../figures/part-04-consistency-and-execution/22-coordinator-topologies.svg)
 
@@ -174,7 +224,7 @@ Each target runs the same business cases as the native runtime. The cases transl
 
 The NestJS target is newer: the acceptance gate defined for it is the same Invoicing and Wallet ledger cases on PostgreSQL 16, and the book gives no TypeScript count for those cases until that run is published; the credit card case below is the only TypeScript count reported. The Spring parity run covers one database per application; multiple databases, network failures and the distributed modes above are outside it.
 
-> **Case: an open credit card platform.** [`spp-credit-card`](https://github.com/lidonge/spp-credit-card) is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its fifteen Community domain packages hold 114 scenarios, and the S++ sources are the requirements: no separate rule catalogue exists. It has 291 native S++ test cases, built and run in CI against the public S++ Community SDK. It runs on the native S++ Community runtime, and the same 291 tests pass on the TypeScript target (Node 22 with PostgreSQL 16) and on the Spring Boot with MyBatis target (H2 and PostgreSQL 16, none skipped). A cross-domain call that has neither a fake nor a locally deployed provider fails loudly instead of passing. The S++ Enterprise deployment is planned, not yet available.
+> **Case: an open credit card platform.** [`spp-credit-card`](https://github.com/lidonge/spp-credit-card) is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its 24 Community domain packages hold 138 scenarios. The S++ sources are the requirements. The project reports all 347 cases from 35 `.spptest` files passing on native Java, Spring Boot with MyBatis (H2) and TypeScript (Node 22 with PostgreSQL 16), with zero failures or skips. CI runs the native suite against the public S++ Community SDK. A cross-domain call that has neither a fake nor a locally deployed provider fails loudly instead of passing. The S++ Enterprise deployment is planned, not yet available.
 
 
 ## Numbers and Environments

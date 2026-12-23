@@ -2,11 +2,10 @@
 // SPDX-License-Identifier: EPL-2.0
 package pilot.spp;
 
+import com.servpp.service.test.GeneratedApp;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.servpp.service.jdbc.DriverManagerJdbcDataSource;
-import com.servpp.service.runtime.GeneratedApplicationDeployment;
-import com.servpp.service.runtime.LocalGeneratedServiceRuntime;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -28,13 +27,13 @@ public final class ScenarioRunner {
     private final ObjectMapper mapper = new ObjectMapper();
     /** Web demo: every scenario call (request facts and filled response) is recorded here. */
     final List<com.fasterxml.jackson.databind.node.ObjectNode> trace = new ArrayList<>();
-    private final LocalGeneratedServiceRuntime runtime;
+    private final GeneratedApp runtime;
 
     ScenarioRunner() {
         var datasource = new DriverManagerJdbcDataSource(
             "org.h2.Driver", "jdbc:h2:mem:genapp;DB_CLOSE_DELAY=-1", null, null);
-        runtime = LocalGeneratedServiceRuntime.jsonSnapshots(datasource, mapper, ignored -> null);
-        GeneratedApplicationDeployment.install(runtime, "genappApplication");
+        runtime = GeneratedApp.boot(datasource, mapper);
+        runtime.install("genappApplication");
     }
 
     JsonNode invoke(String scenario, JsonNode facts) throws Exception {
@@ -45,7 +44,7 @@ public final class ScenarioRunner {
         var type = Class.forName("pilot.spp.genapp.model." + className + "Request");
         Object request = mapper.treeToValue(facts, type);
         var before = facts.deepCopy();
-        runtime.executeGeneratedService("genapp." + scenario, request);
+        runtime.execute("genapp." + scenario, request);
         JsonNode response = mapper.valueToTree(request);
         var entry = mapper.createObjectNode();
         entry.put("scenario", scenario);

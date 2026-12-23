@@ -1,3 +1,4 @@
+import com.servpp.service.test.GeneratedApp;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -5,8 +6,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.servpp.service.jdbc.DriverManagerJdbcDataSource;
 import com.servpp.service.runtime.BusinessChecks;
-import com.servpp.service.runtime.GeneratedApplicationDeployment;
-import com.servpp.service.runtime.LocalGeneratedServiceRuntime;
 import com.servpp.service.transaction.JdbcQuantumJournalStore;
 import com.servpp.service.transaction.DeclaredTransactionContext;
 import com.servpp.service.transaction.TransactionMode;
@@ -25,13 +24,13 @@ import java.util.List;
 public final class SppRunner {
     private static final String STOCK = "Stock.units";
     private final ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
-    private final LocalGeneratedServiceRuntime runtime;
+    private final GeneratedApp runtime;
 
     private SppRunner() {
         var dataSource = new DriverManagerJdbcDataSource(
                 "org.h2.Driver", "jdbc:h2:mem:openboxes;DB_CLOSE_DELAY=-1", null, null);
-        runtime = LocalGeneratedServiceRuntime.jsonSnapshots(dataSource, mapper, ignored -> null);
-        GeneratedApplicationDeployment.install(runtime, "openboxesApplication");
+        runtime = GeneratedApp.boot(dataSource, mapper);
+        runtime.install("openboxesApplication");
     }
 
     public static void main(String[] args) throws Exception {
@@ -53,7 +52,7 @@ public final class SppRunner {
         String typeName = Character.toUpperCase(scenario.charAt(0)) + scenario.substring(1);
         Class<?> type = Class.forName("demo.openboxes.inventory.model." + typeName + "Request");
         Object dto = mapper.treeToValue(request, type);
-        runtime.executeGeneratedService("inventory." + scenario, dto);
+        runtime.execute("inventory." + scenario, dto);
         return mapper.valueToTree(dto);
     }
 
@@ -69,14 +68,14 @@ public final class SppRunner {
         long other = input.required("other").longValue();
         String primaryKey = "case/" + index + "/primary/lot";
         String otherKey = input.path("samePosition").asBoolean() ? primaryKey : "case/" + index + "/other/lot";
-        var repository = runtime.getRepository();
+        var repository = runtime.repository();
         DeclaredTransactionContext.execute(TransactionMode.LOCAL, () -> repository.executeInTransaction(() -> {
             repository.insert("Stock", primaryKey, new Stock().positionCode(primaryKey));
             if (!primaryKey.equals(otherKey)) {
                 repository.insert("Stock", otherKey, new Stock().positionCode(otherKey));
             }
         }));
-        var journal = runtime.getQuantumJournalStore();
+        var journal = runtime.journal();
         journal.seedCurrentValue("$state", STOCK, primaryKey, BigDecimal.valueOf(primary));
         if (!primaryKey.equals(otherKey)) {
             journal.seedCurrentValue("$state", STOCK, otherKey, BigDecimal.valueOf(other));

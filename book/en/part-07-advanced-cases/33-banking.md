@@ -6,6 +6,15 @@ The Petstore showed the method on a simple shop. The bank deposit case tests it 
 
 This chapter uses the repository's [bank deposit case study](../../../demos/bank-deposit/README.md). All business logic is written in SPP, APP and PHY; the tools generate the production Java code. The tests only prepare inputs, call the generated services, check the outcomes and inject technical faults. The business rules and the demo configuration come from different sources, and the case does not claim to cover every policy of the original bank system.
 
+## Two Cores in a Bank: the Ledger Core and the Service Core
+
+A bank core system does two different jobs, and S++ separates them.
+
+- The **ledger core** holds balances and applies every movement of value. It is made of quantum positions and quantum transfers, backed by the standard quantum store or by QService. It has one task: keep conservation and the bounds right, quickly. It knows only numbers. Currencies, exchange rates and the rule that a transfer stays within one currency belong to the service core; each currency of an account is a separate position in the ledger core.
+- The **service core** holds everything else: customers, product terms, the contract life cycle, interest and fee calculation, rule checks and queries. Its services correspond to the service domains of a bank architecture such as BIAN. Because they only read facts and write ordinary records, they can run in parallel and scale out.
+
+A deposit or a repayment is a scenario in the service core that ends in one quantum update on the ledger core. The chapters on quantum execution (Chapter 20) describe the ledger core; this chapter's rules about admission, authorization and allocation live in the service core.
+
 ## Facts That Look Alike but Mean Different Things
 
 Many facts take part in a deposit: accounts, debts, product policies, the business date, authorization evidence, funding sources, processing plans and original transactions. Several of them are amounts:

@@ -114,6 +114,46 @@ Scenario sortOut = classify;
 
 A scenario should match a named activity. A generic entry such as `processOrder(command)` that switches on a command string hides the eligibility rules and the participants of each activity inside branches. Separate entries for payment, shipping and returns each state their own participants, checks and transaction. A reviewer can read one scenario and know exactly what that activity does.
 
+## Keep a Transfer Scenario Small
+
+A scenario that moves a quantity with a quantum update should write little else. Inside its transaction it moves the quantity and records the business fact that the movement happened: the payment, the booking, the entry. That record is the business's own document, and a reviewer or auditor needs it. Every other ordinary insert or update in the same transaction needs a reason of the same kind, a business document or rule that requires the row. Without one, remove it. Each extra write is one more row that concurrent transfers have to agree on, and one more thing to roll back.
+
+The common extra write is a limit or a counter that constrains the transfer: a daily allowance, a count of uses, a free quota. Do not keep it in an ordinary row that each transfer reads, checks and updates under an optimistic version. Competing transfers then collide on that row even when they touch different accounts. Make the limit a quantum position and let the transfer consume it. The position is debited by the amount, and the bound at the call refuses the transfer that would exceed it. A tier or a counter that only grows is a position that is credited.
+
+```spp
+Entity Account { String code; quantum long cash; quantum long allowance; quantum long used; }
+Entity Entry { String ref; String payer; String payee; long amount; }
+Role Origin short origin;   Role Dest short dest;
+take Account as Origin;     take Account as Dest;
+Enum Rej { BAD_AMOUNT }
+Contract Payment short payment { String ref; long amount; }
+atomic check positive(Payment) { require(payment.amount > 0, Rej.BAD_AMOUNT); }
+atomic calculate prepareEntry(Origin, Dest, Payment, Entry) {
+    entry.ref = payment.ref;
+    entry.payer = origin.code;
+    entry.payee = dest.code;
+    entry.amount = payment.amount;
+}
+quantum update spend(Origin, Dest, Payment) {
+    origin.cash -> dest.cash : payment.amount;
+    origin.allowance -> origin.used : payment.amount;
+}
+Scenario pay(Origin, Dest, Payment, Entry) {
+    positive;
+    findOrigin; findDest;
+    identify(origin); identify(dest);
+    prepareEntry;
+    transaction {
+        spend bounds { origin.cash: [0, null]; origin.allowance: [0, null]; };
+        insertEntry;
+    }
+}
+```
+
+`spend` moves the cash and consumes the allowance in one command. The scenario states the bound on each debited position, `origin.cash` and `origin.allowance`, so a payment beyond either limit is rejected at settlement and nothing moves. The only ordinary write is `insertEntry`, the payment record. There is no allowance row to read, compare and update. Replenishing the allowance each day is another transfer, from a position that issues it.
+
+Ask of every ordinary write in a transfer scenario: which business document or rule needs this row? If the answer is "it holds a count or a limit for the transfer", model it as a quantum position with a bound. If the answer is "it records what happened", keep it as the last step of the transaction. If there is no answer, delete it.
+
 Scenarios turn combinations of services into readable business narratives. The next part explains the identity, storage, transactions and resources that make them run correctly.
 
 ---

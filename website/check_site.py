@@ -24,10 +24,13 @@ ARCHIVED_DEMO_DOCUMENTS = {
 }
 ALLOWED_GITHUB_PATHS = {
     '/lidonge/spp-basic',
+    '/lidonge/spp-basic/releases/tag/26.12.5',
+    '/lidonge/spp-basic/releases/latest/download/spp-tools-basic-0.1.5.vsix',
     '/lidonge/spp-basic/tree/main/examples',
     '/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md',
     '/lidonge/spp-examples',
     '/lidonge/spp-credit-card',
+    '/lidonge/spp-credit-card/blob/914615d02aac5c076472d505986f38399e97aa97/README.md',
     '/lidonge/spp-credit-card/blob/main/docs/bian-mapping.md',
     '/lidonge/spp-credit-card/blob/main/docs/coverage-matrix.md',
     '/bian-official/public',
@@ -72,6 +75,8 @@ ALLOWED_GITHUB_PATHS = {
     '/Kamra-PMS/kamra-pms',
     '/jvillatox/loyaltyos',
     '/dkunall/claimpilot',
+    '/cabberley/tariff-core',
+    '/openboxes/openboxes',
 } | {
     '/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/' + document
     for document in ARCHIVED_DEMO_DOCUMENTS
@@ -81,10 +86,29 @@ ALLOWED_GITHUB_PATHS = {
                      'spp/src/cardauth/model.spp', 'spp/src/cardledger/model.spp',
                      'spp/src/cardpayment/model.spp')
 }
+# Exact public source and test records cited by the industry pages.
+ALLOWED_GITHUB_PATHS |= {
+    '/lidonge/spp-examples/blob/f0ed5cc6082b26da06bd3b2b27a371cc03d9995f/' + path
+    for path in (
+        'demos/solidus/spp/solidus.spp',
+        'demos/solidus/evidence/difftest.txt',
+        'demos/genapp/spp/LGAPOL01.spp',
+        'demos/genapp/README.md',
+        'demos/tariff-core/spp/tariff.spp',
+        'demos/tariff-core/evidence/difftest.log',
+        'demos/openboxes-stock/spp/stock.spp',
+        'demos/openboxes-stock/evidence/difftest.txt',
+        'demos/killbill/spp/billing.spp',
+        'demos/killbill/evidence/difftest.txt',
+        'demos/formance/session/src/ledger-postings.spp',
+        'demos/formance/README.md',
+    )
+}
 ALLOWED_GITHUB_PATHS |= {'/lidonge/spp-examples/tree/main/demos/' + _name
                          for _name in json.loads((Path(__file__).resolve().parent.parent / 'demos' / 'facts.json').read_text())['demos']}
 # Live demos are deployed separately from this build; their routes are not expected in dist.
 EXTERNAL_ROUTES = ('/demo/',)
+MEDIA_FILE = re.compile('/media/(?:' + '|'.join(re.escape(v['id']) for s in json.loads((Path(__file__).resolve().parent / 'videos.json').read_text()) for v in s['items']) + r')\.(?:mp4|jpg|vtt)')
 FORBIDDEN = re.compile(r'XBOD|CBOD', re.I)
 POLICY_ROUTES = ('/pricing/', '/terms/', '/privacy/', '/refund/')
 SUPPORT_LINK = 'mailto:support@servpp.com'
@@ -163,6 +187,8 @@ for page, parsed in pages.items():
         link = urlsplit(href)
         if link.path.startswith(EXTERNAL_ROUTES):
             continue
+        if MEDIA_FILE.fullmatch(link.path):
+            continue  # self-hosted videos are uploaded to the server's /media/ and are not in git
         if link.hostname and link.hostname.lower() in {'github.com', 'www.github.com', 'raw.githubusercontent.com'}:
             if link.hostname.lower() != 'github.com' or link.path.rstrip('/') not in ALLOWED_GITHUB_PATHS:
                 errors.append(f'{page.relative_to(root)}: unapproved GitHub repository link: {href}')

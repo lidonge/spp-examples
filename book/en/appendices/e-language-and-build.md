@@ -16,7 +16,7 @@ This appendix is a short reference for the main language concepts, the limits of
 |play ... by|In APP: binds a role to the entity that plays it, possibly in another domain|
 |short|Short names of a participant type: `short x, xs` (scalar, array)|
 |find... by|Read a participant by key from other participants or a constant|
-|mapsame|Inside `take`: map fields with the same name and a compatible type. It must be written; it is not the default|
+|mapsame|Inside `take`: map fields with the same name and a compatible type. It must be written; it is not the default. A quantum fact of the player is copied (its current value) into a plain role field, never the reverse|
 |takeall|Inside `take`: copy all fields of the player into the role and map them|
 |business|`business("...")` on a field that looks technical (such as `orderId`) states its business purpose and removes the `SPP_TECHNICAL_FIELD_NAME` warning|
 |query|Loads participants from storage, so that later steps have their facts and `identify` can confirm they exist|
@@ -77,6 +77,15 @@ mvn -pl :petstore-demo -am test -Dtest=PetstoreScenarioTest -Dsurefire.failIfNoS
 ```
 
 The first two build/compile but skip running tests. The third runs selected tests. package success alone does not prove regression. Latest Petstore acceptance records provide joint-regression commands.
+
+## Staged Checks and the Requirements View
+
+```bash
+spp-basic check --stage scenarios --source src/main/spp   # scenarios | model | flow | full
+spp-basic req --source src/main/spp --lang en --out requirements.md
+```
+
+`--stage` limits the check to the layer you have written (the default `full` also validates APP and PHY). `req` generates the requirements view from the sources. Chapter 28 describes the four-stage method that uses them.
 
 ## Local Web Application
 

@@ -124,7 +124,7 @@ if (p &lt; bl.price) { market.cash -> bid.improvement : q * (bl.price - p); }</p
   <h3>What the original did</h3>
   <p>OPEX marks orders that the order type's rules cancel (for example a limit FOK order with no fill, or an IOC order that partially fills) with its own terminal status, <code>EXPIRED</code>.</p>
   <h3>The S++</h3>
-  <p>Time-in-force is part of the same reconcile service. A fill-or-kill order is decided before any fill: if the resting liquidity at its limit is smaller than its quantity, it is reversed like a cancel and never partly filled. IOC remainders are reversed at the end of the round.</p>
+  <p>Time-in-force is part of the same round (matchBooks). A fill-or-kill order is decided before any fill: if the resting liquidity at its limit is smaller than its quantity, it is reversed like a cancel and never partly filled. IOC remainders are reversed at the end of the round.</p>
 <pre>if (avail &lt; need) {                                   // FOK: not enough liquidity at the limit
     report.killed += killed;
     incoming.claim -> incoming.qty : need;              // the same reversal legs as a cancel

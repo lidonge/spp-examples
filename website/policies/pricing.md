@@ -1,19 +1,19 @@
-# Free to write and run S++. Pay for conversion.
+# Free to write and run S++. Membership for AI conversion, development and Enterprise builds.
 
-Last updated: 2026-12-14
+Last updated: 2026-12-18
 
-S++ Community is the full compiler, Apache-2.0, with no account and no metering, including production use. The plans below cover AI-assisted conversion of COBOL or Java to S++. ServPP is a developer platform and SDK for S++. Conversion plans cover local tooling for converting COBOL or Java to S++. Conversion projects include our COBOL-to-Java/S++ toolkit, which runs the original programs as the answer key; it is not sold separately ([how conversion works](/conversion/#toolkit)).
+S++ Community is the full compiler, Apache-2.0, with no account and no metering, including production use. ServPP is a developer platform and SDK for S++. Membership plans cover three things under one allowance: AI-assisted conversion of COBOL or Java to S++, AI-assisted S++ development, and compiling the Enterprise edition modules under your account. Conversion projects include our COBOL-to-Java/S++ toolkit, which runs the original programs as the answer key; it is not sold separately ([how conversion works](/conversion/#toolkit)).
 
 ## Converting a system? Start with one program.
 
 We run the original program beside its S++ conversion and send you the comparison report. This is free for qualified enquiries (write from a company address and tell us the system and the language). We take at most 3 programs a month, first come first served, and we do not promise a delivery date. Your source is processed only in a private environment and never goes into a public repository. Email [sales@servpp.com](mailto:sales@servpp.com?subject=Parity%20pilot%20(pricing)).
 
-## Conversion plans
+## Membership plans
 
-| Plan | Monthly price (USD) | Included conversion allowance |
+| Plan | Monthly price (USD) | Included allowance (conversion, development, Enterprise builds) |
 | --- | --- | --- |
 | Community | $0 | Full compiler, single process, production use, no account |
-| Eval | $0 | A small allowance for trying conversion, reset every 30 days |
+| Eval | $0 | A small allowance for trying conversion, development and Enterprise builds, reset every 30 days |
 | PLUS | $20 | Base weekly allowance for one user |
 | PRO | $70 | 4× the PLUS allowance for one user |
 | ULTRA | $180 | 12× the PLUS allowance for one user |
@@ -23,18 +23,29 @@ TEAM seat pricing: from $200 for one seat; seats 2–10 $150, 11–30 $130, 31�
 
 ## Plans and editions
 
-S++ Community is free and open source (single process). Subscriptions (PLUS, PRO, ULTRA and TEAM) cover AI conversion, hosted services and tools; ULTRA and TEAM add cloud containers.
+S++ Community is free and open source (single process). Memberships (PLUS, PRO, ULTRA and TEAM) cover AI conversion, AI-assisted development, Enterprise edition builds, hosted services and tools; ULTRA and TEAM add cloud containers.
 
-### QService
+<h3 id="qservice-disk">QService Disk edition</h3>
 
-QService is part of S++ Enterprise and is licensed separately from developer subscriptions in CPU and GPU editions. Contact sales (sales@servpp.com) for licensing. The GPU edition, with GPU-accelerated matching, is planned for the next feature release.
+QService Disk edition is for small and mid-sized businesses. It stores durable state in memory-mapped files across a primary space and a replica space. The space coordinator runs in the application. Each transaction is acknowledged after its data is flushed to disk, so throughput grows with the number of concurrent callers and latency depends on the disk; for lower latency use an SSD with power-loss protection.
 
-Enterprise suites such as distributed deployment and transaction coordinators build on open-source components (Seata, DTM). See [Community and Enterprise](/editions/).
+| Plan | Licensed sustained throughput | Monthly list price (USD) |
+| --- | --- | --- |
+| Starter | Up to 1,000 transactions per second (TPS) | $199 |
+| Growth | Up to 5,000 TPS | $499 |
 
-Paid subscriptions bill monthly. Included conversion credits reset every seven days from the start of your plan, and unused plan credits expire at reset. {{CREDIT_PACKS}}
+An annual subscription costs the same as ten monthly payments. Non-production use, including development, testing and staging, is free. Email support is included, with a reply by the next business day.
 
-### Credit packs and conversion project bills
+The license is based solely on sustained throughput, measured as average TPS over each minute. Bursts are allowed. Exceeding the limit only triggers a notification. QService never blocks or slows transactions because of the limit. Account and machine counts do not affect pricing.
 
-Credits you buy in a pack can also be applied to a conversion project bill. They are applied at the amount you actually paid for them: each credit counts at the unit price of the pack it came from, not at the project's per-credit tier price, so a pack never covers more than it cost. Included plan credits (the weekly allowance) and credits we grant free of charge are not applied to project bills.
+To qualify, self-declare that your business has fewer than 250 employees and annual revenue of USD 50 million or less. For larger deployments or the in-memory multi-space edition, contact [sales@servpp.com](mailto:sales@servpp.com). See the [Terms of Service](/terms/) for license terms.
+
+Enterprise suites such as distributed deployment and transaction coordinators build on open-source components (Seata, DTM). A membership lets you develop and compile them; production use of QService is licensed separately as above. See [Community and Enterprise](/editions/).
+
+Paid memberships bill monthly. Included credits reset every seven days from the start of your plan, and unused plan credits expire at reset. {{CREDIT_PACKS}}
+
+### Credit packs, conversion project bills and QService Disk edition
+
+Credits you buy in a pack can also be applied to a conversion project bill or to a QService Disk edition subscription (monthly or annual). They are applied at the amount you actually paid for them: each credit counts at the unit price of the pack it came from, not at the project's per-credit tier price, so a pack never covers more than it cost. Included plan credits (the weekly allowance) and credits we grant free of charge are not applied to project bills.
 
 Open the [ServPP platform](https://platform.servpp.top/login) to view plans and billing. Paddle.com is the reseller and merchant of record for orders and handles billing, taxes and refunds under the [Paddle Buyer Terms](https://www.paddle.com/legal/checkout-buyer-terms). Checkout shows your total, including applicable taxes. See the [Refund Policy](/refund/) for eligibility and instructions.

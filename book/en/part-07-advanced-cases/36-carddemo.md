@@ -82,7 +82,7 @@ atomic calculate planBillPayment(BillPaymentFacts, BillPaymentAccount, BillPayme
         billPaymentPlan.outcome = BillOutcome.NOTHING_DUE;
     } else {
         billPaymentPlan.outcome = BillOutcome.ATTEMPT_PAYMENT;
-        billPaymentPlan.amount = billPaymentAccount.balance % amountModulus;
+        billPaymentPlan.amount = billPaymentAccount.balance % (DisplayBase * BillAmountWidthFactor);
     }
 }
 ```

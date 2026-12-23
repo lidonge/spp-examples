@@ -40,9 +40,9 @@ final class OpexEngine {
     static final String DOMAIN = "opexv11", GROUP = "OrderBook";
     private static final List<String> SERVICES = List.of("checkOrderMarket", "checkBuyFunding", "checkSellFunding", "checkOrderTicks",
             "marketBuyLimit", "marketSellLimit", "checkTimeInForce", "checkMarketBuyLimit", "checkCanceled", "checkMarketPrecision",
-            "openMarket", "reconcile", "recordBuy", "recordSell", "cancelOrder", "submitBuy", "submitSell", "submitCancel", "checkMove",
-            "checkNetOut", "checkGrant", "checkDeposit", "checkMoveOutcome", "checkGrantOutcome", "creditIn", "creditOut", "grantJoy",
-            "moveCreditIn", "moveCreditOut", "enrollGrant", "depositHouse");
+            "openMarket", "matchBooks", "settleBooks", "closeOrders", "recordBuy", "recordSell", "cancelOrder", "submitBuy", "submitSell", "submitCancel", "checkMove",
+            "checkNetOut", "checkGrant", "checkDeposit", "checkMoveOutcome", "checkGrantOutcome", "checkDepositOutcome", "creditIn", "creditOut", "grantJoy",
+            "recordMove", "moveCreditIn", "moveCreditOut", "enrollGrant", "depositHouse");
 
     /** Result of one scenario call. */
     record Outcome(boolean accepted, String diagnostic, JsonNode request, JsonNode response) {}
@@ -108,14 +108,14 @@ final class OpexEngine {
         QuantumStores.process().setQuantumJournalStore(new InMemoryQuantumJournalStore());
         // NGR: the generated application constructs every service with its callees; register the ones this driver calls.
         var registered = SERVICES;
-        // Typed wiring (no decoration hook): built unwired, as the identity deploy operator did; register what this driver calls.
-        for (var entry : new demo.opex.Opexv11AppApplication(new demo.opex.Opexv11AppApplication.DataSources()).services().entrySet()) {
-            String name = entry.getKey().substring(entry.getKey().indexOf('.') + 1);
+        var application = new demo.opex.Opexv11AppApplication(new demo.opex.Opexv11AppApplication.DataSources());
+        application.services().forEach((qualified, service) -> {
+            String name = qualified.substring(qualified.indexOf('.') + 1);
             if (registered.contains(name)) {
-                DefaultServiceContainer.getInstance().registerService(DOMAIN + "." + name, entry.getValue());
-                DefaultServiceContainer.getInstance().registerService(name, entry.getValue());
+                DefaultServiceContainer.getInstance().registerService(DOMAIN + "." + name, service);
+                DefaultServiceContainer.getInstance().registerService(name, service);
             }
-        }
+        });
         var store = QServiceHostMain.Store.valueOf(System.getProperty("QSVC_STORE", "MEMORY"));
         useHost(new Host(dir, data.resolve("archive"), store, store == QServiceHostMain.Store.MEMORY ? null : data.resolve("qsvc-store")));
     }
@@ -170,9 +170,20 @@ final class OpexEngine {
                 "balances", Map.of("allowance", amount("0"))));
     }
 
+    /** The gateway of one asset and its mirror position (the counter leg of the trader allowances). */
     boolean openGateway(String asset) {
+        openPosition(mirrorAccount(asset), "gateway", BigDecimal.ZERO);
         return host.provision("gateway|" + asset, Map.of("type", "Gateway", "key", asset, "facts", Map.of("asset", asset),
-                "balances", Map.of("balance", amount("0"), "mirror", amount("0"))));
+                "balances", Map.of("balance", amount("0")), "references", Map.of("mirror", Map.of("type", "Position", "key", mirrorAccount(asset)))));
+    }
+
+    static String mirrorAccount(String asset) { return "gateway|" + asset; }
+
+    /** The generated Gateway object of a custody call; the host holds its balances. */
+    Object gateway(String asset) throws Exception {
+        Object gateway = value("Gateway", Map.of("asset", asset, "balance", BigDecimal.ZERO));
+        set(gateway, "Mirror", position(mirrorAccount(asset), "gateway", BigDecimal.ZERO));
+        return gateway;
     }
 
     BigDecimal balance(String account) {

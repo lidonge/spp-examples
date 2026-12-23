@@ -52,6 +52,14 @@ atomic calculate memberDiscount(Buyer, Quote) {
 
 Substitution is valid only when the role's meaning is really satisfied. Copying a company name into the buyer's name field is not enough if companies have different credit terms, eligibility rules, delivery addresses or ownership rules. The role's contract (its facts and the rules that use them) decides compatibility, not the fact that the fields happen to fit.
 
+## Polymorphism Is Role Playing
+
+In S++, service polymorphism is role playing. A domain declares the Roles it needs and writes its business against them. It does not name who provides them. At compile time the APP layer binds each Role to a real player: another domain, an external system or a technical service. The business code does not change when the player does.
+
+So domains are fully independent during development. The decision about which domain to work with is made when the application is compiled, not when the domain is written. A service-domain architecture such as BIAN lets one service domain declare its dependence on another at design time. S++ domains can follow the same domain boundaries and offer the same kind of API, but the coupling between them moves from design time to compile time.
+
+A Role is also a message contract. Any caller or callee whose messages match the Role's definition can work with it, and neither side needs to know what the other is or how it is implemented. This matters mainly when a domain is integrated with a heterogeneous system, such as one written in another language, whose messages follow the Role definition. This book has no worked example of that case.
+
 ## Reuse at Three Levels
 
 - **Calculation.** `priceLine` multiplies an order line's agreed unit price by its quantity. It does not care whether the goods are dog food or a toy.

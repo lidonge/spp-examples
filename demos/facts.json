@@ -108,11 +108,11 @@
     "basis": "layout-neutral"
    },
    "spp": {
-    "declarations": 80,
-    "logic": 201,
-    "total": 281
+    "declarations": 84,
+    "logic": 234,
+    "total": 318
    },
-   "ratio": 0.57,
+   "ratio": 0.64,
    "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once.",
    "equivalence": "5,006 command sequences, 97,359 commands, 302,089 compared fields, 0 differences against the original engine",
    "quantum": true,

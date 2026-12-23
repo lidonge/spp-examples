@@ -1,6 +1,6 @@
 # Terms of Service
 
-Last updated: 2026-12-12
+Last updated: 2026-12-15
 
 These terms govern your use of the ServPP developer platform and SDK, provided by AetherHome LLC, a United States company. By creating an account or using the service, you agree to these terms.
 
@@ -16,11 +16,23 @@ You must have the right to use the code you convert. Do not use the service to p
 
 The generated S++ belongs to you. AetherHome LLC retains its rights in the SDK and platform. Any separately licensed components included in an output remain subject to their own licenses.
 
+## QService Disk edition license
+
+QService Disk edition is for small and mid-sized businesses. It stores durable state in memory-mapped files across a primary space and a replica space. The space coordinator runs in the application.
+
+To qualify, you must declare that your business has fewer than 250 employees and annual revenue of USD 50 million or less. Development, testing, staging and other non-production use are free. Production use requires a paid Disk edition license within your plan's sustained throughput allowance.
+
+Starter covers up to 1,000 transactions per second (TPS) for USD 199 per month. Growth covers up to 5,000 TPS for USD 499 per month. An annual subscription costs the same as ten monthly payments. Email support is included, with a reply by the next business day.
+
+Sustained throughput is measured as average TPS over each minute. Bursts are allowed. Exceeding the licensed limit only triggers a notification. QService never blocks or slows transactions because of the limit. Account and machine counts do not affect the license or price.
+
+For larger deployments or the in-memory multi-space edition, contact [sales@servpp.com](mailto:sales@servpp.com). See [QService Disk edition pricing](/pricing/#qservice-disk).
+
 ## Billing, credits and plan changes
 
 Paddle.com processes orders as the reseller and merchant of record. It handles billing, taxes and refunds under the [Paddle Buyer Terms](https://www.paddle.com/legal/checkout-buyer-terms). See [Pricing](/pricing/) for monthly plan prices and our [Refund Policy](/refund/) for refund eligibility.
 
-Paid plans renew monthly unless canceled. Included conversion credits reset every seven days from the start of your paid plan. Eval allowance resets every 30 days. Unused plan credits expire at reset. Purchased credit packs are separate from plan credits and stay valid for 12 months from the date of purchase. When you apply purchased credits to a conversion project bill, they are applied at the amount you actually paid for them, not at the project's tier price; included plan credits and credits granted free of charge are not applied to project bills.
+Paid conversion plans renew monthly unless canceled. Included conversion credits reset every seven days from the start of your paid plan. Eval allowance resets every 30 days. Unused plan credits expire at reset. Purchased credit packs are separate from plan credits and stay valid for 12 months from the date of purchase. When you apply purchased credits to a conversion project bill or a QService Disk edition subscription, they are applied at the amount you actually paid for them, not at the project's tier price; included plan credits and credits granted free of charge are not applied to project bills or QService subscriptions.
 
 Upgrades take effect immediately once payment is confirmed, with a prorated charge for the remainder of the current billing period. Downgrades and cancellations take effect at the end of the current billing period. You can manage your subscription in the platform’s billing workspace.
 

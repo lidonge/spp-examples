@@ -1,0 +1,230 @@
+[
+  {
+    "series": "Start here",
+    "blurb": "Meet S++ and the work behind ServPP, from reviewable business rules to value settlement.",
+    "items": [
+      {
+        "id": "H2",
+        "title": "S++: Business Software People Can Review",
+        "summary": "What ServPP builds and sells today: S++ Community, legacy conversion, S++ Enterprise and QService.",
+        "short": false
+      }
+    ]
+  },
+  {
+    "series": "THE LEDGER CORE",
+    "blurb": "Follow the ledger core from conserved transfers to QService deployment, recovery and our machine-economy vision. Episodes are in order, with Shorts beside their companion episodes.",
+    "items": [
+      {
+        "id": "LC1",
+        "title": "THE LEDGER CORE · EP 01 · Your app has a ledger core",
+        "summary": "Find the ledger core inside a wallet: balances, conserved transfers and bounds.",
+        "short": false
+      },
+      {
+        "id": "LC2",
+        "title": "THE LEDGER CORE · EP 02 · Running a ledger core",
+        "summary": "Deploy a QService space coordinator alongside an application or as a shared gateway.",
+        "short": false
+      },
+      {
+        "id": "LC3",
+        "title": "THE LEDGER CORE · EP 03 · Why not just the database?",
+        "summary": "Follow contended wallet payments from a database row to a QService command.",
+        "short": false
+      },
+      {
+        "id": "LC4",
+        "title": "THE LEDGER CORE · EP 04 · The short roll to QService",
+        "summary": "Start with an application database and follow the same S++ rules onto QService Disk edition.",
+        "short": false
+      },
+      {
+        "id": "LC5",
+        "title": "THE LEDGER CORE · EP 05 · Disaster recovery is one more space",
+        "summary": "See how QService places ledger copies in separate failure domains, what a distant synchronous copy adds to commit latency and how records keep their own replication.",
+        "short": false
+      },
+      {
+        "id": "LC7",
+        "title": "THE LEDGER CORE · EP 07 · Night Side and the machine economy",
+        "summary": "Our vision: energy and AI agents trade minute by minute.",
+        "short": false
+      },
+      {
+        "id": "BIAN-01",
+        "title": "How S++ keeps postings consistent across BIAN domains",
+        "summary": "A card repayment crosses business domains.",
+        "short": false
+      }
+    ]
+  },
+  {
+    "series": "SEVEN LINES",
+    "blurb": "Learn S++ through short, focused lessons on entities, decimals, quantum transfers, role mappings, services and compile-time binding.",
+    "items": [
+      {
+        "id": "SL01",
+        "title": "SEVEN LINES · Lesson 01 · Where’s the ID?",
+        "summary": "Separate entity facts from technical identity and versioning.",
+        "short": false
+      },
+      {
+        "id": "SL02",
+        "title": "SEVEN LINES · Lesson 02 · Decimals with explicit rounding",
+        "summary": "Declare the scale and rounding of a decimal in S++.",
+        "short": false
+      },
+      {
+        "id": "SL03",
+        "title": "SEVEN LINES · Lesson 03 · Money moves by arrow",
+        "summary": "Use one S++ quantum arrow to debit and credit together.",
+        "short": false
+      },
+      {
+        "id": "SL04",
+        "title": "SEVEN LINES · Lesson 04 · Find an account through take",
+        "summary": "Use a take relation to map a lookup to an account, then read the key through find … by.",
+        "short": false
+      },
+      {
+        "id": "SL05",
+        "title": "SEVEN LINES · Lesson 05 · Three kinds of service",
+        "summary": "See a Calculate service compute a fee, a Quantum service move value and a Scenario compose the work in one transaction.",
+        "short": false
+      },
+      {
+        "id": "SL08",
+        "title": "SEVEN LINES · Lesson 08 · Roles bind at compile time",
+        "summary": "Follow a credit-card payment from its CardLine Role contract to the real provider bound in APP.",
+        "short": false
+      }
+    ]
+  },
+  {
+    "series": "THE BENCH",
+    "blurb": "How we measure generated S++ and QService, from the transfer core to full matching workloads.",
+    "items": [
+      {
+        "id": "BENCH-L",
+        "title": "THE BENCH · EP 01 · How we measure a conserving ledger",
+        "summary": "Follow the benchmark from generated S++ services and an isolated transfer core through order matching, multi-market concurrency and end-to-end requests.",
+        "short": false
+      }
+    ]
+  },
+  {
+    "series": "ONE SENTENCE",
+    "blurb": "Build with S++ by turning each business sentence into a reviewable rule or scenario.",
+    "items": [
+      {
+        "id": "ONE-01",
+        "title": "ONE SENTENCE · EP 01 · A wallet in three lines",
+        "summary": "Turn a buyer’s wallet payment into a conserved transfer.",
+        "short": false
+      },
+      {
+        "id": "ONE-02",
+        "title": "ONE SENTENCE · EP 02 · Stock can’t vanish",
+        "summary": "Move Petstore stock between available, reserved and sold, then watch an oversell test leave the stock untouched.",
+        "short": false
+      },
+      {
+        "id": "ONE-03",
+        "title": "ONE SENTENCE · EP 03 · Read the whole checkout",
+        "summary": "Walk through a Petstore checkout from buyer and cart checks to reserving stock and saving the order and receipt in one transaction.",
+        "short": false
+      },
+      {
+        "id": "ONE-04",
+        "title": "ONE SENTENCE · EP 04 · Over the limit is one line",
+        "summary": "Follow a credit card limit across available, held and used funds.",
+        "short": false
+      },
+      {
+        "id": "ONE-05",
+        "title": "ONE SENTENCE · EP 05 · One source, three stacks",
+        "summary": "See the same S++ wallet rule built for the native runtime, Spring Boot with MyBatis and NestJS with Kysely, with generated transaction code and tests.",
+        "short": false
+      }
+    ]
+  },
+  {
+    "series": "Legacy conversion",
+    "blurb": "See verified conversion in practice using original open-source programs as the answer key.",
+    "items": [
+      {
+        "id": "KEY-01",
+        "title": "THE ANSWER KEY · EP 01 · It counts the last one twice",
+        "summary": "A public AWS CardDemo COBOL report counts the final transaction twice.",
+        "short": false
+      },
+      {
+        "id": "KEY-02",
+        "title": "THE ANSWER KEY · EP 02 · 572 lines to pay a bill",
+        "summary": "Compare the AWS CardDemo bill-payment program with its S++ business rule.",
+        "short": false
+      },
+      {
+        "id": "KEY-04",
+        "title": "THE ANSWER KEY · EP 04 · 50% of 1.13",
+        "summary": "Compare a floating-point rounding discrepancy in an open-source hotel cancellation with an exact decimal calculation.",
+        "short": false
+      },
+      {
+        "id": "KEY-05",
+        "title": "THE ANSWER KEY · EP 05 · Eleven languages, one answer key",
+        "summary": "See the languages used in verified S++ conversions and the method that checks each rewrite against its original program.",
+        "short": false
+      }
+    ]
+  },
+  {
+    "series": "UNCHANGED",
+    "blurb": "See how APP and PHY configure the same S++ rules across deployment targets, storage choices and technical services.",
+    "items": [
+      {
+        "id": "UC-01",
+        "title": "UNCHANGED · EP 01 · Six topologies, zero edits",
+        "summary": "Watch how the same generated Petstore behaved in fault-injection journeys across single- and multi-process deployments.",
+        "short": false
+      },
+      {
+        "id": "UC-02",
+        "title": "UNCHANGED · EP 02 · Three files, three questions",
+        "summary": "Follow a wallet payment from the SPP business rule to the APP binding and the resources selected in PHY.",
+        "short": false
+      },
+      {
+        "id": "UC-03",
+        "title": "UNCHANGED · EP 03 · No hidden switches",
+        "summary": "See how explicit APP keys choose storage settings and indexes for generated code.",
+        "short": false
+      },
+      {
+        "id": "UC-04",
+        "title": "UNCHANGED · EP 04 · The exit door",
+        "summary": "See the native, Spring Boot and NestJS targets for one S++ source and how the Petstore comparison checked HTTP results and stored state.",
+        "short": false
+      },
+      {
+        "id": "UC-05",
+        "title": "UNCHANGED · EP 05 · Who gives the money back?",
+        "summary": "A receipt fails after a payment.",
+        "short": false
+      },
+      {
+        "id": "UC-06",
+        "title": "UNCHANGED · EP 06 · Wrapped, not edited",
+        "summary": "Trace generated services with an APP wrapper and a Java implementation selected in PHY.",
+        "short": false
+      },
+      {
+        "id": "UC-07",
+        "title": "UNCHANGED · EP 07 · Same promise, new engine",
+        "summary": "Bind an order book to a price ladder through APP.",
+        "short": false
+      }
+    ]
+  }
+]

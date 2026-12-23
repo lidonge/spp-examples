@@ -219,7 +219,9 @@ atomic calculate open(Clock) {
 }
 ```
 
-An enum can carry values. They are declared once on the enum, every member gives every value as a literal, and reading one compiles to a table lookup with no runtime object. `BLANK` is the abstract empty text: `s.isBlank` means `s == BLANK`, and the application's read settings decide what BLANK matches (empty, spaces or NUL).
+An enum can carry values. Each member supplies the values as literals. Read the values through a field or an indexed array element, for example `week.days[week.n].iso`. To filter on a value carried by an enum, iterate over the elements and test the value on each element.
+
+`BLANK` is the abstract empty text. `s.isBlank` means `s == BLANK`. The application’s read settings decide which stored values match (empty, spaces or NUL). An assignment can use `BLANK` as a conditional branch, as in `n.code = n.present ? n.memo : BLANK;`. The destination field supplies its representation.
 
 ```spp
 Enum Period(int months, int days) { MONTHLY(1, 0), WEEKLY(0, 7) }

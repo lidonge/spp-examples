@@ -140,15 +140,14 @@ public final class StageA {
         // NGR: the generated application constructs every service with its callees; register the ones this driver calls.
         var registered = List.of("checkOrderMarket", "checkBuyFunding", "checkSellFunding", "checkOrderTicks", "marketBuyLimit",
                 "marketSellLimit", "checkTimeInForce", "checkMarketBuyLimit", "checkCanceled", "checkMarketPrecision", "openMarket",
-                "reconcile", "recordBuy", "recordSell", "cancelOrder", "submitBuy", "submitSell", "submitCancel");
-        // Typed wiring (no decoration hook): built unwired, as the identity deploy operator did; register what this driver calls.
-        for (var entry : new com.servpp.generated.Opexv11AppApplication(new com.servpp.generated.Opexv11AppApplication.DataSources()).services().entrySet()) {
-            String name = entry.getKey().substring(entry.getKey().indexOf('.') + 1);
+                "matchBooks", "settleBooks", "closeOrders", "recordBuy", "recordSell", "cancelOrder", "submitBuy", "submitSell", "submitCancel");
+        new com.servpp.generated.Opexv11AppApplication(new com.servpp.generated.Opexv11AppApplication.DataSources()).services().forEach((qualified, service) -> {
+            String name = qualified.substring(qualified.indexOf('.') + 1);
             if (registered.contains(name)) {
-                DefaultServiceContainer.getInstance().registerService("opexv11." + name, entry.getValue());
-                DefaultServiceContainer.getInstance().registerService(name, entry.getValue());
+                DefaultServiceContainer.getInstance().registerService("opexv11." + name, service);
+                DefaultServiceContainer.getInstance().registerService(name, service);
             }
-        }
+        });
         QServiceHostedPush.install(StageA.class.getClassLoader(), "opexv11", "OrderBook", URI.create(base), host.release,
                 Duration.ofSeconds(10), QServiceClientSecurity.insecure());
         var cfgMap = new HashMap<String, Object>(Map.of("available", true, "baseScale", 14, "quoteScale", 14, "priceTick", new BigDecimal("0.01"),

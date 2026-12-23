@@ -1,10 +1,9 @@
+import com.servpp.service.test.GeneratedApp;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.servpp.service.jdbc.DriverManagerJdbcDataSource;
 import com.servpp.service.runtime.BusinessChecks;
-import com.servpp.service.runtime.GeneratedApplicationDeployment;
-import com.servpp.service.runtime.LocalGeneratedServiceRuntime;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.math.BigDecimal;
@@ -13,13 +12,13 @@ import java.nio.charset.StandardCharsets;
 public final class SppRunner {
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final String DOMAIN = "insurance";
-    private final LocalGeneratedServiceRuntime runtime;
+    private final GeneratedApp runtime;
 
     private SppRunner() {
         var datasource = new DriverManagerJdbcDataSource("org.h2.Driver",
                 "jdbc:h2:mem:claimpilot;DB_CLOSE_DELAY=-1", null, null);
-        runtime = LocalGeneratedServiceRuntime.jsonSnapshots(datasource, MAPPER, ignored -> null);
-        GeneratedApplicationDeployment.install(runtime, "sppApp");
+        runtime = GeneratedApp.boot(datasource, MAPPER);
+        runtime.install("sppApp");
     }
 
     private ObjectNode execute(String scenario, String serial, ObjectNode request) throws Exception {
@@ -27,7 +26,7 @@ public final class SppRunner {
         Class<?> type = Class.forName("demo.claimpilot.insurance.model."
                 + Character.toUpperCase(scenario.charAt(0)) + scenario.substring(1) + "Request");
         Object dto = MAPPER.treeToValue(request, type);
-        runtime.executeGeneratedService(DOMAIN + "." + scenario, dto);
+        runtime.execute(DOMAIN + "." + scenario, dto);
         ObjectNode response = MAPPER.valueToTree(dto);
         var check = BusinessChecks.scenarioResult();
         if (check != null && !check.passed()) {
@@ -41,7 +40,7 @@ public final class SppRunner {
         boolean repeat = request.remove("repeat").asBoolean();
         JsonNode replay = request.remove("staleReplay");
         boolean staleReplay = replay != null && replay.asBoolean();
-        var journal = runtime.getQuantumJournalStore();
+        var journal = runtime.journal();
         var funds = request.putObject("claimFunds").put("accountId", serial);
         long limit = request.required("claimCase").required("limitMinor").longValue();
         journal.seedCurrentValue("$state", "ClaimFunds.available", serial, BigDecimal.valueOf(limit));

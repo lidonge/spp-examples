@@ -64,8 +64,13 @@ Enum RejectionCode {
     THE_AMOUNT_MUST_BE_14:"The amount must be 14"
 }
 
-Role Facts {
+Reference PreviewFacts {
     int amount;
+}
+
+Role Facts;
+take PreviewFacts as Facts {
+    takeall;
 }
 
 atomic calculate prepare(Facts) {
@@ -80,19 +85,20 @@ atomic check verifyAmount(Facts) {
     require(facts.amount == 14, RejectionCode.THE_AMOUNT_MUST_BE_14);
 }
 
-Scenario preview(Facts) {
+readonly Scenario preview(Facts) {
     prepare;
     twice;
     verifyAmount;
 }
 ```
 
-`domain` groups the model and services. `Facts` is the participant passed through
-the scenario; a service parameter lists only the type, and the body writes the
-participant by its short name `facts`. A rejection code is an `Enum` member. A `calculate` service changes its in-memory business facts; it does
+`domain` groups the model and services. `PreviewFacts` defines the `amount`
+field, and `take` makes it available through the `Facts` role. A service
+parameter lists only the type, and the body uses its short name `facts`. A rejection code is an `Enum` member. A `calculate` service changes its in-memory business facts; it does
 not by itself save those facts to a database. A `check` service confirms a
-condition with `require` and must not modify the participant. A scenario
-runs the named services in order: initialize 7, double it, then check 14.
+condition with `require` and must not modify the participant. The `readonly`
+scenario runs those services in order without writing to storage: initialize 7,
+double it, then check 14.
 
 The `prepare` service is an example fixture. A real application would normally
 receive or query the starting facts, rather than reset every request to 7.
@@ -323,14 +329,17 @@ scope {
 The `entry` parameter supplies the value of `entry.code`. APP compares it with
 the table's `code` column and populates the same participant from `records`.
 A list query names a collection result and can use a leading index prefix,
-an ascending range, or scalar membership. See the APP repository guide (`docs/app-query-and-persist.md` in the SDK source).
+an ascending range, or scalar membership. To find a ticket by its owner's
+current email, use `where (owner.email == search.email)` and declare the
+association and performer indexes (`docs/app-query-and-persist.md` in the SDK source).
 
-The example verifies both an explicit-null full update and a real version
-conflict: two updates based on the same read version cannot silently overwrite
-each other. The second conflicting write reports `PERSISTENCE_VERSION_CONFLICT`.
-Basic optimistic protection works without official tracking or partial updates.
-After a conflict, reload and re-evaluate the business decision; do not repeatedly
-submit the stale object or disable protection just to make the write succeed.
+The example verifies explicit-null updates and a real version conflict. Both
+requests read the same revision. The second writer rolls back, reads the new
+revision, runs the calculation again and commits. The test checks that both
+requests succeed and the calculation runs three times. Basic optimistic
+protection works without optional tracking or partial updates. The native
+serial retry policy (`docs/app-query-and-persist.md` in the SDK source) returns
+`PERSISTENCE_VERSION_CONFLICT` when the retry budget runs out.
 
 The example's `jdbc:h2:mem:...;DB_CLOSE_DELAY=-1` database lasts for the JVM's
 lifetime, even when connections close. A file URL persists across restarts.
@@ -734,7 +743,8 @@ transaction locks every position of both collections in the order of attribute
 then position key, so two slips moving between the same positions in opposite
 directions never wait on each other, however they find the two collections. A
 non-quantum fact changed by another transaction since the find is rejected at the
-write with PERSISTENCE_VERSION_CONFLICT; retry the scenario. A position is
+write with `PERSISTENCE_VERSION_CONFLICT`. Native and Spring MyBatis can retry
+an eligible serial step after rollback. A position is
 one object: key it once in its collection however many lines move it, and the
 legs that touch it accumulate on it. A key that occurs twice in a collection, or
 once in each of two collections, is rejected with
@@ -752,33 +762,53 @@ attribute's own bounds), in every mode. Legs apply as deltas, so a later leg
 can repay a position an earlier leg took below its minimum; only a final value
 outside its interval fails, as `QUANTUM_BOUND_REJECTED` naming the quantum
 (`LOWER_BOUND`/`UPPER_BOUND` from QService), and then every leg of the slip is
-rolled back. An endpoint must be a participant
+rolled back. When the scenario read the positions and computed the amount before
+`transaction { }`, the native and Spring targets replay that read, calculation
+and transfer after the rejection, up to the APP `@optimisticRetry` budget (three
+by default): another request may have moved the position after the read. A
+rejection that persists is returned; a `require` that names the same code is
+not replayed. An endpoint must be a participant
 parameter or an element of a loop over a participant collection parameter. A
 local copy, an element of a local collection or of a collection that is a fact
 of another participant is refused with `SPP_QUANTUM_LOOP_ENDPOINT`. Run
 `spp-basic explain` with that code, or with
 `QUANTUM_COLLECTION_IDENTITY_REQUIRED_OR_DUPLICATED` or `QUANTUM_BOUND_REJECTED`,
-to read the rule and an example. An empty slip applies no transfer and is
-rejected. A boolean fact that nothing set is `false` in a generated model.
+to read the rule and an example. An empty slip completes without moving funds or
+creating a transfer journal entry. A boolean fact that nothing set is `false` in a generated model.
 
-#### One update, one snapshot
+#### Compute a transfer plan before the transaction
 
-A `quantum update` is one command. An amount that reads a quantum field reads
-the value the position held when the command started, whatever the order of the
-statements. An earlier transfer of the same update does not change what a later
-statement reads:
+Read the destination balance and calculate the sweep amount before opening the
+transaction (A-536). The update takes the amount from the plan.
 
 ```spp
-quantum update move(Origin, Dest, Transfer) {
+Role TransferPlan short plan { long sweepAmount; }
+
+atomic calculate planSweep(Dest, TransferPlan) {
+    plan.sweepAmount = dest.cash;
+}
+
+quantum update move(Origin, Dest, Transfer, TransferPlan) {
     origin.cash -> dest.cash : transfer.amount;
-    dest.cash -> origin.hold : dest.cash;
+    dest.cash -> origin.hold : plan.sweepAmount;
+}
+
+Scenario transferCash(Origin, Dest, Transfer, TransferPlan) {
+    findDest;
+    identify(dest);
+    planSweep;
+    transaction {
+        move bounds { origin.cash: [0, null]; dest.cash: [0, null]; };
+    }
 }
 ```
 
-With `dest.cash` equal to 30 and `transfer.amount` equal to 10, the second
-transfer moves 30 (the old value), not 40. The legs of the command net as one
-group and the bounds are checked once on the net result. To use the result of a
-transfer, read it after the update, in the scenario or in a later update.
+If the plan reads 30 and the request adds 10, the second leg moves the planned
+30. Both legs net as one command, and bounds apply to that net result. An
+amount or guard that reads a position the same update transfers triggers
+`QUANTUM_AMOUNT_READS_POSITION` (A-546), including reads through block-local
+variables. To use the settled balance, read it after the update. For the
+surrounding model and bindings, see the complete ledger example in the SDK source (`docs/spp-cheatsheet.md`).
 
 ### Bind a quantum role across domains
 
@@ -924,3 +954,18 @@ test "Loan receipt in Chinese" scenario issueLoan {
 
 Run `spp-basic explain SPP_INLINE_STRING_LITERAL` and
 `spp-basic explain SPP_DISPLAY_CONCAT` for the calculation lint rules.
+
+### Keeping an earlier reply in a native functional test
+
+Name the request result when a later call needs its generated identifier.
+The name lasts for one test case. Each request still updates the plain
+`reply` reference. Spring and TypeScript test generation reject named replies.
+
+```spp
+request openOrder { order = { qty = 2 } } as opened;
+expect accepted;
+request listOrders { orders = [] }
+expect accepted;
+request readOrder { order = { id = reply opened.order.id } }
+expect reply.order.id == reply opened.order.id;
+```

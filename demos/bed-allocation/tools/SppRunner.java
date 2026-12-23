@@ -1,11 +1,10 @@
+import com.servpp.service.test.GeneratedApp;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.servpp.service.jdbc.DriverManagerJdbcDataSource;
 import com.servpp.service.runtime.BusinessChecks;
-import com.servpp.service.runtime.GeneratedApplicationDeployment;
-import com.servpp.service.runtime.LocalGeneratedServiceRuntime;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -18,8 +17,8 @@ public final class SppRunner {
                 .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
         var datasource = new DriverManagerJdbcDataSource(
                 "org.h2.Driver", "jdbc:h2:mem:bedDemo;DB_CLOSE_DELAY=-1", null, null);
-        var runtime = LocalGeneratedServiceRuntime.jsonSnapshots(datasource, mapper, ignored -> null);
-        GeneratedApplicationDeployment.install(runtime, "bedApp");
+        var runtime = GeneratedApp.boot(datasource, mapper);
+        runtime.install("bedApp");
 
         try (var input = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
             for (String line; (line = input.readLine()) != null; ) {
@@ -28,7 +27,7 @@ public final class SppRunner {
                 String requestClass = Character.toUpperCase(scenario.charAt(0)) + scenario.substring(1) + "Request";
                 Class<?> type = Class.forName("demo.bp.bedplan.model." + requestClass);
                 Object request = mapper.treeToValue(envelope.required("request"), type);
-                runtime.executeGeneratedService("bedplan." + scenario, request);
+                runtime.execute("bedplan." + scenario, request);
                 var result = BusinessChecks.scenarioResult();
                 ObjectNode output = mapper.valueToTree(request);
                 if (result != null && !result.passed()) {

@@ -6,8 +6,7 @@
 
 ```spp
 quantum update transfer(Buyer buyer, Merchant merchant, PaymentAgreement agreement) {
-    buyer.wallet -= agreement.paymentAmount;
-    merchant.cash += agreement.paymentAmount;
+    buyer.wallet -> merchant.cash : agreement.paymentAmount;
 }
 // 置于场景的显式transaction中：
 transfer(buyer, merchant, agreement) bounds {
