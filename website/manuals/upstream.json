@@ -1,5 +1,5 @@
 {
-  "revision": "e60ce52034b62560b1a3e3fe0abc8f7af57e855a",
+  "revision": "93c88195997f90577c6456666a3ee95fe7415b6a",
   "branch": "main",
   "license": "Apache-2.0",
   "files": [
@@ -8,18 +8,18 @@
       "sha256": "7c4d623b0fa401a89e982366c55ee50859b62e788a6a591aff272fa66f0fcd94",
       "upstreamSha256": "0843c0dbcd009ab101224c0dba6cb717cef1c4474cd420d6aad65b725a5732c3",
       "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference.",
-      "upstreamRevision": "e60ce52034b62560b1a3e3fe0abc8f7af57e855a"
+      "upstreamRevision": "93c88195997f90577c6456666a3ee95fe7415b6a"
     },
     {
       "path": "sdk-tools/docs/user-guide.md",
-      "sha256": "8554266d6023922dacfd74616adddf47115f902ae46abe39dbe5eb9bc07a6b9b",
-      "upstreamSha256": "7e5ecde5a4aa495302679cfc986f561d709217ea9d722375dfadc34c62c86a68",
+      "sha256": "d210160957edd944afd57a4ceac8017cb45712f9c4122fcf085e148ebb5b60c1",
+      "upstreamSha256": "fccd9cbf8e587b08ea4cb460bb5f6a54557bac27c8c92004b2aa34777a04fbf3",
       "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference. One sentence about how legs are combined in a QService command is reworded neutrally."
     },
     {
       "path": "sdk-tools/docs/builtin-technical-services.md",
-      "sha256": "1069757866e15f78b219fc49dad86c2a4ef00869661b3855f04131c10a3cc721",
-      "upstreamSha256": "39bdcc67d3de0dc3efa06edd80e200c96bfb4104b3a10e883701c25f59a102bf",
+      "sha256": "87b3251c972b51e1e8b6a0bfd5c0b8fe5a80d0e521f810734ab8b9c0ef42a745",
+      "upstreamSha256": "380d9c2d9aa23576adf2cc93a16c22afa1eff8c6c23477ecd329664719b3cdcf",
       "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. This manual has no upstream deployment-scope statement yet, so the edition paragraph and the DTM heading (upstream still says \"open, in Basic\") are patched here."
     },
     {
@@ -270,7 +270,7 @@
     },
     {
       "path": "sdk-tools/samples/tutorial/README.md",
-      "sha256": "efc664e8b4b91bb44873585976b12571a51f2929a87173259c9d4c56ca40a2c6"
+      "sha256": "76222be3d32bcc3dc3c91344796b95f3ca4fce3aa3192303d67cb6c3c0c30775"
     },
     {
       "path": "sdk-tools/samples/tutorial/VerifyTutorial.java",

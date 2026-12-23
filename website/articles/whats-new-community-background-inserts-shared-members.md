@@ -47,6 +47,6 @@ The local layout currently needs single-column keys.
 - A selected string keeps its length: the generator can tell the length of a selected string from the count of a projected collection.
 - A scenario declared private is tested through the test-only participant endpoint even when APP declares a payload mapping. Unit calls with collection arguments now check the collection after the call, including its size and case-bound expectations.
 
-## Bounded retry also covers duplicate keys
+## Bounded retry and duplicate keys
 
-When an insert fails with `PERSISTENCE_ALREADY_EXISTS` in a step that qualifies for the bounded optimistic retry (a read followed by a versioned write or a quantum transfer), the step is read and planned again within the same `@optimisticRetry` budget. A duplicate that is no race reaches the caller unchanged after the budget.
+Bounded optimistic retry replays a qualifying step after `PERSISTENCE_VERSION_CONFLICT`. An insert rejected with `PERSISTENCE_ALREADY_EXISTS` ends the step and reaches the caller without a replay of its reads or hooks (corrected on 23 December 2026; an earlier version of this article said that duplicate keys were retried too).

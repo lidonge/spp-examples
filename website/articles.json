@@ -89,5 +89,12 @@
     "description": "Design a double-entry ledger database with balanced postings, idempotency, reversals, concurrency controls and automated invariant checks.",
     "date": "2026-12-19",
     "file": "double-entry-ledger-system-design.md"
+  },
+  {
+    "slug": "whats-new-community-compile-checks-order-keys-routes",
+    "title": "What's New in S++ Community: Order-Key Checks, Stored Collection Guards, Local Idempotency and Route Fixes",
+    "description": "New compile-time diagnostics, take-as-value copies, local scenario idempotency, scenario interception, 400 for undecodable request bodies and route path variables, from spp-basic 19 to 23 December 2026.",
+    "date": "2026-12-23",
+    "file": "whats-new-community-compile-checks-order-keys-routes.md"
   }
 ]
