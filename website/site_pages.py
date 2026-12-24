@@ -39,6 +39,7 @@ NAV = [
     ('pricing', '/pricing/', 'Pricing'),
     ('resources', '/resources/', 'Docs'),
     ('get-started', '/get-started/', 'Get started'),
+    ('partners', '/partners/', 'Partners'),
     ('investors', '/investors/', 'Investors'),
 ]
 
@@ -1106,9 +1107,17 @@ def get_started():
     return document('Get started | S++ (ServPP)', 'Install S++ Community with JDK 25, build from source, or explore the guide, book and SDK manuals.', body, 'get-started')
 
 
+def partner_terms():
+    source = Path(__file__).resolve().parent / 'partners' / 'terms.md'
+    content = markdown.markdown(source.read_text(encoding='utf-8'), extensions=['tables'])
+    content = content.replace('<table>', '<div class="table-wrap"><table>').replace('</table>', '</table></div>')
+    body = f'<div class="policy-content"><article class="book-article"><p><a href="/partners/">Partner program</a></p>{content}</article></div>'
+    return document('Partner agreement | S++ (ServPP)', 'The S++ Partner Agreement: tiers, referral fee and resale margin, no exclusivity, confidentiality and termination, in plain English.', body, 'partners', '<link rel="stylesheet" href="/book.css">')
+
+
 def partners():
     rows = [
-        ('Entry', 'Sign the partner terms, name one contact', 'One pilot delivered, two people trained', 'Several delivered projects, joint reference'),
+        ('Entry', 'Accept the <a href="/partners/terms/">partner agreement</a>, name one contact', 'One pilot delivered, two people trained', 'Several delivered projects, joint reference'),
         ('S++ Community, book, demo kits', 'Yes', 'Yes', 'Yes'),
         ('Referral fee: 10% of first-year collected revenue, one-time', 'Yes', 'Yes', 'Yes'),
         ('Resale margin on Enterprise and QService (first year; renewals 10%)', '&ndash;', '20%', '25%'),
@@ -1149,12 +1158,14 @@ def partners():
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Tiers</p><h2>Registered, Certified, Strategic.</h2>
 {table}
-<p class="table-note">Large-bank QService licences are sold directly and earn the 10% referral fee only. Commissions are paid quarterly by bank transfer from revenue we have collected. Terms are set in the partner agreement.</p>
+<p class="table-note">Large-bank QService licences are sold directly and earn the 10% referral fee only. Commissions are paid quarterly by bank transfer from revenue we have collected. Terms are set in the <a class="link-arrow" href="/partners/terms/">partner agreement</a>.</p>
 <h3>What we ask</h3>
 <ul><li>A named S++ contact at your firm.</li><li>One pilot project, which can be a single program compared with its original, with a client or internally.</li><li>Honest claims: describe results as agreement on generated test cases, and quote performance only together with its published hardware line.</li></ul></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">How to start</p><h2>Write to us.</h2>
 <p class="section-intro">Email <a class="link-arrow" href="mailto:{SALES_EMAIL}?subject=Partner">{SALES_EMAIL}</a> with the subject &ldquo;Partner&rdquo;, and include your company name, your focus industries and the system you would like to pilot.</p></div></section>
+<section class="band"><div class="wrap"><p class="kicker">Partner agreement</p><h2>Read the terms before you write.</h2>
+<p class="section-intro">The agreement is short and in plain English. You accept it by e-mail or e-signature. <a class="link-arrow" href="/partners/terms/">Read the partner agreement</a></p></div></section>
 {cta_band('Become an S++ partner.', 'Tell us your focus industries and the system you would like to pilot.', 'Partner')}'''
     return document('Partner program | S++ (ServPP)', 'The S++ Partner Program for integrators, consultancies and independent developers: referral fees, resale margin on S++ Enterprise and QService, and white-label AI conversion.', body, 'partners')
 
@@ -1955,6 +1966,7 @@ PAGES = {
     '/credit-card/bian-mapping/': credit_card_bian,
     '/get-started/': get_started,
     '/partners/': partners,
+    '/partners/terms/': partner_terms,
     '/contact/': contact,
     '/sdk/': sdk_index,
     '/releases/': releases_index,

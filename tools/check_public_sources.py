@@ -10,6 +10,7 @@ site_markdown=(
  ROOT/'website/articles',
  ROOT/'website/policies',
  ROOT/'website/walkthroughs',
+ ROOT/'website/partners',
  ROOT/'book/en/quickstarts',
 )
 errors=violations(ROOT)
