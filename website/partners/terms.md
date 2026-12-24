@@ -2,7 +2,7 @@
 
 Version 1.0 · Last updated: 2026-12-24
 
-This agreement is between **[CONTRACTING ENTITY]** ("ServPP", "we") and the organisation that accepts it ("Partner", "you"). It is written in plain English on purpose. [CONTRACTING ENTITY] is the entity that operates ServPP and sells S++ Enterprise and QService; wherever this text says "ServPP" it means that entity.
+This agreement is between **the ServPP contracting entity** ("ServPP", "we") and the organisation that accepts it ("Partner", "you"). It is written in plain English on purpose. The ServPP contracting entity is the legal entity that operates ServPP, is named in the acceptance e-mail ServPP sends back to you, and sells S++ Enterprise and QService; wherever this text says "ServPP" it means that entity.
 
 ## 1. Definitions
 
@@ -34,9 +34,9 @@ Customer prices are the same through every channel. The Partner's share comes ou
 - **Resale margin:** on Enterprise and QService licences the Partner sells and supports, 20% of Collected Revenue for a Certified partner and 25% for a Strategic partner in the first year, and 10% on renewals.
 - **Large-bank QService licences** are sold by ServPP directly and earn the 10% referral fee only.
 - **White-label AI conversion** is invoiced to the Partner at 20% below the list price. The Partner sets its own price to its client.
-- **Deal registration:** the Partner registers an opportunity by e-mail to [partners@servpp.com](mailto:partners@servpp.com). A registered opportunity is protected for [TBD: protection period] days. If two partners register the same customer, the first valid registration wins.
+- **Deal registration:** the Partner registers an opportunity by e-mail to [partners@servpp.com](mailto:partners@servpp.com). A registered opportunity is protected for 90 days. If two partners register the same customer, the first valid registration wins.
 
-Commissions are calculated on Collected Revenue only. ServPP's payment provider is the merchant of record and does not split payouts, so ServPP pays commissions by bank transfer once a quarter, within [TBD: payment days] days after the quarter ends, with a short statement. Refunded revenue is netted off in the next quarter. Each party pays its own taxes. The Partner keeps all fees it charges for its own implementation services; ServPP takes no share of them.
+Commissions are calculated on Collected Revenue only. ServPP's payment provider is the merchant of record and does not split payouts, so ServPP pays commissions by bank transfer once a quarter, within 30 days after the quarter ends, with a short statement. Refunded revenue is netted off in the next quarter. Each party pays its own taxes. The Partner keeps all fees it charges for its own implementation services; ServPP takes no share of them.
 
 ## 5. No exclusivity
 
@@ -48,7 +48,7 @@ Customers remain the customer of whoever contracts with them. The Partner owns i
 
 ## 7. Confidentiality
 
-Each party keeps the other's non-public information confidential, uses it only for this agreement, and shares it only with people who need it and are bound to the same duty. This does not cover information that is public through no fault of the recipient, that the recipient already knew or developed independently, or that the law requires it to disclose (with notice where permitted). The duty lasts for [TBD: confidentiality period, years] years after this agreement ends.
+Each party keeps the other's non-public information confidential, uses it only for this agreement, and shares it only with people who need it and are bound to the same duty. This does not cover information that is public through no fault of the recipient, that the recipient already knew or developed independently, or that the law requires it to disclose (with notice where permitted). The duty lasts for three years after this agreement ends.
 
 ## 8. No further warranties
 
@@ -73,7 +73,7 @@ ServPP may update this text for future versions, and will give 30 days' notice b
 
 ## 12. Governing law and notices
 
-This agreement is governed by the laws of [GOVERNING LAW], without regard to its conflict-of-law rules. Disputes are first raised by e-mail and discussed in good faith for 30 days before any formal step. Notices go by e-mail to the addresses in the signature block. ServPP's address is [partners@servpp.com](mailto:partners@servpp.com) (or [sales@servpp.com](mailto:sales@servpp.com)).
+This agreement is governed by the laws of the place where the ServPP contracting entity is registered, as stated in the acceptance e-mail, without regard to its conflict-of-law rules. Disputes are first raised by e-mail and discussed in good faith for 30 days before any formal step. Notices go by e-mail to the addresses in the signature block. ServPP's address is [partners@servpp.com](mailto:partners@servpp.com) (or [sales@servpp.com](mailto:sales@servpp.com)).
 
 ## 13. Signing
 
@@ -81,9 +81,9 @@ This agreement is signed electronically: either by the Partner's authorised pers
 
 | | ServPP | Partner |
 | --- | --- | --- |
-| Organisation | [CONTRACTING ENTITY] | |
-| Country | [TBD: entity country] | |
-| Name of signer | [TBD: ServPP signer] | |
+| Organisation | ServPP contracting entity (named in the acceptance e-mail) | |
+| Country | As stated in the acceptance e-mail | |
+| Name of signer | Authorised signatory | |
 | Title | | |
 | Named S++ contact (name and work e-mail) | | |
 | Date | | |
