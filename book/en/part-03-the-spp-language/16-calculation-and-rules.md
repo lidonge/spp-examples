@@ -207,6 +207,37 @@ atomic calculate schedule(Loan) {
 
 Adding months or years keeps the day number when the target month has it and otherwise clamps to the last day of the month: January 31 plus 1 month is February 28, or February 29 in a leap year. Properties are read-only. A quantity is a whole number (`1.5 days` is a compile error); an expression that is not a whole number at run time, a null date in an operator other than `==` and `!=`, and a result outside the supported calendar reject the scenario with `SPP_DATE_AMOUNT`, `SPP_DATE_NULL` and `SPP_DATE_RANGE`. Date operators are compile errors in quantum transfer amounts, quantum services and APP expressions.
 
+## Instants: DateTime
+
+`DateTime` is a point in time in UTC with millisecond precision. It maps to `java.time.Instant` and to a `timestamp(3) with time zone` column, and it never depends on the time zone of the JVM, Node or database session. Like `Date`, it is handled with operators:
+
+```spp
+const DateTime Launch = DateTime("2026-12-10T10:00:00Z");
+atomic calculate plan(Shift) {
+    shift.late = shift.ends + 90 minutes;
+    shift.minutes = (shift.ends - shift.starts) / 1 minute;
+    shift.hours = (shift.ends - shift.starts) / 1 hour;
+    shift.early = (shift.starts - shift.ends) / 1 minute;
+    shift.onBreak = shift.breakAt in [shift.starts, shift.ends];
+    shift.afterLaunch = shift.starts >= Launch;
+    shift.day = shift.starts.date;
+    shift.midnight = DateTime(shift.day);
+}
+```
+
+|Form|Meaning|
+|---|---|
+|`DateTime("2026-12-10T10:00:00Z")`|A constant. The only text is `YYYY-MM-DDTHH:MM:SSZ` with an optional fraction of one to three digits and an upper-case `T` and `Z`; offsets, lower-case letters, a space for `T`, missing seconds and leap seconds are refused. A constant that is not an instant is a compile error|
+|`DateTime(text)`, `DateTime(d)`|A run-time text (a bad one rejects with `SPP_DATETIME_INVALID`), or midnight UTC of a `Date`|
+|`t + n hours`, `t - n minutes`, `t + n seconds`, `t + n days`|The instant moved by a whole number of fixed units (`n` that is not whole rejects with `SPP_DATE_AMOUNT`). There are no months or years: a month is not a fixed length|
+|`(b - a) / n unit`|The whole number of units (`second`, `minute`, `hour`, `day`) between two instants, **rounded toward negative infinity**|
+|`==`, `!=`, `<`, `<=`, `>`, `>=`, `t in [a, b]`|Comparison; `in` is inclusive at both ends|
+|`t.date`|The UTC calendar day, as a `Date`; read calendar parts from it (`t.date.year`)|
+
+Two rules differ from `Date`. First, the difference of two instants is floored: when `b` is 61 seconds earlier than `a`, `(b - a) / 1 minute` is `-2`, and in the example a shift of 2 hours 30 minutes 30 seconds gives `150` minutes while the same span reversed gives `-151`. A `Date` difference such as `(b - a) / 1 day` keeps its truncation toward zero, so a distance of minus one and a half days is `-1`. Second, `Date` and `DateTime` never mix implicitly: write `t.date` or `DateTime(d)`. A `const Date` cannot be built with `DateTime(...)`, nor the reverse. A result outside `0001-01-01T00:00:00.000Z` to `9999-12-31T23:59:59.999Z` rejects with `SPP_DATE_RANGE`. Write `t = t + 1 hour`; `t += 1 hour` and text concatenation with an instant are not available.
+
+A request, a reply, a stored JSON fact (an array element, a nested participant, a `DateTime[]`) and the replayed result of an idempotent request all carry the same canonical text `YYYY-MM-DDTHH:MM:SS.SSSZ`, always with three fraction digits, on the native, Spring and TypeScript targets; a JSON number is refused. A request whose instant text is not valid is refused before the scenario runs with `SPP_DATETIME_INVALID`. Inside a filter, compare the field itself (`legs[dep >= cutoff]`); `legs[dep.date == d]` is refused, so compare an instant range (`dep >= DateTime(d) && dep < DateTime(d) + 1 day`) or test it in a loop. A repository query may use a DateTime column as a condition, and every target compares it as an instant. A DateTime cannot be a primary key, a unique index, a business number or an ordering key, and it is refused in quantum services and push groups; its column has no APP override.
+
 ## Date Literals, Enum Values and Blank Text
 
 A date constant is written `Date("2026-12-10")` or `Date(2026, 12, 10)`. A constant that is not a calendar day is a compile error, a computed one rejects with `SPP_DATE_INVALID`, and `isDate(y, m, d)` tests the parts without rejecting. A date is never an eight-digit integer: keep the field a `Date` and use `d.year`, `d.month`, `d.day` and `d + n months`. The old integer helpers (`isGregorianDate`, `dateYear`, `dateMonth`, `dateDay`, `dateEpochDay`, `addUtcMonths`) and the text helpers `isAsciiDigits` and `parseUnsignedInteger` are reported as `SPP_LEGACY_SYNTAX`; write `s.isDigital` and `#s` for the text ones.

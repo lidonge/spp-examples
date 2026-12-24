@@ -202,6 +202,7 @@ CONTEXTS = {
     '16-calculation-and-rules.md#6': {'spp': CART},
     '16-calculation-and-rules.md#7': {'spp': 'Role Line { decimal(15,2) amount; String code; }\nContract Statement { decimal(15,2) fee; Line[] lines; }\n'},
     '16-calculation-and-rules.md#8': {'spp': 'Contract Offer { decimal(15,6) annual; decimal(15,6) monthly; decimal(15,6) bid; decimal(15,6) ask; decimal(15,6) spread; decimal(15,6) growth; decimal(15,6) shown; int months; }\n'},
+    '16-calculation-and-rules.md#10': {'spp': 'Contract Shift { DateTime starts; DateTime ends; DateTime breakAt; DateTime late; long minutes; long hours; long early; boolean onBreak; boolean afterLaunch; Date day; DateTime midnight; }\n'},
     '16-calculation-and-rules.md#9': {'spp': 'Contract Loan { Date startDate; Date dueDate; Date reviewDate; Date maturity; Date asOfDate; Date lastDayOfMonth; int elapsedDays; boolean overdue; boolean inGrace; }\n'},
     '17-scenarios.md#2': {'spp': 'Contract Doc { int n; }\natomic calculate summarize(Doc) { doc.n = 1; }\natomic calculate classify(Doc) { doc.n = 2; }\n'},
     '15-atomic-services.md#5': {
@@ -264,7 +265,7 @@ CONTEXTS = {
         'exchange.phy': 'domain exchange;\n' + Q_PHY}},
     'h-app-keys-and-targets.md#2': {'spp': 'Entity CardAccountUpdateRow { String id; long balance; }\n'},
     'h-app-keys-and-targets.md#3': {'spp': 'Entity Order { long seq; String side; boolean live; decimal(18,10) price; }\n'},
-    '16-calculation-and-rules.md#10': {'spp': 'Role Clock { Date day; Date end; boolean valid; int y; int m; int d; }\n'},
+    '16-calculation-and-rules.md#11': {'spp': 'Role Clock { Date day; Date end; boolean valid; int y; int m; int d; }\n'},
 }
 
 # Book gaps of 2026-12-13: contexts for the blocks added to Chapters 14, 19, 20, 22, 23 and 27.

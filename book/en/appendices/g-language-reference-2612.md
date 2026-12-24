@@ -88,7 +88,7 @@ phy { environment develop {
 |`int`, `long`, `boolean`, `decimal`|Integers `12`, `1_000`; decimals `0.5`, `3.0`; a sign only on a `const`|
 |`String`, `String(10)`, `"x"`|`BLANK` is the abstract empty text: `x == BLANK`, `x = BLANK` or `x.isBlank`; APP decides padding|
 |`decimal(15,2)`, `decimal(15,0,DOWN)`|Scale and rounding are declared on the field or local; a plain `a / b` rounds once on assignment|
-|`Date`, `DateTime`|Dates use operators (G3). Literals `Date("2026-12-10")` and `Date(2026, 12, 10)`; `isDate(y, m, d)` tests parts without rejecting|
+|`Date`, `DateTime`|Dates use operators (G3). Literals `Date("2026-12-10")` and `Date(2026, 12, 10)`; `isDate(y, m, d)` tests parts without rejecting. `DateTime` is a UTC instant: literal `DateTime("2026-12-10T10:00:00Z")`, units `hours`, `minutes`, `seconds`, `days`; the difference of two instants is floored, a `Date` difference is truncated (Chapter 16, "Instants: DateTime")|
 |`quantum long x`, `quantum decimal(16,0) x`|Changed only by `->`|
 |`T[]`|Arrays of participants, numbers, Strings and enums|
 |Nullable numeric field|`int? count;`, `long? quota;`, `decimal(15,2)? amount;`. APP may also declare `nullable Rate.amount, Rate.quota;`.|
