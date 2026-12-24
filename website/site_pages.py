@@ -66,7 +66,7 @@ def footer():
 <div><a href="/" class="footer-logo" aria-label="S++ home">S++</a><p>S++ makes core business systems readable and reviewable by humans again.</p><p>Sales: <a href="mailto:{SALES_EMAIL}">{SALES_EMAIL}</a><br>Support: <a href="mailto:{SUPPORT_EMAIL}">{SUPPORT_EMAIL}</a></p></div>
 <div><h2>Product</h2><ul><li><a href="/product/">Language: SPP, APP, PHY</a></li><li><a href="/product/qservice/">QService</a></li><li><a href="/product/testing/">Testing and debugging</a></li><li><a href="/conversion/">Legacy conversion</a></li><li><a href="/cobol-to-java/">COBOL to Java conversion tool</a></li><li><a href="/ai-legacy-migration/">Legacy code migration using AI</a></li><li><a href="/cics-db2-migration/">CICS to Java migration</a></li><li><a href="/performance/">Performance and test data</a></li><li><a href="/editions/">Community and Enterprise</a></li><li><a href="/credit-card/">Open credit card platform</a></li><li><a href="/releases/26.12/">Release notes: S++ 26.12</a></li></ul></div>
 <div><h2>Explore</h2><ul><li><a href="/industries/">Industries</a></li><li><a href="/demos/">Live demos</a></li><li><a href="/videos/">Videos</a></li><li><a href="/resources/">Documentation</a></li><li><a href="/book/">The book</a></li><li><a href="/articles/">Articles</a></li><li><a href="/pricing/">Pricing</a></li><li><a href="/get-started/">Get started</a></li><li><a href="/contact/">Contact</a></li></ul></div>
-<div><h2>Company</h2><ul><li><a href="/investors/">Investors</a></li><li><a href="{GITHUB_BASIC}">S++ Community (open source)</a></li><li><a href="{GITHUB_EXAMPLES}">Examples repository</a></li><li><a href="https://platform.servpp.top/login">ServPP Platform</a></li></ul></div>
+<div><h2>Company</h2><ul><li><a href="/investors/">Investors</a></li><li><a href="/partners/">Partners</a></li><li><a href="{GITHUB_BASIC}">S++ Community (open source)</a></li><li><a href="{GITHUB_EXAMPLES}">Examples repository</a></li><li><a href="https://platform.servpp.top/login">ServPP Platform</a></li></ul></div>
 </div><div class="footer-bottom"><span>&copy; <span id="year">2026</span> ServPP, operated by AetherHome LLC</span><span>Demo and website code: MIT. The book: all rights reserved.</span></div></footer>'''
 
 
@@ -1106,6 +1106,59 @@ def get_started():
     return document('Get started | S++ (ServPP)', 'Install S++ Community with JDK 25, build from source, or explore the guide, book and SDK manuals.', body, 'get-started')
 
 
+def partners():
+    rows = [
+        ('Entry', 'Sign the partner terms, name one contact', 'One pilot delivered, two people trained', 'Several delivered projects, joint reference'),
+        ('S++ Community, book, demo kits', 'Yes', 'Yes', 'Yes'),
+        ('Referral fee: 10% of first-year collected revenue, one-time', 'Yes', 'Yes', 'Yes'),
+        ('Resale margin on Enterprise and QService (first year; renewals 10%)', '&ndash;', '20%', '25%'),
+        ('White-label AI conversion (priced 20% below list)', '&ndash;', 'Yes', 'Yes'),
+        ('Support', 'Email', 'Partner-priority email', 'Named contact and escalation'),
+        ('Listing on the ServPP partner page', 'Optional', 'Yes', 'Yes, with case study'),
+    ]
+    trs = ''.join(f'<tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td><td>{d}</td></tr>' for a, b, c, d in rows)
+    table = ('<div class="table-wrap" role="region" aria-label="Partner tiers" tabindex="0"><table>'
+             '<thead><tr><th scope="col">Benefit</th><th scope="col">Registered</th><th scope="col">Certified</th><th scope="col">Strategic</th></tr></thead>'
+             f'<tbody>{trs}</tbody></table></div>')
+    body = f'''
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Partners</p><h1>The S++ Partner Program.</h1>
+<p class="lead">For firms that build or modernise core systems and want to offer S++ and verifiable legacy conversion to their clients. You do not need to be large: one named person who can run the demos and one pilot project are enough to start.</p></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Who it is for</p><h2>Integrators, consultancies and independent developers.</h2>
+<div class="grid grid-2">
+<div class="card"><h3>System integrators and implementation firms</h3><p>Firms that build or modernise core systems for banks, insurers, payment and fintech companies, loyalty and billing platforms. Mainframe-modernisation boutiques are a natural fit.</p></div>
+<div class="card"><h3>Consultancies and independent developers</h3><p>Advisers to organisations that still run COBOL or RPG and want to see their business logic converted and checked against the original.</p></div>
+</div></div></section>
+
+<section class="band band-white"><div class="wrap"><p class="kicker">What partners get</p><h2>Six things.</h2>
+<div class="grid grid-3">
+<div class="card"><h3>S++ Community, free</h3><p>Open source (Apache-2.0): the full compiler and single-process runtime, with no account and no metering, including production use. <a class="link-arrow" href="{GITHUB_BASIC}">Source</a></p></div>
+<div class="card"><h3>Training material</h3><p>The <a class="link-arrow" href="/book/">online book</a>, the language cheat sheet, the <a class="link-arrow" href="/resources/">documentation</a> and a partner onboarding session for your first project.</p></div>
+<div class="card"><h3>Demo kits</h3><p>Ready-to-run public demos by industry, with the exact commands, so you can show a client something real in 15 minutes. <a class="link-arrow" href="/demos/">Live demos</a></p></div>
+<div class="card"><h3>Resale of Enterprise and QService</h3><p>S++ Enterprise adds distributed deployment with transaction coordinators (built on open-source Seata and DTM). QService is licensed by sustained throughput. Partners earn a resale margin on licences they sell and support. <a class="link-arrow" href="/editions/">Editions</a></p></div>
+<div class="card"><h3>White-label AI conversion</h3><p>Offer COBOL or Java to S++ conversion under your own name, using the ServPP conversion service and toolkit. The original program is run as the answer key and a comparison report is delivered with every result. <a class="link-arrow" href="/conversion/">Conversion</a></p></div>
+<div class="card"><h3>A technical support path</h3><p>A named ServPP contact, partner-priority email support, and escalation for conversion and deployment questions.</p></div>
+</div></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">Evidence you can show a client</p><h2>Public, and live in a browser.</h2>
+<ul>
+<li>AWS CardDemo (COBOL, CICS, Db2, IMS): 44 programs converted, 3,558 differential cases, 0 differences against the original COBOL.</li>
+<li>IBM GENAPP (COBOL, CICS, Db2, VSAM): 31 programs, 746 compared operations, 0 differences against the original COBOL.</li>
+</ul>
+<p class="table-note">Agreement is on the generated cases, not on all possible inputs. Source and evidence are in the <a class="link-arrow" href="{GITHUB_EXAMPLES}">public examples repository</a>; the demos are on the <a class="link-arrow" href="/demos/">live demos</a> page.</p></div></section>
+
+<section class="band band-white"><div class="wrap"><p class="kicker">Tiers</p><h2>Registered, Certified, Strategic.</h2>
+{table}
+<p class="table-note">Large-bank QService licences are sold directly and earn the 10% referral fee only. Commissions are paid quarterly by bank transfer from revenue we have collected. Terms are set in the partner agreement.</p>
+<h3>What we ask</h3>
+<ul><li>A named S++ contact at your firm.</li><li>One pilot project, which can be a single program compared with its original, with a client or internally.</li><li>Honest claims: describe results as agreement on generated test cases, and quote performance only together with its published hardware line.</li></ul></div></section>
+
+<section class="band"><div class="wrap"><p class="kicker">How to start</p><h2>Write to us.</h2>
+<p class="section-intro">Email <a class="link-arrow" href="mailto:{SALES_EMAIL}?subject=Partner">{SALES_EMAIL}</a> with the subject &ldquo;Partner&rdquo;, and include your company name, your focus industries and the system you would like to pilot.</p></div></section>
+{cta_band('Become an S++ partner.', 'Tell us your focus industries and the system you would like to pilot.', 'Partner')}'''
+    return document('Partner program | S++ (ServPP)', 'The S++ Partner Program for integrators, consultancies and independent developers: referral fees, resale margin on S++ Enterprise and QService, and white-label AI conversion.', body, 'partners')
+
+
 def contact():
     rows = [
         (SALES_EMAIL, 'Sales: S++ Enterprise, conversion projects and evaluations'),
@@ -1901,6 +1954,7 @@ PAGES = {
     '/credit-card/': credit_card,
     '/credit-card/bian-mapping/': credit_card_bian,
     '/get-started/': get_started,
+    '/partners/': partners,
     '/contact/': contact,
     '/sdk/': sdk_index,
     '/releases/': releases_index,
