@@ -86,10 +86,10 @@ atomic update saveAccountMetas(AccountMeta[]);
 
 // the program runs on the current balances of the accounts it mentions
 atomic calculate loadBalances(Balance[], Volume[]) {
-    for (Balance balance : balances) {
-        Volume volume = volumes[address == balance.account && asset == balance.asset].first;
+    for (Balance held : balances) {
+        Volume volume = volumes[address == held.account && asset == held.asset].first;
         if (volume != null) {
-            balance.amount = volume.balance;
+            held.amount = volume.balance;
         }
     }
 }
