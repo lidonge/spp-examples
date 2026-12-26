@@ -1,0 +1,1054 @@
+# SPDX-License-Identifier: Apache-2.0
+# Derived from the BIAN Semantic API for Party Reference Data Directory, release 14.0.0.
+# Upstream: https://raw.githubusercontent.com/bian-official/public/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/PartyReferenceDataDirectory.yaml
+# Modified by ServPP to document the bank-core implementation profile.
+openapi: 3.0.1
+info:
+  title: Party Reference Data Directory
+  description: This service domain maintains a range of party reference information covering aspects including general reference
+    details, contacts and associations and demographic information
+  contact:
+    name: ServPP
+    url: https://servpp.com/bank-core/
+  version: 14.0.0
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+servers:
+- url: http://127.0.0.1:{port}
+  description: Direct LOCAL bank-core listener
+  variables:
+    port:
+      default: '8080'
+paths:
+  /PartyReferenceDataDirectory/Register:
+    post:
+      tags:
+      - CR - PartyReferenceDataDirectoryEntry
+      summary: InCR Register a customer entity in the catalog
+      description: 'InCR Register a customer entity in the catalog
+
+
+        ServPP applies the local bank-core profile described in the accompanying differences table.'
+      operationId: Register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/PartyReferenceDataDirectoryEntry'
+              - type: object
+                additionalProperties: false
+                required:
+                - PartyReference
+                - PartyType
+                properties:
+                  PartyReference:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - PartyIdentification
+                    - PartyName
+                    properties:
+                      PartyIdentification:
+                        type: object
+                        additionalProperties: false
+                        required:
+                        - PartyIdentification
+                        properties:
+                          PartyIdentification:
+                            type: object
+                            additionalProperties: false
+                            required:
+                            - IdentifierValue
+                            properties:
+                              IdentifierValue:
+                                type: string
+                                maxLength: 50
+                                minLength: 1
+                      PartyName:
+                        type: object
+                        additionalProperties: false
+                        required:
+                        - Name
+                        properties:
+                          Name:
+                            type: string
+                            maxLength: 50
+                            minLength: 1
+                  PartyType:
+                    type: string
+                    maxLength: 50
+                    minLength: 1
+        required: true
+      responses:
+        '200':
+          $ref: '#/components/responses/PartyReferenceDataDirectoryEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      parameters:
+      - name: X-As-Of
+        in: header
+        required: false
+        description: Business or lookup date in YYYY-MM-DD.
+        schema:
+          type: string
+          format: date
+      x-spp-observed-http-statuses:
+      - 200
+      - 400
+  /PartyReferenceDataDirectory/{partyreferencedatadirectoryid}/Control:
+    put:
+      tags:
+      - CR - PartyReferenceDataDirectoryEntry
+      summary: CoCR Control the handling of a customer entry (e.g. terminate)
+      description: 'CoCR Control the handling of a customer entry (e.g. terminate)
+
+
+        ServPP applies the local bank-core profile described in the accompanying differences table.'
+      operationId: Control
+      parameters:
+      - $ref: '#/components/parameters/partyreferencedatadirectoryid'
+      - name: X-As-Of
+        in: header
+        required: false
+        description: Business or lookup date in YYYY-MM-DD.
+        schema:
+          type: string
+          format: date
+      - name: X-Control
+        in: header
+        required: true
+        description: Party activation state.
+        schema:
+          type: string
+          enum:
+          - OPEN
+          - CLOSED
+      requestBody:
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/PartyReferenceDataDirectoryEntry'
+              - type: object
+                additionalProperties: false
+                required:
+                - PartyReference
+                properties:
+                  PartyReference:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - PartyIdentification
+                    properties:
+                      PartyIdentification:
+                        type: object
+                        additionalProperties: false
+                        required:
+                        - PartyIdentification
+                        properties:
+                          PartyIdentification:
+                            type: object
+                            additionalProperties: false
+                            required:
+                            - IdentifierValue
+                            properties:
+                              IdentifierValue:
+                                type: string
+                                maxLength: 50
+                                minLength: 1
+        required: true
+      responses:
+        '200':
+          $ref: '#/components/responses/PartyReferenceDataDirectoryEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      x-spp-observed-http-statuses:
+      - 200
+      - 400
+  /PartyReferenceDataDirectory/{partyreferencedatadirectoryid}/Update:
+    put:
+      tags:
+      - CR - PartyReferenceDataDirectoryEntry
+      summary: UpCR Update details about the customer's directory entry
+      description: 'UpCR Update details about the customer''s directory entry
+
+
+        ServPP applies the local bank-core profile described in the accompanying differences table.'
+      operationId: Update
+      parameters:
+      - $ref: '#/components/parameters/partyreferencedatadirectoryid'
+      - name: X-As-Of
+        in: header
+        required: false
+        description: Business or lookup date in YYYY-MM-DD.
+        schema:
+          type: string
+          format: date
+      requestBody:
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/PartyReferenceDataDirectoryEntry'
+              - type: object
+                additionalProperties: false
+                required:
+                - PartyReference
+                - PartyType
+                properties:
+                  PartyReference:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - PartyIdentification
+                    - PartyName
+                    properties:
+                      PartyIdentification:
+                        type: object
+                        additionalProperties: false
+                        required:
+                        - PartyIdentification
+                        properties:
+                          PartyIdentification:
+                            type: object
+                            additionalProperties: false
+                            required:
+                            - IdentifierValue
+                            properties:
+                              IdentifierValue:
+                                type: string
+                                maxLength: 50
+                                minLength: 1
+                      PartyName:
+                        type: object
+                        additionalProperties: false
+                        required:
+                        - Name
+                        properties:
+                          Name:
+                            type: string
+                            maxLength: 50
+                            minLength: 1
+                  PartyType:
+                    type: string
+                    maxLength: 50
+                    minLength: 1
+        required: true
+      responses:
+        '200':
+          $ref: '#/components/responses/PartyReferenceDataDirectoryEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      x-spp-observed-http-statuses:
+      - 200
+      - 400
+  /PartyReferenceDataDirectory/{partyreferencedatadirectoryid}/Retrieve:
+    get:
+      tags:
+      - CR - PartyReferenceDataDirectoryEntry
+      summary: ReCR Retrieve details about a customer directory entry
+      description: 'ReCR Retrieve details about a customer directory entry
+
+
+        ServPP applies the local bank-core profile described in the accompanying differences table.'
+      operationId: Retrieve
+      parameters:
+      - $ref: '#/components/parameters/partyreferencedatadirectoryid'
+      responses:
+        '200':
+          $ref: '#/components/responses/PartyReferenceDataDirectoryEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      x-spp-observed-http-statuses:
+      - 200
+      - 404
+  /PartyReferenceDataDirectory/{partyreferencedatadirectoryid}/Reference/{referenceid}/Update:
+    put:
+      tags:
+      - BQ - Reference
+      summary: UpBQ Update details about a reference entry for the customer
+      description: 'UpBQ Update details about a reference entry for the customer
+
+
+        ServPP applies the local bank-core profile described in the accompanying differences table.'
+      operationId: UpdateReference
+      parameters:
+      - $ref: '#/components/parameters/partyreferencedatadirectoryid'
+      - $ref: '#/components/parameters/referenceid'
+      - name: X-As-Of
+        in: header
+        required: false
+        description: Business or lookup date in YYYY-MM-DD.
+        schema:
+          type: string
+          format: date
+      requestBody:
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/Reference'
+              - type: object
+                additionalProperties: false
+                required:
+                - PartyFullLegalName
+                properties:
+                  PartyFullLegalName:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - Name
+                    properties:
+                      Name:
+                        type: string
+                        maxLength: 50
+                        minLength: 1
+        required: true
+      responses:
+        '200':
+          $ref: '#/components/responses/Reference'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      x-spp-observed-http-statuses:
+      - 200
+      - 400
+      - 404
+  /PartyReferenceDataDirectory/{partyreferencedatadirectoryid}/Reference/{referenceid}/Retrieve:
+    get:
+      tags:
+      - BQ - Reference
+      summary: ReBQ Retrieve details about reference entries in the directory
+      description: 'ReBQ Retrieve details about reference entries in the directory
+
+
+        ServPP applies the local bank-core profile described in the accompanying differences table.'
+      operationId: RetrieveReference
+      parameters:
+      - $ref: '#/components/parameters/partyreferencedatadirectoryid'
+      - $ref: '#/components/parameters/referenceid'
+      responses:
+        '200':
+          $ref: '#/components/responses/Reference'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      x-spp-observed-http-statuses:
+      - 200
+      - 404
+components:
+  schemas:
+    HTTPError:
+      type: object
+      properties:
+        status_code:
+          type: string
+          format: string
+        status:
+          type: string
+          format: string
+        message:
+          type: string
+          format: string
+      description: Status Attributes
+    Involvedparty:
+      type: object
+      properties:
+        PartyReference:
+          type: string
+          description: Reference to a Party who plays a specific role
+          format: Text
+        InvolvementReference:
+          type: string
+          description: Reference to a specific Role that is played by a Party
+          format: Text
+      description: Reference to the customer's employer (company name)
+    Datetimetypevalues:
+      enum:
+      - MaturityDate
+      - InitiatedDate
+      - RequestedDate
+      - ExecutedDate
+      - OpenDate
+      - CloseDate
+      - ExpiryDate
+      - EffectiveDate
+      - CreatingDate
+      - ActivationDate
+      - DeactivationDate
+      - BlockingDate
+      - SendingDate
+      - ValidFromDate
+      - ValidToDate
+      - ReceivingDate
+      - SigningDate
+      - DueDate
+      - ValueDate
+      - FulfillmentDate
+      - EntryDate
+      type: string
+      description: ">\r\n* `MaturityDate` - \r\n* `InitiatedDate` - \r\n* `RequestedDate` - \r\n* `ExecutedDate` - \r\n* `OpenDate`\
+        \ - \r\n* `CloseDate` - \r\n* `ExpiryDate` - \r\n* `EffectiveDate` - \r\n* `CreatingDate` - \r\n* `ActivationDate`\
+        \ - \r\n* `DeactivationDate` - \r\n* `BlockingDate` - \r\n* `SendingDate` - \r\n* `ValidFromDate` - \r\n* `ValidToDate`\
+        \ - \r\n* `ReceivingDate` - \r\n* `SigningDate` - \r\n* `DueDate` - \r\n* `ValueDate` - \r\n* `FulfillmentDate` -\
+        \ \r\n* `EntryDate` - \r\n"
+    Datetime:
+      type: object
+      properties:
+        DateTimeContent:
+          type: string
+          description: The particular date and time point in the progression of time
+          format: Text
+        TimeZoneCode:
+          type: string
+          description: The time zone to which the date time refers.
+          format: Text
+        DaylightSavingIndicator:
+          type: string
+          description: ''
+          format: Text
+        DateTimeType:
+          $ref: '#/components/schemas/Datetimetypevalues'
+      description: ''
+    Datetimeperiod:
+      type: object
+      properties:
+        FromDateTime:
+          $ref: '#/components/schemas/Datetime'
+        ToDateTime:
+          $ref: '#/components/schemas/Datetime'
+      description: Period of time during which the status is valid.
+    Status:
+      type: object
+      properties:
+        StatusReason:
+          type: string
+          description: Specifies the reasons for the status.
+          format: Text
+        StatusDateTime:
+          $ref: '#/components/schemas/Datetime'
+        StatusValidityPeriod:
+          $ref: '#/components/schemas/Datetimeperiod'
+        StatusInvolvedPartyReference:
+          $ref: '#/components/schemas/Involvedparty'
+      description: The tracked status (e.g. under construction or repair, inhabited, vacant).
+    Geographicalareatypevalues:
+      enum:
+      - Continent
+      - Country
+      - State
+      - District
+      - Province
+      - Town
+      - City
+      - Region
+      type: string
+      description: ">\r\n* `Continent` - \r\n* `Country` - \r\n* `State` - \r\n* `District` - \r\n* `Province` - \r\n* `Town`\
+        \ - \r\n* `City` - \r\n* `Region` - \r\n"
+    Identifier:
+      type: object
+      properties:
+        IdentifierValue:
+          type: string
+          description: tThe actual unique code or number (e.g., passport number, drivers license number).
+          format: Value
+        IdentifierIssuerReference:
+          $ref: '#/components/schemas/Involvedparty'
+        IdentifierStartDate:
+          $ref: '#/components/schemas/Datetime'
+        IdentifierEndDate:
+          $ref: '#/components/schemas/Datetime'
+      description: ''
+    Name:
+      type: object
+      properties:
+        Name:
+          type: string
+          description: A name is a word or phrase that constitutes the distinctive designation of a person, place, thing or
+            concept. (UN/CEFAT)
+          format: DataType
+      description: Name (label) of the location. (ISO20022)
+    Location:
+      type: object
+      properties:
+        LocationDescription:
+          type: string
+          description: A description of the property, particularly if it has landmark characteristics.
+          format: Text
+        LocationDateTime:
+          $ref: '#/components/schemas/Datetime'
+        LocationStatus:
+          $ref: '#/components/schemas/Status'
+        LocationType:
+          $ref: '#/components/schemas/Geographicalareatypevalues'
+        LocationZoningType:
+          type: string
+          description: The planning or zoning status (e.g. residential, commercial, industrial).
+          format: Text
+        LocationNeighborhoodType:
+          type: string
+          description: The general purpose and neighborhood of the property  (e.g. residential, industrial, commercial).
+          format: Text
+        LocationConstructionType:
+          type: string
+          description: The construction approach for a property at the location (e.g. era and architecture as might be used
+            in valuation).
+          format: Text
+        LocationOccupancyType:
+          type: string
+          description: The type of occupancy (e.g. residency, business, retail, entertainment).
+          format: Text
+        LocationValue:
+          type: string
+          description: The estimated (book) value of the property at the location - rental and purchase as appropriate.
+          format: Value
+        LocationCapacity:
+          type: string
+          description: An indication of the size or scale of the property where appropriate (e.g. 4 bedroom, 600 seat auditorium,
+            40 cover restaurant).
+          format: Text
+        LocationIdentification:
+          $ref: '#/components/schemas/Identifier'
+        LocationAddress:
+          type: string
+          description: Reference to the address of location
+          format: Text
+        LocationName:
+          $ref: '#/components/schemas/Name'
+        LocationTimeZone:
+          type: string
+          description: Local time zone.
+          format: Text
+      description: ''
+    Date:
+      type: object
+      properties:
+        DateContent:
+          type: string
+          description: ''
+          format: Text
+      description: Date on which the agreement was signed by all parties. (ISO20022)
+    Partytypevalues:
+      enum:
+      - Person
+      - Organisation
+      type: string
+      description: ">\r\n* `Person` - Human entity, as distinguished from a corporate entity (which is sometimes referred\
+        \ to as an 'artificial person'). ISO20022\r\n* `Organisation` - Organised structure that is set up for a particular\
+        \ purpose. For example, a business, government body, department, charity, or financial institution. ISO20022\r\n"
+    Partyidentificationtypevalues:
+      enum:
+      - Taxidentificationnumber
+      - Nationalregistrationnumber
+      - Registrationauthorityidentification
+      - LEI(LegalEntityIdentifier)
+      - Alienregistrationnumber
+      - Passportnumber
+      - Taxexemptidentificationnumber
+      - Corporateidentification
+      - Driverlicensenumber
+      - Foreigninvestmentidentitynumber
+      - Socialsecuritynumber
+      - Identitycardnumber
+      - Concat
+      - Nationalregistrationidentificationnumber
+      type: string
+      description: ">\r\n* `Taxidentificationnumber` - Number assigned by a tax authority to an entity.\r\n* `Nationalregistrationnumber`\
+        \ - Number assigned by a national registration authority to an entity. In Singapore this is known as the NRIC. (ISO20022)\r\
+        \n* `Registrationauthorityidentification` - An identifier for the Legal Entity in a business registry in the jurisdiction\
+        \ of legal registration, or in the appropriate registration authority. (ISO20022)\r\n* `LEI(LegalEntityIdentifier)`\
+        \ - \r\n* `Alienregistrationnumber` - Number assigned by a government agency to identify foreign nationals.\r\n* `Passportnumber`\
+        \ - Number assigned by a passport authority.\r\n* `Taxexemptidentificationnumber` - Number assigned to a tax exempt\
+        \ entity.\r\n* `Corporateidentification` - Number assigned to a corporate entity.\r\n* `Driverlicensenumber` - Number\
+        \ assigned to a driver's license.\r\n* `Foreigninvestmentidentitynumber` - Number assigned to a foreign investor (other\
+        \ than the alien number).\r\n* `Socialsecuritynumber` - Number assigned by a social security agency.\r\n* `Identitycardnumber`\
+        \ - Number assigned by a national authority to an identity card.\r\n* `Concat` - Number assigned by an issuer to identify\
+        \ a customer via the concatenation of the birthdate and characters of the first name and surname.\r\n* `Nationalregistrationidentificationnumber`\
+        \ - National registration identification number. In Singapore this is known as the NRIC.\r\n"
+    Partyidentification:
+      type: object
+      properties:
+        PartyIdentificationType:
+          $ref: '#/components/schemas/Partyidentificationtypevalues'
+        PartyIdentification:
+          $ref: '#/components/schemas/Identifier'
+      description: ''
+    Partylegalstructuretypevalues:
+      enum:
+      - Individual
+      - CommunityInterestCompany
+      - CharitableIncorporatedOrganisation
+      - Co-Operative
+      - Charity
+      - GeneralPartnership
+      - LimitedLiabilityPartnership
+      - ScottishLimitedPartnership
+      - LimitedPartnership
+      - PrivateLimitedCompany
+      - PublicLimitedCompany
+      - Sole(SoleTrader)
+      type: string
+      description: ">\r\n* `Individual` - \r\n* `CommunityInterestCompany` - \r\n* `CharitableIncorporatedOrganisation` -\
+        \ \r\n* `Co-Operative` - \r\n* `Charity` - \r\n* `GeneralPartnership` - \r\n* `LimitedLiabilityPartnership` - \r\n\
+        * `ScottishLimitedPartnership` - \r\n* `LimitedPartnership` - \r\n* `PrivateLimitedCompany` - \r\n* `PublicLimitedCompany`\
+        \ - \r\n* `Sole(SoleTrader)` - \r\n"
+    Industrycode:
+      type: object
+      properties:
+        Industrycode:
+          type: string
+          description: Code to identify economic activities by ISIC (United Nations International Standard Industrial Classification
+            of all Economic Activities).
+          format: DataType
+      description: Economical activity of Party (ISO20022)
+    Party:
+      type: object
+      properties:
+        PartyName:
+          $ref: '#/components/schemas/Name'
+        PartyType:
+          $ref: '#/components/schemas/Partytypevalues'
+        PartyDateTime:
+          $ref: '#/components/schemas/Datetime'
+        PartyIdentification:
+          $ref: '#/components/schemas/Partyidentification'
+        PartyLegalStructureType:
+          $ref: '#/components/schemas/Partylegalstructuretypevalues'
+        PartyActivityIndicator:
+          $ref: '#/components/schemas/Industrycode'
+      description: ''
+    Financialdocumenttypevalues:
+      enum:
+      - Meteredserviceinvoice
+      - Creditnoterelatedtofinancialadjustment
+      - Debitnoterelatedtofinancialadjustment
+      - Commercialinvoice
+      - Creditnote
+      - Debitnote
+      - Hireinvoice
+      - Selfbilledinvoice
+      - Remittanceadvicemessage
+      - Relatedpaymentinstruction
+      - Commercialcontract
+      - Foreignexchangedealreference
+      - Statementofaccount
+      - Dispatchadvice
+      - Purchaseorder
+      - Structuredcommunicationreference
+      - Billoflading
+      - Voucher
+      - Accountreceivableopenitem
+      - Tradeservicesutilitytransaction
+      - Cashierreceipt
+      - Customerreceipt
+      - Journal
+      - Salereceipt
+      type: string
+      description: ">\r\n* `Meteredserviceinvoice` - Document is an invoice claiming payment for the supply of metered services,\
+        \ for example gas or electricity supplied to a fixed meter.\r\n* `Creditnoterelatedtofinancialadjustment` - Document\
+        \ is a credit note for the final amount settled for a commercial transaction.\r\n* `Debitnoterelatedtofinancialadjustment`\
+        \ - Document is a debit note for the final amount settled for a commercial transaction.\r\n* `Commercialinvoice` -\
+        \ Document is an invoice.\r\n* `Creditnote` - Document is a credit note.\r\n* `Debitnote` - Document is a debit note.\r\
+        \n* `Hireinvoice` - Document is an invoice for the hiring of human resources or renting goods or equipment.\r\n* `Selfbilledinvoice`\
+        \ - Document is an invoice issued by the debtor.\r\n* `Remittanceadvicemessage` - Document is a remittance advice\
+        \ sent separately from the current transaction.\r\n* `Relatedpaymentinstruction` - Document is a linked payment instruction\
+        \ to which the current payment instruction is related, for example, in a cover scenario.\r\n* `Commercialcontract`\
+        \ - Document is an agreement between the parties, stipulating the terms and conditions of the delivery of goods or\
+        \ services.\r\n* `Foreignexchangedealreference` - Document is a pre-agreed or pre-arranged foreign exchange transaction\
+        \ to which the payment transaction refers.\r\n* `Statementofaccount` - Document is a statement of the transactions\
+        \ posted to the debtor's account at the supplier.\r\n* `Dispatchadvice` - Document is a dispatch advice.\r\n* `Purchaseorder`\
+        \ - Document is a purchase order.\r\n* `Structuredcommunicationreference` - Document is a structured communication\
+        \ reference provided by the creditor to identify the referred transaction.\r\n* `Billoflading` - Document is a shipping\
+        \ notice.\r\n* `Voucher` - Document is an electronic payment document.\r\n* `Accountreceivableopenitem` - Document\
+        \ is a payment that applies to a specific source document.\r\n* `Tradeservicesutilitytransaction` - Document is a\
+        \ transaction identifier as assigned by the Trade Services Utility.\r\n* `Cashierreceipt` - When the Sale system print\
+        \ the Cashier copy of the Payment receipt.\r\n* `Customerreceipt` - When the Sale System requires   the POI system\
+        \ to print the Customer receipt.\r\n* `Journal` - When the POI or the Sale System wants to store a message on the\
+        \ journal printer or electronic journal of the Sale Terminal (it is sometimes a Sale Logging/Journal Printer).\r\n\
+        * `Salereceipt` - When the Sale System requires the POI system to print the Sale receipt.\r\n"
+    Documentdatetimetypevalues:
+      enum:
+      - CreationDate
+      - CapturingDate
+      - VersionDate
+      - ValueDate
+      - IssueDate
+      type: string
+      description: ">\r\n* `CreationDate` - \r\n* `CapturingDate` - \r\n* `VersionDate` - \r\n* `ValueDate` - \r\n* `IssueDate`\
+        \ - \r\n"
+    Document:
+      type: object
+      properties:
+        DocumentIdentification:
+          $ref: '#/components/schemas/Identifier'
+        DocumentVersion:
+          type: string
+          description: ''
+          format: Number
+        DocumentType:
+          $ref: '#/components/schemas/Financialdocumenttypevalues'
+        DocumentStatus:
+          $ref: '#/components/schemas/Status'
+        DocumentDateTime:
+          $ref: '#/components/schemas/Datetime'
+        DocumentName:
+          $ref: '#/components/schemas/Name'
+        DocumentDateTimeType:
+          $ref: '#/components/schemas/Documentdatetimetypevalues'
+        DocumentPurpose:
+          type: string
+          description: Specifies the function of the document. (ISO20022)
+          format: Text
+        DocumentFormat:
+          type: string
+          description: ''
+          format: Text
+        DocumentSubject:
+          type: string
+          description: ''
+          format: Text
+        DocumentDescription:
+          type: string
+          description: ''
+          format: Text
+        DocumentValidityPeriod:
+          $ref: '#/components/schemas/Datetimeperiod'
+      description: ''
+    Partydocumenttypevalues:
+      enum:
+      - WorkDocument
+      - CertificationDocument
+      - PersonalDocument
+      type: string
+      description: ">\r\n* `WorkDocument` - \r\n* `CertificationDocument` - \r\n* `PersonalDocument` - \r\n"
+    PartyDocument:
+      type: object
+      properties:
+        PartyReference:
+          $ref: '#/components/schemas/Party'
+        DocumentReference:
+          $ref: '#/components/schemas/Document'
+        PartyDocumentType:
+          $ref: '#/components/schemas/Partydocumenttypevalues'
+      description: Details about and extracted from government issued documents (e.g. driving license/passport details)
+    Directoryentrydatetypevalues:
+      enum:
+      - OpenDate
+      - RefreshDate
+      type: string
+      description: ">\r\n* `OpenDate` - \r\n* `RefreshDate` - \r\n"
+    DocumentDirectoryEntry:
+      type: object
+      properties:
+        DocumentDirectoryEntryIdentification:
+          type: string
+          description: Identification allowing the retrieval of a document from a Document Directory
+          format: String
+        DirectoryEntryDateType:
+          $ref: '#/components/schemas/Directoryentrydatetypevalues'
+        DirectoryEntryDate:
+          $ref: '#/components/schemas/Date'
+        DirectoryEntryStatus:
+          $ref: '#/components/schemas/Status'
+      description: The document reference for associated documents
+    Countrycode:
+      type: object
+      properties:
+        Countrycode:
+          type: string
+          description: Code to identify a country, a dependency, or another area of particular geopolitical interest, on the
+            basis of country names obtained from the United Nations (ISO 3166, Alpha-2 code).
+          format: DataType
+      description: Identifies a nation with its own government (ISO 3166).
+    Country:
+      type: object
+      properties:
+        NationalRegulatoryAuthority:
+          $ref: '#/components/schemas/Involvedparty'
+        CountryName:
+          $ref: '#/components/schemas/Name'
+        CountryCode:
+          $ref: '#/components/schemas/Countrycode'
+      description: The customer nationality and history as appropriate
+    Postaladdresstypevalues:
+      enum:
+      - Business
+      - Correspondence
+      - Deliveryto
+      - Mailto
+      - Pobox
+      - Postal
+      - Residential
+      - Statement
+      type: string
+      description: ">\r\n* `Business` - \r\n* `Correspondence` - \r\n* `Deliveryto` - \r\n* `Mailto` - \r\n* `Pobox` - \r\n\
+        * `Postal` - \r\n* `Residential` - \r\n* `Statement` - \r\n"
+    PostalAddress:
+      type: object
+      properties:
+        AddressType:
+          $ref: '#/components/schemas/Postaladdresstypevalues'
+        AddressLine:
+          type: string
+          description: Information that locates and identifies a specific address, as defined by postal services, that is
+            presented in free format text.
+          format: Text
+        StreetName:
+          $ref: '#/components/schemas/Name'
+        BuildingNumber:
+          type: string
+          description: Number that identifies the position of a building on a street.
+          format: Number
+        PostCode:
+          $ref: '#/components/schemas/Identifier'
+        TownName:
+          $ref: '#/components/schemas/Name'
+        CountrySubDivision:
+          $ref: '#/components/schemas/Geographicalareatypevalues'
+        Country:
+          $ref: '#/components/schemas/Country'
+        Department:
+          type: string
+          description: Identification of a division of a large organisation or building. (ISO20022)
+          format: Text
+        SubDepartment:
+          type: string
+          description: Identification of a sub-division of a large organisation or building. (ISO20022)
+          format: Text
+        AddressDescription:
+          type: string
+          description: ''
+          format: Text
+      description: Their given residential address
+    Contactpointtypevalues:
+      enum:
+      - ElectronicAddress
+      - PostalAddress
+      - PhoneNumber
+      - Socialnetworkaddress
+      type: string
+      description: ">\r\n* `ElectronicAddress` - Address which is accessed by electronic means. ISO20022\r\n* `PostalAddress`\
+        \ - Information that locates and identifies a specific address. ISO20022\r\n* `PhoneNumber` - Collection of information\
+        \ that identifies a phone address. ISO20022\r\n* `Socialnetworkaddress` - A social network such as Facebook, Twitter,\
+        \ etc.\r\n"
+    Partylocationtypevalues:
+      enum:
+      - LocationIsResidentialAddressOfParty
+      - LocationIsDomicileAddressOfParty
+      - LocationIsPlaceOfBirthOfParty
+      - LocationIsWorkAddressOfParty
+      - LocationIsDeliveryPointAddressOfParty
+      - PartyIsOwnerOfLocation
+      - PartyIsOccupierOfLocation
+      - PartyIsAlliancePartnerOfLocation
+      - LocationIsContactPointAddressOfParty
+      type: string
+      description: ">\r\n* `LocationIsResidentialAddressOfParty` - Location from which the affairs of a company are directed\
+        \ or location in which a person resides (the place of a person's home). ISO20022\r\n* `LocationIsDomicileAddressOfParty`\
+        \ - Location in which a person is permanently domiciled (the place of a person's permanent home). ISO20022\r\n* `LocationIsPlaceOfBirthOfParty`\
+        \ - \r\n* `LocationIsWorkAddressOfParty` - \r\n* `LocationIsDeliveryPointAddressOfParty` - \r\n* `PartyIsOwnerOfLocation`\
+        \ - Registered owner or title holder(s) of the property.\r\n* `PartyIsOccupierOfLocation` - \r\n* `PartyIsAlliancePartnerOfLocation`\
+        \ - Reference to the bank alliance partner with some kind of link association to the location (used for location based\
+        \ marketing).\r\n* `LocationIsContactPointAddressOfParty` - \r\n"
+    ContactPoint:
+      type: object
+      properties:
+        ContactPointType:
+          $ref: '#/components/schemas/Contactpointtypevalues'
+        PartyLocationType:
+          $ref: '#/components/schemas/Partylocationtypevalues'
+        LocationReference:
+          $ref: '#/components/schemas/Location'
+        PartyReference:
+          $ref: '#/components/schemas/Party'
+      description: The given email address
+    Politicalexposuretypevalues:
+      enum:
+      - Politicalexposureforeign
+      - Politicalexposuredomestic
+      - Nopoliticalexposure
+      type: string
+      description: ">\r\n* `Politicalexposureforeign` - \r\n* `Politicalexposuredomestic` - \r\n* `Nopoliticalexposure` -\
+        \ \r\n"
+    Partyinvolvementtypevalues:
+      enum:
+      - AgreementInvolvement
+      - PartyInvolvement
+      - ArrangementInvolvement
+      - DesignSpecificationInvolvement
+      - RelationshipInvolvement
+      - LocationInvolvement
+      - BankGuaranteeInvolvement
+      type: string
+      description: ">\r\n* `AgreementInvolvement` - \r\n* `PartyInvolvement` - \r\n* `ArrangementInvolvement` - \r\n* `DesignSpecificationInvolvement`\
+        \ - \r\n* `RelationshipInvolvement` - \r\n* `LocationInvolvement` - \r\n* `BankGuaranteeInvolvement` - \r\n"
+    PartyRole:
+      type: object
+      properties:
+        PartyRoleType:
+          type: string
+          description: ''
+          format: Text
+        PartyRoleName:
+          $ref: '#/components/schemas/Name'
+        PartyRoleValidityPeriod:
+          $ref: '#/components/schemas/Datetimeperiod'
+        PartyInvolvementType:
+          $ref: '#/components/schemas/Partyinvolvementtypevalues'
+      description: The specific role played by the identified officer/employee
+    Reference:
+      type: object
+      properties:
+        PartyLegalEntityReference:
+          $ref: '#/components/schemas/Party'
+        PartyNameSalutation:
+          $ref: '#/components/schemas/Name'
+        GovernmentIssuedIdentityReference:
+          $ref: '#/components/schemas/Partyidentification'
+        GovernmentIssuedDocumentDetails:
+          $ref: '#/components/schemas/PartyDocument'
+        DocumentDirectoryEntryInstanceReference:
+          $ref: '#/components/schemas/DocumentDirectoryEntry'
+        ResidencyStatus:
+          $ref: '#/components/schemas/Status'
+        DateofBirth:
+          $ref: '#/components/schemas/Datetime'
+        Nationality:
+          $ref: '#/components/schemas/Country'
+        ResidentialAddress:
+          $ref: '#/components/schemas/PostalAddress'
+        eMailAddress:
+          $ref: '#/components/schemas/ContactPoint'
+        CellPhoneNumber:
+          $ref: '#/components/schemas/ContactPoint'
+        SocialNetworkContacts:
+          $ref: '#/components/schemas/ContactPoint'
+        PoliticalExposureType:
+          $ref: '#/components/schemas/Politicalexposuretypevalues'
+        PoliticalExposureDescriptionRecord:
+          type: string
+          description: Detail of the customer's political exposure
+          format: Text
+        CorporateCustomerReference:
+          $ref: '#/components/schemas/Involvedparty'
+        CorporateCustomerLegalEntityReference:
+          $ref: '#/components/schemas/Involvedparty'
+        CorporateAddress:
+          $ref: '#/components/schemas/PostalAddress'
+        CompanyOfficerReference:
+          $ref: '#/components/schemas/Involvedparty'
+        CompanyOfficerRole:
+          $ref: '#/components/schemas/PartyRole'
+        CustomerSinceDate:
+          $ref: '#/components/schemas/Datetime'
+        PartyFullLegalName:
+          $ref: '#/components/schemas/Name'
+        PartyLegalStructure:
+          $ref: '#/components/schemas/Partylegalstructuretypevalues'
+        PartyAddress:
+          $ref: '#/components/schemas/PostalAddress'
+        PartyCountryOfResidence:
+          $ref: '#/components/schemas/Country'
+      description: '"An assertion or statement with regard to a concept, a characteristic.
+
+
+        Examples: Product pricing rules, Customer reference details
+
+
+        A descriptor can be atomic or composed."
+
+        Prospect Management'
+    PartyReferenceDataDirectoryEntry:
+      type: object
+      properties:
+        PartyReference:
+          $ref: '#/components/schemas/Party'
+        DirectoryEntryDateType:
+          $ref: '#/components/schemas/Directoryentrydatetypevalues'
+        DirectoryEntryDate:
+          $ref: '#/components/schemas/Datetime'
+        PartyType:
+          $ref: '#/components/schemas/Partytypevalues'
+      description: Capture and maintain reference information about some type of entitity within Party Reference Data Directory.
+  responses:
+    BadRequest:
+      description: BadRequest
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    NotFound:
+      description: NotFound
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    InternalServerError:
+      description: InternalServerError
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HTTPError'
+    PartyReferenceDataDirectoryEntry:
+      description: PartyReferenceDataDirectoryEntry
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PartyReferenceDataDirectoryEntry'
+    Reference:
+      description: Reference
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Reference'
+  parameters:
+    partyreferencedatadirectoryid:
+      name: partyreferencedatadirectoryid
+      in: path
+      required: true
+      style: simple
+      schema:
+        type: string
+    referenceid:
+      name: referenceid
+      in: path
+      required: true
+      style: simple
+      schema:
+        type: string
+x-bian-source:
+  owner: BIAN
+  version: 14.0.0
+  revision: b58bf4c2c300dd018afc084e9bb24b7adaaa3500
+  url: https://raw.githubusercontent.com/bian-official/public/b58bf4c2c300dd018afc084e9bb24b7adaaa3500/release14.0.0/semantic-apis/oas3%20/yamls/PartyReferenceDataDirectory.yaml
+  sha256: fa00cf777731bb1bde3e809563df14caa37896a9e4ac34560ffaf184f8fdda79
+x-spp-profile:
+  batch: 1
+  version: '1.0'
+  description: A party has one primary identifier and one maintained reference in this profile. Control takes OPEN or CLOSED
+    in X-Control. Update uses the same primary identifier as the route.
+  differences: PartyReferenceDataDirectory-differences.md

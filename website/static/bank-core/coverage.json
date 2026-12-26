@@ -1,0 +1,211 @@
+{
+  "bian_version": "14.0",
+  "semantic_api_version": "14.0.0",
+  "bian_source_revision": "b58bf4c2c300dd018afc084e9bb24b7adaaa3500",
+  "build_commit": "94f677fa5dc2b613f7b96e4b996bf4fbc8caabbb",
+  "date": "2026-12-15",
+  "http_contract_checks": {
+    "local": 673,
+    "centralized_qservice": 719
+  },
+  "service_domains": {
+    "PartyReferenceDataDirectory": {
+      "name": "Party Reference Data Directory",
+      "status": "live",
+      "implemented": 6,
+      "total_in_14_0": 17,
+      "openapi": "openapi/PartyReferenceDataDirectory.yaml",
+      "differences": "openapi/PartyReferenceDataDirectory-differences.md",
+      "contract_tests": {
+        "local": {
+          "positive": 16,
+          "negative": 9
+        },
+        "centralized_qservice": {
+          "positive": 17,
+          "negative": 9
+        }
+      }
+    },
+    "ProductDirectory": {
+      "name": "Product Directory",
+      "status": "live",
+      "implemented": 7,
+      "total_in_14_0": 16,
+      "openapi": "openapi/ProductDirectory.yaml",
+      "differences": "openapi/ProductDirectory-differences.md",
+      "contract_tests": {
+        "local": {
+          "positive": 71,
+          "negative": 11
+        },
+        "centralized_qservice": {
+          "positive": 74,
+          "negative": 11
+        }
+      }
+    },
+    "PositionKeeping": {
+      "name": "Position Keeping",
+      "status": "live",
+      "implemented": 5,
+      "total_in_14_0": 7,
+      "openapi": "openapi/PositionKeeping.yaml",
+      "differences": "openapi/PositionKeeping-differences.md",
+      "contract_tests": {
+        "local": {
+          "positive": 51,
+          "negative": 45
+        },
+        "centralized_qservice": {
+          "positive": 55,
+          "negative": 48
+        }
+      }
+    },
+    "FinancialAccounting": {
+      "name": "Financial Accounting",
+      "status": "live",
+      "implemented": 5,
+      "total_in_14_0": 7,
+      "openapi": "openapi/FinancialAccounting.yaml",
+      "differences": "openapi/FinancialAccounting-differences.md",
+      "contract_tests": {
+        "local": {
+          "positive": 53,
+          "negative": 47
+        },
+        "centralized_qservice": {
+          "positive": 57,
+          "negative": 50
+        }
+      }
+    },
+    "CurrentAccount": {
+      "name": "Current Account",
+      "status": "live",
+      "implemented": 17,
+      "total_in_14_0": 34,
+      "openapi": "openapi/CurrentAccount.yaml",
+      "differences": "openapi/CurrentAccount-differences.md",
+      "contract_tests": {
+        "local": {
+          "positive": 72,
+          "negative": 27
+        },
+        "centralized_qservice": {
+          "positive": 85,
+          "negative": 32
+        }
+      }
+    },
+    "PaymentOrderInitiation": {
+      "name": "Payment Order Initiation",
+      "status": "live",
+      "implemented": 4,
+      "total_in_14_0": 7,
+      "openapi": "openapi/PaymentOrderInitiation.yaml",
+      "differences": "openapi/PaymentOrderInitiation-differences.md",
+      "contract_tests": {
+        "local": {
+          "positive": 20,
+          "negative": 9
+        },
+        "centralized_qservice": {
+          "positive": 24,
+          "negative": 9
+        }
+      }
+    },
+    "SavingsAccount": {
+      "name": "Savings Account",
+      "status": "live",
+      "implemented": 17,
+      "total_in_14_0": 34,
+      "openapi": "openapi/SavingsAccount.yaml",
+      "differences": "openapi/SavingsAccount-differences.md",
+      "contract_tests": {
+        "local": {
+          "positive": 69,
+          "negative": 29
+        },
+        "centralized_qservice": {
+          "positive": 70,
+          "negative": 29
+        }
+      }
+    },
+    "TermDeposit": {
+      "name": "Term Deposit",
+      "status": "live",
+      "implemented": 13,
+      "total_in_14_0": 35,
+      "openapi": "openapi/TermDeposit.yaml",
+      "differences": "openapi/TermDeposit-differences.md",
+      "contract_tests": {
+        "local": {
+          "positive": 46,
+          "negative": 22
+        },
+        "centralized_qservice": {
+          "positive": 46,
+          "negative": 22
+        }
+      }
+    },
+    "ConsumerLoan": {
+      "name": "Consumer Loan",
+      "status": "live",
+      "implemented": 11,
+      "total_in_14_0": 29,
+      "openapi": "openapi/ConsumerLoan.yaml",
+      "differences": "openapi/ConsumerLoan-differences.md",
+      "contract_tests": {
+        "local": {
+          "positive": 36,
+          "negative": 19
+        },
+        "centralized_qservice": {
+          "positive": 37,
+          "negative": 21
+        }
+      }
+    },
+    "CreditCard": {
+      "name": "Credit Card",
+      "status": "live",
+      "implemented": 2,
+      "total_in_14_0": 28,
+      "openapi": "openapi/CreditCard.yaml",
+      "differences": "openapi/CreditCard-differences.md",
+      "contract_tests": {
+        "local": {
+          "positive": 6,
+          "negative": 15
+        },
+        "centralized_qservice": {
+          "positive": 6,
+          "negative": 17
+        }
+      }
+    },
+    "PaymentOrder": {
+      "name": "Payment Order",
+      "status": "internal",
+      "implemented": 0,
+      "total_in_14_0": null,
+      "openapi": null,
+      "differences": "openapi/PaymentOrder-differences.md",
+      "contract_tests": null
+    },
+    "PaymentExecution": {
+      "name": "Payment Execution",
+      "status": "internal",
+      "implemented": 0,
+      "total_in_14_0": null,
+      "openapi": null,
+      "differences": "openapi/PaymentExecution-differences.md",
+      "contract_tests": null
+    }
+  }
+}
