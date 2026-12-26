@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 
-S++ Community is the full compiler, Apache-2.0, with no account and no metering, including production use. ServPP is a developer platform and SDK for S++. Membership plans cover three things under one allowance: AI-assisted conversion of COBOL or Java to S++, AI-assisted S++ development, and compiling the Enterprise edition modules under your account. Conversion projects include our COBOL-to-Java/S++ toolkit, which runs the original programs as the answer key; it is not sold separately ([how conversion works](/conversion/#toolkit)).
+S++ Community is the full compiler, Apache-2.0, with no account and no metering, including production use. ServPP is a developer platform and SDK for S++. Membership plans cover three things under one allowance: AI-assisted conversion of COBOL or Java to S++, AI-assisted S++ development, and compiling the Enterprise edition modules under your account. Conversion projects include our COBOL-to-Java/S++ toolkit, which runs the original programs as the answer key; it is not sold separately ([how conversion works](/conversion/#toolkit)). We sell software and tooling only: we do not process payments or hold funds, and the banking and trading demos use simulated data.
 
 ## Converting a system? Start with one program.
 
