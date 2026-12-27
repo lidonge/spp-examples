@@ -154,13 +154,8 @@ atomic calculate reconcileInvoice(Invoice) {
         decimal(20,0,DOWN) residual = target - group.wholeCents.sum;
         decimal(20,0) direction = residual.sign;
         for (Line item : group) {
-            int ahead = 0;
-            for (Line peer : group) {
-                if (peer.remainder * direction > item.remainder * direction
-                        || (peer.remainder == item.remainder && peer.tieRank < item.tieRank)) {
-                    ahead += 1;
-                }
-            }
+            int ahead = group[remainder * direction > item.remainder * direction
+                || (remainder == item.remainder && tieRank < item.tieRank)].length;
             item.tax = item.wholeCents + (ahead < residual.abs ? direction : 0);
             if (item.pricing == Pricing.INCLUSIVE) {
                 item.net = item.gross - item.tax;
