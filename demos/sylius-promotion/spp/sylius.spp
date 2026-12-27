@@ -211,11 +211,9 @@ atomic calculate orderDiscount(Cart, Item[], Unit[], Promo, Action) {
         while (true) {
             decimal(20,0) total = items[inSet].base.sum;
             decimal(20,0) remainder = amount;
-            for (Item it : items) {
-                if (it.inSet) {
-                    it.share = it.base != 0 ? it.base * amount / total : 0;
-                    remainder -= it.share;
-                }
+            for (Item it : items[inSet]) {
+                it.share = it.base != 0 ? it.base * amount / total : 0;
+                remainder -= it.share;
             }
             decimal(20,0) count = remainder == amount ? 0 : remainder.abs;
             for (Item it : items) {
@@ -281,16 +279,10 @@ atomic calculate unitDiscount(Item[], Unit[], Taxon[], TaxonFilter[], ProductFil
         boolean byTaxon = taxonFilters[actionNo == action.ordinal].exists;
         boolean byProduct = productFilters[actionNo == action.ordinal].exists;
         for (Item it : items) {
-            it.filtered = !action.hasMin || it.unitPrice >= action.priceMin;
-            if (action.hasMax && it.unitPrice > action.priceMax) {
-                it.filtered = false;
-            }
-            if (byTaxon && !taxons[itemNo == it.ordinal && wanted].exists) {
-                it.filtered = false;
-            }
-            if (byProduct && !productFilters[actionNo == action.ordinal && code == it.product].exists) {
-                it.filtered = false;
-            }
+            it.filtered = (!action.hasMin || it.unitPrice >= action.priceMin)
+                && !(action.hasMax && it.unitPrice > action.priceMax)
+                && (!byTaxon || taxons[itemNo == it.ordinal && wanted].exists)
+                && (!byProduct || productFilters[actionNo == action.ordinal && code == it.product].exists);
         }
         if (items[filtered].exists) {
             promo.applied = true;
