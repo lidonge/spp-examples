@@ -95,7 +95,7 @@ atomic check checkShippable(Order) {
 }
 
 atomic check checkCancellable(Order) {
-    require(order.status != OrderStatus.PAID && order.status != OrderStatus.SHIPPED, RejectionCode.CANCEL_AFTER_PAYMENT);
+    require(order.status not in {OrderStatus.PAID, OrderStatus.SHIPPED}, RejectionCode.CANCEL_AFTER_PAYMENT);
 }
 
 atomic check checkTotalRange(Order) {
@@ -144,7 +144,7 @@ atomic calculate cancelRejectedStock(Order, OrderLine[], RejectedProduct[]) {
         order.status = OrderStatus.CANCELLED;
         order.descriptionKind = DescriptionKind.STOCK_REJECTED;
         for (OrderLine line : orderLines) {
-            line.stockRejected = rejectedProducts[productNumber == line.productNumber].length > 0;
+            line.stockRejected = rejectedProducts[productNumber == line.productNumber].exists;
         }
     }
 }

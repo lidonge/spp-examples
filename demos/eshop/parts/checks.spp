@@ -15,7 +15,7 @@ atomic check checkShippable(Order) {
 }
 
 atomic check checkCancellable(Order) {
-    require(order.status != OrderStatus.PAID && order.status != OrderStatus.SHIPPED, RejectionCode.CANCEL_AFTER_PAYMENT);
+    require(order.status not in {OrderStatus.PAID, OrderStatus.SHIPPED}, RejectionCode.CANCEL_AFTER_PAYMENT);
 }
 
 atomic check checkTotalRange(Order) {
