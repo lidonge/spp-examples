@@ -97,8 +97,29 @@ check_carddemo() {
     if [[ $full == 1 ]]; then
         local u="${CARDDEMO_UPSTREAM:-$D/carddemo/.pilot-scratch/upstream}"
         [[ -d "$u/.git" ]] || git clone -q https://github.com/aws-samples/aws-mainframe-modernization-carddemo "$u" || return 1
-        (cd "$D/carddemo" && UPSTREAM_DIR="$u" web/build-demo.sh "$D/carddemo/.pilot-scratch/web-out")
+        (cd "$D/carddemo" && UPSTREAM_DIR="$u" web/build-demo.sh "$D/carddemo/.pilot-scratch/web-out") || return 1
+        smoke_carddemo_web "$D/carddemo/.pilot-scratch/web-out" || return 1
     fi
+}
+
+# Start the built CardDemo server on a free port and sign on once: the build alone does not run the
+# server's start-up checks (source map, classpath resources).
+smoke_carddemo_web() {
+    local out="$1" port pid base sid rc=1 i
+    port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
+    PORT="$port" "$out/start.sh" > "$logs/carddemo-web.log" 2>&1 &
+    pid=$!
+    base="http://127.0.0.1:$port/demo/carddemo/api"
+    for i in $(seq 60); do curl -fs -o /dev/null "http://127.0.0.1:$port/demo/carddemo/" && break; kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+    sid="$(curl -fs -X POST "$base/session" -H 'Content-Type: application/json' -d '{}' | python3 -c 'import sys, json; print(json.load(sys.stdin)["session"])' 2>/dev/null)"
+    if [[ -n "$sid" ]] && curl -fs -X POST "$base/op/signon" -H 'Content-Type: application/json' -H "X-Demo-Session: $sid" \
+            -d '{"userId":"USER0001","password":"PASSWORD"}' | grep -q '"outcome":"Authenticated"'; then
+        rc=0
+    else
+        echo "CardDemo web smoke failed; server log: $logs/carddemo-web.log" >&2
+    fi
+    kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+    return $rc
 }
 
 check_genapp() {
