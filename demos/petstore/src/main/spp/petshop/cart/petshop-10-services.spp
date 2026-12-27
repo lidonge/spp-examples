@@ -23,28 +23,17 @@ atomic calculate addCartProduct(Goods, Cart, CartAdditionAgreement) {
             previousQuantity = line.quantity;
         }
     }
-    CartLine added = new CartLine();
-    added.buyer = cart.buyer;
-    added.goods = goods;
-    added.quantity = previousQuantity + cartAdditionAgreement.quantity;
-    result += added;
+    result += {
+        buyer: cart.buyer, goods: goods, quantity: previousQuantity + cartAdditionAgreement.quantity
+    };
     cart.lines = result;
 }
 
 atomic calculate setCartProductQuantity(Goods, Cart, CartQuantityAgreement) {
-    CartLine[] result = new CartLine[] {
+    removeCartProduct(goods, cart);
+    cart.lines += {
+        buyer: cart.buyer, goods: goods, quantity: cartQuantityAgreement.quantity
     };
-    for (CartLine line : cart.lines) {
-        if (line.goods.sku != goods.sku) {
-            result += line.copy;
-        }
-    }
-    CartLine added = new CartLine();
-    added.buyer = cart.buyer;
-    added.goods = goods;
-    added.quantity = cartQuantityAgreement.quantity;
-    result += added;
-    cart.lines = result;
 }
 
 atomic calculate removeCartProduct(Goods, Cart) {

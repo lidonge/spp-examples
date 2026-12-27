@@ -1,15 +1,9 @@
 domain petshop;
 
 atomic check checkCartAdditionAgreementInput(CartAdditionAgreement) {
-    require(
-        cartAdditionAgreement.quantity != null && cartAdditionAgreement.quantity > 0,
-        RejectionCode.INVALID_QUANTITY
-    );
+    require(cartAdditionAgreement.quantity > 0, RejectionCode.INVALID_QUANTITY);
 }
 
 atomic check checkCartQuantityAgreementInput(CartQuantityAgreement) {
-    require(
-        cartQuantityAgreement.quantity != null && cartQuantityAgreement.quantity > 0,
-        RejectionCode.INVALID_QUANTITY
-    );
+    require(cartQuantityAgreement.quantity > 0, RejectionCode.INVALID_QUANTITY);
 }
