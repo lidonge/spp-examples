@@ -66,15 +66,11 @@ const int TransactionAddIdWidthFactor = 10000000;
 
 atomic calculate selectTransactionAddKey(TransactionAddKey, TransactionAddPlan) {
     if (transactionAddKey.accountPresent) {
-        transactionAddPlan.outcome = TransactionAddOutcome.FIND_ACCOUNT;
-        if (!transactionAddKey.accountNumeric) {
-            transactionAddPlan.outcome = TransactionAddOutcome.INVALID_ACCOUNT;
-        }
+        transactionAddPlan.outcome = transactionAddKey.accountNumeric
+            ? TransactionAddOutcome.FIND_ACCOUNT : TransactionAddOutcome.INVALID_ACCOUNT;
     } else if (transactionAddKey.cardPresent) {
-        transactionAddPlan.outcome = TransactionAddOutcome.FIND_CARD;
-        if (!transactionAddKey.cardNumeric) {
-            transactionAddPlan.outcome = TransactionAddOutcome.INVALID_CARD;
-        }
+        transactionAddPlan.outcome = transactionAddKey.cardNumeric
+            ? TransactionAddOutcome.FIND_CARD : TransactionAddOutcome.INVALID_CARD;
     } else {
         transactionAddPlan.outcome = TransactionAddOutcome.MISSING_KEY;
     }
@@ -143,23 +139,14 @@ atomic calculate planTransactionAdd(TransactionAddFacts, TransactionAddPlan) {
     transactionAddPlan.normalizeAmount = false;
     transactionAddPlan.amount = 0;
     transactionAddPlan.transactionId = 0;
+    boolean byAccount = transactionAddFacts.route == TransactionAddOutcome.FIND_ACCOUNT;
     if (transactionAddFacts.lookup == TransactionAddLookup.MISSING) {
-        if (transactionAddFacts.route == TransactionAddOutcome.FIND_ACCOUNT) {
-            transactionAddPlan.outcome = TransactionAddOutcome.MISSING_ACCOUNT;
-        } else {
-            transactionAddPlan.outcome = TransactionAddOutcome.MISSING_CARD;
-        }
+        transactionAddPlan.outcome = byAccount ? TransactionAddOutcome.MISSING_ACCOUNT : TransactionAddOutcome.MISSING_CARD;
     } else if (transactionAddFacts.lookup == TransactionAddLookup.FAILED) {
-        if (transactionAddFacts.route == TransactionAddOutcome.FIND_ACCOUNT) {
-            transactionAddPlan.outcome = TransactionAddOutcome.ACCOUNT_LOOKUP_ERROR;
-        } else {
-            transactionAddPlan.outcome = TransactionAddOutcome.CARD_LOOKUP_ERROR;
-        }
+        transactionAddPlan.outcome = byAccount ? TransactionAddOutcome.ACCOUNT_LOOKUP_ERROR : TransactionAddOutcome.CARD_LOOKUP_ERROR;
     } else if (transactionAddFacts.copyLast && transactionAddFacts.browse != TransactionAddLookup.FOUND) {
-        transactionAddPlan.outcome = TransactionAddOutcome.BROWSE_ERROR;
-        if (transactionAddFacts.browse == TransactionAddLookup.MISSING) {
-            transactionAddPlan.outcome = TransactionAddOutcome.BROWSE_MISSING;
-        }
+        transactionAddPlan.outcome = transactionAddFacts.browse == TransactionAddLookup.MISSING
+            ? TransactionAddOutcome.BROWSE_MISSING : TransactionAddOutcome.BROWSE_ERROR;
     }
 }
 
