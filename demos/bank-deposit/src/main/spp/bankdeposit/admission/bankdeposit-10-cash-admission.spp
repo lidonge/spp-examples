@@ -114,44 +114,29 @@ atomic calculate assessCashAdmission(
     if (accountEligibility.lastTransactionDate == businessDay.date) {
         admissionDecision.dayCashTotal += accountEligibility.cashDepositedToday;
     }
-    boolean applies = cashChannel.teller
-        && cashChannel.channel != "AGS"
-        && cashChannel.transactionId != "FL0658000"
-        && cashChannel.transactionId != "FL0655400"
-        && cashChannel.transactionId != "FL0659302"
-        && cashChannel.transactionId != "FL0659304"
-        && cashChannel.transactionId != "FL0659306"
-        && cashChannel.transactionId != "FL0659308";
+    boolean applies = cashChannel.teller && cashChannel.channel != "AGS" && cashChannel.transactionId not in {
+        "FL0658000", "FL0655400", "FL0659302", "FL0659304", "FL0659306", "FL0659308"
+    };
     if (applies) {
-        boolean warningBusiness = cashChannel.businessCode == "SA0"
-            || cashChannel.businessCode == "TD0"
-            || cashChannel.businessCode == "CR0"
-            || cashChannel.businessCode == "FS0";
+        boolean warningBusiness = cashChannel.businessCode in {
+            "SA0", "TD0", "CR0", "FS0"
+        };
         if (warningBusiness
             && cashAuthorizationPolicy.warningThreshold > 0
             && admissionDecision.dayCashTotal > cashAuthorizationPolicy.warningThreshold) {
             admissionDecision.warningCode = "F0554";
         }
         if (depositRequest.amount > cashAuthorizationPolicy.tellerLimit) {
-            if (cashChannel.transactionFamily == "XT01821" && depositRequest.currency == "USD") {
-                if (depositRequest.amount > cashAuthorizationPolicy.specialUsdLevelB) {
-                    if (depositRequest.amount > cashAuthorizationPolicy.specialUsdLevelA) {
-                        admissionDecision.requiredLevel = AuthorizationLevel.A;
-                        admissionDecision.authorizationCode = "A8147";
-                    } else {
-                        admissionDecision.requiredLevel = AuthorizationLevel.B;
-                        admissionDecision.authorizationCode = "B7006";
-                    }
-                }
-            } else {
-                if (depositRequest.amount > cashAuthorizationPolicy.levelAMultiplier
-                    * cashAuthorizationPolicy.tellerLimit) {
-                    admissionDecision.requiredLevel = AuthorizationLevel.A;
-                    admissionDecision.authorizationCode = "A8147";
-                } else {
-                    admissionDecision.requiredLevel = AuthorizationLevel.B;
-                    admissionDecision.authorizationCode = "B7000";
-                }
+            boolean specialUsd = cashChannel.transactionFamily == "XT01821"
+                && depositRequest.currency == "USD";
+            if (!specialUsd || depositRequest.amount > cashAuthorizationPolicy.specialUsdLevelB) {
+                boolean levelA = (specialUsd
+                    && depositRequest.amount > cashAuthorizationPolicy.specialUsdLevelA)
+                    || (!specialUsd
+                    && depositRequest.amount > cashAuthorizationPolicy.levelAMultiplier
+                    * cashAuthorizationPolicy.tellerLimit);
+                admissionDecision.requiredLevel = levelA ? AuthorizationLevel.A : AuthorizationLevel.B;
+                admissionDecision.authorizationCode = levelA ? "A8147" : specialUsd ? "B7006" : "B7000";
             }
         }
     }
@@ -159,15 +144,8 @@ atomic calculate assessCashAdmission(
         || authorizationEvidence.grantedLevel == AuthorizationLevel.A
         || (admissionDecision.requiredLevel == AuthorizationLevel.B
         && authorizationEvidence.grantedLevel == AuthorizationLevel.B);
-    if (!admissionDecision.executable) {
-        admissionDecision.status = AdmissionStatus.PENDING_AUTHORIZATION;
-    } else {
-        if (admissionDecision.warningCode != BLANK) {
-            admissionDecision.status = AdmissionStatus.WARNING;
-        } else {
-            admissionDecision.status = AdmissionStatus.READY;
-        }
-    }
+    AdmissionStatus ready = admissionDecision.warningCode != BLANK ? AdmissionStatus.WARNING : AdmissionStatus.READY;
+    admissionDecision.status = admissionDecision.executable ? ready : AdmissionStatus.PENDING_AUTHORIZATION;
 }
 
 atomic check checkCashAuthorization(AdmissionDecision) {
