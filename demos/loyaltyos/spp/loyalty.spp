@@ -205,10 +205,8 @@ atomic calculate planExpire(Wallet) {
         wallet.activityDeadline = (wallet.lastActivity != null && wallet.lastActivity > wallet.changeDay
             ? wallet.lastActivity : wallet.changeDay) + wallet.months months;
         if (wallet.activityDeadline <= wallet.today) {
-            for (Lot lot : wallet.lots) {
-                if (lot.pointsBefore > 0) {
-                    wallet.moves += {debit: lot.bucketCode, credit: BANK, points: lot.pointsBefore};
-                }
+            for (Lot lot : wallet.lots[pointsBefore > 0]) {
+                wallet.moves += {debit: lot.bucketCode, credit: BANK, points: lot.pointsBefore};
             }
             wallet.entries += {kind: TxKind.EXPIRE, amount: wallet.balanceBefore, balanceAfter: 0, settled: true};
         }
