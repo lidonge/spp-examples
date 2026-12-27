@@ -283,9 +283,7 @@ atomic calculate cartTotals(Cart) {
     cart.pendingDifference = 0;
     if (cart.transactionTotal != null) {
         decimal(100,60,HALF_UP) pending = cart.total - cart.returnRequestedTotal - cart.transactionTotal;
-        if (pending.abs > epsilon) {
-            cart.pendingDifference = pending;
-        }
+        cart.pendingDifference = pending.abs > epsilon ? pending : 0;
     }
 }
 
