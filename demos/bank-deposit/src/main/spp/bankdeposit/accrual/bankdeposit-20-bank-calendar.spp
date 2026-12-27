@@ -31,12 +31,9 @@ atomic check checkBankDate(BankDate) {
 
 atomic check checkBankDays(BankDate, PeriodEnd, InterestCalendar) {
     require(start.epochDay <= end.epochDay, RejectionCode.E1175);
-    require(
-        interestCalendar.convention == "ACT"
-            || interestCalendar.convention == "360365"
-            || interestCalendar.convention == "360360",
-        RejectionCode.EEC28
-    );
+    require(interestCalendar.convention in {
+        "ACT", "360365", "360360"
+    }, RejectionCode.EEC28);
 }
 
 atomic calculate calculateInterestProduct(InterestPeriod, InterestProduct) {

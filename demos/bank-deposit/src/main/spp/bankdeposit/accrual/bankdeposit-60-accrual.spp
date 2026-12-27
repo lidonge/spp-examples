@@ -31,10 +31,7 @@ atomic calculate prepareAccrualDates(DepositAccrualState, BusinessDay, BankDate,
 }
 
 atomic calculate prepareNormalAccrualPeriod(DepositAccount, DepositInterestPolicy, InterestPeriod) {
-    normal.amount = 0;
-    if (depositInterestPolicy.normalEnabled) {
-        normal.amount = depositAccount.interestBase;
-    }
+    normal.amount = depositInterestPolicy.normalEnabled ? depositAccount.interestBase : 0;
     normal.unit = depositInterestPolicy.normalUnit;
 }
 
@@ -100,12 +97,9 @@ atomic check checkAccrualDates(
         RejectionCode.EE374
     );
     require(depositAccrualState.lastProductDate <= businessDay.date, RejectionCode.E1175);
-    require(
-        interestCalendar.convention == "ACT"
-            || interestCalendar.convention == "360365"
-            || interestCalendar.convention == "360360",
-        RejectionCode.EEC28
-    );
+    require(interestCalendar.convention in {
+        "ACT", "360365", "360360"
+    }, RejectionCode.EEC28);
     require(
         agreementTerm.effectiveDate == 0
             || (agreementTerm.effectiveDate != null
@@ -187,14 +181,8 @@ atomic calculate calculateDepositAccrual(
     );
     depositAccrualPlan.normalIncrement = products.normalProduct;
     depositAccrualPlan.agreementIncrement = products.bandProduct;
-    depositAccrualPlan.principalDays = 0;
-    depositAccrualPlan.interestDays = 0;
-    if (depositAccount.overdraftPrincipal < 0) {
-        depositAccrualPlan.principalDays = depositAccrualPlan.overdraftDays;
-    }
-    if (depositAccount.overdraftInterest < 0) {
-        depositAccrualPlan.interestDays = depositAccrualPlan.overdraftDays;
-    }
+    depositAccrualPlan.principalDays = depositAccount.overdraftPrincipal < 0 ? depositAccrualPlan.overdraftDays : 0;
+    depositAccrualPlan.interestDays = depositAccount.overdraftInterest < 0 ? depositAccrualPlan.overdraftDays : 0;
 }
 
 readonly Scenario previewDepositAccrual(
