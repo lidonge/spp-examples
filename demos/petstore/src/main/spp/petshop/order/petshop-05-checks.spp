@@ -1,20 +1,11 @@
 domain petshop;
 
 atomic check checkQuotationInput(Cart, Goods[]) {
-    require(cart.lines != null, RejectionCode.EMPTY_CART);
-    int count = 0;
+    require(cart.lines.exists, RejectionCode.EMPTY_CART);
     for (CartLine line : cart.lines) {
-        require(line != null && line.quantity != null && line.quantity > 0, RejectionCode.INVALID_QUANTITY);
-        boolean found = false;
-        for (Goods product : goodss) {
-            if (product.sku == line.goods.sku) {
-                found = true;
-            }
-        }
-        require(found, RejectionCode.PRODUCT_UNAVAILABLE);
-        count += 1;
+        require(line != null && line.quantity > 0, RejectionCode.INVALID_QUANTITY);
+        require(goodss[sku == line.goods.sku].exists, RejectionCode.PRODUCT_UNAVAILABLE);
     }
-    require(count > 0, RejectionCode.EMPTY_CART);
 }
 
 atomic check checkUnpaidCancellationAgreementInput(UnpaidCancellationAgreement) {
@@ -40,9 +31,7 @@ atomic check checkOrderReservation(ShopOrder, StockLine[]) {
             if (stock.goods.sku == line.goods.sku) {
                 int needed = 0;
                 for (OrderLine ordered : shopOrder.lines) {
-                    if (ordered.goods.sku == line.goods.sku) {
-                        needed += ordered.quantity;
-                    }
+                    needed += ordered.goods.sku == line.goods.sku ? ordered.quantity : 0;
                 }
                 require(stock.available >= needed, RejectionCode.INSUFFICIENT_STOCK);
                 found = true;

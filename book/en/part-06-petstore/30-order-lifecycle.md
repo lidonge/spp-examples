@@ -16,14 +16,8 @@ The quotation for this order is:
 The rule is in the [calculations file](../../../demos/petstore/src/main/spp/petshop/order/petshop-20-calculations.spp). The discount and shipping part reads:
 
 ```spp
-    shopOrder.discount = 0;
-    if (buyer.tier == MemberTier.VIP) {
-        shopOrder.discount = (shopOrder.subtotal * 0.1).roundHalfUp(2);
-    }
-    shopOrder.shipping = 8;
-    if (shopOrder.subtotal - shopOrder.discount >= 100) {
-        shopOrder.shipping = 0;
-    }
+    shopOrder.discount = buyer.tier == MemberTier.VIP ? (shopOrder.subtotal * 0.1).roundHalfUp(2) : 0;
+    shopOrder.shipping = shopOrder.subtotal - shopOrder.discount >= 100 ? 0 : 8;
     shopOrder.total = (shopOrder.subtotal - shopOrder.discount + shopOrder.shipping).roundHalfUp(2);
 ```
 

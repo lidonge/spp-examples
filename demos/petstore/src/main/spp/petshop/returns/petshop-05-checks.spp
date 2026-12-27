@@ -15,9 +15,7 @@ atomic check checkSoldInventory(ShopOrder, StockLine[]) {
             if (stock.goods.sku == line.goods.sku) {
                 int needed = 0;
                 for (OrderLine ordered : shopOrder.lines) {
-                    if (ordered.goods.sku == line.goods.sku) {
-                        needed += ordered.quantity;
-                    }
+                    needed += ordered.goods.sku == line.goods.sku ? ordered.quantity : 0;
                 }
                 require(stock.sold >= needed, RejectionCode.SOLD_STOCK_MISSING);
                 found = true;
