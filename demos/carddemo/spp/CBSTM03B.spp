@@ -21,16 +21,12 @@ atomic calculate planStatementFile(StatementFileRequest, StatementFilePlan) {
         statementFilePlan.action = StatementFileAction.OPEN_INPUT;
     } else if (statementFileRequest.operation == StatementFileOperation.CLOSE) {
         statementFilePlan.action = StatementFileAction.CLOSE_INPUT;
-    } else if (statementFileRequest.operation == StatementFileOperation.READ_NEXT) {
-        if (statementFileRequest.file == StatementFile.TRANSACTION ||
-            statementFileRequest.file == StatementFile.CROSS_REFERENCE) {
-            statementFilePlan.action = StatementFileAction.READ_NEXT;
-        }
-    } else if (statementFileRequest.operation == StatementFileOperation.READ_KEY) {
-        if (statementFileRequest.file == StatementFile.CUSTOMER ||
-            statementFileRequest.file == StatementFile.ACCOUNT) {
-            statementFilePlan.action = StatementFileAction.READ_KEY;
-        }
+    } else if (statementFileRequest.operation == StatementFileOperation.READ_NEXT
+            && statementFileRequest.file in {StatementFile.TRANSACTION, StatementFile.CROSS_REFERENCE}) {
+        statementFilePlan.action = StatementFileAction.READ_NEXT;
+    } else if (statementFileRequest.operation == StatementFileOperation.READ_KEY
+            && statementFileRequest.file in {StatementFile.CUSTOMER, StatementFile.ACCOUNT}) {
+        statementFilePlan.action = StatementFileAction.READ_KEY;
     }
 }
 

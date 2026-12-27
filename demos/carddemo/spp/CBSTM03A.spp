@@ -24,11 +24,8 @@ const int StatementTotalWidthFactor = 100;
 
 atomic calculate planStatementStep(StatementFacts, StatementState, StatementPlan) {
     if (statementFacts.step == StatementStep.FIRST_TRANSACTION) {
-        if (statementFacts.readOk && !statementFacts.eof) {
-            statementPlan.outcome = StatementOutcome.READY;
-        } else {
-            statementPlan.outcome = StatementOutcome.TRANSACTION_READ_ERROR;
-        }
+        statementPlan.outcome = statementFacts.readOk && !statementFacts.eof
+            ? StatementOutcome.READY : StatementOutcome.TRANSACTION_READ_ERROR;
     } else if (statementFacts.step == StatementStep.CROSS_REFERENCE) {
         if (statementFacts.eof) {
             statementPlan.outcome = StatementOutcome.DONE;
