@@ -119,7 +119,7 @@ final class Sources {
                     """);
 
     private static final Pattern DECLARATION = Pattern.compile(
-            "^\\s*(?:(?:readonly\\s+)?Scenario\\s+\\w+|atomic\\s+(?:calculate|query))\\s+(\\w+)\\s*\\(");
+            "^\\s*(?:(?:readonly\\s+)?Scenario|atomic\\s+(?:calculate|query))\\s+(\\w+)\\s*[(=]");
 
     private final Map<String, ObjectNode> descriptions = new HashMap<>();
     private final Map<String, byte[]> listings = new HashMap<>();
