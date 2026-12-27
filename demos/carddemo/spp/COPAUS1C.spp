@@ -32,11 +32,7 @@ Contract DeclineReasonResult {
 }
 
 atomic calculate decideFraudAction(FraudState, FraudRequest) {
-    if (fraudState.fraudFlag == "F") {
-        fraudRequest.action = FraudAction.REMOVE_FRAUD;
-    } else {
-        fraudRequest.action = FraudAction.REPORT_FRAUD;
-    }
+    fraudRequest.action = fraudState.fraudFlag == "F" ? FraudAction.REMOVE_FRAUD : FraudAction.REPORT_FRAUD;
 }
 
 atomic calculate resolveFraudOutcome(FraudResultFacts, FraudResult) {

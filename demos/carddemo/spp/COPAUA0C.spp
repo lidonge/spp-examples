@@ -60,30 +60,17 @@ const long TimeComplementBase = 999999999;
 const int MillisecondsPerSecond = 1000;
 
 atomic calculate decideAuthorization(AuthorizationFacts, AuthorizationDecision) {
-    boolean declined = false;
-    if (authorizationFacts.summaryKnown) {
-        declined = authorizationFacts.amountCents
-            > authorizationFacts.summaryLimitCents - authorizationFacts.summaryBalanceCents;
-    } else if (authorizationFacts.accountKnown) {
-        declined = authorizationFacts.amountCents
-            > authorizationFacts.accountLimitCents - authorizationFacts.accountBalanceCents;
-    } else {
-        declined = true;
-    }
+    boolean declined = authorizationFacts.summaryKnown
+        ? authorizationFacts.amountCents > authorizationFacts.summaryLimitCents - authorizationFacts.summaryBalanceCents
+        : authorizationFacts.accountKnown
+            ? authorizationFacts.amountCents > authorizationFacts.accountLimitCents - authorizationFacts.accountBalanceCents
+            : true;
+    boolean unknown = !authorizationFacts.cardKnown || !authorizationFacts.accountKnown || !authorizationFacts.customerKnown;
     authorizationDecision.approved = !declined;
-    if (declined) {
-        authorizationDecision.responseCode = ResponseCodeDeclined;
-        authorizationDecision.approvedCents = 0;
-        if (!authorizationFacts.cardKnown || !authorizationFacts.accountKnown || !authorizationFacts.customerKnown) {
-            authorizationDecision.reason = ReasonUnknownParty;
-        } else {
-            authorizationDecision.reason = ReasonInsufficientFunds;
-        }
-    } else {
-        authorizationDecision.responseCode = ResponseCodeApproved;
-        authorizationDecision.approvedCents = authorizationFacts.amountCents;
-        authorizationDecision.reason = ReasonApproved;
-    }
+    authorizationDecision.responseCode = declined ? ResponseCodeDeclined : ResponseCodeApproved;
+    authorizationDecision.approvedCents = declined ? 0 : authorizationFacts.amountCents;
+    authorizationDecision.reason = !declined ? ReasonApproved
+        : unknown ? ReasonUnknownParty : ReasonInsufficientFunds;
 }
 
 take SummaryPosting as SummaryTotals { mapsame; }

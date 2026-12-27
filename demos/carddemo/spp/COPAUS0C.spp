@@ -46,13 +46,8 @@ Contract PageMoveResult {
 }
 
 atomic calculate validateAccountEntry(AccountEntry, AccountEntryResult) {
-    if (accountEntry.blank) {
-        accountEntryResult.outcome = AccountEntryOutcome.MISSING;
-    } else if (!accountEntry.numeric) {
-        accountEntryResult.outcome = AccountEntryOutcome.NOT_NUMERIC;
-    } else {
-        accountEntryResult.outcome = AccountEntryOutcome.ACCEPTED;
-    }
+    accountEntryResult.outcome = accountEntry.blank ? AccountEntryOutcome.MISSING
+        : !accountEntry.numeric ? AccountEntryOutcome.NOT_NUMERIC : AccountEntryOutcome.ACCEPTED;
 }
 
 atomic calculate resolveSelection(SelectionFacts, SelectionResult) {
@@ -83,11 +78,7 @@ atomic calculate resolveSelection(SelectionFacts, SelectionResult) {
     selectionResult.row = row;
     selectionResult.action = SelectionAction.NO_SELECTION;
     if (row > 0 && present) {
-        if (selector == "S" || selector == "s") {
-            selectionResult.action = SelectionAction.OPEN_DETAIL;
-        } else {
-            selectionResult.action = SelectionAction.INVALID_SELECTION;
-        }
+        selectionResult.action = selector ~= "S" ? SelectionAction.OPEN_DETAIL : SelectionAction.INVALID_SELECTION;
     }
 }
 
