@@ -3,16 +3,12 @@
 domain genapp;
 
 atomic calculate decideLGDPOL01(EntryFacts, EntryDecision) {
+    decideLGAPOL01;
     if (entryDecision.decision == Decision.CONTINUE) {
-        if (entryFacts.areaLength < PolicyHeaderLength) {
+        entryDecision.uppercaseRequest = true;
+        if (entryFacts.requestKind == RequestKind.OTHER) {
             entryDecision.decision = Decision.RETURN;
-            entryDecision.returnCode = ReturnCode.SHORT_AREA;
-        } else {
-            entryDecision.uppercaseRequest = true;
-            if (entryFacts.requestKind == RequestKind.OTHER) {
-                entryDecision.decision = Decision.RETURN;
-                entryDecision.returnCode = ReturnCode.UNSUPPORTED;
-            }
+            entryDecision.returnCode = ReturnCode.UNSUPPORTED;
         }
     }
 }
