@@ -18,20 +18,16 @@ atomic calculate initializePaidCancellationAgreement(Buyer, Merchant, ShopOrder,
 
 atomic calculate prepareUnpaidCancellationAgreementReceipt(ShopOrder, UnpaidCancellationAgreement) {
     unpaidCancellationAgreement.order = shopOrder;
-    unpaidCancellationAgreement.receipt = new Receipt();
-    unpaidCancellationAgreement.receipt.order = shopOrder;
-    unpaidCancellationAgreement.receipt.buyer = shopOrder.buyer;
-    unpaidCancellationAgreement.receipt.status = ReceiptStatus.COMPLETED;
-    unpaidCancellationAgreement.receipt.orderStatus = shopOrder.status;
+    Receipt slip = new Receipt();
+    unpaidCancellationAgreement.receipt = slip;
+    preparePurchaseReceipt(shopOrder, slip);
 }
 
 atomic calculate preparePaidCancellationAgreementReceipt(ShopOrder, PaidCancellationAgreement) {
     paidCancellationAgreement.order = shopOrder;
-    paidCancellationAgreement.receipt = new Receipt();
-    paidCancellationAgreement.receipt.order = shopOrder;
-    paidCancellationAgreement.receipt.buyer = shopOrder.buyer;
-    paidCancellationAgreement.receipt.status = ReceiptStatus.COMPLETED;
-    paidCancellationAgreement.receipt.orderStatus = shopOrder.status;
+    Receipt slip = new Receipt();
+    paidCancellationAgreement.receipt = slip;
+    preparePurchaseReceipt(shopOrder, slip);
 }
 
 atomic calculate preparePurchaseReceipt(ShopOrder, Receipt) {

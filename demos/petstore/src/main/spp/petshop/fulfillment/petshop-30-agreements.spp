@@ -14,18 +14,14 @@ atomic calculate initializeDeliveryAgreement(Buyer, ShopOrder, DeliveryAgreement
 
 atomic calculate prepareShipmentAgreementReceipt(ShopOrder, ShipmentAgreement) {
     shipmentAgreement.order = shopOrder;
-    shipmentAgreement.receipt = new Receipt();
-    shipmentAgreement.receipt.order = shopOrder;
-    shipmentAgreement.receipt.buyer = shopOrder.buyer;
-    shipmentAgreement.receipt.status = ReceiptStatus.COMPLETED;
-    shipmentAgreement.receipt.orderStatus = shopOrder.status;
+    Receipt slip = new Receipt();
+    shipmentAgreement.receipt = slip;
+    preparePurchaseReceipt(shopOrder, slip);
 }
 
 atomic calculate prepareDeliveryAgreementReceipt(ShopOrder, DeliveryAgreement) {
     deliveryAgreement.order = shopOrder;
-    deliveryAgreement.receipt = new Receipt();
-    deliveryAgreement.receipt.order = shopOrder;
-    deliveryAgreement.receipt.buyer = shopOrder.buyer;
-    deliveryAgreement.receipt.status = ReceiptStatus.COMPLETED;
-    deliveryAgreement.receipt.orderStatus = shopOrder.status;
+    Receipt slip = new Receipt();
+    deliveryAgreement.receipt = slip;
+    preparePurchaseReceipt(shopOrder, slip);
 }

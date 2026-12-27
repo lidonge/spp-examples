@@ -6,11 +6,9 @@ atomic calculate initializeReturnRequestAgreement(Buyer, ShopOrder, ReturnReques
 }
 
 atomic calculate prepareReturnRequestReceipt(ShopOrder, ReturnRequestAgreement) {
-    returnRequestAgreement.Receipt = new Receipt();
-    returnRequestAgreement.Receipt.order = shopOrder;
-    returnRequestAgreement.Receipt.buyer = shopOrder.buyer;
-    returnRequestAgreement.Receipt.status = ReceiptStatus.COMPLETED;
-    returnRequestAgreement.Receipt.orderStatus = shopOrder.status;
+    Receipt slip = new Receipt();
+    returnRequestAgreement.Receipt = slip;
+    preparePurchaseReceipt(shopOrder, slip);
 }
 
 atomic calculate initializeReturnRefundAgreement(Buyer, Merchant, ShopOrder, ReturnRefundAgreement) {
@@ -24,9 +22,7 @@ atomic calculate initializeReturnRefundAgreement(Buyer, Merchant, ShopOrder, Ret
 
 atomic calculate prepareReturnRefundAgreementReceipt(ShopOrder, ReturnRefundAgreement) {
     returnRefundAgreement.order = shopOrder;
-    returnRefundAgreement.receipt = new Receipt();
-    returnRefundAgreement.receipt.order = shopOrder;
-    returnRefundAgreement.receipt.buyer = shopOrder.buyer;
-    returnRefundAgreement.receipt.status = ReceiptStatus.COMPLETED;
-    returnRefundAgreement.receipt.orderStatus = shopOrder.status;
+    Receipt slip = new Receipt();
+    returnRefundAgreement.receipt = slip;
+    preparePurchaseReceipt(shopOrder, slip);
 }

@@ -10,9 +10,7 @@ atomic calculate initializePaymentAgreement(Buyer, Merchant, ShopOrder, PaymentA
 
 atomic calculate preparePaymentAgreementReceipt(ShopOrder, PaymentAgreement) {
     paymentAgreement.order = shopOrder;
-    paymentAgreement.receipt = new Receipt();
-    paymentAgreement.receipt.order = shopOrder;
-    paymentAgreement.receipt.buyer = shopOrder.buyer;
-    paymentAgreement.receipt.status = ReceiptStatus.COMPLETED;
-    paymentAgreement.receipt.orderStatus = shopOrder.status;
+    Receipt slip = new Receipt();
+    paymentAgreement.receipt = slip;
+    preparePurchaseReceipt(shopOrder, slip);
 }
