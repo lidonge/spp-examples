@@ -92,7 +92,7 @@ atomic calculate dailyCandidate(Schedule) {
 
 // nth weekday of the month (or weekday of the nth week when forceWeek) for the month of trial, or the month after.
 atomic calculate monthlyCandidate(Schedule) {
-    Date firstOfMonth = Date(schedule.trial.year, schedule.trial.month, 1);
+    Date firstOfMonth = schedule.trial.monthStart;
     Pickup lead = schedule.days[0];
     int sameDay = lead.day.iso;
     int head = schedule.orders[0];
@@ -118,10 +118,7 @@ atomic calculate monthlyCandidate(Schedule) {
 // monthDay is "m/d" or "mm/dd" (as strptime reads it); a day the month lacks in 1900 (so also 02/29) is a configuration error.
 atomic calculate annualCandidate(Schedule) {
     String text = schedule.monthDay;
-    int cut = 2;
-    if (text != null && text.length >= 3 && text<1> == SEPARATOR) {
-        cut = 1;
-    }
+    int cut = text != null && text.length >= 3 && text<1> == SEPARATOR ? 1 : 2;
     if (text == null || text.length < cut + 2 || text.length > cut + 3 || text<cut> != SEPARATOR
             || !text<0:cut>.isDigital || !text<cut + 1:>.isDigital
             || !isDate(1900, #text<0:cut>, #text<cut + 1:>)) {
