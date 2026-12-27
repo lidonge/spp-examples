@@ -1,13 +1,8 @@
 atomic calculate assessInventory(Stay, RoomNight[]) {
     stay.sellable = stay.physicalFree;
     for (RoomNight bucket : roomNights) {
-        long occupied = 0;
-        for (ExistingStay booking : stay.existing) {
-            if ((booking.arrival <= bucket.night && bucket.night < booking.departure)
-                    || (booking.departure <= booking.arrival && bucket.night == booking.arrival)) {
-                occupied += 1;
-            }
-        }
+        long occupied = stay.existing[(arrival <= bucket.night && bucket.night < departure)
+            || (departure <= arrival && bucket.night == arrival)].length;
         bucket.left = max(0, bucket.capacity - bucket.groupHeld - occupied);
         stay.sellable = min(stay.sellable, bucket.left);
     }

@@ -30,6 +30,4 @@ atomic calculate priceStay(Quote) {
     quote.roomTotal = subtotal;
 }
 
-readonly Scenario quoteStay(Quote) {
-    priceStay;
-}
+readonly Scenario quoteStay = priceStay;

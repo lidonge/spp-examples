@@ -8,12 +8,8 @@ atomic calculate calculateFolio(Folio) {
     folio.paymentsTotal = folio.payments.amount.sum;
 
     decimal(22,8) raw = folio.chargesTotal + folio.taxTotal;
-    folio.adjustment = 0;
-    if (folio.closed) {
-        folio.adjustment = folio.savedAdjustment;
-    } else if (folio.roundTotal) {
-        folio.adjustment = raw.roundHalfUp(4).roundHalfUp(2) - raw;
-    }
+    folio.adjustment = folio.closed ? folio.savedAdjustment
+        : folio.roundTotal ? raw.roundHalfUp(4).roundHalfUp(2) - raw : 0;
     folio.grandTotal = raw + folio.adjustment;
 }
 

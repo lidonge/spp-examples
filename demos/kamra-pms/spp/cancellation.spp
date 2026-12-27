@@ -9,16 +9,9 @@ atomic calculate estimateFee(Cancellation) {
         cancel.tierDays = cancel.daysBefore;
         cancel.chargePercent = 100;
     } else if (cancel.hasTier) {
-        Tier selected = cancel.tiers[0];
-        for (Tier tier : cancel.tiers) {
-            if ((tier.threshold <= cancel.daysBefore
-                    && (selected.threshold > cancel.daysBefore || tier.threshold > selected.threshold))
-                    || (selected.threshold > cancel.daysBefore && tier.threshold < selected.threshold)) {
-                selected = tier;
-            }
-        }
-        cancel.tierDays = selected.threshold;
-        cancel.chargePercent = selected.percent;
+        Tier[] eligible = cancel.tiers[threshold <= cancel.daysBefore];
+        cancel.tierDays = eligible.exists ? eligible.threshold.max : cancel.tiers.threshold.min;
+        cancel.chargePercent = cancel.tiers[threshold == cancel.tierDays].first.percent;
     }
 
     if (cancel.hasTier) {
@@ -35,6 +28,4 @@ atomic calculate estimateFee(Cancellation) {
     }
 }
 
-readonly Scenario quoteCancellation(Cancellation) {
-    estimateFee;
-}
+readonly Scenario quoteCancellation = estimateFee;
