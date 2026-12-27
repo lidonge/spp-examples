@@ -34,20 +34,18 @@ The policy insert program LGAPDB01 has 595 COBOL lines, including the SQL for fo
 
 ```spp
 atomic calculate decideLGAPDB01(StoreFacts, StoreDecision) {
-    storeDecision.returnCode = ReturnCode.OK;
     storeDecision.applyChanges = false;
-    if (storeFacts.requestKind != RequestKind.MOTOR && storeFacts.requestKind != RequestKind.HOUSE &&
-        storeFacts.requestKind != RequestKind.ENDOWMENT && storeFacts.requestKind != RequestKind.COMMERCIAL) {
+    if (storeFacts.requestKind not in {RequestKind.MOTOR, RequestKind.HOUSE, RequestKind.ENDOWMENT, RequestKind.COMMERCIAL}) {
         storeDecision.returnCode = ReturnCode.UNSUPPORTED;
     } else if ((storeFacts.requestKind == RequestKind.MOTOR && storeFacts.areaLength < MotorLength) ||
-               /* the same length check for House, Endowment and Commercial */) {
+               (storeFacts.requestKind == RequestKind.HOUSE && storeFacts.areaLength < HouseLength) ||
+               (storeFacts.requestKind == RequestKind.ENDOWMENT && storeFacts.areaLength < EndowmentLength) ||
+               (storeFacts.requestKind == RequestKind.COMMERCIAL && storeFacts.areaLength < CommercialLength)) {
         storeDecision.returnCode = ReturnCode.SHORT_AREA;
     } else if (storeFacts.sql == StoreResult.FOREIGN_KEY) {
         storeDecision.returnCode = ReturnCode.MISSING_CUSTOMER;
-    } else if (storeFacts.sql != StoreResult.SUCCESS) {
-        storeDecision.returnCode = ReturnCode.SQL_ERROR;
     } else {
-        storeDecision.applyChanges = true;
+        classifyDbWrite;
     }
 }
 ```

@@ -19,9 +19,6 @@ Role StoreDecision {
 }
 
 atomic calculate classifyDbWrite(StoreFacts, StoreDecision) {
-    storeDecision.returnCode = ReturnCode.OK;
     storeDecision.applyChanges = storeFacts.sql == StoreResult.SUCCESS;
-    if (!storeDecision.applyChanges) {
-        storeDecision.returnCode = ReturnCode.SQL_ERROR;
-    }
+    storeDecision.returnCode = storeDecision.applyChanges ? ReturnCode.OK : ReturnCode.SQL_ERROR;
 }

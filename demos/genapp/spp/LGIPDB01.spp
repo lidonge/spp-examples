@@ -3,17 +3,13 @@
 domain genapp;
 
 atomic calculate decideLGIPDB01(StoreFacts, StoreDecision) {
-    storeDecision.returnCode = ReturnCode.OK;
     storeDecision.applyChanges = false;
-    if (storeFacts.requestKind != RequestKind.MOTOR && storeFacts.requestKind != RequestKind.HOUSE &&
-        storeFacts.requestKind != RequestKind.ENDOWMENT && storeFacts.requestKind != RequestKind.COMMERCIAL) {
+    if (storeFacts.requestKind not in {RequestKind.MOTOR, RequestKind.HOUSE, RequestKind.ENDOWMENT, RequestKind.COMMERCIAL}) {
         storeDecision.returnCode = ReturnCode.UNSUPPORTED;
     } else if (storeFacts.sql == StoreResult.NO_ROW) {
         storeDecision.returnCode = ReturnCode.NO_DATA;
-    } else if (storeFacts.sql != StoreResult.SUCCESS) {
-        storeDecision.returnCode = ReturnCode.SQL_ERROR;
     } else {
-        storeDecision.applyChanges = true;
+        classifyDbWrite;
     }
 }
 
@@ -29,8 +25,5 @@ Role CommercialScan {
 readonly Scenario commercialScanLimit = limitCommercialScan;
 
 atomic calculate limitCommercialScan(CommercialScan) {
-    commercialScan.maximumRows = 0;
-    if (commercialScan.customerScan) {
-        commercialScan.maximumRows = CommercialCustomerScanLimit;
-    }
+    commercialScan.maximumRows = commercialScan.customerScan ? CommercialCustomerScanLimit : 0;
 }

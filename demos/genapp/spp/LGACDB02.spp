@@ -3,10 +3,7 @@
 domain genapp;
 
 atomic calculate decideLGACDB02(StoreFacts, StoreDecision) {
-    storeDecision.returnCode = ReturnCode.OK;
-    if (storeFacts.sql != StoreResult.SUCCESS) {
-        storeDecision.returnCode = ReturnCode.SHORT_AREA;
-    }
+    storeDecision.returnCode = storeFacts.sql == StoreResult.SUCCESS ? ReturnCode.OK : ReturnCode.SHORT_AREA;
 }
 
 readonly Scenario securityInsertResult = decideLGACDB02;

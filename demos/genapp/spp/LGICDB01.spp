@@ -17,12 +17,8 @@ readonly Scenario decodeCustomerKey = selectCustomerKey;
 
 atomic calculate decideLGICDB01(StoreFacts, StoreDecision) {
     storeDecision.applyChanges = storeFacts.sql == StoreResult.SUCCESS;
-    storeDecision.returnCode = ReturnCode.OK;
-    if (storeFacts.sql == StoreResult.NO_ROW || storeFacts.sql == StoreResult.CONFLICT) {
-        storeDecision.returnCode = ReturnCode.NO_DATA;
-    } else if (!storeDecision.applyChanges) {
-        storeDecision.returnCode = ReturnCode.SQL_ERROR;
-    }
+    storeDecision.returnCode = storeFacts.sql in {StoreResult.NO_ROW, StoreResult.CONFLICT}
+        ? ReturnCode.NO_DATA : storeDecision.applyChanges ? ReturnCode.OK : ReturnCode.SQL_ERROR;
 }
 
 readonly Scenario customerInquiryResult = decideLGICDB01;
