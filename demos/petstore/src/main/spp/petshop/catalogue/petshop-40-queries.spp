@@ -19,13 +19,7 @@ atomic calculate prepareProductSelection(Goods) {
 }
 
 atomic calculate filterProducts(Goods, Goods[]) {
-    Goods[] filtered = new Goods[] {
-    };
-    for (Goods product : goodss) {
-        if (goods.category == BLANK || product.category == goods.category) {
-            filtered += product;
-        }
-    }
+    Goods[] filtered = goodss[goods.category == BLANK || category == goods.category];
     goodss = filtered;
 }
 
