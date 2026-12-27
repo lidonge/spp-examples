@@ -257,6 +257,25 @@ def source_page(output, url, title, body, sidebar):
     target.write_text(document)
 
 
+NO_PAYMENTS_NOTE = ('ServPP sells developer software (a language, compiler and conversion tooling). '
+                    'We do not process payments, hold funds or provide financial services; '
+                    'banking and trading examples run on simulated data with play balances.')
+
+
+def stamp_no_payments_note(output):
+    """Every generated page carries the same no-payments statement (pages built by site_pages already have it in the footer)."""
+    note = (f'<div class="footer-note site-note" style="max-width:72rem;margin:2rem auto 1rem;padding:0 1.5rem;'
+            f'font-size:.85rem;opacity:.8"><p>{NO_PAYMENTS_NOTE}</p></div>')
+    for page in output.rglob('*.html'):
+        if 'sources/downloads' in page.as_posix():
+            continue
+        text = page.read_text(encoding='utf-8')
+        if 'We do not process payments, hold funds' in text or '</body>' not in text:
+            continue
+        head, _, tail = text.rpartition('</body>')
+        page.write_text(head + note + '</body>' + tail, encoding='utf-8')
+
+
 def build(source, output):
     subprocess.run([sys.executable, str(BASE.parent / 'tools/check_english_demo_docs.py')], check=True)
     source = source.resolve()
@@ -373,6 +392,7 @@ def build_search_assets(output):
         path.write_text(text)
         node = ET.SubElement(sitemap, f'{{{namespace}}}url')
         ET.SubElement(node, f'{{{namespace}}}loc').text = canonical
+    stamp_no_payments_note(output)
     # Live demos are served by their own apps behind the same domain, not by this static build.
     for relative in LIVE_DEMO_PATHS:
         node = ET.SubElement(sitemap, f'{{{namespace}}}url')
