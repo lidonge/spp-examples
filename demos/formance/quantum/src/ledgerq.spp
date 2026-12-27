@@ -36,26 +36,26 @@ atomic query findReserves(Reserve[]);
 // every position the legs touch, listed once (world is the reserve of each asset)
 atomic calculate keySettlement(Settlement, Ordinary[], Reserve[]) {
     for (Leg leg : settlement.between) {
-        if (ordinaries[address == leg.source && asset == leg.asset].length == 0) {
+        if (ordinaries[address == leg.source && asset == leg.asset].empty) {
             ordinaries += {address: leg.source, asset: leg.asset};
         }
-        if (ordinaries[address == leg.destination && asset == leg.asset].length == 0) {
+        if (ordinaries[address == leg.destination && asset == leg.asset].empty) {
             ordinaries += {address: leg.destination, asset: leg.asset};
         }
     }
     for (Leg leg : settlement.issued) {
-        if (ordinaries[address == leg.destination && asset == leg.asset].length == 0) {
+        if (ordinaries[address == leg.destination && asset == leg.asset].empty) {
             ordinaries += {address: leg.destination, asset: leg.asset};
         }
-        if (reserves[asset == leg.asset].length == 0) {
+        if (reserves[asset == leg.asset].empty) {
             reserves += {address: WORLD, asset: leg.asset};
         }
     }
     for (Leg leg : settlement.burned) {
-        if (ordinaries[address == leg.source && asset == leg.asset].length == 0) {
+        if (ordinaries[address == leg.source && asset == leg.asset].empty) {
             ordinaries += {address: leg.source, asset: leg.asset};
         }
-        if (reserves[asset == leg.asset].length == 0) {
+        if (reserves[asset == leg.asset].empty) {
             reserves += {address: WORLD, asset: leg.asset};
         }
     }
