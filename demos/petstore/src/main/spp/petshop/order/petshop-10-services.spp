@@ -13,16 +13,10 @@ atomic calculate prepareOrderInventory(ShopOrder, StockLine[]) {
     stockLines = new StockLine[] {
     };
     for (OrderLine line : shopOrder.lines) {
-        boolean exists = false;
-        for (StockLine stock : stockLines) {
-            if (stock.goods.sku == line.goods.sku) {
-                exists = true;
-            }
-        }
-        if (!exists) {
-            StockLine stock = new StockLine();
-            stock.goods = line.goods;
-            stockLines += stock;
+        if (stockLines[goods.sku == line.goods.sku].empty) {
+            stockLines += {
+                goods: line.goods
+            };
         }
     }
 }

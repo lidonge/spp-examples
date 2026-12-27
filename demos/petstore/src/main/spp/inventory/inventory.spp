@@ -119,14 +119,12 @@ atomic calculate initializeInventory(Goods[], StockLine[], StockSupply[]) {
     stockSupplys = new StockSupply[] {
     };
     for (Goods product : goodss) {
-        StockLine stock = new StockLine();
-        stock.goods = product;
-
-        stockLines += stock;
-        StockSupply source = new StockSupply();
-        source.goods = product;
-
-        stockSupplys += source;
+        stockLines += {
+            goods: product
+        };
+        stockSupplys += {
+            goods: product
+        };
     }
 }
 
