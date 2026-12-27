@@ -12,13 +12,10 @@ Contract MenuOptionResult {
 }
 
 atomic calculate assessStandardMenuOption(StandardMenuOption, MenuOptionResult) {
-    if (standardMenuOption.option < 1 || standardMenuOption.option > StandardMenuOptionCount) {
-        menuOptionResult.outcome = MenuOptionOutcome.INVALID;
-    } else if (standardMenuOption.option == AuthorizationMenuOption && !standardMenuOption.authorizationInstalled) {
-        menuOptionResult.outcome = MenuOptionOutcome.UNAVAILABLE;
-    } else {
-        menuOptionResult.outcome = MenuOptionOutcome.ACCEPTED;
-    }
+    menuOptionResult.outcome = standardMenuOption.option < 1 || standardMenuOption.option > StandardMenuOptionCount
+        ? MenuOptionOutcome.INVALID
+        : standardMenuOption.option == AuthorizationMenuOption && !standardMenuOption.authorizationInstalled
+            ? MenuOptionOutcome.UNAVAILABLE : MenuOptionOutcome.ACCEPTED;
 }
 
 readonly Scenario validateStandardMenuOption = assessStandardMenuOption;

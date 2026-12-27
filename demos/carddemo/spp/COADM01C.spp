@@ -7,11 +7,8 @@ Role AdminMenuOption {
 }
 
 atomic calculate assessAdminMenuOption(AdminMenuOption, MenuOptionResult) {
-    if (adminMenuOption.option < 1 || adminMenuOption.option > AdminMenuOptionCount) {
-        menuOptionResult.outcome = MenuOptionOutcome.INVALID;
-    } else {
-        menuOptionResult.outcome = MenuOptionOutcome.ACCEPTED;
-    }
+    menuOptionResult.outcome = adminMenuOption.option < 1 || adminMenuOption.option > AdminMenuOptionCount
+        ? MenuOptionOutcome.INVALID : MenuOptionOutcome.ACCEPTED;
 }
 
 readonly Scenario validateAdminMenuOption = assessAdminMenuOption;
