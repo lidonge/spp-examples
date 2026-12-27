@@ -28,13 +28,10 @@ atomic calculate thirty360(Deal) {
         if (feb1) { if (feb2) { d2 = 30; } d1 = 30; }
         if (d2 == 31 && d1 >= 30) { d2 = 30; }
         if (d1 == 31) { d1 = 30; }
-    } else if (c == Counter.T_BOND) {
+    } else if (c in {Counter.T_BOND, Counter.T_NASD}) {
         if (d1 == 31) { d1 = 30; }
         if (d2 == 31 && d1 == 30) { d2 = 30; }
-    } else if (c == Counter.T_NASD) {
-        if (d1 == 31) { d1 = 30; }
-        if (d2 == 31 && d1 >= 30) { d2 = 30; }
-        if (d2 == 31 && d1 < 30) { d2 = 1; m2 += 1; }
+        if (c == Counter.T_NASD && d2 == 31 && d1 < 30) { d2 = 1; m2 += 1; }
     } else {
         if (d1 == 31) { d1 = 30; }
         if (d2 == 31) { d2 = 30; }
