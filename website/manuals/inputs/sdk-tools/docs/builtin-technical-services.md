@@ -410,8 +410,7 @@ Sharing one JDBC connection still serializes access to that connection; enabling
 parallel scheduling is not a promise of parallel SQL on it.
 
 Grouping a SAGA's local work into one transaction and scheduling its writes
-concurrently are separate decisions. A serial group can still run within one
-local transaction.
+concurrently are separate decisions. A serial group can still commit once.
 
 ## LOCAL, SAGA, AT and XA
 
