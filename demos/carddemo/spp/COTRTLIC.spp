@@ -136,15 +136,8 @@ atomic calculate inspectTypeBrowseSelection(TypeBrowseRequest, TypeBrowseState, 
 atomic calculate filterTransactionTypes(TypeBrowseRequest, TransactionTypeRow[], TypeMatchedRows) {
     typeMatchedRows.rows = new TransactionTypeRow[] {};
     for (TransactionTypeRow row : transactionTypeRows) {
-        boolean descriptionMatches = !typeBrowseRequest.descriptionFilterPresent;
-        if (typeBrowseRequest.descriptionFilterPresent) {
-            for (String matchingCode : typeBrowseRequest.descriptionMatches) {
-                if (matchingCode == row.code) {
-                    descriptionMatches = true;
-                    break;
-                }
-            }
-        }
+        boolean descriptionMatches = !typeBrowseRequest.descriptionFilterPresent
+            || row.code in typeBrowseRequest.descriptionMatches;
         if (descriptionMatches && (!typeBrowseRequest.codeFilterPresent
                 || !typeBrowseRequest.codeFilterValid || row.code == typeBrowseRequest.codeFilter)) {
             typeMatchedRows.rows += row;
@@ -209,19 +202,15 @@ atomic calculate reportTypeWriteSuccess(TypeBrowsePlan) {
     typeBrowsePlan.committed = true;
 }
 atomic calculate reportMissingTypeWrite(TypeBrowsePlan) {
-    typeBrowsePlan.diagnostic = TypeBrowseDiagnostic.MISSING_UPDATE;
-    if (typeBrowsePlan.mutation == TypeRowAction.DELETE) {
-        typeBrowsePlan.diagnostic = TypeBrowseDiagnostic.DELETE_FAILED;
-    }
+    typeBrowsePlan.diagnostic = typeBrowsePlan.mutation == TypeRowAction.DELETE
+        ? TypeBrowseDiagnostic.DELETE_FAILED : TypeBrowseDiagnostic.MISSING_UPDATE;
 }
 atomic calculate reportDependentType(TypeBrowsePlan) {
     typeBrowsePlan.diagnostic = TypeBrowseDiagnostic.DEPENDENT_ROWS;
 }
 atomic calculate reportTypeWriteError(TypeBrowsePlan) {
-    typeBrowsePlan.diagnostic = TypeBrowseDiagnostic.UPDATE_FAILED;
-    if (typeBrowsePlan.mutation == TypeRowAction.DELETE) {
-        typeBrowsePlan.diagnostic = TypeBrowseDiagnostic.DELETE_FAILED;
-    }
+    typeBrowsePlan.diagnostic = typeBrowsePlan.mutation == TypeRowAction.DELETE
+        ? TypeBrowseDiagnostic.DELETE_FAILED : TypeBrowseDiagnostic.UPDATE_FAILED;
 }
 
 atomic calculate listForwardTypePage(TypeBrowseState, TypeBrowsePlan, TypeMatchedRows) {
@@ -259,15 +248,13 @@ atomic calculate listForwardTypePage(TypeBrowseState, TypeBrowsePlan, TypeMatche
 
 atomic calculate listPreviousTypePage(TypeBrowseState, TypeBrowsePlan, TypeMatchedRows) {
     TransactionTypeRow[] pageRows = new TransactionTypeRow[] {};
-    int index = 0;
-    for (TransactionTypeRow row : typeMatchedRows.rows) {
-        index += 1;
-        if (index > typeMatchedRows.rows.length - TypeBrowsePageSize) {
-            if (pageRows.length == 0 && typeMatchedRows.rows.length >= TypeBrowsePageSize) {
-                typeBrowseState.firstCode = row.code;
-            }
-            pageRows += row;
-        }
+    int n = typeMatchedRows.rows.length;
+    int start = max(0, n - TypeBrowsePageSize);
+    if (n >= TypeBrowsePageSize) {
+        typeBrowseState.firstCode = typeMatchedRows.rows[start].code;
+    }
+    for (int i = start; i < n; i += 1) {
+        pageRows += typeMatchedRows.rows[i];
     }
     typeBrowseState.rows = pageRows;
     typeBrowseState.hasNext = true;
