@@ -42,10 +42,7 @@ atomic calculate completeUserAdd(UserAddResult) {
     userAddResult.outcome = UserAddOutcome.CREATED;
 }
 atomic calculate classifyUserAddFailure(UserSecurityRow[], UserAddResult) {
-    userAddResult.outcome = UserAddOutcome.WRITE_FAILED;
-    for (UserSecurityRow existing : userSecurityRows) {
-        userAddResult.outcome = UserAddOutcome.DUPLICATE_USER;
-    }
+    userAddResult.outcome = userSecurityRows.exists ? UserAddOutcome.DUPLICATE_USER : UserAddOutcome.WRITE_FAILED;
 }
 
 Scenario addSecurityUser(UserAddFacts, UserSecurityRow, UserSecurityRow[], UserAddResult) {

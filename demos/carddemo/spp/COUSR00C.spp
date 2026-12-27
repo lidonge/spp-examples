@@ -28,10 +28,8 @@ Contract UserBrowsePlan {
 
 const int UserBrowsePageSize = 10;
 const int UserBrowsePageModulus = 100000000;
-const String UppercaseUpdateSelection = "U";
-const String LowercaseUpdateSelection = "u";
-const String UppercaseDeleteSelection = "D";
-const String LowercaseDeleteSelection = "d";
+const String UpdateSelection = "U";
+const String DeleteSelection = "D";
 
 atomic calculate selectUserBrowseAction(UserBrowseFacts, UserBrowsePlan) {
     userBrowsePlan.outcome = UserBrowseOutcome.LISTED;
@@ -42,11 +40,9 @@ atomic calculate selectUserBrowseAction(UserBrowseFacts, UserBrowsePlan) {
     userBrowsePlan.saveLast = false;
     if (userBrowseFacts.direction == UserBrowseDirection.SEARCH) {
         if (userBrowseFacts.selected) {
-            if (userBrowseFacts.selectionCode == UppercaseUpdateSelection
-                || userBrowseFacts.selectionCode == LowercaseUpdateSelection) {
+            if (userBrowseFacts.selectionCode ~= UpdateSelection) {
                 userBrowsePlan.outcome = UserBrowseOutcome.UPDATE_USER;
-            } else if (userBrowseFacts.selectionCode == UppercaseDeleteSelection
-                || userBrowseFacts.selectionCode == LowercaseDeleteSelection) {
+            } else if (userBrowseFacts.selectionCode ~= DeleteSelection) {
                 userBrowsePlan.outcome = UserBrowseOutcome.DELETE_USER;
             } else {
                 userBrowsePlan.outcome = UserBrowseOutcome.INVALID_SELECTION;
@@ -83,10 +79,7 @@ atomic calculate completeUserBrowse(UserBrowseFacts, UserBrowsePlan) {
         int rows = userBrowseFacts.availableRows;
         boolean full = rows >= UserBrowsePageSize;
         boolean more = rows > UserBrowsePageSize;
-        userBrowsePlan.rowCount = rows;
-        if (full) {
-            userBrowsePlan.rowCount = UserBrowsePageSize;
-        }
+        userBrowsePlan.rowCount = min(rows, UserBrowsePageSize);
         if (backward) {
             userBrowsePlan.saveFirst = full;
             userBrowsePlan.saveLast = rows > 0;

@@ -61,10 +61,7 @@ atomic calculate planTransactionBrowse(TransactionBrowseFacts, TransactionBrowse
     } else if (transactionBrowseFacts.startResult == TransactionBrowseStart.FAILED) {
         transactionBrowsePlan.outcome = TransactionBrowseOutcome.BROWSE_ERROR;
     } else if (transactionBrowsePlan.outcome == TransactionBrowseOutcome.LISTED) {
-        transactionBrowsePlan.rowCount = transactionBrowseFacts.availableRows;
-        if (transactionBrowsePlan.rowCount > TransactionBrowsePageSize) {
-            transactionBrowsePlan.rowCount = TransactionBrowsePageSize;
-        }
+        transactionBrowsePlan.rowCount = min(transactionBrowseFacts.availableRows, TransactionBrowsePageSize);
     }
 }
 
