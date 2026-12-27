@@ -41,18 +41,12 @@ atomic calculate validateCardDetail(CardDetailRequest, CardDetailResult, CardMas
     cardDetailResult.holder = null;
     cardDetailResult.expiry = null;
     cardDetailResult.status = null;
-    cardDetailResult.account = CardListZeroAccount;
-    cardDetailResult.card = CardListZeroCard;
-    if (cardDetailRequest.input == CardDetailInput.SELECTED) {
-        cardDetailResult.account = cardDetailRequest.account;
-        cardDetailResult.card = cardDetailRequest.card;
-    } else {
-        if (cardDetailRequest.accountFilter == CardListFilter.VALID) {
-            cardDetailResult.account = cardDetailRequest.account;
-        }
-        if (cardDetailRequest.cardFilter == CardListFilter.VALID) {
-            cardDetailResult.card = cardDetailRequest.card;
-        }
+    boolean selected = cardDetailRequest.input == CardDetailInput.SELECTED;
+    cardDetailResult.account = selected || cardDetailRequest.accountFilter == CardListFilter.VALID
+        ? cardDetailRequest.account : CardListZeroAccount;
+    cardDetailResult.card = selected || cardDetailRequest.cardFilter == CardListFilter.VALID
+        ? cardDetailRequest.card : CardListZeroCard;
+    if (!selected) {
         if (cardDetailRequest.accountFilter == CardListFilter.ABSENT && cardDetailRequest.cardFilter == CardListFilter.ABSENT) {
             cardDetailResult.outcome = CardDetailOutcome.NO_INPUT;
         } else if (cardDetailRequest.accountFilter == CardListFilter.ABSENT) {

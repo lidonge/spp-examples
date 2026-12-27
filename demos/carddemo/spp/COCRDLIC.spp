@@ -49,8 +49,8 @@ const String CardListZeroAccount = "00000000000";
 const String CardListZeroCard = "0000000000000000";
 
 atomic calculate prepareCardList(CardListRequest, CardListCursor, CardListResponse) {
-    cardListResponse.account = CardListZeroAccount;
-    cardListResponse.card = CardListZeroCard;
+    cardListResponse.account = cardListRequest.accountFilter == CardListFilter.VALID ? cardListRequest.account : CardListZeroAccount;
+    cardListResponse.card = cardListRequest.cardFilter == CardListFilter.VALID ? cardListRequest.card : CardListZeroCard;
     cardListResponse.outcome = CardListOutcome.LISTED;
     cardListResponse.rowCount = 0;
     cardListResponse.anchor = CardListEmptyKey;
@@ -58,12 +58,6 @@ atomic calculate prepareCardList(CardListRequest, CardListCursor, CardListRespon
     cardListResponse.descending = false;
     cardListResponse.atStart = false;
 
-    if (cardListRequest.accountFilter == CardListFilter.VALID) {
-        cardListResponse.account = cardListRequest.account;
-    }
-    if (cardListRequest.cardFilter == CardListFilter.VALID) {
-        cardListResponse.card = cardListRequest.card;
-    }
     if (cardListRequest.accountFilter == CardListFilter.INVALID) {
         cardListResponse.outcome = CardListOutcome.INVALID_ACCOUNT;
     } else if (cardListRequest.cardFilter == CardListFilter.INVALID) {
@@ -78,11 +72,7 @@ atomic calculate prepareCardList(CardListRequest, CardListCursor, CardListRespon
             cardListResponse.atStart = cardListCursor.page == 1;
             if (!cardListResponse.atStart) {
                 cardListResponse.descending = true;
-                if (cardListCursor.page == 0) {
-                    cardListCursor.page = 1;
-                } else {
-                    cardListCursor.page = cardListCursor.page - 1;
-                }
+                cardListCursor.page = cardListCursor.page == 0 ? 1 : cardListCursor.page - 1;
                 cardListCursor.lastCard = cardListCursor.firstCard;
                 cardListCursor.lastAccount = cardListCursor.firstAccount;
             }

@@ -78,14 +78,10 @@ atomic calculate routeCardUpdate(CardUpdateFacts, CardUpdateImages, CardUpdateRe
     cardUpdateResult.outcome = CardUpdateOutcome.NONE;
     cardUpdateResult.state = cardUpdateFacts.state;
     if (cardUpdateFacts.action == CardUpdateAction.SEARCH) {
-        cardUpdateResult.account = CardListZeroAccount;
-        cardUpdateResult.card = CardListZeroCard;
-        if (cardUpdateFacts.accountFilter == CardListFilter.VALID) {
-            cardUpdateResult.account = cardUpdateFacts.account;
-        }
-        if (cardUpdateFacts.cardFilter == CardListFilter.VALID) {
-            cardUpdateResult.card = cardUpdateFacts.card;
-        }
+        cardUpdateResult.account = cardUpdateFacts.accountFilter == CardListFilter.VALID
+            ? cardUpdateFacts.account : CardListZeroAccount;
+        cardUpdateResult.card = cardUpdateFacts.cardFilter == CardListFilter.VALID
+            ? cardUpdateFacts.card : CardListZeroCard;
         if (cardUpdateFacts.accountFilter == CardListFilter.ABSENT && cardUpdateFacts.cardFilter == CardListFilter.ABSENT) {
             cardUpdateResult.outcome = CardUpdateOutcome.NO_INPUT;
         } else if (cardUpdateFacts.accountFilter == CardListFilter.ABSENT) {
@@ -187,10 +183,7 @@ atomic calculate applyApprovedCardUpdate(CardMasterPatch, CardUpdateImages) {
 
 atomic calculate reportCardUpdateSaved(CardUpdateResult) {
     cardUpdateResult.state = CardUpdateState.COMPLETED;
-    cardUpdateResult.outcome = CardUpdateOutcome.SAVED;
-    if (cardUpdateResult.noChange) {
-        cardUpdateResult.outcome = CardUpdateOutcome.NO_CHANGE;
-    }
+    cardUpdateResult.outcome = cardUpdateResult.noChange ? CardUpdateOutcome.NO_CHANGE : CardUpdateOutcome.SAVED;
 }
 
 atomic calculate reportCardUpdateWriteFailure(CardUpdateResult) {
