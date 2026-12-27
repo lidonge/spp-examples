@@ -5,15 +5,8 @@ atomic calculate intervalDetail(Interval, BillingEvent, BillingContext) {
     Date target = billingContext.targetDay;
     boolean greedy = billingContext.arrearMode == ArrearMode.GREEDY;
     BillingPeriod period = billingEvent.period;
-    interval.days = period == BillingPeriod.DAILY ? 1
-        : (period == BillingPeriod.WEEKLY ? 7
-        : (period == BillingPeriod.BIWEEKLY ? 14
-        : (period == BillingPeriod.THIRTY_DAYS ? 30 : 0)));
-    interval.months = period == BillingPeriod.MONTHLY ? 1
-        : (period == BillingPeriod.BIMESTRIAL ? 2
-        : (period == BillingPeriod.QUARTERLY ? 3
-        : (period == BillingPeriod.BIANNUAL ? 6
-        : (period == BillingPeriod.ANNUAL ? 12 : 0))));
+    interval.days = period == null ? 0 : period.days;
+    interval.months = period == null ? 0 : period.months;
     interval.billCycleDay = billingEvent.billCycleDay;
     // the first bill cycle date on or after the start; day based periods have their cycle on the start day
     interval.first = start;

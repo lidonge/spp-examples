@@ -1,7 +1,11 @@
 domain billing;
 
 Enum TransitionType { CREATE, CHANGE, PHASE, CANCEL, BCD_CHANGE }
-Enum BillingPeriod { DAILY, WEEKLY, BIWEEKLY, THIRTY_DAYS, MONTHLY, BIMESTRIAL, QUARTERLY, BIANNUAL, ANNUAL, NO_BILLING_PERIOD }
+Enum BillingPeriod(int days, int months) {
+    DAILY(1, 0), WEEKLY(7, 0), BIWEEKLY(14, 0), THIRTY_DAYS(30, 0),
+    MONTHLY(0, 1), BIMESTRIAL(0, 2), QUARTERLY(0, 3), BIANNUAL(0, 6),
+    ANNUAL(0, 12), NO_BILLING_PERIOD(0, 0)
+}
 Enum BillingMode { IN_ADVANCE, IN_ARREAR }
 Enum PhaseType { TRIAL, EVERGREEN }
 Enum ArrearMode { DEFAULT, GREEDY }
@@ -137,15 +141,8 @@ atomic calculate intervalDetail(Interval, BillingEvent, BillingContext) {
     Date target = billingContext.targetDay;
     boolean greedy = billingContext.arrearMode == ArrearMode.GREEDY;
     BillingPeriod period = billingEvent.period;
-    interval.days = period == BillingPeriod.DAILY ? 1
-        : (period == BillingPeriod.WEEKLY ? 7
-        : (period == BillingPeriod.BIWEEKLY ? 14
-        : (period == BillingPeriod.THIRTY_DAYS ? 30 : 0)));
-    interval.months = period == BillingPeriod.MONTHLY ? 1
-        : (period == BillingPeriod.BIMESTRIAL ? 2
-        : (period == BillingPeriod.QUARTERLY ? 3
-        : (period == BillingPeriod.BIANNUAL ? 6
-        : (period == BillingPeriod.ANNUAL ? 12 : 0))));
+    interval.days = period == null ? 0 : period.days;
+    interval.months = period == null ? 0 : period.months;
     interval.billCycleDay = billingEvent.billCycleDay;
     // the first bill cycle date on or after the start; day based periods have their cycle on the start day
     interval.first = start;
