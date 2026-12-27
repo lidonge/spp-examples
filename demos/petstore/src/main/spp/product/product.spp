@@ -83,76 +83,27 @@ atomic calculate configureCatalogueSelection(CatalogProduct) {
 
 atomic calculate initializeProductCatalogue(CatalogProduct[], Product[], ProductCatalogueOpeningAgreement) {
     catalogProducts = new CatalogProduct[] {
-        new CatalogProduct(),
-        new CatalogProduct(),
-        new CatalogProduct(),
-        new CatalogProduct()
     };
-    int index = 0;
-    for (CatalogProduct product : catalogProducts) {
-        product.active = true;
-        switch (index) {
-            case 0:
-                product.sku = "CAT-001";
-                product.name = CAT_NAME;
-                product.category = CAT_CATEGORY;
-                product.description = CAT_DESCRIPTION;
-                product.cost = 800;
-                break;
-            case 1:
-                product.sku = "FOOD-001";
-                product.name = FOOD_NAME;
-                product.category = FOOD_CATEGORY;
-                product.description = FOOD_DESCRIPTION;
-                product.cost = 20;
-                break;
-            case 2:
-                product.sku = "TOY-001";
-                product.name = TOY_NAME;
-                product.category = TOY_CATEGORY;
-                product.description = TOY_DESCRIPTION;
-                product.cost = 8;
-                break;
-            default:
-                product.sku = "DOG-001";
-                product.name = DOG_NAME;
-                product.category = DOG_CATEGORY;
-                product.description = DOG_DESCRIPTION;
-                product.cost = 1200;
-        }
-        index += 1;
-    }
-    products = new Product[] {
-        new Product(),
-        new Product(),
-        new Product(),
-        new Product()
+    catalogProducts += {
+        sku: "CAT-001", active: true, cost: 800
     };
+    catalogProducts += {
+        sku: "FOOD-001", active: true, cost: 20
+    };
+    catalogProducts += {
+        sku: "TOY-001", active: true, cost: 8
+    };
+    catalogProducts += {
+        sku: "DOG-001", active: true, cost: 1200
+    };
+    localizeProductLabels(catalogProducts);
 
-    index = 0;
-    for (Product root : products) {
-        switch (index) {
-            case 0:
-                root.productCode = "CAT-001";
-                break;
-            case 1:
-                root.productCode = "FOOD-001";
-                break;
-            case 2:
-                root.productCode = "TOY-001";
-                break;
-            default:
-                root.productCode = "DOG-001";
-        }
-        for (CatalogProduct product : catalogProducts) {
-            if (product.sku == root.productCode) {
-                root.name = product.name;
-                root.category = product.category;
-                root.description = product.description;
-                root.cost = product.cost;
-            }
-        }
-        index += 1;
+    products = new Product[] {
+    };
+    for (CatalogProduct product : catalogProducts) {
+        products += {
+            productCode: product.sku, name: product.name, category: product.category, description: product.description, cost: product.cost
+        };
     }
     productCatalogueOpeningAgreement.products = catalogProducts;
 }
