@@ -32,13 +32,7 @@ atomic calculate validateCalendarDate(DateFacts, DateVerdict) {
     } else if (dateFacts.month < 1 || dateFacts.month > 12) {
         dateVerdict.outcome = DateOutcome.INVALID_MONTH;
         dateVerdict.messageCode = 2517;
-    } else if (dateFacts.day < 1 || dateFacts.day > 31
-            || (dateFacts.month == 2 && (dateFacts.day > 29
-                || (dateFacts.day == 29 && !((dateFacts.year % 4 == 0 && dateFacts.year % 100 != 0) || dateFacts.year % 400 == 0))))
-            || (dateFacts.month == 4 && dateFacts.day > 30)
-            || (dateFacts.month == 6 && dateFacts.day > 30)
-            || (dateFacts.month == 9 && dateFacts.day > 30)
-            || (dateFacts.month == 11 && dateFacts.day > 30)) {
+    } else if (!isDate(2000 + dateFacts.year % 400, dateFacts.month, dateFacts.day)) {
         dateVerdict.outcome = DateOutcome.INVALID_DAY;
         dateVerdict.messageCode = 2508;
     } else if (dateFacts.year < 1582
