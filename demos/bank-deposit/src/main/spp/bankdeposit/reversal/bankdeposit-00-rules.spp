@@ -80,14 +80,8 @@ atomic calculate calculateBankDepositCashReversalMetadata(
         - depositAccrualState.overdraftProduct;
     cashReversalMetadataPlan.detailCount = accountEligibility.detailCount
         + cashReversalAgreement.newDetailItems;
-    if (accountEligibility.detailCount == cashDepositAgreement.settledDetailCount) {
-        cashReversalMetadataPlan.lastTransactionDate = cashDepositAgreement.previousTransactionDate;
-    } else {
-        cashReversalMetadataPlan.lastTransactionDate = cashReversalAgreement.businessDate;
-    }
-    if (cashReversalAgreement.overnightMode2) {
-        cashReversalMetadataPlan.lastTransactionDate = cashReversalAgreement.businessDate;
-    }
+    cashReversalMetadataPlan.lastTransactionDate = accountEligibility.detailCount == cashDepositAgreement.settledDetailCount
+        && !cashReversalAgreement.overnightMode2 ? cashDepositAgreement.previousTransactionDate : cashReversalAgreement.businessDate;
     cashReversalMetadataPlan.cashDepositedToday = max(
         0,
         accountEligibility.cashDepositedToday - cashDepositAgreement.amount
