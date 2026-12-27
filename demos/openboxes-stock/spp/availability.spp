@@ -92,11 +92,7 @@ atomic calculate readAvailability(AvailabilityRequest) {
             slot.available = slot.onHand - slot.allocated - slot.held;
             av.onHand += slot.onHand;
             av.available += slot.available;
-            boolean kept = !av.policy.subtracts || slot.expiration == null;
-            if (!kept) {
-                kept = (slot.expiration - av.cutoff) / 1 day > 0;
-            }
-            if (kept) {
+            if (!av.policy.subtracts || slot.expiration == null || slot.expiration > av.cutoff) {
                 av.afterExpiry += slot.available;
             }
         }
