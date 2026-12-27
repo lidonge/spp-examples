@@ -159,12 +159,12 @@ atomic check checkGate(Gate) {
 // From<AttemptStatus> for PaymentMethodStatus, RelayStatus::get_void_status
 atomic calculate attemptFlags(Attempt) {
     AttemptStatus s = attempt.status;
-    attempt.terminal = s == AttemptStatus.ROUTER_DECLINED || s == AttemptStatus.CHARGED || s == AttemptStatus.AUTO_REFUNDED || s == AttemptStatus.VOIDED
-        || s == AttemptStatus.VOID_FAILED || s == AttemptStatus.CAPTURE_FAILED || s == AttemptStatus.FAILURE || s == AttemptStatus.PARTIAL_CHARGED
-        || s == AttemptStatus.EXPIRED;
-    attempt.terminalFailure = s == AttemptStatus.ROUTER_DECLINED || s == AttemptStatus.FAILURE || s == AttemptStatus.EXPIRED || s == AttemptStatus.VOID_FAILED
-        || s == AttemptStatus.CAPTURE_FAILED || s == AttemptStatus.AUTHENTICATION_FAILED || s == AttemptStatus.AUTHORIZATION_FAILED;
-    attempt.success = s == AttemptStatus.CHARGED || s == AttemptStatus.PARTIAL_CHARGED;
+    attempt.terminal = s in {AttemptStatus.ROUTER_DECLINED, AttemptStatus.CHARGED, AttemptStatus.AUTO_REFUNDED,
+        AttemptStatus.VOIDED, AttemptStatus.VOID_FAILED, AttemptStatus.CAPTURE_FAILED, AttemptStatus.FAILURE,
+        AttemptStatus.PARTIAL_CHARGED, AttemptStatus.EXPIRED};
+    attempt.terminalFailure = s in {AttemptStatus.ROUTER_DECLINED, AttemptStatus.FAILURE, AttemptStatus.EXPIRED,
+        AttemptStatus.VOID_FAILED, AttemptStatus.CAPTURE_FAILED, AttemptStatus.AUTHENTICATION_FAILED, AttemptStatus.AUTHORIZATION_FAILED};
+    attempt.success = s in {AttemptStatus.CHARGED, AttemptStatus.PARTIAL_CHARGED};
     attempt.authorizationSuccess = attempt.success || s == AttemptStatus.AUTHORIZED || s == AttemptStatus.PARTIALLY_AUTHORIZED
         || s == AttemptStatus.PARTIAL_CHARGED_AND_CHARGEABLE;
     attempt.updatePaymentMethod = attempt.authorizationSuccess || s == AttemptStatus.AUTHENTICATION_SUCCESSFUL;
