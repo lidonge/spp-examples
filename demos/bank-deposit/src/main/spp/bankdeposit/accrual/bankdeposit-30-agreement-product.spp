@@ -34,14 +34,10 @@ atomic calculate calculateAgreementProduct(
     agreementProduct.bandProduct = 0;
     agreementProduct.remainingAmount = normal.amount;
     agreementProduct.selectedSlot = 0;
-    agreementProduct.appliedMode = agreementPolicy.mode;
-    if (agreementPolicy.mode != "1" && agreementPolicy.mode != "2") {
-        if (agreementPolicy.currency == "CNY") {
-            agreementProduct.appliedMode = "2";
-        } else {
-            agreementProduct.appliedMode = "1";
-        }
+    agreementProduct.appliedMode = agreementPolicy.mode in {
+        "1", "2"
     }
+    ? agreementPolicy.mode : agreementPolicy.currency == "CNY" ? "2" : "1";
     for (AgreementBand band : agreementBands) {
         band.product = 0;
     }

@@ -40,10 +40,10 @@ atomic calculate prepareAgreementWindow(
     agreementPolicy.enabled = agreementPolicy.enabled && agreementTerm.effectiveDate > 0;
     if (agreementPolicy.enabled) {
         clippedStart.encoded = max(start.encoded, agreementTerm.effectiveDate);
-        clippedEnd.encoded = end.encoded;
-        if (agreementTerm.cancelDate > 0) {
-            clippedEnd.encoded = min(end.encoded, agreementTerm.cancelDate);
-        }
+        clippedEnd.encoded = agreementTerm.cancelDate > 0 ? min(
+            end.encoded,
+            agreementTerm.cancelDate
+        ) : end.encoded;
         if (clippedStart.encoded >= clippedEnd.encoded) {
             agreementPolicy.enabled = false;
             clippedStart.encoded = start.encoded;
