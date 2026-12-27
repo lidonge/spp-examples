@@ -192,7 +192,7 @@ quantum update record(Cmd, PayPosition, ReceivePosition, Order[]) {
 // settleBooks; what an order has left is updated here.
 atomic calculate matchBooks(Market, AskOrder[], BidOrder[], Report) {
     for (BidOrder t : bids) {
-        if (t.fresh && (t.kind == OrderKind.FOK || t.kind == OrderKind.FOK_BUDGET)) {
+        if (t.fresh && t.kind in {OrderKind.FOK, OrderKind.FOK_BUDGET}) {
             long need = t.left;
             long cost = 0;
             for (AskOrder a : asks) {
@@ -208,7 +208,7 @@ atomic calculate matchBooks(Market, AskOrder[], BidOrder[], Report) {
         }
     }
     for (AskOrder t : asks) {
-        if (t.fresh && (t.kind == OrderKind.FOK || t.kind == OrderKind.FOK_BUDGET)) {
+        if (t.fresh && t.kind in {OrderKind.FOK, OrderKind.FOK_BUDGET}) {
             long need = t.left;
             long cost = 0;
             for (BidOrder b : bids) {
