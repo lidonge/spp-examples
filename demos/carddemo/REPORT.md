@@ -19,7 +19,7 @@ Translated: the 12 core batch programs (CBACT01C-04C, CBCUS01C, CBEXPORT, CBIMPO
 
 ## Results
 
-3,558 differential cases, 0 differences; 4,404 native tests, all passing. The native count exceeds the case count for some programs because larger batch cases are split into named parts and Db2 request sequences are kept together with their seeded rows. Across the 3,558 case IDs, 2,652 have a complete native projection, 13 a partial one and 28 none; the remaining cases are covered by the differential evidence only.
+3,558 differential cases, 0 differences; 4,404 native tests, all passing. The native count exceeds the case count for some programs because larger batch cases are split into named parts and Db2 request sequences are kept together with their seeded rows. Across the 3,558 case IDs, 3,467 have a complete native projection, 13 a partial one and 78 none (per-program detail in evidence/spptest.md); the remaining cases are covered by the differential evidence only.
 
 Line counts are physical lines of the whole COBOL program (declarations, file handling, diagnostics, comments) against the S++ file that holds the business rules. Shared S++ files (`indexed-listing.spp`) serve several programs. The adapters are not counted on the S++ side; they are test and demo infrastructure.
 
