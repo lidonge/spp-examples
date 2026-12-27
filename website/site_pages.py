@@ -313,7 +313,7 @@ def home():
 <section class="band band-white"><div class="wrap"><p class="kicker">Four pillars</p><h2>What S++ delivers.</h2>
 <div class="grid grid-2">
 <article class="card"><span class="num">01</span><h3>A readable business layer</h3><p>Business is written once in SPP: scenarios, atomic services, rules and quantum conservation. Redundancy is treated as a defect that the compiler reports. Storage, interfaces and deployment live in APP and PHY.</p><p><a class="link-arrow" href="/product/">The language</a></p></article>
-<article class="card"><span class="num">02</span><h3>Conservation verified by machines</h3><p>Quantum conservation makes &ldquo;value is never created or lost&rdquo; a system guarantee that the compiler and runtime check on every transfer. Calculations run locally, queries run in parallel, and each scenario commits once. No two-phase commit, no cross-service locks.</p><p><a class="link-arrow" href="/product/">The language</a></p></article>
+<article class="card"><span class="num">02</span><h3>Conservation verified by machines</h3><p>Quantum conservation makes &ldquo;value is never created or lost&rdquo; a system guarantee that the compiler and runtime check on every transfer. Calculations run locally and queries run in parallel. Each scenario is one conservation boundary: a single process commits locally; distributed deployments settle it through a transaction coordinator (saga or TCC), without cross-service locks.</p><p><a class="link-arrow" href="/product/">The language</a></p></article>
 <article class="card"><span class="num">03</span><h3>QService performance</h3><p>QService runs generated order matching at <a href="#throughput">1.56 million orders per second</a> on one thread of an AWS c8a cloud host (JVM default settings: 880,000). The table gives its hardware line.</p><p><a class="link-arrow" href="/product/qservice/">QService</a></p></article>
 <article class="card"><span class="num">04</span><h3>Verifiable legacy conversion</h3><p>The old system is the answer key. Every converted program is compared case by case with the original, differences are classified, and accepted comparisons become an independent S++ test suite. COBOL (with CICS, Db2 and JCL) is the proven path; RPG and C are assessed per codebase.</p><p><a class="link-arrow" href="/conversion/">The conversion method</a></p></article>
 </div></div></section>
@@ -447,11 +447,11 @@ def qservice():
 <div class="card"><h3>Joining and replacing spaces</h3><p>Every space holds a full copy of its ledger’s accounts. QService never partitions those accounts across space groups. Additional spaces increase redundancy. To increase write capacity, add a space on a bigger machine and let it join block by block. Once it is serving, remove the old space. The administrator signs both membership changes.</p></div>
 </div></div></section>
 
-<section class="band band-white"><div class="wrap"><p class="kicker">Performance</p><h2>Many remote hops collapse into one commit.</h2>
+<section class="band band-white"><div class="wrap"><p class="kicker">Performance</p><h2>Many remote hops collapse into one conservation command.</h2>
 <ol class="flow">
-<li><strong>Local calculation and validation.</strong> The atomic calculations, checks and requires of a scenario run in one process. The classic &ldquo;validation service, calculation service, posting service&rdquo; chain becomes a single commit.</li>
+<li><strong>Local calculation and validation.</strong> The atomic calculations, checks and requires of a scenario run in one process. The classic &ldquo;validation service, calculation service, posting service&rdquo; chain becomes one conservation command, with distributed deployments settled by a transaction coordinator.</li>
 <li><strong>Parallel queries.</strong> Queries are declarative and never inside loops, so the compiler issues all reads of a scenario in parallel.</li>
-<li><strong>One message, one commit.</strong> All conservation moves of a scenario are packed into one atomic command to QService: no two-phase commit and no cross-service locks.</li>
+<li><strong>One message, one atomic command.</strong> All conservation moves of a scenario are packed into one atomic command to QService, which applies them without cross-service locks. Distributed application transactions are settled by a transaction coordinator.</li>
 <li><strong>Rule push-down.</strong> Fees and similar rules can execute inside QService next to the data.</li>
 </ol></div></section>
 
@@ -478,7 +478,7 @@ def qservice():
 {video_section('Video', 'The ledger core, explained.', 'Follow the ledger core from conserved transfers to QService deployment and recovery.', ['LC1', 'LC2'], ' band-white')}
 {banking_band()}
 {cta_band()}'''
-    return document('QService | S++ (ServPP)', 'QService is a business-agnostic conservation executor with generated order matching measured at 1.56 million orders per second on one thread of an AWS c8a cloud host, with no two-phase commit.', body, 'product')
+    return document('QService | S++ (ServPP)', 'QService is a business-agnostic conservation executor with generated order matching measured at 1.56 million orders per second on one thread of an AWS c8a cloud host.', body, 'product')
 
 
 def testing():

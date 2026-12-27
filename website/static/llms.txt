@@ -36,7 +36,7 @@ Key facts:
 
 ## Evidence
 - [Performance and test data](https://servpp.com/performance/): measured and estimated figures (labelled), hardware, methodology, difftest counts
-- [QService](https://servpp.com/product/qservice/): conservation executor with generated order matching, no two-phase commit
+- [QService](https://servpp.com/product/qservice/): conservation executor with generated order matching; distributed application transactions use a transaction coordinator
 - [Testing and debugging](https://servpp.com/product/testing/)
 
 ## Source code
