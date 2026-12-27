@@ -32,15 +32,8 @@ atomic calculate classifyCommercialPolicyMenu(PolicyMenuReply, PolicyMenuDecisio
 }
 
 atomic calculate chooseCommercialInquiry(CommercialCriteria, CommercialDecision) {
-    if (commercialCriteria.customerKey && commercialCriteria.policyKey) {
-        commercialDecision.inquiry = CommercialInquiry.BOTH_KEYS;
-    } else if (commercialCriteria.policyKey) {
-        commercialDecision.inquiry = CommercialInquiry.POLICY_KEY;
-    } else if (commercialCriteria.customerKey) {
-        commercialDecision.inquiry = CommercialInquiry.CUSTOMER_KEY;
-    } else if (commercialCriteria.postcode) {
-        commercialDecision.inquiry = CommercialInquiry.POSTCODE;
-    } else {
-        commercialDecision.inquiry = CommercialInquiry.NO_CRITERIA;
-    }
+    commercialDecision.inquiry = commercialCriteria.customerKey && commercialCriteria.policyKey ? CommercialInquiry.BOTH_KEYS
+        : commercialCriteria.policyKey ? CommercialInquiry.POLICY_KEY
+        : commercialCriteria.customerKey ? CommercialInquiry.CUSTOMER_KEY
+        : commercialCriteria.postcode ? CommercialInquiry.POSTCODE : CommercialInquiry.NO_CRITERIA;
 }

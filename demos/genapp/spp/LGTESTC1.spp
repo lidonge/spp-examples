@@ -28,15 +28,9 @@ readonly Scenario chooseCustomerAction = dispatchCustomerAction;
 readonly Scenario finishCustomerAction = classifyCustomerReply;
 
 atomic calculate dispatchCustomerAction(CustomerMenuRequest, CustomerMenuDecision) {
-    if (customerMenuRequest.option == InquireOption) {
-        customerMenuDecision.action = CustomerAction.INQUIRE;
-    } else if (customerMenuRequest.option == AddOption) {
-        customerMenuDecision.action = CustomerAction.ADD;
-    } else if (customerMenuRequest.option == UpdateOption) {
-        customerMenuDecision.action = CustomerAction.UPDATE;
-    } else {
-        customerMenuDecision.action = CustomerAction.INVALID;
-    }
+    customerMenuDecision.action = customerMenuRequest.option == InquireOption ? CustomerAction.INQUIRE
+        : customerMenuRequest.option == AddOption ? CustomerAction.ADD
+        : customerMenuRequest.option == UpdateOption ? CustomerAction.UPDATE : CustomerAction.INVALID;
 }
 
 atomic calculate classifyCustomerReply(CustomerMenuReply, CustomerMenuDecision) {

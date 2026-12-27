@@ -27,17 +27,10 @@ readonly Scenario choosePolicyAction = dispatchPolicyMenu;
 readonly Scenario finishPolicyAction = classifyPolicyMenu;
 
 atomic calculate dispatchPolicyMenu(PolicyMenuRequest, PolicyMenuDecision) {
-    if (policyMenuRequest.option == InquireOption) {
-        policyMenuDecision.action = PolicyMenuAction.INQUIRE;
-    } else if (policyMenuRequest.option == AddOption) {
-        policyMenuDecision.action = PolicyMenuAction.ADD;
-    } else if (policyMenuRequest.option == DeleteOption) {
-        policyMenuDecision.action = PolicyMenuAction.DELETE;
-    } else if (policyMenuRequest.option == UpdateOption) {
-        policyMenuDecision.action = PolicyMenuAction.UPDATE;
-    } else {
-        policyMenuDecision.action = PolicyMenuAction.INVALID;
-    }
+    policyMenuDecision.action = policyMenuRequest.option == InquireOption ? PolicyMenuAction.INQUIRE
+        : policyMenuRequest.option == AddOption ? PolicyMenuAction.ADD
+        : policyMenuRequest.option == DeleteOption ? PolicyMenuAction.DELETE
+        : policyMenuRequest.option == UpdateOption ? PolicyMenuAction.UPDATE : PolicyMenuAction.INVALID;
 }
 
 atomic calculate classifyPolicyMenu(PolicyMenuReply, PolicyMenuDecision) {
@@ -70,11 +63,8 @@ atomic calculate classifyPolicyMenu(PolicyMenuReply, PolicyMenuDecision) {
             policyMenuDecision.repeatReply = true;
         }
     } else if (policyMenuReply.action == PolicyMenuAction.UPDATE) {
-        if (policyMenuReply.failed) {
-            policyMenuDecision.message = PolicyMenuMessage.POLICY_UPDATE_FAILED;
-        } else {
-            policyMenuDecision.message = PolicyMenuMessage.POLICY_UPDATED;
-        }
+        policyMenuDecision.message = policyMenuReply.failed
+            ? PolicyMenuMessage.POLICY_UPDATE_FAILED : PolicyMenuMessage.POLICY_UPDATED;
     } else if (policyMenuReply.action == PolicyMenuAction.INVALID) {
         policyMenuDecision.message = PolicyMenuMessage.INVALID_POLICY_OPTION;
     }
