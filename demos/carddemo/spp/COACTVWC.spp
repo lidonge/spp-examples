@@ -43,17 +43,12 @@ atomic calculate assessAccountView(AccountViewFacts, AccountViewPlan) {
         accountViewPlan.includeCustomer = accountViewFacts.customer == AccountViewLookup.FOUND;
         accountViewPlan.includeAccount = accountViewFacts.account == AccountViewLookup.FOUND
             || accountViewPlan.includeCustomer;
-        if (accountViewFacts.customer == AccountViewLookup.FAILED) {
-            accountViewPlan.outcome = AccountViewOutcome.CUSTOMER_READ_ERROR;
-        } else if (accountViewFacts.account == AccountViewLookup.FAILED) {
-            accountViewPlan.outcome = AccountViewOutcome.ACCOUNT_READ_ERROR;
-        } else if (accountViewFacts.account == AccountViewLookup.MISSING) {
-            accountViewPlan.outcome = AccountViewOutcome.MISSING_ACCOUNT;
-        } else if (accountViewFacts.customer == AccountViewLookup.MISSING) {
-            accountViewPlan.outcome = AccountViewOutcome.MISSING_CUSTOMER;
-        } else {
-            accountViewPlan.outcome = AccountViewOutcome.FOUND;
-        }
+        accountViewPlan.outcome =
+            accountViewFacts.customer == AccountViewLookup.FAILED ? AccountViewOutcome.CUSTOMER_READ_ERROR
+            : accountViewFacts.account == AccountViewLookup.FAILED ? AccountViewOutcome.ACCOUNT_READ_ERROR
+            : accountViewFacts.account == AccountViewLookup.MISSING ? AccountViewOutcome.MISSING_ACCOUNT
+            : accountViewFacts.customer == AccountViewLookup.MISSING ? AccountViewOutcome.MISSING_CUSTOMER
+            : AccountViewOutcome.FOUND;
     }
 }
 

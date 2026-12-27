@@ -80,31 +80,18 @@ atomic calculate loadAccountUpdate(AccountUpdateFacts, AccountUpdatePlan) {
         if (accountUpdateFacts.customer == AccountUpdateLookup.FOUND) {
             accountUpdatePlan.state = AccountUpdateState.REVIEWING;
         }
-        if (accountUpdateFacts.customer == AccountUpdateLookup.FAILED) {
-            accountUpdatePlan.outcome = AccountUpdateOutcome.CUSTOMER_READ_ERROR;
-        } else if (accountUpdateFacts.account == AccountUpdateLookup.FAILED) {
-            accountUpdatePlan.outcome = AccountUpdateOutcome.ACCOUNT_READ_ERROR;
-        } else if (accountUpdateFacts.account == AccountUpdateLookup.MISSING) {
-            accountUpdatePlan.outcome = AccountUpdateOutcome.MISSING_ACCOUNT;
-        } else if (accountUpdateFacts.customer == AccountUpdateLookup.MISSING) {
-            accountUpdatePlan.outcome = AccountUpdateOutcome.MISSING_CUSTOMER;
-        } else {
-            accountUpdatePlan.outcome = AccountUpdateOutcome.LOADED;
-        }
+        accountUpdatePlan.outcome =
+            accountUpdateFacts.customer == AccountUpdateLookup.FAILED ? AccountUpdateOutcome.CUSTOMER_READ_ERROR
+            : accountUpdateFacts.account == AccountUpdateLookup.FAILED ? AccountUpdateOutcome.ACCOUNT_READ_ERROR
+            : accountUpdateFacts.account == AccountUpdateLookup.MISSING ? AccountUpdateOutcome.MISSING_ACCOUNT
+            : accountUpdateFacts.customer == AccountUpdateLookup.MISSING ? AccountUpdateOutcome.MISSING_CUSTOMER
+            : AccountUpdateOutcome.LOADED;
     }
 }
 
 atomic calculate compareAccountUpdate(AccountUpdateComparison[], AccountUpdatePlan) {
-    accountUpdatePlan.different = false;
-    accountUpdatePlan.stale = false;
-    for (AccountUpdateComparison field : accountUpdateComparisons) {
-        if (field.previous != field.proposed) {
-            accountUpdatePlan.different = true;
-        }
-        if (field.original != field.current) {
-            accountUpdatePlan.stale = true;
-        }
-    }
+    accountUpdatePlan.different = accountUpdateComparisons[previous != proposed].exists;
+    accountUpdatePlan.stale = accountUpdateComparisons[original != current].exists;
 }
 
 atomic calculate editAccountUpdate(AccountUpdateEdit[], AccountUpdatePlan) {
@@ -134,13 +121,11 @@ atomic calculate editAccountUpdate(AccountUpdateEdit[], AccountUpdatePlan) {
                 issue = AccountUpdateIssue.DAY_RANGE;
             }
         } else if (edit.rule == AccountUpdateCheck.DATE_CALENDAR) {
-            int month = edit.month;
-            if (edit.day == 31 && (month == 2 || month == 4 || month == 6 || month == 9 || month == 11)) {
+            if (edit.day == 31 && edit.month in {2, 4, 6, 9, 11}) {
                 issue = AccountUpdateIssue.MONTH_LENGTH;
-            } else if (month == 2 && edit.day == 30) {
+            } else if (edit.month == 2 && edit.day == 30) {
                 issue = AccountUpdateIssue.FEBRUARY_LENGTH;
-            } else if (month == 2 && edit.day == 29
-                       && (edit.year % 4 != 0 || (edit.year % 100 == 0 && edit.year % 400 != 0))) {
+            } else if (edit.month == 2 && edit.day == 29 && !isDate(2000 + edit.year % 400, 2, 29)) {
                 issue = AccountUpdateIssue.LEAP_YEAR;
             }
         } else if (edit.rule == AccountUpdateCheck.BIRTH_DATE) {
