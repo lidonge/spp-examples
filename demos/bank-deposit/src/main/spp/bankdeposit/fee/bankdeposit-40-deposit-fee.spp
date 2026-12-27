@@ -48,11 +48,9 @@ atomic calculate classifyDepositFee(DepositFeeParty, DepositFeeContext, DepositF
         if (depositFeeParty.regionCode != depositFeeContext.regionCode) {
             depositFeePlan.range = 2;
             depositFeePlan.tariff = "TRF00002";
-        } else {
-            if (depositFeeParty.branchNumber != depositFeeContext.branchNumber) {
-                depositFeePlan.range = 1;
-                depositFeePlan.tariff = "TRF00001";
-            }
+        } else if (depositFeeParty.branchNumber != depositFeeContext.branchNumber) {
+            depositFeePlan.range = 1;
+            depositFeePlan.tariff = "TRF00001";
         }
         depositFeePlan.applicable = depositFeePlan.range > 0;
     }
@@ -84,13 +82,7 @@ atomic calculate calculateDepositFee(DepositRequest, DepositFeeRate, DepositFeeP
             * depositFeeRate.rate
             * depositFeeRate.discount).roundHalfUp(2);
         depositFeePlan.fee = depositFeePlan.variableAmount + depositFeeRate.fixedAmount;
-        if (depositFeePlan.fee > depositFeeRate.maximum) {
-            depositFeePlan.fee = depositFeeRate.maximum;
-        } else {
-            if (depositFeePlan.fee < depositFeeRate.minimum) {
-                depositFeePlan.fee = depositFeeRate.minimum;
-            }
-        }
+        depositFeePlan.fee = depositFeePlan.fee.clamp(depositFeeRate.minimum, depositFeeRate.maximum);
     }
 }
 
