@@ -37,18 +37,18 @@
 <article class="step" id="deposit" data-title="1. Move in (credit allowance)">
   <h2>1. Move in: credit comes in, an allowance is recorded</h2>
   <h3>What the original did</h3>
-  <p>OPEX has a wallet service with a real deposit lifecycle (chain gateway, deposit records, withdrawal limits). That is not what a public demo can offer, so this step is <b>our addition</b>, not a translation of OPEX: a small S++ custody layer lets website credits enter the exchange as the asset <code>CREDIT</code>.</p>
+  <p>OPEX has a wallet service with a real deposit lifecycle (chain gateway, deposit records, withdrawal limits). That is not what a public demo can offer, so this step is <b>our addition</b>, not a translation of OPEX: a small S++ custody layer that moves an asset called <code>CREDIT</code> into the exchange. In the public demo <code>CREDIT</code> and <code>JOY</code> are play balances with no money value: nothing can be bought with them, paid for with them or taken out of the demo, and ServPP plan credits are never moved into or out of the exchange.</p>
   <h3>The S++</h3>
 <pre>quantum update creditIn(MoveRequest, Gateway, Position, CreditLedger, MoveOutcome) {
     ...                                          // receipt keyed by move.transferId (see step 6)
     gateway.balance -> pay.balance : move.amount;      // credit to the trader
     gateway.mirror  -> ledger.allowance : move.amount; // and the right to take it out again
 }</pre>
-  <p>Two transfers in one update: the trader's balance rises and so does the trader's <code>allowance</code>, the net amount that may later leave. The website calls this with a transfer id, so a retried request cannot credit twice.</p>
+  <p>Two transfers in one update: the trader's balance rises and so does the trader's <code>allowance</code>, the net amount that may later leave. Each move carries a transfer id, so a retried request cannot credit twice.</p>
   <h3>What to try</h3>
-  <p>Moves in and out are made by the website platform, which calls the exchange's transfer endpoint; the trading client has no deposit button. Whatever credits your account holds, you can start trading right away: the one-time JOY grant is enough to buy CREDIT in the market.</p>
+  <p>The move-in endpoint is switched off in the public demo and the trading client has no deposit button. You start trading right away: the one-time JOY grant is enough to buy demo CREDIT from the house market maker. The move-in step is exercised by the replay scenarios in the repository.</p>
   <h3>What you should see</h3>
-  <p>When credits are moved in, the CREDIT balance in the client's wallet increases by exactly that amount (verified on the staging copy through the transfer endpoint, 2026-12-06). A new user also gets a one-time grant of JOY (1,000,000), applied by an S++ scenario with a per-user reference, so asking again changes nothing.</p>
+  <p>In the replay scenarios, a move in raises the CREDIT balance by exactly the moved amount. In the live demo, a new user gets a one-time grant of JOY (1,000,000), applied by an S++ scenario with a per-user reference, so asking again changes nothing.</p>
   <div class="cta"><a class="btn" href="app/">Open the trading client</a></div>
 </article>
 

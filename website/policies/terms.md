@@ -8,6 +8,10 @@ These terms govern your use of the ServPP developer platform and SDK, provided b
 
 ServPP provides S++ development tools and plan-based tools for converting COBOL and Java to S++. You can develop your own S++ projects for free with S++ Community under its open-source license. Provide accurate account information, keep your sign-in details and SDK device tokens secure, and contact us if you suspect unauthorized access. If you sign up for an organization, you must have authority to accept these terms on its behalf.
 
+## What ServPP is not
+
+ServPP is software for developers. It does not process, route, hold or transmit payments or funds for anyone, and it is not a bank, payment service, money transmitter, exchange or wallet. Banking, payment and trading programs shown on the website and in the examples are sample code; the live demos run on simulated data and play balances that have no money value and cannot be redeemed, bought or withdrawn.
+
 ## SDK license and acceptable use
 
 AetherHome LLC grants you a limited, non-exclusive, non-transferable license to use the proprietary SDK tools within the features, seats, credits and deployment rights of your plan while you have access to that plan. The Basic SDK and other open-source components remain governed by their respective licenses.
