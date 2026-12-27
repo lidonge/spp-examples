@@ -106,24 +106,11 @@ atomic calculate planReportDates(ReportSubmissionFacts, ReportSubmissionPlan) {
         endDay = reportSubmissionFacts.endDay;
     }
 
-    int startLimit = 31;
-    int endLimit = 31;
-    if (startMonth == 2) {
-        startLimit = 28;
-        if (startYear % 4 == 0 && (startYear % 100 != 0 || startYear % 400 == 0)) {
-            startLimit = 29;
-        }
-    } else if (startMonth == 4 || startMonth == 6 || startMonth == 9 || startMonth == 11) {
-        startLimit = 30;
-    }
-    if (endMonth == 2) {
-        endLimit = 28;
-        if (endYear % 4 == 0 && (endYear % 100 != 0 || endYear % 400 == 0)) {
-            endLimit = 29;
-        }
-    } else if (endMonth == 4 || endMonth == 6 || endMonth == 9 || endMonth == 11) {
-        endLimit = 30;
-    }
+    // Preserve the leap cycle and the 31-day default for an out-of-range month.
+    Date startRef = Date(2000 + startYear % 400, startMonth.clamp(1, 12), 1);
+    Date endRef = Date(2000 + endYear % 400, endMonth.clamp(1, 12), 1);
+    int startLimit = startRef.daysInMonth;
+    int endLimit = endRef.daysInMonth;
     if (reportSubmissionPlan.period == ReportPeriod.MONTHLY) {
         endDay = endLimit;
     }
@@ -150,11 +137,8 @@ atomic calculate confirmReportSubmission(ReportSubmissionFacts, ReportSubmission
 
 atomic calculate finishReportSubmission(ReportDeliveryFacts, ReportDeliveryResult) {
     reportDeliveryResult.reset = reportDeliveryFacts.accepted;
-    if (reportDeliveryFacts.accepted) {
-        reportDeliveryResult.outcome = ReportSubmissionOutcome.SUBMITTED;
-    } else {
-        reportDeliveryResult.outcome = ReportSubmissionOutcome.QUEUE_FAILED;
-    }
+    reportDeliveryResult.outcome = reportDeliveryFacts.accepted
+        ? ReportSubmissionOutcome.SUBMITTED : ReportSubmissionOutcome.QUEUE_FAILED;
 }
 
 readonly Scenario planReportSubmission(ReportSubmissionFacts, ReportSubmissionPlan) {
