@@ -35,29 +35,14 @@ atomic calculate sampleCustomerRange(CustomerRangeFacts, CustomerRangeDecision) 
     customerRangeDecision.addHeader = customerRangeFacts.queueMissing;
     customerRangeDecision.addLow = !customerRangeFacts.lowFound;
     customerRangeDecision.addHigh = !customerRangeFacts.highFound;
-    customerRangeDecision.low = DefaultCustomerKey;
-    customerRangeDecision.high = DefaultCustomerKey;
-    if (customerRangeFacts.lowFound) {
-        customerRangeDecision.low = customerRangeFacts.low;
-    }
-    if (customerRangeFacts.highFound) {
-        customerRangeDecision.high = customerRangeFacts.high;
-    }
+    customerRangeDecision.low = customerRangeFacts.lowFound ? customerRangeFacts.low : DefaultCustomerKey;
+    customerRangeDecision.high = customerRangeFacts.highFound ? customerRangeFacts.high : DefaultCustomerKey;
     long scaled = RandomFractionScale * customerRangeDecision.low +
                   customerRangeFacts.fraction * (customerRangeDecision.high - customerRangeDecision.low);
-    long selected = scaled / RandomFractionScale;
-    if (scaled < 0 && scaled % RandomFractionScale != 0) {
-        selected = selected - 1;
-    }
-    customerRangeDecision.start = selected % CustomerSampleModulo;
-    if (customerRangeDecision.start < 0) {
-        customerRangeDecision.start = -customerRangeDecision.start;
-    }
+    long selected = (scaled / RandomFractionScale).floor;
+    customerRangeDecision.start = (selected % CustomerSampleModulo).abs;
 }
 
 atomic calculate chooseCustomerKey(CustomerKeyFacts, CustomerKeyDecision) {
-    customerKeyDecision.selected = customerKeyFacts.requested;
-    if (customerKeyFacts.found) {
-        customerKeyDecision.selected = customerKeyFacts.observed;
-    }
+    customerKeyDecision.selected = customerKeyFacts.found ? customerKeyFacts.observed : customerKeyFacts.requested;
 }

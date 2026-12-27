@@ -16,10 +16,7 @@ readonly Scenario measureMonitorDelta = calculateMonitorDelta;
 readonly Scenario accumulateMonitorCount = aggregateMonitorCount;
 
 atomic calculate calculateMonitorDelta(MonitorMetric, MonitorDelta) {
-    monitorDelta.difference = (monitorMetric.current - monitorMetric.previous) % monitorMetric.modulus;
-    if (monitorDelta.difference < 0) {
-        monitorDelta.difference = -monitorDelta.difference;
-    }
+    monitorDelta.difference = ((monitorMetric.current - monitorMetric.previous) % monitorMetric.modulus).abs;
 }
 
 atomic calculate aggregateMonitorCount(MonitorCounter, MonitorTotals) {
