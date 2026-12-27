@@ -14,15 +14,9 @@ Role SegmentLoad {
 Contract SegmentLoadResult { SegmentLoadOutcome outcome; }
 
 atomic calculate settleSegmentLoad(SegmentLoad, SegmentLoadResult) {
-    if (!segmentLoad.summaryKeyNumeric) {
-        segmentLoadResult.outcome = SegmentLoadOutcome.SKIPPED;
-    } else if (!segmentLoad.summaryFound) {
-        segmentLoadResult.outcome = SegmentLoadOutcome.DROPPED;
-    } else if (segmentLoad.alreadyPresent) {
-        segmentLoadResult.outcome = SegmentLoadOutcome.ALREADY_PRESENT;
-    } else {
-        segmentLoadResult.outcome = SegmentLoadOutcome.INSERTED;
-    }
+    segmentLoadResult.outcome = !segmentLoad.summaryKeyNumeric ? SegmentLoadOutcome.SKIPPED
+        : !segmentLoad.summaryFound ? SegmentLoadOutcome.DROPPED
+        : segmentLoad.alreadyPresent ? SegmentLoadOutcome.ALREADY_PRESENT : SegmentLoadOutcome.INSERTED;
 }
 
 readonly Scenario loadSegment = settleSegmentLoad;

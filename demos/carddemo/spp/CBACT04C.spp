@@ -28,10 +28,7 @@ atomic calculate assessInterest(InterestFacts, InterestPlan) {
     } else if (!interestFacts.specificFound && !interestFacts.defaultFound) {
         interestPlan.outcome = InterestOutcome.MISSING_RATE;
     } else {
-        long rate = interestFacts.defaultRate;
-        if (interestFacts.specificFound) {
-            rate = interestFacts.specificRate;
-        }
+        long rate = interestFacts.specificFound ? interestFacts.specificRate : interestFacts.defaultRate;
         if (rate == 0) {
             interestPlan.outcome = InterestOutcome.SKIP;
         } else {

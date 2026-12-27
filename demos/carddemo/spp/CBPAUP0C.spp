@@ -50,10 +50,7 @@ atomic calculate countPurgeSummary(PurgeRun) {
 }
 
 atomic calculate expireDetail(PurgeParameters, PurgeDetail, DetailPurge, SummaryCounters, PurgeRun) {
-    int expiry = DefaultExpiryDays;
-    if (purgeParameters.expiryGiven) {
-        expiry = purgeParameters.expiryDays;
-    }
+    int expiry = purgeParameters.expiryGiven ? purgeParameters.expiryDays : DefaultExpiryDays;
     int age = purgeParameters.today - (DateComplementBase - purgeDetail.authDateComplement);
     purgeRun.detailsRead = purgeRun.detailsRead + 1;
     detailPurge.expired = age >= expiry;

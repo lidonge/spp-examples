@@ -15,13 +15,8 @@ Role TransactionCheckPlan {
 
 atomic calculate planDailyVerification(TransactionCheckFacts, TransactionCheckPlan) {
     transactionCheckPlan.emitRecord = !transactionCheckFacts.atEof;
-    if (!transactionCheckFacts.crossReferenceFound) {
-        transactionCheckPlan.outcome = VerificationOutcome.MISSING_CROSS_REFERENCE;
-    } else if (!transactionCheckFacts.accountFound) {
-        transactionCheckPlan.outcome = VerificationOutcome.MISSING_ACCOUNT;
-    } else {
-        transactionCheckPlan.outcome = VerificationOutcome.VERIFIED;
-    }
+    transactionCheckPlan.outcome = !transactionCheckFacts.crossReferenceFound ? VerificationOutcome.MISSING_CROSS_REFERENCE
+        : !transactionCheckFacts.accountFound ? VerificationOutcome.MISSING_ACCOUNT : VerificationOutcome.VERIFIED;
 }
 
 readonly Scenario verifyDailyTransaction = planDailyVerification;
