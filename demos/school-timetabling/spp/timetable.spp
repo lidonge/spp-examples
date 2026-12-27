@@ -39,17 +39,10 @@ atomic calculate score(Plan) {
         plan.teacherRoomStability += plan.lessons[code > l.code
             && teacher == l.teacher
             && room != l.room].length;
-        plan.teacherTimeEfficiency += plan.lessons[teacher == l.teacher
-            && day == l.day
-            && start >= l.end
-            && start <= l.end
-            + MAX_BREAK].length;
-        plan.studentGroupSubjectVariety += plan.lessons[subject == l.subject
-            && group == l.group
-            && day == l.day
-            && start >= l.end
-            && start <= l.end
-            + MAX_BREAK].length;
+        Lesson[] following = plan.lessons[(teacher == l.teacher || (subject == l.subject && group == l.group))
+            && day == l.day && start >= l.end && start <= l.end + MAX_BREAK];
+        plan.teacherTimeEfficiency += following[teacher == l.teacher].length;
+        plan.studentGroupSubjectVariety += following[subject == l.subject && group == l.group].length;
     }
     plan.hard = plan.roomConflict + plan.teacherConflict + plan.studentGroupConflict;
     plan.soft = plan.teacherTimeEfficiency - plan.teacherRoomStability - plan.studentGroupSubjectVariety;
