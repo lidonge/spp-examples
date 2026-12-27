@@ -85,4 +85,4 @@ atomic calculate planChange(Endorsement) {
     }
 }
 
-readonly Scenario runEndorsement(Endorsement) { planChange; }
+readonly Scenario runEndorsement = planChange;
