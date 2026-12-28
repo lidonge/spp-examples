@@ -13,18 +13,22 @@ A repeated request must not repeat its business effect. Four different problems 
 
 ## Idempotency Identifies the Same Request
 
-A payment of 100 dollars settles, but the answer never reaches the page. The page sends the request again. The second attempt must return the first result, not debit the buyer again.
+A payment of 100 dollars settles, but the answer never reaches the page. Before sending the payment again, the page needs to know how the service recognises a retry.
 
-The current remote-update protocol identifies a request by three things: the caller, the caller's serial number for this request, and the target service. Then:
+A remote update is identified by three things. Keep the same caller, the same serial and the same target service. Check that request protection is enabled for this call and that the record is still within its retention period. Here is how a backend that saves replies and checks the input handles the payment.
 
-1. The first request with serial S-501 is registered as *running*, executes and is registered as *completed* with its result.
-2. A retry with S-501 and the same content gets the original participant facts and result back. Nothing executes again.
-3. A request with S-501 but a different amount or payee is a conflict and is rejected (Chapter 25 explains content fingerprints, one way to make this comparison).
-4. A request whose outcome is not yet clear is registered as *recovery needed*, not simply as "seen".
+1. The first request with serial S-501 claims that identity. The service runs and saves the completed result.
+2. A retry with the same identity and the same input gets the saved reply while the record is retained.
+3. With the same identity but a different amount or payee, the input no longer matches. The service rejects the request (see Chapter 25 on fingerprints).
+4. If the outcome is still uncertain, check the original payment. Keep its identity for recovery.
 
-![Figure 26.1 — One request identity, four outcomes](../figures/part-05-business-and-technology/26-idempotency-outcomes.svg)
+![Figure 26.1 — A protected request with a backend that saves the reply](../figures/part-05-business-and-technology/26-idempotency-outcomes.svg)
 
-*Figure 26.1 — One request identity, four outcomes.*
+*Figure 26.1 — A protected request with a backend that saves the reply.*
+
+With DTM a retry under the same key after a successful saga can return `SPP_REQUEST_ALREADY_COMPLETED`. Look up the receipt.
+
+Without a request coordination provider, native code runs the call directly. The payment can run twice even with the same serial. If the client omits `X-SPP-Request-Serial`, the native web server generates a fresh serial for each call.
 
 The serial number is not the order number. One order goes through many activities, such as payment, shipping and refund, and each call has its own serial. A retry must reuse the serial of the original call. A client that creates a new serial on every retry makes the same payment impossible to recognize.
 
@@ -38,7 +42,7 @@ Whether an order can be paid again is SPP business eligibility. Expired technica
 
 For quantum settlement in S++ Community, the JDBC journal compares a versioned SHA-256 fingerprint of the request: the same key with the same request returns the saved receipt, and a changed expression, operand or bound is rejected with `IDEMPOTENCY_PAYLOAD_MISMATCH` (Chapter 20).
 
-Current remote idempotency and UI guards are separate. Local calls do not repeat transport registration; quantum deduplication belongs to its backend. Queries do not replay through the update protocol; query caches are distinct. See [call idempotency](../../references/app-call-idempotency-and-duplicate-guard.md).
+Remote request protection and UI guards are separate. A local call has no separate remote registration. The quantum store has its own rules for retries. Queries do not replay through the update protocol. Query caches are distinct. See [call idempotency](../../references/app-call-idempotency-and-duplicate-guard.md).
 
 ## Optimistic Locking Protects Competition Between Different Requests
 

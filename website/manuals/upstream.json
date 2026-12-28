@@ -12,15 +12,15 @@
     },
     {
       "path": "sdk-tools/docs/user-guide.md",
-      "sha256": "d210160957edd944afd57a4ceac8017cb45712f9c4122fcf085e148ebb5b60c1",
+      "sha256": "b6c2e39bf12fcd06a513eb1947d883472f55ccf0c838ec5e5069aed31ea69176",
       "upstreamSha256": "fccd9cbf8e587b08ea4cb460bb5f6a54557bac27c8c92004b2aa34777a04fbf3",
-      "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference. One sentence about how legs are combined in a QService command is reworded neutrally."
+      "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference. One sentence about how legs are combined in a QService command is reworded neutrally. The retry guidance covers independent commits, request protection and internal errors."
     },
     {
       "path": "sdk-tools/docs/builtin-technical-services.md",
-      "sha256": "87b3251c972b51e1e8b6a0bfd5c0b8fe5a80d0e521f810734ab8b9c0ef42a745",
+      "sha256": "70cc769cb4ec6b83336bf3e504832d8ee78d207d316009d529f63ccf9f275592",
       "upstreamSha256": "380d9c2d9aa23576adf2cc93a16c22afa1eff8c6c23477ecd329664719b3cdcf",
-      "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. This manual has no upstream deployment-scope statement yet, so the edition paragraph and the DTM heading (upstream still says \"open, in Basic\") are patched here."
+      "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. This manual has no upstream deployment-scope statement yet, so the edition paragraph and the DTM heading (upstream still says \"open, in Basic\") are patched here. The retry guidance covers independent commits, request protection and internal errors."
     },
     {
       "path": "sdk-tools/docs/tutorial-validation.md",

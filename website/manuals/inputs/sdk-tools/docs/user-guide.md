@@ -353,17 +353,30 @@ alone does not retroactively regenerate tracked models.
 
 The generated web server answers a business rejection with a 4xx status and its
 SPP rejection code; do not retry it unchanged. A request body the server cannot decode (bad JSON, an
-unknown enum code) is answered `400`: do not retry it either. `503 SPP_INFRA_UNAVAILABLE` means
-a store, peer domain or coordinator could not be reached and nothing took effect.
-`503 SPP_OUTCOME_UNKNOWN` means the attempt may have taken effect or may still be
-completing. Both carry `Retry-After` and `"retry": "same-request-key"`: retry
-with the same `X-SPP-Request-Serial` and the same idempotency key, so that the
-retry meets the earlier attempt instead of acting twice. Never issue a new key
-for a retry. Other request failures answer `400`. With the S++ Enterprise DTM
-coordinator, a retry of a request whose earlier attempt already completed answers
-`400` with an error that starts with `SPP_REQUEST_ALREADY_COMPLETED`: the first
-attempt took effect and nothing runs again, so look up its business receipt
-instead of submitting a new request. See
+unknown enum code) is answered `400`. Correct the input before trying again.
+
+`503 SPP_INFRA_UNAVAILABLE` means a step failed because of an infrastructure
+problem, such as an unreachable store. A step that committed independently still stands.
+For example, a transfer may have settled before a later call failed.
+
+`503 SPP_OUTCOME_UNKNOWN` means the work may have taken effect or may still be
+completing. Keep the original caller and `X-SPP-Request-Serial`. Check the
+business receipt and the protection configured for this call before resending.
+
+Both replies carry `Retry-After` and `"retry": "same-request-key"`. If you resend,
+use the same caller, serial, target service and input. Check that request
+protection is active and the record is still retained. The key alone cannot
+prevent a second execution. The native server generates a fresh serial when the
+header is missing or blank. Without a request coordination provider, native
+code runs the call directly.
+
+The native server can return `500 INTERNAL_ERROR` for an internal failure, even
+when the service ran and the server could not encode the reply. Check the
+outcome before trying again.
+
+With the S++ Enterprise DTM coordinator, a retry under the same key after a
+successful saga can return `400` with `SPP_REQUEST_ALREADY_COMPLETED`. Look up the
+receipt instead of submitting a new request. See
 [scenario duplicate submission protection](builtin-technical-services.md#scenario-duplicate-submission-protection).
 
 ## Troubleshooting

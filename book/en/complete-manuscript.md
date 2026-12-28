@@ -2255,9 +2255,9 @@ SPP has no `select for update`. The runtime locks at the write and at settlement
 
 ## Bounded Automatic Retry
 
-A conflict or a rejection caused by a stale read is not a business failure, so the platform replays the step instead of reporting it. When an eligible serial step ends in `PERSISTENCE_VERSION_CONFLICT`, each attempt reads the rows again, computes the plan again and runs the transaction again. A step that ends in a quantum transfer is also replayed after that transfer's own `QUANTUM_BOUND_REJECTED`. This covers the common case in which a read-compute-transfer step computed an amount from a balance that another request changed before the transfer settled: the late request is rejected only because it saw an old balance, so it recomputes from the latest value and tries again.
+An eligible serial step reads from a repository and ends in a top-level `REQUIRED` transaction. The transaction makes a versioned write or a quantum transfer. There is no independent commit inside the transaction. On `PERSISTENCE_VERSION_CONFLICT` or `QUANTUM_BOUND_REJECTED` from the transfer's own bound check, the runtime can read the facts again, recompute the plan and run that step again. The retry starts after any earlier commit.
 
-The number of replays after the first attempt is an APP setting, three by default; zero turns replay off. When the budget is used up, the caller receives the last result, and the technical error can be mapped to a status in APP. A `require` or check that itself names `QUANTUM_BOUND_REJECTED` is a business rule and is not replayed. Native, Spring MyBatis and TypeScript Nest targets all behave this way. See Appendix H for the keys.
+In native code a retry requires a confirmed `ROLLED_BACK` outcome and no suppressed failures. A business check that raises `QUANTUM_BOUND_REJECTED` by name does not trigger a retry. The APP setting `@optimisticRetry` allows three retries by default. Zero turns them off. If the bound still fails when the retries run out, the caller gets the last rejection. See Appendix H for the keys.
 
 ## LOCAL: One Resource, One Commit
 
@@ -2309,7 +2309,7 @@ Scenario refundShopOrder(Buyer, Merchant, ShopOrder, RefundAgreement) {
 
 The quantum positions are the most contended data in the system. Every step inside the boundary before the transfer would keep them waiting longer. So the boundary starts with the transfer, and the ordinary writes that must commit with it follow it.
 
-Every bound is checked at settlement against the authoritative value. Stores that support balance-dependent amounts compute them during execution (Chapter 20). If a value read before the boundary has gone stale, the bound fails, the transfer is refused and the scenario fails. It is not retried behind the caller's back. If a committed transfer must be undone later, the runtime applies the reverse transfer (below).
+Every bound is checked at settlement against the authoritative value. Stores that support balance-dependent amounts compute them during execution (Chapter 20). Suppose the merchant spends some of the cash after `calculateRefund`. If the refund would now take the cash below zero, the transfer is refused. After a clean rollback, an eligible step can read the facts and calculate the refund again within the retry limit. This retry takes place inside the original call.
 
 A calculation followed by a quantum update on the same path within a transaction raises `SPP_CALC_BEFORE_QUANTUM_IN_TRANSACTION`. The current compiler treats this as a warning by default and as an error with `-Dspp.lint.strict=true`. Move input preparation before the boundary. A calculation that uses settled facts belongs after the final quantum update.
 
@@ -2370,7 +2370,9 @@ Insufficient stock may lead to waiting for a restock, or to cancellation and ref
 |Application independently accepted but approval rejected|Keep for retry or mark rejected/canceled, and decide fee treatment|
 |Goods delivered but later business cannot finish|Return, refund or another remedy; state changes do not return physical goods|
 
-These are decisions, not a general order to undo every step. Uncommitted changes roll back. Committed quantum changes are reversed automatically, without a business inverse written by hand. The business still decides on cancellation, release or continued fulfilment. A later partial refund or fee is a new activity; it does not erase the original payment history.
+The runtime rolls back open work and can reverse a committed transfer in a split transaction. There is an exception in native code. Suppose a bound hosted push commits and the same block also runs another update. If the block fails, the push stays in effect. The trace records `HOSTED_PUSH_NOT_REVERSED`. The outcome is `UNKNOWN` and the recovery status is `RECOVERY_REQUIRED`. Check what the push changed before reporting a reversal.
+
+The business still decides on cancellation, release or continued fulfilment. A later partial refund or fee is a new activity. It does not erase the original payment history.
 
 The layers stay separate here too. Whether a refund is allowed, and for how much, is SPP. What to do when executing the refund times out is APP: confirm, retry, recover. A timeout is not a business rejection.
 
@@ -2803,27 +2805,32 @@ The joining space overwrites the block, applies the forwarded operations and ans
 
 A space coordinator does five things: it dispatches commands to the spaces, counts their results, tells the spaces what was decided so that they stay in step, keeps the log, and runs the join of a new space. It does not decode business content. It sees a command as an opaque set of transfers, so it can serve any domain. A deployment may run any number of space coordinators, one per business domain or area (see Several Space Coordinators). Software does not elect one of them: its availability comes from a hot standby that the deployment supplies.
 
-The space coordinator keeps the only record of the flow: a log of every command, written before the command is sent and completed when the results return, and shipped to a hot-standby space coordinator. With no standby, the space coordinator writes the log itself. There is no space coordinator election and no lease between space coordinators; a deployment gives the application one address by ordinary hot-standby means. In the memory mode, spaces hold no log and no file of their own.
+The space coordinator keeps a log for recovery. A deployment can supply a hot standby with the same identity. There is no space coordinator election and no lease between space coordinators. In memory mode the spaces hold no file of their own.
 
 ## Space Coordinator Log and Restart Recovery (S++ Enterprise)
 
-The log is append-only and sequential. Records are written in fixed-size segments, and a whole batch is appended at once, so recording a result costs almost nothing on the request path. A lookup is needed only for a retry, or for a request older than the in-memory ring, so it is the slow path and no index is kept on the hot path. A segment is indexed in the background once it is sealed, or at the first lookup that needs it, and a segment not yet indexed is scanned. A segment is dropped when its newest record is older than the idempotency validity period. After a restart the log is read back and its missing tail is recovered from the spaces (below).
+The log is append-only. The space coordinator keeps recent results in a ring in memory. A background thread copies sender-sequence results to the log in batches. With a log directory set, another thread writes the segments to disk.
 
-A client that gets no answer resends the request with the same key. The QService space coordinator uses the request key to return an existing result without applying the transfer twice. It keeps recent results in memory and appends every result to a log that a background thread writes to disk, never once per request. Seven runtime keys shape this, each documented with its default in the QService runtime-keys reference that ships with S++ Enterprise:
+Suppose the client gets no answer. It keeps the original request key. What can the space coordinator tell it after a restart?
+
+With `qservice.log.dir` set, only sender-sequence records from this log go to disk. The serial must fit `qservice.seq.serial`. This applies to both the typed lane and the generic path. The setting is off by default. An ordinary string key can identify a recent result in memory, but this log does not save that result to disk. Check the business outcome before resending such a request after a restart.
 
 |Key|Default|Effect|
 |---|---|---|
-|`qservice.log.dir`|empty (memory only)|Directory of the space coordinator's persisted log. One space coordinator per directory; files older than the idempotency validity are deleted.|
-|`qservice.log.flushMillis`|20|How often the log thread writes what accumulated. A crash loses at most this interval from the file; no request waits for it.|
+|`qservice.log.dir`|empty (memory only)|Directory for the sender-sequence log. Use one directory per space coordinator. Files older than the idempotency validity period are deleted.|
+|`qservice.log.flushMillis`|20|Delay between background writes in milliseconds. The actual delay can be longer. No request waits for a disk flush.|
 |`qservice.log.payloadCapBytes`|67108864|Size bound of the stored response payloads of order requests, so a retry returns the same fills. The oldest payloads age out; a retry of one of them is answered as in doubt and never executed again.|
-|`qservice.seq.ring`|4096|Records in the space coordinator's in-memory ring of recent results; older ones are answered from the log. Needs its own CPU core for the log copier thread.|
-|`qservice.seq.serial`|off|Layout of the requester serial (`sep:<c>` or `fixed:<n>`) that lets the space coordinator number requests instead of hashing keys. Change it only with the log empty or retained.|
-|`qservice.space.seqRing`|16384|Records a space keeps per space coordinator of the sequence numbers it applied, used to rebuild the tail a restarting space coordinator did not flush.|
+|`qservice.seq.ring`|4096|Recent sender-sequence records in memory. The space coordinator looks in the log for older records. Give the log copier its own CPU core.|
+|`qservice.seq.serial`|off|Layout of the requester serial (`sep:<c>` or `fixed:<n>`). With `sep:-`, `shop-47` has prefix `shop` and number 47. Keep the same layout for retained records.|
+|`qservice.seq.standbyAck`|false (true in a space coordinator pair)|With `true`, the space coordinator appends the entry marker to the log stream the standby reads before sending the command to the spaces. In a pair with a standby in another process the default is `true`; `false` there means no automatic takeover.|
+|`qservice.space.seqRing`|16384|Recent sequence numbers each space keeps per space coordinator on the generic path. Recovery scans at most this many numbers. The typed lane writes no such records.|
 |`qservice.lane.groups`|true|Lets the typed transfer lane run groups of three or more plain legs; `false` sends every group through the generic path.|
 
-After a restart the space coordinator reads its log files, so retries are answered from them and numbering continues above the earlier run. It also asks a majority of the spaces for the highest sequence number they applied and for the records its log did not flush, and numbers above them. Exactly-once across the crash of one space coordinator rests on its hot standby holding the entry markers.
+With a log directory set, the space coordinator can answer a retry from a retained result in its files. It asks the spaces for their highest sequence numbers. A majority must answer. The next number is higher than any in the files or in the replies. The spaces can show which commands are missing from the files, but they cannot identify the sender of each one.
 
-There is one documented window. If both space coordinators die together within the last `qservice.log.flushMillis`, the guarantee is best effort. A retry from a sender the log knows, whose number lies just above its last flushed number, is answered `IDEMPOTENCY_IN_DOUBT` and is not executed. The guard answers at most as often as the unflushed tail is long, so a genuinely new request in that range can be refused the same way, but never executed. A sender the log has never seen, whose first requests fell inside the unflushed tail, is not guarded, and its retry can be executed again. The window is at most `qservice.log.flushMillis` of traffic.
+A hot standby can use an entry marker only after it reaches the log stream. If the standby is lost too, or there is only a local file, the last commands may be missing from disk. Recovery of this tail is best effort. The tail can be longer than the window a space keeps.
+
+On the generic path, suppose recovery finds three records in the spaces that are missing from the files. For a sender the files know, the space coordinator checks the next three numbers after the last one it saved. It can answer `IDEMPOTENCY_IN_DOUBT` without executing the request. This can also catch a new request. The guard can cover at most three such numbers across all senders. If a sender's first requests were all in the missing tail, the guard cannot recognise that sender. A retry can then run again.
 
 On QService main after 26.12.1, the hosted push endpoint carries an uncertain result in the response body even when the HTTP status is 200. For example, the response can be `{"error":{"code":"IDEMPOTENCY_IN_DOUBT"},"key":"c9-77"}`. `HOSTED_STALE_GENERATION` uses the same envelope and tells the caller to contact the new primary. Resend with the original request key in either case so QService can identify the original command.
 
@@ -2858,13 +2865,15 @@ One rule decides when a space is dead. A space that misses the time limit sits o
 
 When a space joins, every space coordinator that wrote to it confirms that all its earlier commands are decided, by sending a *drained* marker. The space comes online only after it has a marker from each of them. This also works across processes, which then run with `qservice.coordinator.alwaysOrdered=true`. Once all blocks are ready, the space coordinators in the other processes poll for the join (every `qservice.join.drainPollMillis`, default 100 ms), seed their recent entries and send their markers. The process that drives the join waits at most `qservice.join.drainWaitMillis` (default 30 seconds) and the join fails if a marker is missing. Space coordinators whose identity was removed from the membership table are not waited for. A deployment can supply a liveness function with `QServiceRuntimeProfile.setCoordinatorLiveness`, so the join marks a space coordinator that is confirmed dead as drained on its behalf. By default no death is inferred, and space coordinators do not yet register themselves with the liveness service, so a join with a dead space coordinator that nobody confirms waits until the timeout.
 
-### When a space coordinator process dies
+### When a space coordinator fails
 
-Before it sends a command, a space coordinator writes an entry marker to its log; when the results return, it logs the decision. A hot standby with the same identity takes over from that log:
+For a sender-sequence request the space coordinator first registers an entry marker in memory. It links the sender's number to the space coordinator's number. With `qservice.seq.standbyAck=false` (the default for a single space coordinator), a background copier then appends the marker to the log stream, and a command can reach a space before the standby sees the marker. In a space coordinator pair, where the standby runs in another process, the default is `true`. With `qservice.seq.standbyAck=true`, the append finishes before dispatch. The disk write is still asynchronous.
 
-1. It reads the logged results, so a retry gets the first answer.
-2. It resends every command that has a marker but no decision, with the same conservation ID.
-3. A space that already applied that command finds it in its window for this space coordinator and answers without applying it again. The others apply it.
+If the whole process dies, it takes an in-process standby with it. For a takeover, check which records the standby actually has. Suppose it has the mark for a command with a given conservation ID:
+
+1. A retained result can answer a retry.
+2. If the mark is still open, the deployment can resend the command with the same conservation ID.
+3. A space that still has the command in its window answers without applying it again. A space that missed the command can now apply it.
 
 A space coordinator that the liveness service has declared dead, or whose identity was removed from the membership table, is fenced. Every space refuses each operation from it that would change anything, so it cannot finish a transaction it started; for that space coordinator such a transaction can only end UNKNOWN. The next space coordinator that meets the transaction's claim on a position settles it from the spaces' own evidence: applied in every space, it stands; applied only in some, it is reversed. A restarted space coordinator always uses a new generation, never the fenced one.
 
@@ -2894,7 +2903,7 @@ Two markets, East and West, each have an application process with its own space 
 
 1. **Start.** CE and CW read the membership table from the spaces: S1, S2, S3, epoch 7. They read the same table, so they cannot see different groups.
 2. **Normal work.** CE sends command 500 and CW sends its own command 500. The spaces keep the two in separate windows. Each space coordinator counts its own votes: two equal results out of three decide.
-3. **CE dies.** CE has written the entry marker for its command 501 and sent it. S1 applied it; S2 and S3 had not received it. CE's standby takes over with CE's identity and resends 501 with the same conservation ID. S1 answers from its window for CE without applying it again. S2 and S3 apply it. The East client retries and gets one answer. CW notices nothing.
+3. **CE fails.** CE sent command 501. The standby has the mark for 501 and is still running. S1 applied the command. S2 and S3 had not received it. CE's standby takes over with CE's identity and resends 501 with the same conservation ID. S1 answers from its window for CE without applying it again. S2 and S3 apply it. The East client retries and gets one answer. CW notices nothing.
 4. **A space is added.** The administrator signs "add S4", and CW relays it: epoch 8. CE's standby sends its next command with epoch 7, which is refused. It reads the table again and resends with epoch 8. S4 joins block by block and comes online after the drained markers.
 
 The East order book is a push group with its own three spaces, B1, B2 and B3, in that successor order. Its space coordinator runs in B1's process:
@@ -3843,18 +3852,22 @@ A repeated request must not repeat its business effect. Four different problems 
 
 ## Idempotency Identifies the Same Request
 
-A payment of 100 dollars settles, but the answer never reaches the page. The page sends the request again. The second attempt must return the first result, not debit the buyer again.
+A payment of 100 dollars settles, but the answer never reaches the page. Before sending the payment again, the page needs to know how the service recognises a retry.
 
-The current remote-update protocol identifies a request by three things: the caller, the caller's serial number for this request, and the target service. Then:
+A remote update is identified by three things. Keep the same caller, the same serial and the same target service. Check that request protection is enabled for this call and that the record is still within its retention period. Here is how a backend that saves replies and checks the input handles the payment.
 
-1. The first request with serial S-501 is registered as *running*, executes and is registered as *completed* with its result.
-2. A retry with S-501 and the same content gets the original participant facts and result back. Nothing executes again.
-3. A request with S-501 but a different amount or payee is a conflict and is rejected (Chapter 25 explains content fingerprints, one way to make this comparison).
-4. A request whose outcome is not yet clear is registered as *recovery needed*, not simply as "seen".
+1. The first request with serial S-501 claims that identity. The service runs and saves the completed result.
+2. A retry with the same identity and the same input gets the saved reply while the record is retained.
+3. With the same identity but a different amount or payee, the input no longer matches. The service rejects the request (see Chapter 25 on fingerprints).
+4. If the outcome is still uncertain, check the original payment. Keep its identity for recovery.
 
-![Figure 26.1 — One request identity, four outcomes](figures/part-05-business-and-technology/26-idempotency-outcomes.svg)
+![Figure 26.1 — A protected request with a backend that saves the reply](figures/part-05-business-and-technology/26-idempotency-outcomes.svg)
 
-*Figure 26.1 — One request identity, four outcomes.*
+*Figure 26.1 — A protected request with a backend that saves the reply.*
+
+With DTM a retry under the same key after a successful saga can return `SPP_REQUEST_ALREADY_COMPLETED`. Look up the receipt.
+
+Without a request coordination provider, native code runs the call directly. The payment can run twice even with the same serial. If the client omits `X-SPP-Request-Serial`, the native web server generates a fresh serial for each call.
 
 The serial number is not the order number. One order goes through many activities, such as payment, shipping and refund, and each call has its own serial. A retry must reuse the serial of the original call. A client that creates a new serial on every retry makes the same payment impossible to recognize.
 
@@ -3868,7 +3881,7 @@ Whether an order can be paid again is SPP business eligibility. Expired technica
 
 For quantum settlement in S++ Community, the JDBC journal compares a versioned SHA-256 fingerprint of the request: the same key with the same request returns the saved receipt, and a changed expression, operand or bound is rejected with `IDEMPOTENCY_PAYLOAD_MISMATCH` (Chapter 20).
 
-Current remote idempotency and UI guards are separate. Local calls do not repeat transport registration; quantum deduplication belongs to its backend. Queries do not replay through the update protocol; query caches are distinct. See [call idempotency](../references/app-call-idempotency-and-duplicate-guard.md).
+Remote request protection and UI guards are separate. A local call has no separate remote registration. The quantum store has its own rules for retries. Queries do not replay through the update protocol. Query caches are distinct. See [call idempotency](../references/app-call-idempotency-and-duplicate-guard.md).
 
 ## Optimistic Locking Protects Competition Between Different Requests
 
@@ -4039,6 +4052,17 @@ qsvc-admin --url https://qsvc-1:8443 <tls and token options> resume
 ```
 
 `drain` returns once nothing is in flight; if the timeout passes first, it reports how many requests remain and the command exits with status 1. `health` exits with 0 only when the space coordinator is ready.
+
+### Before restarting an embedded Ledger
+
+In Spring QService, check the account database and the Ledger image together. An account row keeps the number of its position in the space. Empty spaces start numbering again at zero. An old account could then point to a new account's balance.
+
+If the database already holds these numbers, the application refuses to start in either of the following cases.
+
+- `QSERVICE_VOLATILE_ORDINALS` means the spaces would start empty. This happens with `memory` or with `ledger` and no `spp.qservice.file`.
+- `QSERVICE_IMAGE_MISSING` means the configured image is missing or empty. Check the file setting or restore the matching image from backup.
+
+In both cases, open intents or saved book members from the previous run can also block startup. Draining requests does not restore the image.
 
 Use the group management endpoint on the separate admin port (`qservice.admin.port`) for space membership. It binds to the local address by default. The administrator signs membership changes locally. The space coordinator relays them.
 
@@ -4636,7 +4660,7 @@ If current stock is too low, the reason is “insufficient stock”. Otherwise t
 |Reservation fails; recovery confirmed|Request kept, reservation undone|`fail` saves the business rejection and the reason|
 |Reservation or recovery outcome unknown|Resource changes not confirmed|APP confirms and recovers; no rejection is recorded yet|
 
-Only failures with a definite, meaningful outcome reach business handling. A timeout is not the same as “insufficient stock”. It must not cause `fail` to reject the request, and it must never cause `fail` to reserve again. The `recoveryStatus` guard in the handler prevents both mistakes.
+The runtime writes `recoveryStatus` before calling `fail`. It can call the handler even when the status is `RECOVERY_REQUIRED`. The guard above then skips the stock check and the save. The request stays on file while APP checks the outcome. A timeout alone gives no reason to reject the reservation or try it again. The runtime sets `Handled` to true only after recovery is confirmed and the handler finishes.
 
 If saving the rejection also fails, do not pretend it was saved. Keep the evidence and let confirmation continue. Two different things are being recorded: `ResultInfo` describes this one execution, while the stored status and reason describe the reservation request itself.
 

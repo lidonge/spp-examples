@@ -101,7 +101,7 @@ If current stock is too low, the reason is “insufficient stock”. Otherwise t
 |Reservation fails; recovery confirmed|Request kept, reservation undone|`fail` saves the business rejection and the reason|
 |Reservation or recovery outcome unknown|Resource changes not confirmed|APP confirms and recovers; no rejection is recorded yet|
 
-Only failures with a definite, meaningful outcome reach business handling. A timeout is not the same as “insufficient stock”. It must not cause `fail` to reject the request, and it must never cause `fail` to reserve again. The `recoveryStatus` guard in the handler prevents both mistakes.
+The runtime writes `recoveryStatus` before calling `fail`. It can call the handler even when the status is `RECOVERY_REQUIRED`. The guard above then skips the stock check and the save. The request stays on file while APP checks the outcome. A timeout alone gives no reason to reject the reservation or try it again. The runtime sets `Handled` to true only after recovery is confirmed and the handler finishes.
 
 If saving the rejection also fails, do not pretend it was saved. Keep the evidence and let confirmation continue. Two different things are being recorded: `ResultInfo` describes this one execution, while the stored status and reason describe the reservation request itself.
 
