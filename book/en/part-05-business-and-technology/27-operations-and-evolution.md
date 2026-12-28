@@ -137,6 +137,17 @@ qsvc-admin --url https://qsvc-1:8443 <tls and token options> resume
 
 `drain` returns once nothing is in flight; if the timeout passes first, it reports how many requests remain and the command exits with status 1. `health` exits with 0 only when the space coordinator is ready.
 
+### Before restarting an embedded Ledger
+
+In Spring QService, check the account database and the Ledger image together. An account row keeps the number of its position in the space. Empty spaces start numbering again at zero. An old account could then point to a new account's balance.
+
+If the database already holds these numbers, the application refuses to start in either of the following cases.
+
+- `QSERVICE_VOLATILE_ORDINALS` means the spaces would start empty. This happens with `memory` or with `ledger` and no `spp.qservice.file`.
+- `QSERVICE_IMAGE_MISSING` means the configured image is missing or empty. Check the file setting or restore the matching image from backup.
+
+In both cases, open intents or saved book members from the previous run can also block startup. Draining requests does not restore the image.
+
 Use the group management endpoint on the separate admin port (`qservice.admin.port`) for space membership. It binds to the local address by default. The administrator signs membership changes locally. The space coordinator relays them.
 
 To scale up a managed space group, start the replacement space on the larger machine. Use `qsvc-admin group op --key <admin-key> add-space <new-space-spec>`, with the group admin URL and token file. Use `qsvc-admin group status` to wait until the new space has finished joining and is serving. Then use `qsvc-admin group op --key <admin-key> remove-space <old-space-id>`. The space coordinator that relays the operation waits for its in-flight commands when switching to the new membership. Other space coordinators refresh their membership when they encounter the new epoch. The deployment configures the space group. The application PHY specifies how to reach QService.

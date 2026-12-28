@@ -57,9 +57,9 @@ SPP has no `select for update`. The runtime locks at the write and at settlement
 
 ## Bounded Automatic Retry
 
-A conflict or a rejection caused by a stale read is not a business failure, so the platform replays the step instead of reporting it. When an eligible serial step ends in `PERSISTENCE_VERSION_CONFLICT`, each attempt reads the rows again, computes the plan again and runs the transaction again. A step that ends in a quantum transfer is also replayed after that transfer's own `QUANTUM_BOUND_REJECTED`. This covers the common case in which a read-compute-transfer step computed an amount from a balance that another request changed before the transfer settled: the late request is rejected only because it saw an old balance, so it recomputes from the latest value and tries again.
+An eligible serial step reads from a repository and ends in a top-level `REQUIRED` transaction. The transaction makes a versioned write or a quantum transfer. There is no independent commit inside the transaction. On `PERSISTENCE_VERSION_CONFLICT` or `QUANTUM_BOUND_REJECTED` from the transfer's own bound check, the runtime can read the facts again, recompute the plan and run that step again. The retry starts after any earlier commit.
 
-The number of replays after the first attempt is an APP setting, three by default; zero turns replay off. When the budget is used up, the caller receives the last result, and the technical error can be mapped to a status in APP. A `require` or check that itself names `QUANTUM_BOUND_REJECTED` is a business rule and is not replayed. Native, Spring MyBatis and TypeScript Nest targets all behave this way. See Appendix H for the keys.
+In native code a retry requires a confirmed `ROLLED_BACK` outcome and no suppressed failures. A business check that raises `QUANTUM_BOUND_REJECTED` by name does not trigger a retry. The APP setting `@optimisticRetry` allows three retries by default. Zero turns them off. If the bound still fails when the retries run out, the caller gets the last rejection. See Appendix H for the keys.
 
 ## LOCAL: One Resource, One Commit
 
@@ -111,7 +111,7 @@ Scenario refundShopOrder(Buyer, Merchant, ShopOrder, RefundAgreement) {
 
 The quantum positions are the most contended data in the system. Every step inside the boundary before the transfer would keep them waiting longer. So the boundary starts with the transfer, and the ordinary writes that must commit with it follow it.
 
-Every bound is checked at settlement against the authoritative value. Stores that support balance-dependent amounts compute them during execution (Chapter 20). If a value read before the boundary has gone stale, the bound fails, the transfer is refused and the scenario fails. It is not retried behind the caller's back. If a committed transfer must be undone later, the runtime applies the reverse transfer (below).
+Every bound is checked at settlement against the authoritative value. Stores that support balance-dependent amounts compute them during execution (Chapter 20). Suppose the merchant spends some of the cash after `calculateRefund`. If the refund would now take the cash below zero, the transfer is refused. After a clean rollback, an eligible step can read the facts and calculate the refund again within the retry limit. This retry takes place inside the original call.
 
 A calculation followed by a quantum update on the same path within a transaction raises `SPP_CALC_BEFORE_QUANTUM_IN_TRANSACTION`. The current compiler treats this as a warning by default and as an error with `-Dspp.lint.strict=true`. Move input preparation before the boundary. A calculation that uses settled facts belongs after the final quantum update.
 
@@ -172,7 +172,9 @@ Insufficient stock may lead to waiting for a restock, or to cancellation and ref
 |Application independently accepted but approval rejected|Keep for retry or mark rejected/canceled, and decide fee treatment|
 |Goods delivered but later business cannot finish|Return, refund or another remedy; state changes do not return physical goods|
 
-These are decisions, not a general order to undo every step. Uncommitted changes roll back. Committed quantum changes are reversed automatically, without a business inverse written by hand. The business still decides on cancellation, release or continued fulfilment. A later partial refund or fee is a new activity; it does not erase the original payment history.
+The runtime rolls back open work and can reverse a committed transfer in a split transaction. There is an exception in native code. Suppose a bound hosted push commits and the same block also runs another update. If the block fails, the push stays in effect. The trace records `HOSTED_PUSH_NOT_REVERSED`. The outcome is `UNKNOWN` and the recovery status is `RECOVERY_REQUIRED`. Check what the push changed before reporting a reversal.
+
+The business still decides on cancellation, release or continued fulfilment. A later partial refund or fee is a new activity. It does not erase the original payment history.
 
 The layers stay separate here too. Whether a refund is allowed, and for how much, is SPP. What to do when executing the refund times out is APP: confirm, retry, recover. A timeout is not a business rejection.
 

@@ -378,27 +378,32 @@ The joining space overwrites the block, applies the forwarded operations and ans
 
 A space coordinator does five things: it dispatches commands to the spaces, counts their results, tells the spaces what was decided so that they stay in step, keeps the log, and runs the join of a new space. It does not decode business content. It sees a command as an opaque set of transfers, so it can serve any domain. A deployment may run any number of space coordinators, one per business domain or area (see Several Space Coordinators). Software does not elect one of them: its availability comes from a hot standby that the deployment supplies.
 
-The space coordinator keeps the only record of the flow: a log of every command, written before the command is sent and completed when the results return, and shipped to a hot-standby space coordinator. With no standby, the space coordinator writes the log itself. There is no space coordinator election and no lease between space coordinators; a deployment gives the application one address by ordinary hot-standby means. In the memory mode, spaces hold no log and no file of their own.
+The space coordinator keeps a log for recovery. A deployment can supply a hot standby with the same identity. There is no space coordinator election and no lease between space coordinators. In memory mode the spaces hold no file of their own.
 
 ## Space Coordinator Log and Restart Recovery (S++ Enterprise)
 
-The log is append-only and sequential. Records are written in fixed-size segments, and a whole batch is appended at once, so recording a result costs almost nothing on the request path. A lookup is needed only for a retry, or for a request older than the in-memory ring, so it is the slow path and no index is kept on the hot path. A segment is indexed in the background once it is sealed, or at the first lookup that needs it, and a segment not yet indexed is scanned. A segment is dropped when its newest record is older than the idempotency validity period. After a restart the log is read back and its missing tail is recovered from the spaces (below).
+The log is append-only. The space coordinator keeps recent results in a ring in memory. A background thread copies sender-sequence results to the log in batches. With a log directory set, another thread writes the segments to disk.
 
-A client that gets no answer resends the request with the same key. The QService space coordinator uses the request key to return an existing result without applying the transfer twice. It keeps recent results in memory and appends every result to a log that a background thread writes to disk, never once per request. Seven runtime keys shape this, each documented with its default in the QService runtime-keys reference that ships with S++ Enterprise:
+Suppose the client gets no answer. It keeps the original request key. What can the space coordinator tell it after a restart?
+
+With `qservice.log.dir` set, only sender-sequence records from this log go to disk. The serial must fit `qservice.seq.serial`. This applies to both the typed lane and the generic path. The setting is off by default. An ordinary string key can identify a recent result in memory, but this log does not save that result to disk. Check the business outcome before resending such a request after a restart.
 
 |Key|Default|Effect|
 |---|---|---|
-|`qservice.log.dir`|empty (memory only)|Directory of the space coordinator's persisted log. One space coordinator per directory; files older than the idempotency validity are deleted.|
-|`qservice.log.flushMillis`|20|How often the log thread writes what accumulated. A crash loses at most this interval from the file; no request waits for it.|
+|`qservice.log.dir`|empty (memory only)|Directory for the sender-sequence log. Use one directory per space coordinator. Files older than the idempotency validity period are deleted.|
+|`qservice.log.flushMillis`|20|Delay between background writes in milliseconds. The actual delay can be longer. No request waits for a disk flush.|
 |`qservice.log.payloadCapBytes`|67108864|Size bound of the stored response payloads of order requests, so a retry returns the same fills. The oldest payloads age out; a retry of one of them is answered as in doubt and never executed again.|
-|`qservice.seq.ring`|4096|Records in the space coordinator's in-memory ring of recent results; older ones are answered from the log. Needs its own CPU core for the log copier thread.|
-|`qservice.seq.serial`|off|Layout of the requester serial (`sep:<c>` or `fixed:<n>`) that lets the space coordinator number requests instead of hashing keys. Change it only with the log empty or retained.|
-|`qservice.space.seqRing`|16384|Records a space keeps per space coordinator of the sequence numbers it applied, used to rebuild the tail a restarting space coordinator did not flush.|
+|`qservice.seq.ring`|4096|Recent sender-sequence records in memory. The space coordinator looks in the log for older records. Give the log copier its own CPU core.|
+|`qservice.seq.serial`|off|Layout of the requester serial (`sep:<c>` or `fixed:<n>`). With `sep:-`, `shop-47` has prefix `shop` and number 47. Keep the same layout for retained records.|
+|`qservice.seq.standbyAck`|false|With `true`, the space coordinator appends the entry marker to the log stream the standby reads before sending the command to the spaces.|
+|`qservice.space.seqRing`|16384|Recent sequence numbers each space keeps per space coordinator on the generic path. Recovery scans at most this many numbers. The typed lane writes no such records.|
 |`qservice.lane.groups`|true|Lets the typed transfer lane run groups of three or more plain legs; `false` sends every group through the generic path.|
 
-After a restart the space coordinator reads its log files, so retries are answered from them and numbering continues above the earlier run. It also asks a majority of the spaces for the highest sequence number they applied and for the records its log did not flush, and numbers above them. Exactly-once across the crash of one space coordinator rests on its hot standby holding the entry markers.
+With a log directory set, the space coordinator can answer a retry from a retained result in its files. It asks the spaces for their highest sequence numbers. A majority must answer. The next number is higher than any in the files or in the replies. The spaces can show which commands are missing from the files, but they cannot identify the sender of each one.
 
-There is one documented window. If both space coordinators die together within the last `qservice.log.flushMillis`, the guarantee is best effort. A retry from a sender the log knows, whose number lies just above its last flushed number, is answered `IDEMPOTENCY_IN_DOUBT` and is not executed. The guard answers at most as often as the unflushed tail is long, so a genuinely new request in that range can be refused the same way, but never executed. A sender the log has never seen, whose first requests fell inside the unflushed tail, is not guarded, and its retry can be executed again. The window is at most `qservice.log.flushMillis` of traffic.
+A hot standby can use an entry marker only after it reaches the log stream. If the standby is lost too, or there is only a local file, the last commands may be missing from disk. Recovery of this tail is best effort. The tail can be longer than the window a space keeps.
+
+On the generic path, suppose recovery finds three records in the spaces that are missing from the files. For a sender the files know, the space coordinator checks the next three numbers after the last one it saved. It can answer `IDEMPOTENCY_IN_DOUBT` without executing the request. This can also catch a new request. The guard can cover at most three such numbers across all senders. If a sender's first requests were all in the missing tail, the guard cannot recognise that sender. A retry can then run again.
 
 On QService main after 26.12.1, the hosted push endpoint carries an uncertain result in the response body even when the HTTP status is 200. For example, the response can be `{"error":{"code":"IDEMPOTENCY_IN_DOUBT"},"key":"c9-77"}`. `HOSTED_STALE_GENERATION` uses the same envelope and tells the caller to contact the new primary. Resend with the original request key in either case so QService can identify the original command.
 
@@ -433,13 +438,15 @@ One rule decides when a space is dead. A space that misses the time limit sits o
 
 When a space joins, every space coordinator that wrote to it confirms that all its earlier commands are decided, by sending a *drained* marker. The space comes online only after it has a marker from each of them. This also works across processes, which then run with `qservice.coordinator.alwaysOrdered=true`. Once all blocks are ready, the space coordinators in the other processes poll for the join (every `qservice.join.drainPollMillis`, default 100 ms), seed their recent entries and send their markers. The process that drives the join waits at most `qservice.join.drainWaitMillis` (default 30 seconds) and the join fails if a marker is missing. Space coordinators whose identity was removed from the membership table are not waited for. A deployment can supply a liveness function with `QServiceRuntimeProfile.setCoordinatorLiveness`, so the join marks a space coordinator that is confirmed dead as drained on its behalf. By default no death is inferred, and space coordinators do not yet register themselves with the liveness service, so a join with a dead space coordinator that nobody confirms waits until the timeout.
 
-### When a space coordinator process dies
+### When a space coordinator fails
 
-Before it sends a command, a space coordinator writes an entry marker to its log; when the results return, it logs the decision. A hot standby with the same identity takes over from that log:
+For a sender-sequence request the space coordinator first registers an entry marker in memory. It links the sender's number to the space coordinator's number. In this release, `qservice.seq.standbyAck` defaults to `false`. A background copier then appends the marker to the log stream. A command can reach a space before the standby sees the marker. With `qservice.seq.standbyAck=true`, the append finishes before dispatch. The disk write is still asynchronous.
 
-1. It reads the logged results, so a retry gets the first answer.
-2. It resends every command that has a marker but no decision, with the same conservation ID.
-3. A space that already applied that command finds it in its window for this space coordinator and answers without applying it again. The others apply it.
+If the whole process dies, it takes an in-process standby with it. For a takeover, check which records the standby actually has. Suppose it has the mark for a command with a given conservation ID:
+
+1. A retained result can answer a retry.
+2. If the mark is still open, the deployment can resend the command with the same conservation ID.
+3. A space that still has the command in its window answers without applying it again. A space that missed the command can now apply it.
 
 A space coordinator that the liveness service has declared dead, or whose identity was removed from the membership table, is fenced. Every space refuses each operation from it that would change anything, so it cannot finish a transaction it started; for that space coordinator such a transaction can only end UNKNOWN. The next space coordinator that meets the transaction's claim on a position settles it from the spaces' own evidence: applied in every space, it stands; applied only in some, it is reversed. A restarted space coordinator always uses a new generation, never the fenced one.
 
@@ -469,7 +476,7 @@ Two markets, East and West, each have an application process with its own space 
 
 1. **Start.** CE and CW read the membership table from the spaces: S1, S2, S3, epoch 7. They read the same table, so they cannot see different groups.
 2. **Normal work.** CE sends command 500 and CW sends its own command 500. The spaces keep the two in separate windows. Each space coordinator counts its own votes: two equal results out of three decide.
-3. **CE dies.** CE has written the entry marker for its command 501 and sent it. S1 applied it; S2 and S3 had not received it. CE's standby takes over with CE's identity and resends 501 with the same conservation ID. S1 answers from its window for CE without applying it again. S2 and S3 apply it. The East client retries and gets one answer. CW notices nothing.
+3. **CE fails.** CE sent command 501. The standby has the mark for 501 and is still running. S1 applied the command. S2 and S3 had not received it. CE's standby takes over with CE's identity and resends 501 with the same conservation ID. S1 answers from its window for CE without applying it again. S2 and S3 apply it. The East client retries and gets one answer. CW notices nothing.
 4. **A space is added.** The administrator signs "add S4", and CW relays it: epoch 8. CE's standby sends its next command with epoch 7, which is refused. It reads the table again and resends with epoch 8. S4 joins block by block and comes online after the drained markers.
 
 The East order book is a push group with its own three spaces, B1, B2 and B3, in that successor order. Its space coordinator runs in B1's process:

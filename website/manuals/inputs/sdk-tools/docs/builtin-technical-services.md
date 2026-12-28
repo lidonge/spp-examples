@@ -134,10 +134,10 @@ do not also declare the same setting in `system services`.
 ## Remote request idempotency
 
 Request idempotency identifies an invocation by trusted caller identity, a
-stable request serial number and target service. A completed retry replays the
-original output and result. Reusing the identity with different input is a
-protocol error (`REQUEST_ID_REUSED`). It does not identify two different business
-operations merely because their JSON happens to be equal.
+stable request serial number and target service. With request protection enabled,
+a backend that saves replies can return the original result while it is retained.
+A provider that checks the input rejects a changed request under the same identity
+(`REQUEST_ID_REUSED`). Equal JSON alone does not identify the same operation.
 
 | Invocation | Official request behavior |
 | --- | --- |
@@ -231,12 +231,22 @@ Web ingress uses a browser identifier to scope duplicate handling and
 authenticated customer identity. Authentication and business authorization
 remain the host application's responsibilities.
 
-Web ingress status codes separate business answers from infrastructure. A business rejection keeps its 4xx status
-and its SPP code. A request body that cannot be decoded (bad JSON, an unknown enum code) answers `400`; do not retry it. `503 SPP_INFRA_UNAVAILABLE` means a store, peer domain or coordinator could not be reached
-and nothing took effect. `503 SPP_OUTCOME_UNKNOWN` means the attempt may have taken effect or may still be completing,
-for example while a saga compensation is in flight. Both carry `Retry-After`. Retry with the same
-`X-SPP-Request-Serial` and the same idempotency key, so that the retry meets the earlier attempt instead of acting
-twice. Other request failures stay `400`.
+A business rejection keeps its 4xx status and its SPP code. A request body the
+server cannot decode, such as bad JSON or an unknown enum code, gets `400`.
+Correct the input before trying again.
+
+|Reply|What to check|
+|---|---|
+|`503 SPP_INFRA_UNAVAILABLE`|An infrastructure failure stopped a step. Check for earlier independent commits. A transfer that already settled still stands.|
+|`503 SPP_OUTCOME_UNKNOWN`|The work may have taken effect or may still be completing. A saga may still be compensating. Check the original request and its business receipt.|
+|`500 INTERNAL_ERROR`|The native server can return this for an internal error, including a failure to encode the reply. The service may already have run. Check the outcome before trying again.|
+
+Both 503 replies carry `Retry-After` and `"retry": "same-request-key"`. Before
+resending, check that this call is protected and the record is still retained.
+Keep the same caller, `X-SPP-Request-Serial`, target service and input. The
+native server generates a new serial if the header is missing or blank. With
+no request coordination provider, native code runs the call directly. Even
+with the same key, the work can run twice.
 
 Record-level value interceptors (`intercept Entity { insert: service -> field; }`, serial numbers and context
 identifiers) are described in the [user guide](user-guide.md#technical-values-serial-numbers-context-identifiers-and-interceptors).
@@ -518,8 +528,10 @@ and multi-node failure recovery need environment-specific acceptance.
 
 Before relying on a selected facility, verify its observable outcome:
 
-- Retry an eligible remote update with the same serial/input: one business effect
-  and a replayed determinate result. Change input under that identity: reject it.
+- Retry a protected remote update with the same caller, serial and input while
+  its record is still retained. Check for one business effect and the reply
+  expected from that backend. Where the provider checks input, change a fact
+  under the same identity and check for rejection.
 - Double-submit a declared user scenario: protect it within the completion window;
   do not apply the user guard to an ordinary atomic update.
 - Disable tracking/partial selection: verify complete writes and continued
