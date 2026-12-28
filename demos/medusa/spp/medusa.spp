@@ -322,10 +322,11 @@ atomic calculate itemActions(Promotion) {
         }
         item.done = true;
         if (item.base > 0) {
+            boolean hasCap = once || promotion.maxQuantity != null;
             decimal(100,60,HALF_UP) cap = once ? min(quota, item.quantity) : promotion.maxQuantity;
-            decimal(100,60,HALF_UP) capQuantity = cap != null ? cap : 1;
+            decimal(100,60,HALF_UP) capQuantity = hasCap ? cap : 1;
             decimal(100,20,HALF_UP) unit = item.base / item.quantity;
-            decimal(100,60,HALF_UP) applicable = across ? unit * (cap != null && cap != 0 ? min(item.quantity, cap) : item.quantity) - item.appliedBase : min(item.base - item.appliedBase, unit * capQuantity);
+            decimal(100,60,HALF_UP) applicable = across ? unit * (hasCap && cap != 0 ? min(item.quantity, cap) : item.quantity) - item.appliedBase : min(item.base - item.appliedBase, unit * capQuantity);
             decimal(100,60,HALF_UP) value = promotion.value;
             if (promotion.type == PromoType.PERCENTAGE) {
                 value = (promotion.value / PERCENT).roundHalfUp(DIVISION_PLACES) * applicable;
