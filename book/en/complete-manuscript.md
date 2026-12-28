@@ -2822,7 +2822,7 @@ With `qservice.log.dir` set, only sender-sequence records from this log go to di
 |`qservice.log.payloadCapBytes`|67108864|Size bound of the stored response payloads of order requests, so a retry returns the same fills. The oldest payloads age out; a retry of one of them is answered as in doubt and never executed again.|
 |`qservice.seq.ring`|4096|Recent sender-sequence records in memory. The space coordinator looks in the log for older records. Give the log copier its own CPU core.|
 |`qservice.seq.serial`|off|Layout of the requester serial (`sep:<c>` or `fixed:<n>`). With `sep:-`, `shop-47` has prefix `shop` and number 47. Keep the same layout for retained records.|
-|`qservice.seq.standbyAck`|false|With `true`, the space coordinator appends the entry marker to the log stream the standby reads before sending the command to the spaces.|
+|`qservice.seq.standbyAck`|false (true in a space coordinator pair)|With `true`, the space coordinator appends the entry marker to the log stream the standby reads before sending the command to the spaces. In a pair with a standby in another process the default is `true`; `false` there means no automatic takeover.|
 |`qservice.space.seqRing`|16384|Recent sequence numbers each space keeps per space coordinator on the generic path. Recovery scans at most this many numbers. The typed lane writes no such records.|
 |`qservice.lane.groups`|true|Lets the typed transfer lane run groups of three or more plain legs; `false` sends every group through the generic path.|
 
@@ -2867,7 +2867,7 @@ When a space joins, every space coordinator that wrote to it confirms that all i
 
 ### When a space coordinator fails
 
-For a sender-sequence request the space coordinator first registers an entry marker in memory. It links the sender's number to the space coordinator's number. In this release, `qservice.seq.standbyAck` defaults to `false`. A background copier then appends the marker to the log stream. A command can reach a space before the standby sees the marker. With `qservice.seq.standbyAck=true`, the append finishes before dispatch. The disk write is still asynchronous.
+For a sender-sequence request the space coordinator first registers an entry marker in memory. It links the sender's number to the space coordinator's number. With `qservice.seq.standbyAck=false` (the default for a single space coordinator), a background copier then appends the marker to the log stream, and a command can reach a space before the standby sees the marker. In a space coordinator pair, where the standby runs in another process, the default is `true`. With `qservice.seq.standbyAck=true`, the append finishes before dispatch. The disk write is still asynchronous.
 
 If the whole process dies, it takes an in-process standby with it. For a takeover, check which records the standby actually has. Suppose it has the mark for a command with a given conservation ID:
 
