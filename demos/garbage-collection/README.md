@@ -57,7 +57,7 @@ Configuration errors in the upstream (`ValueError` or `TypeError` inside `_find_
 
 ## Run
 
-Needs the S++ Basic command line (`BASIC_CLI_JAR`), a Maven repository with the generated-code dependencies (`SDK_M2`), JDK 25 and Python 3 with `python-dateutil`:
+Use Git, JDK 25 and Python 3.10+ with `python-dateutil`. Set `BASIC_CLI_JAR` to the Community CLI jar and `SDK_M2` to a Maven repository with the dependencies in [build-spp.sh](tools/build-spp.sh).
 
     tools/fetch-upstream.sh && tools/build-spp.sh && tools/difftest.py && tools/mutate.py
     python3 tools/loc.py .scratch/upstream/ < tools/loc-slice.txt && python3 tools/loc.py --spp spp/collection.spp
