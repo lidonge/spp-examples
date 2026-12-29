@@ -2320,7 +2320,7 @@ When quantum positions are held in QService and ordinary tables are held in an a
 1. The quantum group settles and commits in QService. The money has moved.
 2. The ordinary updates commit in their own database.
 
-Suppose step 2 fails: the order database rejects `insertReceipt`. The transfer of step 1 is already committed, and a later ordinary rollback cannot undo it. The runtime therefore *reverses* it: it applies the opposite transfer, `merchant.cash -> buyer.wallet` with the same amount, under the original request's identity, so the reversal happens once. The scenario contains no code for this. There is no undo log of old balances; the reversal is just another conserved transfer (Chapter 21 explains why this keeps later activity intact).
+Suppose step 2 fails: the order database rejects `insertReceipt`. The transfer of step 1 is already committed, and a later ordinary rollback cannot undo it. For a compensable transfer the runtime attempts a reversal. It submits the opposite transfer, `merchant.cash -> buyer.wallet` with the same amount, under the original request’s identity. Check the outcome before reporting that the money is back. The scenario contains no code for this. There is no undo log of old balances; the reversal is just another conserved transfer (Chapter 21 explains why this keeps later activity intact).
 
 ![Figure 19.1 — One boundary, two deployments: LOCAL commit versus phases with a reverse transfer](figures/part-04-consistency-and-execution/19-local-versus-phases.svg)
 
@@ -2334,7 +2334,7 @@ A plan must state which recovery each phase has. A combination that has no recov
 
 In a single process, the generated plan settles quantum transfers first. A calculation such as `confirmPetReservation` can then prepare the next ordinary write. LOCAL and XA stages on the same JDBC data source share one local transaction that commits last. AT writes on that resource join it. Community rejects a LOCAL or XA group that would need a second data source. A single-resource AT or XA block uses a local JDBC transaction. If the AT or XA block requires writes through a second data source, the SDK reports `SPP_XA_MULTI_DATASOURCE`. This can surface during deployment validation when resources are known, or at the call that attempts the conflicting write. Use one data source for the block or configure an S++ Enterprise transaction coordinator such as Seata or DTM.
 
-For each independently committed AT or SAGA stage, generated writes capture the stored row under lock before its first change and read it again just before commit. These images live only in the request. On a definite failure, the plan rolls back open work, restores committed stages and rows in reverse order, and reverses the quantum transfers. It leaves irreversible writes to business failure handling.
+For each independently committed AT or SAGA stage, generated writes capture the stored row under lock before its first change and read it again just before commit. These images live only in the request. On a definite failure, the plan rolls back open work, restores committed stages and rows in reverse order, and attempts to reverse compensable quantum transfers. It leaves irreversible writes to business failure handling.
 
 If another writer has changed a row since commit, recovery preserves that change and reports `AT_COMPENSATION_CONFLICT` or `SAGA_COMPENSATION_CONFLICT` with outcome `UNKNOWN`. An uncertain commit also requires reconciliation. Request-local images cannot recover a process crash. Chapter 21 describes the separate Enterprise compensation rules.
 
@@ -6935,7 +6935,7 @@ atomic calculate priceAll(Cart) {
 - `SPP_XA_MULTI_DATASOURCE` reports a Community AT or XA block that requires writes through more than one data source. Use one data source or an S++ Enterprise transaction coordinator (Chapter 19).
 - Two positions of one entity are two Roles of it. The same endpoint on both sides is an error; different fields of one object are fine (`origin.cash -> origin.hold`).
 - Across domains the provider domain owns the position. The consumer declares a field-less role and plays it in APP, so one update moves both domains' quanta and is checked as a whole.
-- Rollback is the reverse of the executed transfers: there is no undo log of values and no two-phase protocol. A business reversal (冲正) is its own quantum update with the arrows flipped.
+- A LOCAL rollback discards uncommitted changes. In split storage, recovery can require a reverse transfer for a committed quantum movement. A committed hosted push can survive failure of a mixed block (Chapter 19). A business reversal (冲正) is its own quantum update with the arrows flipped.
 
 ```spp
 domain quantumdemo;
