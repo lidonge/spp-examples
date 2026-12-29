@@ -101,7 +101,7 @@ Inputs to the order matching measurements are the business S++ (read-only, not e
 |4 independent markets in parallel|5.7 million orders/s|measured (median of 3 runs); 32-vCPU host|
 |8 independent markets in parallel|11.8 million orders/s|measured (median of 3 runs); 32-vCPU host|
 
-The multi-market rows were measured on AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated in four 8-core cache groups, JDK 25, each market in its own JVM with a 6 GB heap on two dedicated cores, GC as advised (one market on this host: 1.6 million orders/s). Throughput rises as more markets run in parallel.
+The multi-market rows were measured on AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated in four 8-core cache groups, Temurin JDK 25 on Linux, each market in its own JVM with a 6 GB heap on two dedicated cores, GC as advised (one market on this host: 1.6 million orders/s). Throughput grows with concurrency across independent markets.
 
 **In-memory balance-transfer microbenchmark.** Each thread used its own table of 1,024 accounts and a separate journal context. The standalone benchmark measures in-memory transfers and excludes application processing, network traffic and database commits.
 
@@ -116,7 +116,7 @@ The multi-market rows were measured on AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 3
 
 Hardware for the transfer table: AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), Linux, one JVM. Throughput rose as more threads ran in parallel in this workload.
 
-Known limits, a CPU ladder (estimated, not measured), correctness counts and data files are on the public page <https://servpp.com/performance/>.
+The public [performance page](https://servpp.com/performance/) includes the measurement limits, correctness counts and comparison summaries.
 
 ## Demo
 

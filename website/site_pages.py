@@ -688,7 +688,6 @@ def resources():
     return document('Documentation | S++ (ServPP)', 'Documentation for S++ (ServPP): the book, tutorial, SDK manuals, articles, examples and source.', body, 'resources')
 
 
-PERF_HARDWARE = "AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux; numbers from fully generated code (SPP+APP+compiler), no hand-written server code."
 
 
 def perf_table(caption, head, rows, label):
@@ -761,25 +760,24 @@ def performance():
         dl('verification/opex-checkpoints.csv', 'S++ Exchange checkpoints per suite'),
         dl('verification/opex-coverage-summary.json', 'the S++ Exchange coverage figure and checkpoint totals'),
         dl('verification/oss-slices.csv', 'open-source slices: upstream, licence, pinned commit, scope, counts'),
-        dl('verification/oss/fineract-difftest-summary.txt', 'runner output for each slice (eleven files, same folder)'),
+        dl('verification/oss/fineract-difftest-summary.txt', 'comparison summaries for each slice (eleven files, same folder)'),
         dl('NOTICE-third-party.md', 'upstream projects, licences, pinned commits'),
     ])
     body = f"""
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Evidence</p><h1>Performance and test data.</h1>
-<p class="lead">What we measured, what we compared against the original systems, how, and what is not covered. Raw files are published for download.</p></div></section>
+<p class="lead">What we measured, what we compared against the original systems, how, and what is not covered. Download comparison summaries and GC settings.</p></div></section>
 
 <section class="band"><div class="wrap">
-<div class="notice"><p><strong>Single-market in-process benchmark hardware:</strong> {PERF_HARDWARE} Cloud host, results vary by about &plusmn;20%. The balance-transfer and independent-market rows were measured on AWS c8a.8xlarge (32 vCPU), see the table note. Figures marked estimated are not measured on this host and say how they were derived.</p></div>
-<ul class="toc-list" style="margin-top:24px"><li><a href="#performance">Performance</a></li><li><a href="#cpu-ladder">CPU ladder (estimated)</a></li><li><a href="#comparison">Reading the comparison</a></li><li><a href="#limits">Known limits</a></li><li><a href="#correctness">Correctness data</a></li><li><a href="#method">Methodology</a></li><li><a href="#downloads">Downloads</a></li></ul>
+<div class="notice"><p>Results vary by host and workload. Each benchmark identifies its hardware and measurement boundaries.</p></div>
+<ul class="toc-list" style="margin-top:24px"><li><a href="#performance">Performance</a></li><li><a href="#comparison">Reading the comparison</a></li><li><a href="#limits">Known limits</a></li><li><a href="#correctness">Correctness data</a></li><li><a href="#method">Methodology</a></li><li><a href="#downloads">Downloads</a></li></ul>
 </div></section>
 
 <section class="band band-white" id="performance"><div class="wrap"><p class="kicker">Performance</p><h2>An exchange order book, generated from S++.</h2>
-<p class="section-intro">The workload is the matching core of S++ Exchange: one market, 1 million orders. The business code is read-only S++ (not edited for speed), the APP file selects representations, and the compiler generates the services that QService hosts. Every optimisation is an explicit, documented APP key listed in the <a class="link-arrow" href="https://github.com/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md">APP performance keys reference</a>; the business S++ was not edited. The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p>
+<p class="section-intro">The single-market benchmark uses 1 million orders in the matching core of S++ Exchange. The business code is read-only S++ (not edited for speed), the APP file selects representations, and the compiler generates the services that QService hosts. See the <a class="link-arrow" href="https://github.com/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md">APP performance keys reference</a> for configuration details. The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p>
 {metrics_table()}
 <p class="table-note">The GC figures depend on the JVM settings: with the settings in the <a href="/data/gc-deployment-advice.md">GC deployment advice</a> single-market matching on AWS c8a.2xlarge is about 1.8 times faster than with the JVM default.</p>
 </div></section>
 
-{LADDER_SECTION}
 
 <section class="band" id="comparison"><div class="wrap"><p class="kicker">Comparison</p><h2>Reading the comparison with bank cores and Nasdaq.</h2>
 <p class="section-intro">The standalone transfer benchmark measures one debit and one credit applied together in memory. Published bank-core figures count something different: whole business transactions, including database persistence. The two kinds of figure are not interchangeable.</p>
@@ -839,12 +837,12 @@ def performance():
 <p class="table-note">The converted S++ and oracle drivers for the open-source slices and the S++ Exchange translation workspace are not yet public. CardDemo, GENAPP and the S++ Exchange demo are in the <a href="{GITHUB_EXAMPLES}">public examples repository</a>, with per-case reports and commands to re-run them.</p>
 </div></section>
 
-<section class="band" id="downloads"><div class="wrap"><p class="kicker">Downloads</p><h2>Raw data and summaries.</h2>
-<p class="section-intro">MIT-licensed, except where <code>NOTICE-third-party.md</code> says otherwise. We do not publish the order trace used as the workload , customer material, or the source of the S++ Enterprise modules (QService and distributed deployment).</p>
+<section class="band" id="downloads"><div class="wrap"><p class="kicker">Downloads</p><h2>Comparison summaries and GC settings.</h2>
+<p class="section-intro">Download comparison summaries and GC settings. The performance tables report selected results. Raw benchmark logs and the order trace are excluded. See <code>NOTICE-third-party.md</code> for third-party licences.</p>
 <ul class="toc-list" style="display:block">{downloads}</ul>
-<p class="table-note">CardDemo, GENAPP and S++ Exchange per-case evidence files are in the examples repository: <a href="{CARDDEMO_SOURCE}">CardDemo</a>, <a href="{GENAPP_SOURCE}">GENAPP</a>, <a href="{EXCHANGE_SOURCE}">S++ Exchange demo</a>.</p>
+<p class="table-note">Example sources and recorded evidence: <a href="{CARDDEMO_SOURCE}">CardDemo</a>, <a href="{GENAPP_SOURCE}">GENAPP</a>, <a href="{EXCHANGE_SOURCE}">S++ Exchange demo</a>.</p>
 </div></section>
-{video_section('Video', 'How we measure it.', 'A short film on how we measure generated S++ services and QService. The figures, hardware and measurement basis are documented on this page.', ['BENCH-L'], ' band-white')}
+{video_section('Video', 'How we measure it.', 'A short film on matching benchmarks. The figures, hardware and measurement basis are documented on this page.', ['BENCH-L'], ' band-white')}
 {cta_band('Want to see a measurement run?', 'Evaluators can ask us to run or witness any of these tests on their own workload.')}"""
     return document('Performance and test data | S++ (ServPP)', 'Generated order matching and a standalone transfer microbenchmark, differential test counts against the original COBOL, Java, Kotlin and other systems, methodology and downloadable data.', body, 'performance')
 
@@ -1102,7 +1100,7 @@ def get_started():
 </div></div></section>
 {video_section('Video', 'A first lesson, in under a minute.', 'The first short lesson of the SEVEN LINES series: entity facts, technical identity and versioning in S++.', ['SL01'], ' band-white')}
 {cta_band('Need help getting started?', 'Write to us and we will point you to the right material.')}'''
-    return document('Get started | S++ (ServPP)', 'Install S++ Community with JDK 25, build from source, or explore the guide, book and SDK manuals.', body, 'get-started')
+    return document('Get started | S++ (ServPP)', 'Install S++ Community with Temurin JDK 25 on Linux, build from source, or explore the guide, book and SDK manuals.', body, 'get-started')
 
 
 def partner_terms():

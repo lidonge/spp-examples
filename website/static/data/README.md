@@ -1,6 +1,7 @@
 # S++ performance and test data
 
-Raw and summary data behind the public page <https://servpp.com/performance/>. Everything here was
+Comparison summaries and GC settings behind the public page <https://servpp.com/performance/>. Everything here was
+
 produced by the S++ project and is published under the MIT licence of this repository, except where
 a file says otherwise (`verification/genapp-programs.csv` is derived from the GENAPP comparison and is under the Eclipse Public License 2.0, see `NOTICE-third-party.md`). Third-party projects named below are credited in `NOTICE-third-party.md`.
 
