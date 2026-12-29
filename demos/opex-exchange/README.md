@@ -75,6 +75,15 @@ web/build-webapp.sh out/webapp &&
 
 Open [the walkthrough](http://127.0.0.1:18102/demo/exchange/) on the same machine. The server binds to loopback. Select **Open the trading client** and sign in with a preset account listed under **Identity** above.
 
+### Optional browser checks
+
+With the local demo running, open another terminal in this directory. Both checks need Node.js, Chrome and a locally installed `puppeteer-core`. Set `CHROME` to your browser executable if it differs from `/usr/bin/google-chrome`. Set `PUPPETEER_CORE` to the module directory if Node cannot resolve it. The second check places and cancels orders as a preset user and expects a fill. Run it on a fresh local market.
+
+```bash
+node web/e2e/e2e-guide.js http://127.0.0.1:18102/demo/exchange
+node web/e2e/e2e-final.js http://127.0.0.1:18102/demo/exchange
+```
+
 ## How it works
 
 1. The adapter assigns an `acceptNo` from an atomic counter and calls [`submitBuy` or `submitSell`](qsvc/r2-core/opexv11.spp). The counter starts at the largest acceptance number still in the book, or zero for an empty book. Orders at the same price have priority in acceptance order.
