@@ -5243,6 +5243,8 @@ CardDemo used GnuCOBOL, with OCESQL and PostgreSQL for Db2 cases. The checks cov
 
 A native test can contain several calls, and a large batch case can span several tests. Some intermediate expectations come from S++ snapshots.
 
+The S++ replay checked the archived fingerprints without running COBOL again. Some intermediate expectations in the native tests come from S++ snapshots. A case may be split into several native tests, so compare coverage by case ID.
+
 Source defects are reproduced, not fixed. In the daily transaction report (CBTRN03C) the last amount is added twice at end of file; in the interest job (CBACT04C) the last account group's totals are not rolled forward. Each such behaviour is listed per program and covered by cases. The fixtures are synthetic and finite: this is differential evidence, not a proof, and z/OS record framing and real CICS/IMS behaviour are outside it.
 
 ## What the S++ Looks Like
@@ -5573,7 +5575,7 @@ S++ Exchange slices 4 and 13 (Chapter 38) stop the writer JVM abruptly after com
 
 CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. S++ Exchange shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
 
-**Does not cover:** proof of equivalence. Fixtures are synthetic and finite, and IMS and real CICS behaviour are outside them.
+**Does not cover:** proof of equivalence. Fixtures are synthetic and finite. The IMS cases use a call shim. Native IMS and real CICS behaviour remain unverified.
 
 ## Scenario 8 — AI Drafts, Gates Decide, the Lead Reviews
 
