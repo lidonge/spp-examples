@@ -54,3 +54,13 @@ class DemoInstructions(unittest.TestCase):
         for section in (doc.split("<!-- facts:end")[0], doc.split("## Results")[1].split("## How")[0]):
             self.assertIn("210 steps", section)
             self.assertIn("0 unexplained differences", section)
+
+    def test_oracle_shell_examples(self):
+        for name in ("tariff-core", "py3dbp-packing", "quantlib-bonds",
+                     "bed-allocation", "flight-crew-scheduling", "school-timetabling"):
+            with self.subTest(name=name):
+                run = readme(name).split("## Run\n")[1]
+                commands = "\n".join(line for line in run.splitlines() if line.startswith("    "))
+                self.assertIn("export BASIC_CLI_JAR=", commands)
+                result = subprocess.run(["bash", "-n"], input=commands, text=True, capture_output=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
