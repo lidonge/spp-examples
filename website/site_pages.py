@@ -586,8 +586,8 @@ def demo_facts_section():
                   f'<p><a class="link-arrow" href="{GITHUB_EXAMPLES}/tree/main/demos/{name}">Source and evidence</a>{walkthrough}</p></div>')
     return (f'<section class="band band-white" id="facts"><div class="wrap"><p class="kicker">S++ at a glance</p>'
             '<h2>Every demo: lines, evidence, performance, deployment.</h2>'
-            '<p class="section-intro">The same box heads every demo README. Lines are counted by one layout-neutral rule on both sides, '
-            'legacy against S++ only. Throughput is published only for numbers measured on a final build on AWS c8a, with the hardware line.</p>'
+            '<p class="section-intro">The same box heads every demo README. Each example identifies its counting method. '
+            'Deployment options depend on the example and target. See each demo’s recorded runs for tested configurations.</p>'
             f'{items}</div></section>')
 
 
