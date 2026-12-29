@@ -34,7 +34,7 @@ Compare two situations with the same 108 USD payment.
 
 **Situation 1: the payment succeeded, and the buyer cancels the next day.** This is a refund. It is new business. It needs its own eligibility rule (for example, “not yet shipped”), its own contract (`PaidCancellationAgreement`) and its own receipt. The refund amount is computed by a calculation, here the order total, and then moved back by a quantum update with the arrow reversed: `merchant.cash -> buyer.wallet`.
 
-**Situation 2: the payment failed while it was running.** Say the wallet was debited, but saving the order then failed. Nothing was agreed, so nothing needs a business decision. The runtime reverses the transfers that had already run and the wallet returns to its previous value plus any later changes. The developer writes no reverse service for this; the system derives it from the recorded transfer.
+**Situation 2: the payment failed while it was running.** Suppose the wallet debit ran and saving the order then failed. In one uncommitted LOCAL transaction the database rolls back both operations. In split storage a transfer may already have settled. Recovery then attempts a reverse transfer for the committed amount. A successful reversal preserves later wallet activity.
 
 ![Figure 31.2 — The same 108 USD: a business refund versus an automatic reversal](../figures/part-06-petstore/31-refund-versus-reversal.svg)
 
@@ -51,7 +51,7 @@ The [reservation scenario](../../../demos/petstore/src/main/spp/petshop/reservat
 1. The first saves the reservation request and its number. From now on the buyer can look it up.
 2. The second reserves the stock and confirms the reservation.
 
-The second transaction can fail when other buyers take the stock first. The saved request survives that failure, so the buyer can still see “your reservation number R-17 was rejected: insufficient stock” instead of an error page.
+The second transaction can fail when other buyers take the stock first. The saved request survives that failure. Once recovery is confirmed, the buyer can see “your reservation number R-17 was rejected: insufficient stock” instead of an error page.
 
 Example: ten units are available and the buyer asks for eleven. The quantum bound on `available` rejects the transfer. The runtime rolls back the second transaction. Once the rollback is confirmed, the scenario records the rejection and keeps the reservation number for later queries.
 
