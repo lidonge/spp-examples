@@ -341,7 +341,7 @@ def home():
 </div></div></section>
 
 <section class="band"><div class="wrap"><div class="split">
-<div id="pricing"><p class="kicker">Pricing</p><h2>Free to write and run your own S++.</h2><p>Writing your own S++ is free: write, compile, generate, test and run in production with no metering. S++ Community, the open-source edition, is complete for single-process applications and uses the same fully optimised compiler as S++ Enterprise; Enterprise adds distributed deployment and transaction coordination (built on open-source Seata and DTM).</p>
+<div id="pricing"><p class="kicker">Pricing</p><h2>Free to write and run your own S++.</h2><p>Writing your own S++ is free: write, compile, generate, test and run in production with no metering. S++ Community, the open-source edition, is complete for single-process applications and uses the same compiler as S++ Enterprise; Enterprise adds distributed deployment and transaction coordination (built on open-source Seata and DTM).</p>
 <h3>QService Disk edition</h3>
 <p>For small and mid-sized businesses, Disk edition stores durable state in memory-mapped files across a primary space and a replica space. The space coordinator runs in the application. Each transaction is acknowledged after its data is flushed to disk, so throughput grows with the number of concurrent callers and latency depends on the disk; for lower latency use an SSD with power-loss protection.</p>
 <ul>
@@ -379,10 +379,10 @@ def product():
 <div>{code(SNIPPET_PETSTORE, 'SPP: payShopOrder (Petstore demo)', 'Illustrative excerpt; omitted preparation and lookup steps are in the demo source.')}</div></div></div></section>
 
 <section class="band band-white" id="redundancy"><div class="wrap"><p class="kicker">Concision</p><h2>Redundancy is a defect.</h2>
-<p class="section-intro">S++ exists so that humans can review core systems again, so the compiler treats repetition as an error to report. Built-in checks and <code>--strict</code> mode flag problems such as <code>SPP_REDUNDANT_FIELD_COPY</code>, raised for five or more same-name field copies.</p></div></section>
+<p class="section-intro">The linter warns about qualifying runs of at least five same-name field copies. Strict mode can reject warnings.</p></div></section>
 
 <section class="band" id="queries"><div class="wrap"><p class="kicker">Data access</p><h2>Declarative queries and writes.</h2>
-<div class="split"><div><p>Queries are logical conditions over named parameters, never loops. The compiler therefore knows every read in a scenario and can issue them in parallel. Writes are declared with their keys. Only index-backed conditions are allowed, so a query that would scan a table does not compile.</p></div>
+<div class="split"><div><p>APP can select hosted push groups for supported QService operations. Database queries use declared bindings. Indexed predicates are checked, and small reference tables can use unfiltered queries.</p></div>
 <div>{code(SNIPPET_QUERY, 'APP: query and write declarations')}</div></div></div></section>
 
 <section class="band band-white" id="roles"><div class="wrap"><p class="kicker">Roles</p><h2>Role play instead of field copying.</h2>
@@ -402,7 +402,7 @@ def product():
 <div class="btn-row"><a class="btn btn-dark" href="/product/qservice/">QService</a><a class="btn btn-outline" href="/product/testing/">Testing and debugging</a><a class="btn btn-outline" href="/credit-card/">Open credit card platform</a><a class="btn btn-outline" href="/book/">Read the book</a></div></div></section>
 
 <section class="band" id="targets"><div class="wrap"><p class="kicker">Emit targets</p><h2>S++ is the source. Spring Boot and TypeScript are targets.</h2>
-<p class="section-intro">The same SPP, APP and PHY build for three runtimes. The emitted projects are ordinary code in a widely used stack and need no S++ runtime library, so leaving S++ is always possible. Rules still change in the S++ source, never in the generated files.</p>
+<p class="section-intro">Supported projects can emit standalone Spring Boot or NestJS applications. Native Java uses the Community runtime.</p>
 <div class="table-wrap" role="region" aria-label="Emit targets" tabindex="0"><table>
 <thead><tr><th scope="col">Target</th><th scope="col">Command</th><th scope="col">Emitted project</th></tr></thead>
 <tbody>
@@ -478,7 +478,7 @@ def testing():
 <p class="lead">Quality is built into the toolchain: unit and functional tests, difftest against the legacy system, generated tests and mutation analysis, and debugging that speaks the language of the business source.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">.spptest</p><h2>Tests business staff can read.</h2>
-<div class="split"><div><p>A <code>.spptest</code> file states what a service must do in business terms. Conservation is checked in every test, and cross-domain fakes take one line.</p>
+<div class="split"><div><p>A <code>.spptest</code> file states what a service must do in business terms. Quantum transfers pair debits and credits. Tests can assert transfers, balances and rejection outcomes.</p>
 <ul><li><strong>White box:</strong> unit tests per atomic service with S++ line and branch coverage.</li><li><strong>Black box:</strong> functional tests, interface tests over real HTTP, and integration tests across deployments.</li></ul></div>
 <div>{code(SNIPPET_TEST, 'SPP test: .spptest')}</div></div></div></section>
 
@@ -547,7 +547,7 @@ def conversion():
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Product</p><h2>SDK, Platform and your own AI agent.</h2>
 <div class="grid grid-3">
-<div class="card"><h3>SDK</h3><p>S++ Community: the open-source compiler, runtime and test tools, plus a local executor delivered as an MCP server that parses, difftests, checks and signs results.</p></div>
+<div class="card"><h3>SDK</h3><p>S++ Community includes the compiler, local runtime, CLI, editor tools, S++ tests and trace comparison. The demos provide separate comparison harnesses. Distributed transaction coordination requires the Enterprise generator and runtime. Community can reject unsupported settings during generation.</p></div>
 <div class="card"><h3>Platform</h3><p>Step-by-step instructions, acceptance by signed results, metering and project binding.</p></div>
 <div class="card"><h3>Your AI agent</h3><p>Claude Code, Codex, Cursor or another agent supplies the compute. Optional extras: a specialised S++ drafting model and a private appliance.</p></div>
 </div></div></section>
@@ -822,23 +822,23 @@ def performance():
 
 def editions_table():
     rows = [
-        ('Compiler and generator (SPP, APP, PHY)', 'Yes: the full compiler, fully optimised', 'Yes: the same compiler'),
+        ('Compiler and generator (SPP, APP, PHY)', 'Yes: the full compiler', 'Yes: the same compiler'),
         ('Single-process (<code>LOCAL</code>) runtime: one or more domains in one JVM', 'Yes', 'Yes'),
         ('Standard quantum store in the same process (<code>jdbcQuantum</code>), in-process saga compensation', 'Yes', 'Yes'),
-        ('CLI, editor tooling, <code>.spptest</code> tests, difftest, traces', 'Yes', 'Yes'),
+        ('CLI, editor tooling, <code>.spptest</code> tests and trace comparison', 'Yes', 'Yes'),
         ('Public extension interfaces (SPIs) for deployment, transaction engines and stores', 'Yes', 'Yes'),
         ('Multi-process deployment of one application (<code>domainRoute</code>), deployment generation', '&ndash;', 'Yes'),
         ('Distributed transaction engines: DTM saga, TCC quantum settlement, Seata adapter', '&ndash;', 'Yes'),
         ('QService, its remote client (<code>quantumService</code> store), hosted push groups, prefab deployment', '&ndash;', 'Yes'),
         ('Official enhanced components: request idempotency, duplicate-submission guard, change tracking, partial updates, invocation logging, MyBatis writes, communication and identity (appframe-channels)', 'Public SPIs; runs correctly without the components', 'Yes'),
-        ('Automatic parallel update scheduling (official scheduler)', 'Yes (default, replaceable via the <code>UpdateSchedulingProvider</code> SPI)', 'Yes'),
+        ('APP parallel update scheduling for supported operations', 'Yes (explicit APP configuration)', 'Yes'),
         ('Licence', 'Apache-2.0, no licence checks', 'Commercial'),
     ]
     body = ''.join(f'<tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>' for a, b, c in rows)
     return ('<div class="table-wrap" role="region" aria-label="S++ Community and S++ Enterprise" tabindex="0"><table>'
             '<thead><tr><th scope="col">Capability</th><th scope="col">S++ Community</th><th scope="col">S++ Enterprise</th></tr></thead>'
             f'<tbody>{body}</tbody></table></div>'
-            '<p class="table-note">Business SPP and the APP/PHY language are the same in both editions. An APP/PHY feature that needs an Enterprise module compiles in Community and stops at start-up with a clear message naming the missing module. Limits exist only in the closed modules: Community generated code is never deliberately slowed, and Enterprise evaluation builds carry evaluation limits that Community does not have.</p>')
+            '<p class="table-note">S++ Community includes the compiler, local runtime, CLI, editor tools, S++ tests and trace comparison. The demos provide separate comparison harnesses. Distributed transaction coordination requires the Enterprise generator and runtime. Community can reject unsupported settings during generation.</p>')
 
 
 def editions():
@@ -852,7 +852,7 @@ def editions():
 </div></section>
 
 <section class="band band-white"><div class="wrap"><div class="grid grid-2">
-<div class="card"><h3>S++ Community</h3><p>Write, compile, generate, test and run your own S++ in production with no metering and no account. One process can host several application domains and settle quanta in the same process. The generator is the one Enterprise uses, with every optimisation turned on. Formerly called the basic SDK; the source is at <a class="link-arrow" href="{GITHUB_BASIC}">github.com/lidonge/spp-basic</a> (to be renamed spp-community, with the old address redirecting).</p></div>
+<div class="card"><h3>S++ Community</h3><p>Write, compile, generate, test and run your own S++ in production with no metering and no account. One process can host several application domains and settle quanta in the same process. The generator is the one Enterprise uses, with supported optimisations selected in APP. Formerly called the basic SDK; the source is at <a class="link-arrow" href="{GITHUB_BASIC}">github.com/lidonge/spp-basic</a> (to be renamed spp-community, with the old address redirecting).</p></div>
 <div class="card"><h3>S++ Enterprise</h3><p>Enterprise provides multi-process routing, deployment generation and distributed transaction engines built on open-source Seata and DTM. For distributed quantum execution, use <a class="link-arrow" href="/product/qservice/">QService</a> in memory mode or Disk edition. Use TCC when each domain must keep its own database. The business SPP does not change when you move from Community to Enterprise. <a class="link-arrow" href="mailto:{SALES_EMAIL}">{SALES_EMAIL}</a></p></div>
 </div></div></section>
 
@@ -953,7 +953,7 @@ def release_2612():
 {patch_2612_1()}
 
 <section class="band"><div class="wrap"><p class="kicker">Editions</p><h2>Two editions, one release.</h2>
-<p class="section-intro">26.12 is the first release with the two edition names: <strong>S++ Community</strong> (open source, formerly called the basic SDK) and <strong>S++ Enterprise</strong> (commercial). The Enterprise edition provides distributed deployment and transaction coordination. Distributed quantum execution uses QService in memory mode or Disk edition, or TCC when each domain must keep its own database. The compiler stays whole and fully optimised in Community.</p>
+<p class="section-intro">26.12 is the first release with the two edition names: <strong>S++ Community</strong> (open source, formerly called the basic SDK) and <strong>S++ Enterprise</strong> (commercial). The Enterprise edition provides distributed deployment and transaction coordination. Distributed quantum execution uses QService in memory mode or Disk edition, or TCC when each domain must keep its own database. Community includes the compiler and local runtime.</p>
 {editions_table()}
 <p class="table-note"><a class="link-arrow" href="/editions/">More about the editions</a></p></div></section>
 
@@ -1386,7 +1386,7 @@ def set_operators():
     table = ''.join(f'<tr><th scope="row">{a}</th><td>{b}</td></tr>' for a, b in rows)
     body = f"""
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Language reference</p><h1>Set and filter operators.</h1>
-<p class="lead">Membership in a constant set, filters over arrays, projections and exact aggregates are expressions, not loops. A chain of filter and member compiles to one loop with no intermediate array. They are part of S++ Language 1.0, implemented from release 26.12, in S++ Community and S++ Enterprise alike.</p></div></section>
+<p class="lead">Membership in a constant set, filters over arrays, projections and exact aggregates are expressions, not loops. A filter can be combined with a projection and an aggregate in one expression. They are part of S++ Language 1.0, implemented from release 26.12, in S++ Community and S++ Enterprise alike.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Operators</p><h2>The forms and their rules.</h2>
 <div class="table-wrap" role="region" aria-label="S++ set and filter operators" tabindex="0"><table>
@@ -1508,7 +1508,7 @@ def cobol_developer_shortage():
 def cobol_to_java():
     faq_items = [
         ('COBOL to Java conversion tool open source: is there one?',
-         'Not as a standalone COBOL converter. S++ Community is open source (Apache-2.0): the full compiler that generates Java from S++, the single-process runtime, <code>.spptest</code> tests and difftest, with no account and no licence checks. The COBOL conversion toolkit itself is part of conversion projects and is not published or sold separately. The converted CardDemo and GENAPP samples, with their source and difftest evidence, are public.'),
+         'Not as a standalone COBOL converter. S++ Community is open source (Apache-2.0): the full compiler that generates Java from S++, the single-process runtime, <code>.spptest</code> tests and trace comparison, with no account and no licence checks. The COBOL conversion toolkit itself is part of conversion projects and is not published or sold separately. The converted CardDemo and GENAPP samples, with their source and difftest evidence, are public.'),
         ('Is S++ a COBOL to Java converter, and how is it different from a line-by-line one?',
          'It converts COBOL, but we do not translate line by line. The business rules of each COBOL program are rewritten as S++ business code, and the S++ compiler generates the Java. Technical access (files, SQL, CICS) is declared separately in APP and PHY files, so it does not clutter the business code.'),
         ('What is the COBOL to Java migration approach?',
@@ -1579,7 +1579,7 @@ def cobol_to_java():
 </div></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Open edition</p><h2>COBOL to Java conversion tool open source: what is open and what is not.</h2>
-<p class="section-intro">S++ Community is Apache-2.0: the compiler that generates the Java, the runtime, <code>.spptest</code> and difftest tools. You can write, compile, test and run your own S++ in production with no metering. The COBOL conversion toolkit is part of conversion projects and is not published or sold separately. See <a class="link-arrow" href="/editions/">Community and Enterprise</a>.</p>
+<p class="section-intro">S++ Community is Apache-2.0: the compiler that generates the Java, the runtime, <code>.spptest</code> and trace comparison tools. You can write, compile, test and run your own S++ in production with no metering. The COBOL conversion toolkit is part of conversion projects and is not published or sold separately. See <a class="link-arrow" href="/editions/">Community and Enterprise</a>.</p>
 
 </div></section>
 

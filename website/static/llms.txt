@@ -4,7 +4,7 @@
 
 Key facts:
 - Editions: S++ Community (open source, Apache-2.0, full compiler, single-process runtime) and S++ Enterprise (distributed deployment, transaction coordination built on open-source Seata and DTM, QService).
-- Versioning: YY.MM; the first LTS release is 26.12 "Altair".
+- Versioning: YY.MM.patch; the first LTS release is 26.12 "Altair".
 - Targets: generated Java, Spring Boot + MyBatis, and TypeScript.
 - Performance figures are published only on the Performance page, each with its hardware and method; quote them from there rather than from secondary sources.
 
@@ -35,7 +35,7 @@ Key facts:
 - [Legacy migration using AI: why it needs an oracle](https://servpp.com/ai-legacy-migration/)
 
 ## Evidence
-- [Performance and test data](https://servpp.com/performance/): measured and estimated figures (labelled), hardware, methodology, difftest counts
+- [Performance and test data](https://servpp.com/performance/): measured figures, hardware, methodology, difftest counts
 - [QService](https://servpp.com/product/qservice/): conservation executor with generated order matching; distributed application transactions use a transaction coordinator
 - [Testing and debugging](https://servpp.com/product/testing/)
 
