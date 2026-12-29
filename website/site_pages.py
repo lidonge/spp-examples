@@ -522,20 +522,20 @@ def conversion():
 <section class="band"><div class="wrap"><p class="kicker">Method</p><h2>Interface first, then gate every step.</h2>
 <ol class="flow">
 <li><strong>Interface design.</strong> Participants, roles and interfaces are fixed before any logic is drafted.</li>
-<li><strong>Per-section drafting.</strong> Each section of a program is drafted separately, by your own AI agent or the specialised S++ model, with the compiler as the first gate.</li>
+<li><strong>Per-section drafting.</strong> AI can draft one section at a time. Check compilation before running comparisons.</li>
 <li><strong>Compile and difftest gate.</strong> Converted code must compile and agree with the original on the same cases.</li>
-<li><strong>Classified acceptance.</strong> Every difference is classified as intentional, converter defect, approved, or environment limit, and acceptance is by signed result.</li>
+<li><strong>Classified acceptance.</strong> Record each observed difference and its classification for review.</li>
 </ol>
 <p class="section-intro" style="margin-top:24px">We export supported comparisons as S++ regression tests and report gaps in coverage. The evidence table lists coverage by system. S++ Exchange reports replay checkpoints. Read more: <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion tool</a>, <a class="link-arrow" href="/ai-legacy-migration/">legacy code migration using AI</a>, <a class="link-arrow" href="/cics-db2-migration/">CICS to Java migration</a>.</p></div></section>
 
 <section class="band band-white" id="toolkit"><div class="wrap"><p class="kicker">Toolkit</p><h2>The original runs as the answer key.</h2>
-<p class="section-intro">Every conversion project includes our legacy-to-Java toolkit. It is not sold separately. It turns the original programs into executable Java, so the old behaviour can be replayed case by case beside the new S++, and it supplies the structure the S++ drafting starts from.</p>
+<p class="section-intro">The public examples include the S++ source and comparison records. Agree on the comparison method for each project.</p>
 <div class="grid grid-3">
 <div class="card"><h3>COBOL: the proven path</h3><p>Batch and online programs with copybooks (including <code>COPY REPLACING</code>, <code>REDEFINES</code>, <code>OCCURS</code> and level-88 conditions), fixed and variable source formats, and <code>CALL</code> chains. Embedded SQL (cursors, <code>WHENEVER</code>, <code>SQLCODE</code>, commit) becomes Java data access. Common CICS commands (<code>SEND</code>, <code>RESP</code>/<code>RESP2</code>, TS/TD queues, <code>GETMAIN</code>, <code>INQUIRE</code>) and VSAM access are mapped to runtime calls. JCL job steps (<code>EXEC PGM</code>, <code>EXEC PROC</code>, <code>DD</code>, inline <code>SYSIN</code>, IDCAMS, SORT, IEBGENER) become runnable job classes.</p></div>
 <div class="card"><h3>How it feeds S++</h3><ol class="flow"><li>The toolkit parses each program; its structure becomes a rule card and an S++ skeleton.</li><li>The converted original runs as the oracle on the same inputs as the S++.</li><li>The difftest gate compares outputs, records, COMMAREA bytes and abend codes; nothing is accepted on a difference that is not classified.</li></ol></div>
 <div class="card"><h3>Evidence and limits</h3><p>CardDemo used GnuCOBOL, with OCESQL and PostgreSQL for Db2 cases. GENAPP used a Java translation of the COBOL as its oracle. CardDemo uses an IMS call shim. Native IMS DL/I execution remains unverified.</p></div>
 </div>
-<p class="table-note">RPG (with CL) and C conversion is available for projects at an earlier stage of maturity and is assessed per codebase. A C program can serve as its own oracle by running natively. No coverage figures are published for RPG or C.</p></div></section>
+<p class="table-note">The public COBOL examples include recorded comparisons. Other languages require a project-specific assessment.</p></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Evidence</p><h2>Results to date.</h2>
 <div class="table-wrap" role="region" aria-label="Conversion evidence" tabindex="0"><table>
@@ -551,20 +551,20 @@ def conversion():
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Case study</p><h2>AWS CardDemo, converted from COBOL to S++.</h2>
 <div class="split"><div><p>CardDemo is a public credit-card sample from AWS (Apache-2.0) with batch jobs, CICS online transactions and Db2 data. CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests. The converted system can be maintained without the COBOL.</p>
 <div class="btn-row">{demo_buttons('/demo/carddemo/', CARDDEMO_SOURCE, 'Try the live demo', primary=False)}</div></div>
-<div><div class="notice"><p>The demo and its source are published in the public repository. The method is the same one we apply to private systems, which stay on the customer&rsquo;s own machines.</p></div></div></div></div></section>
+<div><div class="notice"><p>See the per-program comparison records for the export coverage.</p></div></div></div></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Product</p><h2>SDK, Platform and your own AI agent.</h2>
 <div class="grid grid-3">
 <div class="card"><h3>SDK</h3><p>S++ Community includes the compiler, local runtime, CLI, editor tools, S++ tests and trace comparison. The demos provide separate comparison harnesses. Distributed transaction coordination requires the Enterprise generator and runtime. Community can reject unsupported settings during generation.</p></div>
-<div class="card"><h3>Platform</h3><p>Step-by-step instructions, acceptance by signed results, metering and project binding.</p></div>
-<div class="card"><h3>Your AI agent</h3><p>Claude Code, Codex, Cursor or another agent supplies the compute. Optional extras: a specialised S++ drafting model and a private appliance.</p></div>
+<div class="card"><h3>Platform</h3><p>Confirm project scope and billing before a pilot.</p></div>
+<div class="card"><h3>Your AI agent</h3><p>Review the draft against the source rules and the recorded comparison results.</p></div>
 </div></div></section>
 
-<section class="band"><div class="wrap"><p class="kicker">AI and data</p><h2>AI drafts, tools check.</h2>
-<p class="section-intro">AI drafts, and the compiler, difftest and <code>.spptest</code> gates check. Humans review business meaning. Drafts that compile are then compared with the original on the same cases.</p></div></section>
+<section class="band"><div class="wrap"><p class="kicker">AI and data</p><h2>Reviewing an AI draft.</h2>
+<p class="section-intro">AI can draft a conversion. We check compilation, compare selected outputs with the original and record the differences for review. Before a pilot, agree where the source, test data and generated artifacts will be processed.</p></div></section>
 {video_section('Video', 'The original program as the answer key.', 'Two short films on verified conversion: each compares an original open-source program with its S++ rewrite.', ['KEY-02', 'KEY-04'], ' band-white')}
 {pilot_band('conversion')}'''
-    return document('Legacy conversion | S++ (ServPP)', 'Verifiable conversion of COBOL, C, RPG and Java to S++: the old system is the answer key. Evidence, method and the AWS CardDemo case study.', body, 'conversion')
+    return document('Legacy conversion | S++ (ServPP)', 'COBOL conversions and recorded comparisons: the old system is the answer key. Evidence, method and the AWS CardDemo case study.', body, 'conversion')
 
 
 def demo_facts_section():
@@ -1130,7 +1130,7 @@ def partners():
 <div class="card"><h3>Training material</h3><p>The <a class="link-arrow" href="/book/">online book</a>, the language cheat sheet, the <a class="link-arrow" href="/resources/">documentation</a> and a partner onboarding session for your first project.</p></div>
 <div class="card"><h3>Demo kits</h3><p>Ready-to-run public demos by industry, with the exact commands, so you can show a client something real in 15 minutes. <a class="link-arrow" href="/demos/">Live demos</a></p></div>
 <div class="card"><h3>Resale of Enterprise and QService</h3><p>S++ Enterprise adds distributed deployment with transaction coordinators (built on open-source Seata and DTM). QService is licensed by sustained throughput. Partners earn a resale margin on licences they sell and support. <a class="link-arrow" href="/editions/">Editions</a></p></div>
-<div class="card"><h3>White-label AI conversion</h3><p>Offer COBOL or Java to S++ conversion under your own name, using the ServPP conversion service and toolkit. The original program is run as the answer key and a comparison report is delivered with every result. <a class="link-arrow" href="/conversion/">Conversion</a></p></div>
+<div class="card"><h3>White-label AI conversion</h3><p>Offer COBOL or Java to S++ conversion under your own name, using the ServPP conversion service and toolkit. Agree on comparison scope and deliverables in advance. <a class="link-arrow" href="/conversion/">Conversion</a></p></div>
 <div class="card"><h3>A technical support path</h3><p>A named ServPP contact, partner-priority email support, and escalation for conversion and deployment questions.</p></div>
 </div></div></section>
 
@@ -1539,9 +1539,9 @@ def cobol_to_java():
         ('Does it handle COBOL decimal arithmetic and rounding?',
          'Yes, by making the rule explicit: precision, scale and rounding mode are declared on the S++ result. Legacy width behaviour, such as truncation into a fixed-size field, is reproduced and checked by difftest rather than silently changed.'),
         ('What happens to copybooks?',
-         'The conversion toolkit resolves copybooks, including <code>COPY REPLACING</code>, <code>REDEFINES</code>, <code>OCCURS</code> and level-88 conditions. Fixed-length record and COMMAREA layouts are kept at the technical boundary and compared byte for byte.'),
+         'The CardDemo inventory lists 62 copybooks. The 44 converted programs use 59. Review the record layouts used by the selected programs.'),
         ('Does my COBOL source leave my machines?',
-         'No. Customer source stays on the customer&rsquo;s own machines.'),
+         'Before a pilot, agree where the source, test data and generated artifacts will be processed.'),
     ]
     faq_body, faq_head = faq_section(faq_items)
     body = f'''
@@ -1592,7 +1592,7 @@ def cobol_to_java():
 <p>The CardDemo posting example checks the receiving width of an 11-digit field. Validate other width and rounding rules against the source program.</p>
 
 </div>
-<div class="card"><h3>Copybooks and record layouts</h3><p>The conversion toolkit handles copybooks including <code>COPY REPLACING</code>, <code>REDEFINES</code>, <code>OCCURS</code> and level-88 conditions, in fixed and variable source formats, and follows <code>CALL</code> chains.</p>
+<div class="card"><h3>Copybooks and record layouts</h3><p>Review the copybooks and call chains used by each selected program.</p>
 
 <p>Fixed-length layouts stay at the technical boundary. The CardDemo inventory lists 62 copybooks. The 44 converted programs use 59. The business layer works on roles and enums, and difftest compares the fixed-length bytes.</p>
 
@@ -1608,12 +1608,12 @@ def cobol_to_java():
 <ol class="flow">
 <li><strong>Run the demos.</strong> Open converted CardDemo or GENAPP and read the S++ beside the COBOL.</li>
 <li><strong>Read the evidence.</strong> Per-case reports, <code>.spptest</code> suites and the commands to re-run them are in the public repository.</li>
-<li><strong>Send us one program.</strong> Tell us language, size and constraints; the work runs on your machines.</li>
+<li><strong>Send us one program.</strong> Before a pilot, agree where the source, test data and generated artifacts will be processed.</li>
 </ol>
 <div class="btn-row">{demo_buttons('/demo/carddemo/', CARDDEMO_SOURCE, 'Try CardDemo', primary=False)}<a class="btn btn-dark" href="/conversion/">How conversion works</a></div></div></section>
 {faq_body}
 {related('cobol')}
-{cta_band('Have COBOL to convert?', 'Tell us the size and constraints. We will explain how verifiable conversion would run on your own machines.')}'''
+{cta_band('Have COBOL to convert?', 'Tell us the size and constraints. Before a pilot, agree where the source, test data and generated artifacts will be processed.')}'''
     return document('COBOL to Java Conversion Tool, Verified by Difftest | S++',
                     'COBOL to Java conversion tool: a COBOL to Java converter that turns business rules into concise S++, generates Java and compares the recorded outputs. Open source COBOL to Java conversion tool question answered: S++ Community.',
                     body, 'conversion', faq_head)
@@ -1622,7 +1622,7 @@ def cobol_to_java():
 def ai_legacy_migration():
     faq_items = [
         ('Is legacy code migration using AI reliable, and can AI convert COBOL to Java?',
-         'Not on its own. In our CardDemo conversion, drafts often had the right validation order but mixed in Java, used the wrong code tables or misjudged key widths, and were corrected or rewritten before they passed difftest. An LLM is useful as a drafter when something else decides whether the draft is right.'),
+         'AI can draft a conversion. We check compilation, compare selected outputs with the original and record the differences for review. Before a pilot, agree where the source, test data and generated artifacts will be processed.'),
         ('What is COBOL to Java conversion using AI, and where is it deterministic?',
          'AI drafts sections of business code; everything that decides acceptance is deterministic: the compiler that generates the Java, the tests and the comparison with the running original.'),
         ('COBOL modernization AI: is it safe without tests against the original?',
@@ -1642,9 +1642,9 @@ def ai_legacy_migration():
 <p class="lead">Legacy code migration using AI is fast at drafting and weak at judging. Can AI convert COBOL? It can draft, but only the original program, running, can tell you whether the draft behaves like the system it replaces.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Reliability</p><h2>Can AI convert COBOL? Legacy code migration using AI, tested.</h2>
-<p class="section-intro">Not by itself, and our own conversions show why. On the public AWS CardDemo, drafts from the specialised drafting model often adopted the right validation order and branches, but the final code needed correction by a lead: fixed-width amount rules, zero-interest journal entries and group accumulation in the posting and interest jobs. Some drafts were not usable. The draft for the account-update transaction mixed in Java, used the wrong state and area-code tables, and was rewritten. The drafts for the transaction-type maintenance and user-directory programs were also rewritten.</p>
+<p class="section-intro">AI can draft a conversion. We check compilation, compare selected outputs with the original and record the differences for review. Before a pilot, agree where the source, test data and generated artifacts will be processed.</p>
 
-<p>A draft that compiles is not a draft that behaves, which is why the gates go further than compilation.</p>
+<p>Compilation checks the draft against the language rules. Compare outputs on representative inputs to check business behavior.</p>
 
 </div></section>
 
@@ -1654,7 +1654,7 @@ def ai_legacy_migration():
 <tbody>
 <tr><th scope="row">Decimal arithmetic</th><td>The CardDemo posting job uses an 11-digit receiving field before the limit comparison.</td></tr>
 <tr><th scope="row">State and control flow</th><td>At end of file, the interest job rewrites its loop marker, so the last account group is written but not carried forward. The daily report adds the last amount again on the EOF iteration. A menu program indexes its table with an invalid option after reporting it.</td></tr>
-<tr><th scope="row">File and database I/O</th><td>A failed duplicate write still leaves the earlier balance change in place. Db2 host values with no indicator, VARCHAR padding, cursor limits and SQLCODE values all change visible results. Record layouts are fixed-length bytes.</td></tr>
+<tr><th scope="row">File and database I/O</th><td>Compare the recorded output and database state for each selected case.</td></tr>
 <tr><th scope="row">CICS</th><td>COMMAREA contents, abend codes, RESP values and queue behaviour are part of the observable result, not just the screen text. The GENAPP fixture compares COMMAREA bytes and abend codes.</td></tr>
 </tbody></table></div>
 
@@ -1663,9 +1663,9 @@ def ai_legacy_migration():
 <section class="band"><div class="wrap"><p class="kicker">Difftest</p><h2>How the oracle catches errors.</h2>
 <p class="section-intro">CardDemo used GnuCOBOL, with OCESQL and PostgreSQL for Db2 cases. GENAPP used a Java translation of the COBOL as its oracle.</p>
 <ul>
-<li><strong>Differences are classified, not hidden.</strong> Each is intentional, a converter defect, approved, or an environment limit. In one case the original program crashes on an out-of-range menu index; the oracle copy guards it, and S++ returns an invalid-option result.</li>
-<li><strong>The oracle is checked too.</strong> On GENAPP the comparison exposed two converter defects: a ten-digit number overflowing a nine-digit COMP field, and a numeric status compared with the text 00. Both were fixed so the oracle follows COBOL semantics.</li>
-<li><strong>Early runs fail.</strong> The first round of the account-update transaction had three cases that differed on required diagnostics. Each was corrected one by one.</li>
+<li><strong>Differences are classified, not hidden.</strong> Record the observed result and explain each departure.</li>
+<li><strong>Review the comparison.</strong> Check how the oracle handles numeric widths and status values.</li>
+<li><strong>Review diagnostics.</strong> Record the expected result for each failure path.</li>
 </ul>
 
 <p>CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests. GENAPP matched 746 operations and passed 842 native <code>.spptest</code> tests. Details: <a class="link-arrow" href="/performance/">test data</a>, <a class="link-arrow" href="/product/testing/">testing and debugging</a>.</p>
@@ -1675,20 +1675,20 @@ def ai_legacy_migration():
 <section class="band band-white"><div class="wrap"><p class="kicker">Division of labour</p><h2>COBOL to Java conversion using AI: what is deterministic, what is AI-assisted.</h2>
 <div class="grid grid-2">
 <div class="card"><h3>Deterministic</h3><ul><li>The toolkit parses each COBOL program; its structure becomes a rule card and an S++ skeleton.</li><li>The S++ compiler and generator produce the Java.</li><li>Compile, difftest and <code>.spptest</code> gates, and the classification of differences.</li></ul></div>
-<div class="card"><h3>AI-assisted</h3><ul><li>Drafting the business code of one section at a time, after the interface has been fixed.</li><li>Your own agent or a specialised S++ drafting model can do it; the output passes the same gates.</li><li>Humans review business meaning.</li></ul></div>
+<div class="card"><h3>AI-assisted</h3><ul><li>Drafting the business code of one section at a time, after the interface has been fixed.</li><li>Check the draft against the selected cases.</li><li>Humans review business meaning.</li></ul></div>
 </div>
 
-<p class="table-note">The specialised model is being trialled as a drafter. Nothing is accepted on the model&rsquo;s word.</p></div></section>
+<p class="table-note">Before a pilot, agree where the source, test data and generated artifacts will be processed.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Limits</p><h2>COBOL modernization with AI: what we do not claim.</h2>
 <ul><li>The oracle is GnuCOBOL or toolkit-generated Java on Linux, not a z/OS system. EBCDIC bytes, real Db2 locking and CICS region scheduling are not covered by these results.</li>
-<li>One date-validation module is checked against a compatibility shim, not against IBM Language Environment.</li>
+<li>The recorded cases use a compatibility environment.</li>
 <li>CardDemo uses an IMS call shim. Native IMS DL/I execution remains unverified.</li></ul>
 
 <div class="btn-row"><a class="btn btn-dark" href="/conversion/">Conversion method</a><a class="btn btn-outline" href="/demos/">Live demos</a></div></div></section>
 {faq_body}
 {related('ai')}
-{cta_band('Planning an AI-assisted migration?', 'Tell us the language, size and constraints, and we will explain how the oracle and gates would run on your own machines.')}'''
+{cta_band('Planning an AI-assisted migration?', 'Tell us the language, size and constraints, and we can agree on the processing environment before a pilot.')}'''
     return document('Legacy Code Migration Using AI: Why It Needs an Oracle | S++',
                     'Legacy code migration using AI: can AI convert COBOL? What breaks, how difftest against the running original catches it, and what stays deterministic in COBOL modernization.',
                     body, 'conversion', faq_head)
@@ -1705,7 +1705,7 @@ def cics_db2_migration():
         ('Does S++ support Db2 to PostgreSQL migration?',
          'Partly, and we say exactly which part. The Db2 programs of the public CardDemo were verified against a PostgreSQL oracle, and the generated query binding is tested against PostgreSQL 16. We do not publish a Db2-to-PostgreSQL data migration feature or a certified database list; tell us your target.'),
         ('How do you verify CICS and Db2 behaviour?',
-         'The original runs on the same cases and the results are compared: business response, COMMAREA and the database rows after each run. CardDemo and GENAPP show 0 differences over 3,558 cases and 746 operations.'),
+         'The comparisons cover selected responses, COMMAREA and database rows. CardDemo and GENAPP show 0 differences over 3,558 cases and 746 operations.'),
         ('Is IMS supported?',
          'CardDemo uses an IMS call shim. Native IMS DL/I execution remains unverified.'),
     ]
@@ -1763,7 +1763,7 @@ def cics_db2_migration():
 <div class="btn-row">{demo_buttons('/demo/genapp/', GENAPP_SOURCE, 'Try GENAPP', primary=False)}<a class="btn btn-dark" href="/conversion/">Conversion method</a></div></div></section>
 {faq_body}
 {related('cics')}
-{cta_band('Have CICS and Db2 estates?', 'Tell us the programs, volumes and constraints. We will explain how verification would run on your own machines.')}'''
+{cta_band('Have CICS and Db2 estates?', 'Tell us the programs, volumes and constraints. Before a pilot, agree where the source, test data and generated artifacts will be processed.')}'''
     return document('CICS to Java Migration and Db2 Access Without Rewriting Business Logic | S++',
                     'CICS to Java migration without a rewrite: CICS commands and Db2 SQL map to S++ code and APP access; what a Db2 migration tool and Db2 to PostgreSQL migration mean here. CardDemo and GENAPP examples.',
                     body, 'conversion', faq_head)
