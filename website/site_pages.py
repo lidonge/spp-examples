@@ -483,7 +483,7 @@ def qservice():
 def testing():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Product / Testing and debugging</p><h1>Tests in business language. Traces in S++ names.</h1>
-<p class="lead">Quality is built into the toolchain: unit and functional tests, difftest against the legacy system, generated tests and mutation analysis, and debugging that speaks the language of the business source.</p></div></section>
+<p class="lead">S++ Community includes unit and functional tests and comparison of compatible execution traces. The conversion demos provide separate harnesses to compare outputs with legacy programs.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">.spptest</p><h2>Tests business staff can read.</h2>
 <div class="split"><div><p>A <code>.spptest</code> file states what a service must do in business terms. Quantum transfers pair debits and credits. Tests can assert transfers, balances and rejection outcomes.</p>
@@ -504,11 +504,11 @@ def testing():
 <div class="grid grid-2">
 <div class="card"><h3>Structured traces</h3><p>Traces use S++ names: service, branch, failed require, balances before and after, and query keys.</p></div>
 <div class="card"><h3>S++ stack traces and breakpoints</h3><p>Stack traces name S++ code. Breakpoints are set on <code>.spp</code> files through JSR-45.</p></div>
-<div class="card"><h3>Trace diff</h3><p>Traces are comparable across deployments and against the legacy system. Trace diff finds the first difference.</p></div>
+<div class="card"><h3>Trace diff</h3><p>Run <code>spp trace diff A B</code> to locate the first difference between compatible S++ traces.</p></div>
 <div class="card"><h3>Same tests everywhere</h3><p>The same tests run on every deployment (local in S++ Community; distributed and QService in S++ Enterprise) and must agree.</p></div>
 </div></div></section>
 {cta_band()}'''
-    return document('Testing and debugging | S++ (ServPP)', 'S++ .spptest business-language tests, difftest against legacy systems, generated tests, mutation analysis, structured traces and JSR-45 debugging.', body, 'product')
+    return document('Testing and debugging | S++ (ServPP)', 'S++ .spptest tests, trace comparison, source mappings and separate conversion checks.', body, 'product')
 
 
 def conversion():
@@ -1603,6 +1603,8 @@ def cobol_to_java():
 
 <section class="band"><div class="wrap"><p class="kicker">Open edition</p><h2>COBOL to Java conversion tool open source: what is open and what is not.</h2>
 <p class="section-intro">S++ Community is Apache-2.0: the compiler that generates the Java, the runtime, <code>.spptest</code> and trace comparison tools. You can write, compile, test and run your own S++ in production with no metering. The COBOL conversion toolkit is part of conversion projects and is not published or sold separately. See <a class="link-arrow" href="/editions/">Community and Enterprise</a>.</p>
+
+<p>In Community, <code>spp trace diff</code> compares compatible S++ execution traces. For comparisons with COBOL, use the separate harness documented by each demo. The term difftest here refers to those project-specific comparisons.</p>
 
 </div></section>
 
