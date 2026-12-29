@@ -210,21 +210,11 @@ Topology T2 has three process roles: the application, the Java space-coordinator
 
 This proof covers one journey over the existing Java boundary. It is not generated wiring, a full application or a physical-host failure test, and it carries no performance claim.
 
-### Parity
+### Recorded tests by target
 
-Each target runs the same business cases as the native runtime. The cases translate the `.spptest` assertions and the Java acceptance cases, compare HTTP status, reply, business rejection and the stored database state after each case, and run on H2 and on PostgreSQL 16.14. Counts from the Basic main at `816d0569` (release 26.12 "Altair"):
+Recorded test runs use different suites across targets. CardDemo passed 4,404 native tests, GENAPP passed 842 and bank deposit passed 90. Petstore ran 42 native tests with one skipped. See the individual run records for target-specific coverage.
 
-|Demo|Cases|Native (H2)|Spring (H2)|Spring (PostgreSQL 16.14)|
-|---|---:|---:|---:|---:|
-|Petstore (several domains)|68|68|68|68|
-|Bank Deposit|90|90|90|90|
-|Invoicing|12|not listed|12|12|
-|Wallet ledger|11|not listed|11|11|
-|Booking|9|not listed|9|9|
-
-The NestJS target is newer: the acceptance gate defined for it is the same Invoicing and Wallet ledger cases on PostgreSQL 16, and the book gives no TypeScript count for those cases until that run is published; the credit card case below is the only TypeScript count reported. The Spring parity run covers one database per application; multiple databases, network failures and the distributed modes above are outside it.
-
-> **Case: an open credit card platform.** [`spp-credit-card`](https://github.com/lidonge/spp-credit-card) is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its 24 Community domain packages hold 138 scenarios. The S++ sources are the requirements. The project reports all 347 cases from 35 `.spptest` files passing on native Java, Spring Boot with MyBatis (H2) and TypeScript (Node 22 with PostgreSQL 16), with zero failures or skips. CI runs the native suite against the public S++ Community SDK. A cross-domain call that has neither a fake nor a locally deployed provider fails loudly instead of passing. The S++ Enterprise deployment is planned, not yet available.
+> **Case: an open credit card platform.** [spp-credit-card](https://github.com/lidonge/spp-credit-card) is an issuer-side credit card platform mapped to BIAN 14.0. At 79f6e73, the Community credit card project contains 24 domain packages and 230 scenarios. Its repository reports 635 passing cases from 62 test files on each of native Java, Spring Boot with MyBatis and TypeScript with PostgreSQL. The Enterprise adapter package is separate.
 
 
 ## Numbers and Environments
