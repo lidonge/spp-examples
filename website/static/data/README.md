@@ -1,10 +1,11 @@
 # S++ performance and test data
 
-Raw and summary data behind the public page <https://servpp.com/performance/>. Everything here was
+Comparison summaries and GC settings behind the public page <https://servpp.com/performance/>. Everything here was
+
 produced by the S++ project and is published under the MIT licence of this repository, except where
 a file says otherwise (`verification/genapp-programs.csv` is derived from the GENAPP comparison and is under the Eclipse Public License 2.0, see `NOTICE-third-party.md`). Third-party projects named below are credited in `NOTICE-third-party.md`.
 
-Performance figures are on the public page and are not repeated as raw files here. Every measured figure there carries its hardware line (AWS c8a.2xlarge, AMD EPYC 9R45, Zen 5); estimated figures are labelled as such. The JVM settings behind the matching figures are in `gc-deployment-advice.md`.
+Single-market matching used AWS c8a.2xlarge, AMD EPYC 9R45, 8 vCPUs, Temurin JDK 25 on Linux. Independent markets and the separate in-memory transfer microbenchmark used AWS c8a.8xlarge, AMD EPYC 9R45, 32 vCPUs, Temurin JDK 25 on Linux. The historical remote experiment used a custom TCP harness on AWS c8a.4xlarge and c8a.8xlarge servers with AMD EPYC 9R45, 16 or 32 vCPUs, Temurin JDK 25, a 20 GB heap and a separate c6a.4xlarge client host. See the performance page for the workloads and `gc-deployment-advice.md` for JVM settings.
 
 What is **not** here: the benchmark workload itself (a generated order trace),
 the proprietary QService edition source, customer material and any private systems.

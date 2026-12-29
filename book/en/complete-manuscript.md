@@ -5469,9 +5469,9 @@ bind MarketAccount.bids : ring;
 bind MarketAccount.asks : ring;
 ```
 
-Inputs to every measurement below are the business S++ (read-only, not edited for speed), the APP configuration and the compiler, which generates the pushed-down QService services. There is no hand-written QService server code and no S++ Exchange-specific optimisation; the typed push engine is a general runtime used by every S++ program.
+The matching service was generated from the business S++ and APP configuration. The transfer microbenchmark used a separate harness.
 
-**Hardware:** AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux; cloud host, results vary by about ±20%. Fully generated code (S++ + APP + compiler), no hand-written server code.
+**Single-market hardware:** AWS c8a.2xlarge, AMD EPYC 9R45, 8 vCPUs, one thread per core, Temurin JDK 25 on Linux, 6 GB heap. Results vary by host and workload. The tables identify the run count and the observed spread where available.
 
 **Workload:** one market, 1 million orders, in memory.
 
@@ -5480,15 +5480,15 @@ Inputs to every measurement below are the business S++ (read-only, not edited fo
 |Order matching|Throughput|Basis|
 |---|---|---|
 |One market, one matcher thread, GC set as in the [GC deployment advice](https://servpp.com/data/gc-deployment-advice.md)|1.56 million orders/s|measured (median of 5 runs, spread 18%)|
-|Same, JVM default G1|880,000 orders/s|measured|
-|End to end: remote clients, intake, matching, receipt|about 1.2 million orders/s|measured; six remote clients on a second host, six intake threads in the matcher's L3 cache group|
 |2 independent markets in parallel, one matcher thread each|3.2 million orders/s|measured (median of 3 runs); 32-vCPU host|
 |4 independent markets in parallel|5.7 million orders/s|measured (median of 3 runs); 32-vCPU host|
 |8 independent markets in parallel|11.8 million orders/s|measured (median of 3 runs); 32-vCPU host|
 
-The multi-market rows were measured on AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated in four 8-core cache groups, JDK 25, each market in its own JVM with a 6 GB heap on two dedicated cores, GC as advised (one market on this host: 1.6 million orders/s). Throughput rises as more markets run in parallel.
+The multi-market rows were measured on AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated in four 8-core cache groups, Temurin JDK 25 on Linux, each market in its own JVM with a 6 GB heap on two dedicated cores, GC as advised (one market on this host: 1.6 million orders/s). Throughput grows with concurrency across independent markets.
 
-**Balance transfers (S++ quantum transfers).** The basic conserved operation every S++ ledger is built on: one debit and one credit, applied together or not at all.
+**Historical remote matching experiment.** A benchmark with six remote clients and six intake threads completed about 1.2 million orders/s. The test used a custom TCP harness, AWS c8a.4xlarge and c8a.8xlarge servers with AMD EPYC 9R45, 16 or 32 vCPUs, Temurin JDK 25 and a 20 GB heap, and a separate c6a.4xlarge client host in the same placement group. This measures a test configuration only.
+
+**In-memory balance-transfer microbenchmark.**
 
 |Threads, each on its own accounts|Transfers per second|Basis|
 |---|---|---|
@@ -5499,9 +5499,9 @@ The multi-market rows were measured on AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 3
 |16 threads|about 908 million|measured (median of 3 runs)|
 |32 threads|about 1.69 billion|measured (median of 3 runs, spread 14%)|
 
-Hardware for the transfer table: AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), one JVM. Throughput rises as more threads run in parallel; above 8 threads the run reaches into a second cache group and each added thread gains a little less.
+In-memory balance-transfer microbenchmark. Each thread used a separate table of 1,024 accounts and its own journal context. Throughput grows with concurrency in this workload. Hardware was AWS c8a.8xlarge, AMD EPYC 9R45, 32 vCPUs, one thread per core, one JVM, Temurin JDK 25 on Linux. The benchmark measures the transfer primitive and excludes application processing, network traffic and database commits.
 
-Known limits, a CPU ladder (estimated, not measured), correctness counts and data files are on the public page <https://servpp.com/performance/>.
+The public [performance page](https://servpp.com/performance/) includes the measurement limits, correctness counts and comparison summaries.
 
 ## Demo
 
@@ -5548,9 +5548,9 @@ A move in transfers from the gateway's `mirror` into `allowance`; a move out tra
 
 **Claim:** rules such as matching and fees can execute inside QService next to the data; the published numbers come from generated code; deployment does not change semantics.
 
-The order book is four quantum updates and two scheduled calculates in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated order matching on one thread measured 1.56 million orders/s (JVM default G1: 880,000) on AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU, JDK 25, a cloud host with about ±20% variation, with no hand-written server code (Chapter 38 gives the table and its hardware line).
+The order book is four quantum updates and two scheduled calculates in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. See the matching and transfer benchmarks in Chapter 38 for the hardware, workload and measurement boundaries.
 
-The tables, raw files and test counts behind this chapter are published at <https://servpp.com/performance/>.
+The tables, comparison summaries and test counts behind this chapter are published at <https://servpp.com/performance/>.
 
 ## Scenario 4 — COBOL Paragraphs Collapse into One Calculate
 
@@ -5598,7 +5598,7 @@ Each CardDemo program record states which parts of the model's draft were kept a
 |---|---|---|
 |1 Several legs, one quantum update|One atomic command per transaction; all legs conserve|CardDemo CBTRN02C (76 cases); S++ Exchange trading replay|
 |2 Bound instead of check|No read-then-transfer race; no double debit on retry|S++ Exchange demo layer CR007, CR002, CR009 (public demo)|
-|3 Generated pushdown matching|Rule push-down into QService; fully generated numbers; same semantics on each deployment|S++ Exchange parity 32 cases / 129 checkpoints × 4 configurations; measurements in Chapter 38|
+|3 Generated pushdown matching|Rule push-down into QService; local and hosted results for the recorded configurations|S++ Exchange parity 32 cases / 129 checkpoints × 4 configurations; measurements in Chapter 38|
 |4 Paragraphs into one calculate|Rules in one reviewable place|CardDemo 2,527 + 1,128 S++ lines for 44 programs; GENAPP 850 lines for 31 programs|
 |5 Reversal as transfers back|Money is never created or lost|Per-command conservation over 23,266 commands|
 |6 Crash and restart|Asynchronous space coordinator flow and recovery|S++ Exchange slices 4, 5, 13; demo `kill -9` restart|
