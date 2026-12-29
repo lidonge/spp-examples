@@ -23,8 +23,7 @@ the proprietary QService edition source, customer material and any private syste
 
 CardDemo and GENAPP: the per-case reports (`*-difftest.json`), the `.spptest` suites and the commands to
 re-run them are in the public examples repository under `demos/carddemo` and `demos/genapp` (see the
-`README.md` in each). The COBOL side is run with GnuCOBOL (CardDemo) and Java produced by our
-conversion toolkit (GENAPP; part of conversion projects, not published), and the original source is fetched from upstream.
+`README.md` in each). CardDemo used GnuCOBOL, with OCESQL and PostgreSQL for Db2 cases. GENAPP used a Java translation of the COBOL as its oracle.
 
 S++ Exchange: the translation workspace and its PostgreSQL oracle harness are not yet public. The 32 trading
 scenarios and their stored traces are in `demos/opex-exchange/`. Classified departures are listed on the

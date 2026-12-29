@@ -5218,7 +5218,7 @@ The route of Chapter 34 was applied to each program. Tools generated a rule card
 
 ## Verification
 
-The oracle, the trusted source of correct answers, is the original program compiled with GnuCOBOL 3.1.2 (IBM dialect, Berkeley DB indexed files, frozen clock), with OCESQL and PostgreSQL 14 for the Db2 programs. Our conversion toolkit was tried first for each online program; where it could not yet process one, the GnuCOBOL path was used and the converter defect was recorded. For every case the harness compares output records, file after-images, COMMAREA bytes, exit status and abend class.
+CardDemo used GnuCOBOL, with OCESQL and PostgreSQL for Db2 cases. The checks cover recorded outputs, transaction data and database state where applicable.
 
 ![Figure 36.1 — CardDemo verification: the original COBOL as oracle](figures/part-07-advanced-cases/36-carddemo-oracle.svg)
 
@@ -5287,7 +5287,7 @@ The excerpt omits three branches, the initial assignments, the transaction-numbe
 |---|---:|---:|
 |COBOL programs (44)|44|30,175|
 |Copybooks they use|59|10,467|
-|S++ business code|41|3,976: 2,527 logic (scenarios, calculations), 1,128 definitions (entities, roles, contracts, enums), 321 blank|
+|S++ files at b63a5bc|41|3,820 physical lines|
 |APP/PHY platform configuration, counted separately|11|268|
 
 Structure changed more than size. COBOL paragraphs that move records field by field, check file status and format screens became adapter or APP concerns; what remains in S++ is the decision order, the amounts and the transfers. Three indexed listing programs share one 23-line S++ file, configured in APP for one or two output passes, and the two pending-authorization unload utilities share one 12-line file. The first 34 programs alone are 25,640 COBOL lines against 3,372 S++ lines (13.2 %); the ten added ones are 4,535 against 604 (13.3 %).
@@ -5303,7 +5303,7 @@ GENAPP is IBM's public CICS sample of a general insurance application: customers
 
 ## Source System and Scale
 
-The upstream [cics-genapp](https://github.com/cicsdev/cics-genapp) is pinned at commit `f6f3f4b2`. It has 31 COBOL programs with 8,982 physical lines, 500 `EXEC CICS` and 56 `EXEC SQL` statements, 13 copybooks (417 lines), 29 JCL members and one BMS map. The Db2 JCL defines 8 tables and 9 indexes. All 31 programs are covered: customer add, inquiry and update; policy add, inquiry, update and delete for Motor, House and Endowment; add, inquiry and delete for Commercial; five front-end transactions that run without a screen (headless); statistics, setup and diagnostic-queue programs.
+The upstream [cics-genapp](https://github.com/cicsdev/cics-genapp) is pinned at commit `f6f3f4b2`. It has 31 COBOL programs with 8,982 physical lines, 500 `EXEC CICS` and 56 `EXEC SQL` statements, 29 JCL members and one BMS map. The Db2 JCL defines 8 tables and 9 indexes. All 31 programs are covered: customer add, inquiry and update; policy add, inquiry, update and delete for Motor, House and Endowment; add, inquiry and delete for Commercial; five front-end transactions that run without a screen (headless); statistics, setup and diagnostic-queue programs.
 
 ## Approach
 
@@ -5327,7 +5327,7 @@ Compatibility behaviour is preserved and recorded. For example, when the House o
 
 ## What the S++ Looks Like
 
-The policy insert program LGAPDB01 has 595 COBOL lines, including the SQL for four policy types. Its S++ file has 27 lines; the decision is:
+The policy insert program LGAPDB01 has 595 COBOL lines, including the SQL for four policy types. Its S++ file has 21 lines at b63a5bc; the decision is:
 
 ```spp
 atomic calculate decideLGAPDB01(StoreFacts, StoreDecision) {
@@ -5356,11 +5356,11 @@ The scenario that exposes it is read-only: `readonly Scenario policyInsertResult
 |Side|Physical lines|
 |---|---:|
 |COBOL, 31 programs (whole files, including branches and terminal control outside the pilot)|8,982|
-|S++ business code, one file per program|850|
-|Shared S++|73|
+|S++ program files at b63a5bc|711|
+|Shared S++|70|
 |APP declarations, front-end locale resources, counter and statistics configuration, counted separately|7, 58, 77|
 
-Because storage is still performed by the migration adapter, this ratio compares decision logic with whole programs; it is less like-for-like than CardDemo, where much of the persistence is declared in APP.
+The original inventories contain 30,175 COBOL lines for CardDemo and 8,982 for GENAPP. At b63a5bc, the corresponding S++ directories contain 3,820 physical lines in 41 files and 781 in 33 files respectively. GENAPP includes 70 shared lines. Counts exclude adapters and deployment files.
 
 
 ---

@@ -28,7 +28,7 @@ The route of Chapter 34 was applied to each program. Tools generated a rule card
 
 ## Verification
 
-The oracle, the trusted source of correct answers, is the original program compiled with GnuCOBOL 3.1.2 (IBM dialect, Berkeley DB indexed files, frozen clock), with OCESQL and PostgreSQL 14 for the Db2 programs. Our conversion toolkit was tried first for each online program; where it could not yet process one, the GnuCOBOL path was used and the converter defect was recorded. For every case the harness compares output records, file after-images, COMMAREA bytes, exit status and abend class.
+CardDemo used GnuCOBOL, with OCESQL and PostgreSQL for Db2 cases. The checks cover recorded outputs, transaction data and database state where applicable.
 
 ![Figure 36.1 — CardDemo verification: the original COBOL as oracle](../figures/part-07-advanced-cases/36-carddemo-oracle.svg)
 
@@ -97,7 +97,7 @@ The excerpt omits three branches, the initial assignments, the transaction-numbe
 |---|---:|---:|
 |COBOL programs (44)|44|30,175|
 |Copybooks they use|59|10,467|
-|S++ business code|41|3,976: 2,527 logic (scenarios, calculations), 1,128 definitions (entities, roles, contracts, enums), 321 blank|
+|S++ files at b63a5bc|41|3,820 physical lines|
 |APP/PHY platform configuration, counted separately|11|268|
 
 Structure changed more than size. COBOL paragraphs that move records field by field, check file status and format screens became adapter or APP concerns; what remains in S++ is the decision order, the amounts and the transfers. Three indexed listing programs share one 23-line S++ file, configured in APP for one or two output passes, and the two pending-authorization unload utilities share one 12-line file. The first 34 programs alone are 25,640 COBOL lines against 3,372 S++ lines (13.2 %); the ten added ones are 4,535 against 604 (13.3 %).
