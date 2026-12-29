@@ -202,9 +202,9 @@ What happens, step by step:
 
 1. The first transaction saves the acceptance and commits. A later failure does not delete it.
 2. The second transaction tries to move 11 from `available` to `reserved`. The bound `available: [0, null]` fails, because 10 − 11 is below zero.
-3. The runtime rolls back the uncommitted effects of that transaction. Had the quantum phase already committed in split storage, it would reverse it instead.
-4. The `fail` block runs. `ResultInfo` is a built-in scenario participant that describes the failure; it is not declared as an input. The block acts only when the recovery status is `ROLLED_BACK` or `REVERSED`, that is, when the system has confirmed that no stock movement remains.
-5. It reads the stock again, calls `rejectPetReservation` and saves the agreement in a fresh transaction, outside the failed one.
+3. The runtime rolls back the uncommitted effects of that transaction. If a compensable quantum phase had already committed in split storage, recovery would require a confirmed reversal.
+4. Before calling `fail`, the native runtime sets `ResultInfo.failure.recoveryStatus`. On confirmed rollback or reversal it restores the scenario participants in place to their transaction-entry values, except for `ResultInfo` itself. The handler can also run with `RECOVERY_REQUIRED`, when it cannot assume the participants were restored. This handler acts only on `ROLLED_BACK` or `REVERSED`.
+5. Once recovery is confirmed, it reads the stock again, calls `rejectPetReservation` and saves the agreement in a fresh transaction, outside the failed one.
 
 ![Figure 19.2 — An accepted reservation survives a failed stock reservation](../figures/part-04-consistency-and-execution/19-reservation-fail.svg)
 

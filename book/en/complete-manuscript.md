@@ -2400,9 +2400,9 @@ What happens, step by step:
 
 1. The first transaction saves the acceptance and commits. A later failure does not delete it.
 2. The second transaction tries to move 11 from `available` to `reserved`. The bound `available: [0, null]` fails, because 10 − 11 is below zero.
-3. The runtime rolls back the uncommitted effects of that transaction. Had the quantum phase already committed in split storage, it would reverse it instead.
-4. The `fail` block runs. `ResultInfo` is a built-in scenario participant that describes the failure; it is not declared as an input. The block acts only when the recovery status is `ROLLED_BACK` or `REVERSED`, that is, when the system has confirmed that no stock movement remains.
-5. It reads the stock again, calls `rejectPetReservation` and saves the agreement in a fresh transaction, outside the failed one.
+3. The runtime rolls back the uncommitted effects of that transaction. If a compensable quantum phase had already committed in split storage, recovery would require a confirmed reversal.
+4. Before calling `fail`, the native runtime sets `ResultInfo.failure.recoveryStatus`. On confirmed rollback or reversal it restores the scenario participants in place to their transaction-entry values, except for `ResultInfo` itself. The handler can also run with `RECOVERY_REQUIRED`, when it cannot assume the participants were restored. This handler acts only on `ROLLED_BACK` or `REVERSED`.
+5. Once recovery is confirmed, it reads the stock again, calls `rejectPetReservation` and saves the agreement in a fresh transaction, outside the failed one.
 
 ![Figure 19.2 — An accepted reservation survives a failed stock reservation](figures/part-04-consistency-and-execution/19-reservation-fail.svg)
 
@@ -4579,7 +4579,7 @@ Compare two situations with the same 108 USD payment.
 
 **Situation 1: the payment succeeded, and the buyer cancels the next day.** This is a refund. It is new business. It needs its own eligibility rule (for example, “not yet shipped”), its own contract (`PaidCancellationAgreement`) and its own receipt. The refund amount is computed by a calculation, here the order total, and then moved back by a quantum update with the arrow reversed: `merchant.cash -> buyer.wallet`.
 
-**Situation 2: the payment failed while it was running.** Say the wallet was debited, but saving the order then failed. Nothing was agreed, so nothing needs a business decision. The runtime reverses the transfers that had already run and the wallet returns to its previous value plus any later changes. The developer writes no reverse service for this; the system derives it from the recorded transfer.
+**Situation 2: the payment failed while it was running.** Suppose the wallet debit ran and saving the order then failed. In one uncommitted LOCAL transaction the database rolls back both operations. In split storage a transfer may already have settled. Recovery then attempts a reverse transfer for the committed amount. A successful reversal preserves later wallet activity.
 
 ![Figure 31.2 — The same 108 USD: a business refund versus an automatic reversal](figures/part-06-petstore/31-refund-versus-reversal.svg)
 
@@ -4596,7 +4596,7 @@ The [reservation scenario](../../demos/petstore/src/main/spp/petshop/reservation
 1. The first saves the reservation request and its number. From now on the buyer can look it up.
 2. The second reserves the stock and confirms the reservation.
 
-The second transaction can fail when other buyers take the stock first. The saved request survives that failure, so the buyer can still see “your reservation number R-17 was rejected: insufficient stock” instead of an error page.
+The second transaction can fail when other buyers take the stock first. The saved request survives that failure. Once recovery is confirmed, the buyer can see “your reservation number R-17 was rejected: insufficient stock” instead of an error page.
 
 Example: ten units are available and the buyer asks for eleven. The quantum bound on `available` rejects the transfer. The runtime rolls back the second transaction. Once the rollback is confirmed, the scenario records the rejection and keeps the reservation number for later queries.
 
