@@ -37,7 +37,10 @@ def rows(name, data):
         original = f'{o["system"]}, {o["language"]}, {o["licence"]}.'
         if o['lines']:
             original += f' {n(o["lines"])} lines in scope ({o["basis"]}).'
-    spp = f'{n(s["total"])} effective lines: {n(s["declarations"])} declarations, {n(s["logic"])} logic.'
+    if o['basis'] == 'physical lines':
+        spp = f'{n(s["total"])} physical lines.'
+    else:
+        spp = f'{n(s["total"])} effective lines: {n(s["declarations"])} declarations, {n(s["logic"])} logic.'
     if d['ratio'] is not None:
         spp += f' S++ is {d["ratio"]:.2f} of the original.'
     spp += ' ' + d['count_note']
