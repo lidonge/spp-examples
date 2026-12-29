@@ -5,7 +5,7 @@ Comparison summaries and GC settings behind the public page <https://servpp.com/
 produced by the S++ project and is published under the MIT licence of this repository, except where
 a file says otherwise (`verification/genapp-programs.csv` is derived from the GENAPP comparison and is under the Eclipse Public License 2.0, see `NOTICE-third-party.md`). Third-party projects named below are credited in `NOTICE-third-party.md`.
 
-Performance figures are on the public page and are not repeated as raw files here. Every measured figure there carries its hardware line (AWS c8a.2xlarge for single-market matching and AWS c8a.8xlarge for independent markets and the transfer microbenchmark); estimated figures are labelled as such. The JVM settings behind the matching figures are in `gc-deployment-advice.md`.
+Performance figures are on the public page and are not repeated as raw files here. The page lists hardware for each workload and labels estimated figures. In-process matching used AWS c8a.2xlarge, independent markets and transfers used c8a.8xlarge, and the separate TCP experiment used c8a.4xlarge and c8a.8xlarge servers with a c6a.4xlarge client host. The JVM settings behind the matching figures are in `gc-deployment-advice.md`.
 
 What is **not** here: the benchmark workload itself (a generated order trace),
 the proprietary QService edition source, customer material and any private systems.

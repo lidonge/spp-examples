@@ -176,7 +176,7 @@ def metrics_table():
             + matching +
             '<p class="table-note"><strong>Hardware:</strong> single-market rows: AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux. '
             'Multi-market rows: AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated in four 8-core cache groups, JDK 25, each market in its own JVM with a 6 GB heap on two dedicated cores, GC as advised (one market on this host: 1.6 million orders/s). '
-            'Throughput rises as more markets run in parallel. Cloud hosts, results vary by about &plusmn;20%. Fully generated code (SPP+APP+compiler), no hand-written server code. GC settings: ' + gc + '.</p>'
+            'Throughput grew with concurrency across independent markets. See the ' + gc + '.</p>'
             '<h3>In-memory balance-transfer microbenchmark</h3>'
             '<p>Each thread used its own table of 1,024 accounts and a separate journal context. The standalone benchmark measures in-memory transfers and excludes application processing, network traffic and database commits.</p>'
             + transfers +
@@ -454,7 +454,7 @@ def qservice():
 <li><strong>Rule push-down.</strong> Fees and similar rules can execute inside QService next to the data.</li>
 </ol></div></section>
 
-<section class="band" id="measured"><div class="wrap"><p class="kicker">Measured throughput</p><h2>QService order matching, measured.</h2>
+<section class="band" id="measured"><div class="wrap"><p class="kicker">Measured throughput</p><h2>Order matching and in-memory transfers.</h2>
 {metrics_table()}
 <p class="table-note">Order-book matching generated from S++, with its method and limits: <a class="link-arrow" href="/performance/">Performance and test data</a>.</p></div></section>
 
@@ -765,6 +765,7 @@ def performance():
 <p class="section-intro">The single-market benchmark uses 1 million orders in the matching core of S++ Exchange. The business code is read-only S++ (not edited for speed), the APP file selects representations, and the compiler generates the services that QService hosts. See the <a class="link-arrow" href="https://github.com/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md">APP performance keys reference</a> for configuration details. The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p>
 {metrics_table()}
 <p class="table-note">The GC figures depend on the JVM settings: with the settings in the <a href="/data/gc-deployment-advice.md">GC deployment advice</a> single-market matching on AWS c8a.2xlarge is about 1.8 times faster than with the JVM default.</p>
+<h3>Remote matching experiment</h3><p>Six remote clients and six intake threads completed about 1.2 million orders/s using a custom TCP test harness. The servers were AWS c8a.4xlarge and c8a.8xlarge with AMD EPYC 9R45, 16 or 32 vCPUs, Temurin JDK 25 and a 20 GB heap. The clients ran on a c6a.4xlarge host in the same placement group. The rate counts completed orders in this experiment.</p>
 </div></section>
 
 
@@ -783,7 +784,8 @@ def performance():
 
 <section class="band" id="limits"><div class="wrap"><p class="kicker">Known limits</p><h2>What these numbers do not show.</h2>
 <ul>
-<li><strong>Matcher figures are one thread, in process.</strong> Each market uses one matcher thread. The matching rows exclude network traffic, voting and replication.</li>
+<li><strong>Matcher figures are one thread, in process.</strong> Each market uses one matcher thread. The matching rows exclude network traffic, voting and replication; the separate TCP experiment included client traffic.</li>
+<li><strong>Cache placement.</strong> In the remote experiment, keeping all six intake threads in the matcher’s L3 cache group improved completed throughput.</li>
 <li><strong>Cloud noise.</strong> Results on a cloud host vary by about &plusmn;20%; the tuned-GC matching figure varied by 18% between runs.</li>
 <li><strong>Estimates are estimates.</strong> Rows marked estimated come from a measurement on other hardware scaled by a published benchmark ladder, not from a run on the stated CPU.</li>
 <li><strong>Workloads.</strong> Matching uses an order trace. The transfer microbenchmark uses pre-generated transfers on separate account tables.</li>
