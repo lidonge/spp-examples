@@ -16,7 +16,7 @@ Bounds are the allowed ranges written at the call (`bounds { balance: [0, null];
 
 ## Scenario 2 — A Bound Instead of a Procedural Check
 
-**Claim:** balance-dependent limits are enforced at transfer time, so a read-then-transfer race cannot overdraw; a retry with the same request key returns the first result instead of moving value twice.
+**Claim:** balance-dependent limits are enforced at transfer time, so a read-then-transfer race cannot overdraw; the example checks a transfer identifier for duplicates.
 
 The public exchange demo adds a small credit-custody layer (Chapter 38). Its rules have identifiers such as CR002, CR007 and CR009. Rule CR007 says a user may move out at most what that user has moved in, net. The limit is a quantum position, not a computed check:
 
