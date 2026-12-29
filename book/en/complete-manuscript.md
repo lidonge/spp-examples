@@ -4139,16 +4139,7 @@ The four-domain, 34-scenario example covers membership, goods, cart, orders, pay
 
 Counts exclude blank lines and comments but include brace-only lines. About one thousand business lines plus three hundred configuration lines expand into about one hundred thousand Java lines, including models, request/response types, interfaces, implementations and integration. Business specialists mainly maintain SPP; tools deterministically produce expanded models, calls and persistence.
 
-A rough Spring Boot + MyBatis + Lombok estimate is:
-
-|Java Scope|Maintained Code and Configuration|
-|---|---:|
-|Conventional monolith for 34 scenarios using local transactions|About 6,000–10,000 lines|
-|Including this example's domain calls, conserved transactions, durable idempotency and recovery responsibilities|About 10,000–20,000 lines|
-
-Java, SQL/Mapper and necessary configuration are counted together, as with S++ source plus configuration. Dependencies, tests, pages and generated accessors are excluded. Existing frameworks and components are assumed to handle repetition; developers need not rewrite generated output line by line.
-
-The rough comparison is thus about 1,350 maintained S++ lines versus ten to twenty thousand conventional Java-project lines. Java ranges are responsibility-based estimates, not independently measured implementations. One hundred thousand is actual generated volume, a different quantity. [Appendix F7](#section-52) gives methods and assumptions.
+Appendix F records the measured Petstore source and generated-code sizes. A comparable hand-written implementation was not measured.
 
 ## Connecting to the First Five Parts
 
@@ -6703,27 +6694,9 @@ for suffix in (".spp", ".enum", ".app", ".phy", ".java"):
           sum(code_lines(source) for source in sources))
 ```
 
-SPP can place multiple declarations/calls on one line, while Java formatting, accessors and request/response types expand lines. This is version-specific scale, not a universal expressiveness, productivity or speed ratio. Exact handwritten Java comparison requires an independent implementation with equivalent business, capability and acceptance. The following is an estimate by responsibility.
+SPP can place multiple declarations/calls on one line, while Java formatting, accessors and request/response types expand lines. This is version-specific scale, not a universal expressiveness, productivity or speed ratio. Exact handwritten Java comparison requires an independent implementation with equivalent business, capability and acceptance.
 
-### Estimate with Common Java Frameworks
-
-Assume Spring Boot + MyBatis + Lombok, existing reusable components, no separate remote interface for every internal operation and no manually expanded accessors. Lombok provides model boilerplate, MyBatis SQL mapping and Spring declarative transactions. Their source is dependency, not project-maintained code. See [Lombok Data](https://projectlombok.org/features/Data), [MyBatis Mapper](https://mybatis.org/mybatis-3/sqlmap-xml.html) and [Spring transactions](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative.html). Documentation establishes capabilities; estimates are the book's engineering judgment, not vendor benchmarks.
-
-|Maintained Content|Estimated Lines|Basis|
-|---|---:|---|
-|Models, DTOs and enums|1,000–2,000|Four domains, reused models and Lombok|
-|Entries, conversion and mapping|1,000–2,000|34 scenario boundaries|
-|Orchestration, calculation and eligibility|3,000–5,000|Approximately 90–150 per scenario including shared rules|
-|Persistence, SQL, mappings and schema|2,000–4,000|Facts, snapshots, version conditions and associations|
-|Conservation, idempotency and recovery integration|2,000–5,000|Bilateral deltas, bounds, original confirmation and phase recovery|
-|Domain calls, environments and technical errors|1,000–2,000|Local/remote adaptation, resources and environment selection|
-|Total|10,000–20,000|Java, SQL/Mapper and necessary configuration|
-
-Responsibilities are allocated to avoid duplication: business rejection belongs to scenario/checks; timeout confirmation to recovery/technical handling. Proposed general cache pruning and full security/governance not yet implemented in the case are excluded, as is developing the shared framework itself.
-
-A conventional monolith with local transactions, merged models, less domain adaptation and only local rollback may need 6,000–10,000 lines. That narrower scope omits domain deployment and its confirmation/recovery and is not an equivalent-capability baseline.
-
-Mature accounting, idempotency and coordination middleware reduces handwritten code; building such general facilities can exceed these ranges. Formatting also matters. Ten to twenty thousand describes maintenance scale, not an exact productivity multiplier or development time.
+A comparable hand-written implementation was not measured.
 
 ## F8 Recorded Tests by Target
 
