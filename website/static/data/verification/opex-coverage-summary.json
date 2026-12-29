@@ -18,5 +18,5 @@
   "all_handlers_total": 424,
   "all_handlers_verified_direct_percent": 93.4,
   "not_translated": 28,
-  "not_translated_note": "The handlers proxy to opex-config, opex-support and opex-storage, which are absent from the pinned open-source tree, plus /v1/rate/{base}/EXTERNAL."
+  "not_translated_note": "The 28 remaining REST endpoints lack an upstream implementation in the pinned tree. Some proxy to absent services. The external-rate route /v1/rate/{base}/EXTERNAL has no backend there."
 }
