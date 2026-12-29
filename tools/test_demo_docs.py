@@ -33,3 +33,11 @@ class DemoInstructions(unittest.TestCase):
             self.assertNotIn("survive a restart", page)
             self.assertNotIn("order ids are identical", page)
         self.assertNotIn("private market", readme("opex-exchange"))
+
+    def test_genapp_policy_actions(self):
+        from website import site_pages
+
+        section = site_pages.demos().split('id="genapp"')[1].split("</section>")[0]
+        self.assertNotIn("update and delete motor, endowment, house and commercial", section)
+        self.assertIn("Commercial policies", section)
+        self.assertIn("no update", section)
