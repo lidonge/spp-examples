@@ -79,7 +79,7 @@ bind MarketAccount.bids : ring;
 bind MarketAccount.asks : ring;
 ```
 
-Inputs to the order matching measurements are the business S++ (read-only, not edited for speed), the APP configuration and the compiler, which generates the pushed-down QService services. There is no hand-written QService server code and no S++ Exchange-specific optimisation; the typed push engine is a general runtime used by every S++ program.
+The compiler generates the matching services from the business S++ and APP configuration. The balance-transfer table below comes from a separate Java microbenchmark.
 
 **Single-market hardware:** AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux; cloud host, results vary by about ±20%. Fully generated code (S++ + APP + compiler), no hand-written server code.
 
@@ -97,7 +97,7 @@ Inputs to the order matching measurements are the business S++ (read-only, not e
 
 The multi-market rows were measured on AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated in four 8-core cache groups, Temurin JDK 25 on Linux, each market in its own JVM with a 6 GB heap on two dedicated cores, GC as advised (one market on this host: 1.6 million orders/s). Throughput grows with concurrency across independent markets.
 
-**In-memory balance-transfer microbenchmark.** Each thread used its own table of 1,024 accounts and a separate journal context. The standalone benchmark measures in-memory transfers and excludes application processing, network traffic and database commits.
+**In-memory balance-transfer microbenchmark.** A standalone Java benchmark measured paired debits and credits. Each thread used its own table of 1,024 accounts and its own journal context. The measurement excludes application processing, network traffic and database commits.
 
 |Threads, each on its own accounts|Transfers per second|Basis|
 |---|---|---|
