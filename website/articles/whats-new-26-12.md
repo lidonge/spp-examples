@@ -1,6 +1,6 @@
 # What's New in S++ 26.12 "Altair"
 
-S++ 26.12 was released on 2026-12-14. It is the first named release, the first long-term support (LTS) release and the first to implement a versioned language, S++ Language 1.0. This note lists what a developer will notice. Every item below is merged and documented in the [tutorial](/tutorial/), the [SDK user guide](/sdk/user-guide/) or the [book](/book/). The full list, with editions and versioning, is in the [release notes](/releases/26.12/).
+S++ 26.12 was released on 2026-12-14. It is the first named release, the first long-term support (LTS) release and the first to implement a versioned language, S++ Language 1.0. This note lists what a developer will notice. Every item below is merged and documented in the [tutorial](/tutorial/), the [SDK user guide](/sdk/user-guide/) or the [book](/book/). The release overview, with editions and versioning, is in the [release notes](/releases/26.12/).
 
 ## S++ is the source; Spring Boot and TypeScript are targets
 
@@ -9,10 +9,10 @@ The same SPP, APP and PHY can be built for three runtimes:
 | Target | Command | Result |
 | --- | --- | --- |
 | Native S++ Community runtime | Maven build | The generated Java application used by the demos |
-| Spring Boot and MyBatis | `spp build --target spring-mybatis` | A standalone Spring Boot 3.5, MyBatis and Java 21 project: controllers, services, mapper XML, schema, OpenAPI and JUnit tests translated from your `.spptest` files |
-| TypeScript on NestJS and Kysely | `spp build --target ts-nest` | A standalone Node 22 project on PostgreSQL 16: Nest controllers and services, typed Kysely repositories, schema and Vitest tests |
+| Spring Boot and MyBatis | `spp build --target spring-mybatis --out out/spring` | A standalone Spring Boot 3.5, MyBatis and Java 21 project: controllers, services, mapper XML, schema, OpenAPI and JUnit tests translated from your `.spptest` files |
+| TypeScript on NestJS and Kysely | `spp build --target ts-nest --out out/nest` | A standalone Node 22 project on PostgreSQL 16: Nest controllers and services, typed Kysely repositories, schema and Vitest tests |
 
-The emitted projects are ordinary code in a widely used stack and need no S++ runtime library. Business rules still change in the S++ source, never in the generated files. A construct that a target cannot express yet is a build error that names it; the build never publishes a half-translated project. Both targets run in one process with LOCAL transactions on one database. Distributed deployment is S++ Enterprise, and asking a target for it without Enterprise fails with a diagnostic instead of falling back. See [Chapter 22](/book/) and Appendix H of the book.
+Supported projects can emit standalone Spring Boot or NestJS applications. Native Java uses the Community runtime. Supply `--source` and `--tests` for your project as needed. Business rules still change in the S++ source, never in the generated files. A construct that a target cannot express yet is a build error that names it; the build never publishes a half-translated project. Both targets run in one process with LOCAL transactions on one database. Distributed deployment is S++ Enterprise, and asking a target for it without Enterprise fails with a diagnostic instead of falling back. See [Chapter 22](/book/) and Appendix H of the book.
 
 ## One spelling per construct
 

@@ -415,8 +415,8 @@ def product():
 <thead><tr><th scope="col">Target</th><th scope="col">Command</th><th scope="col">Emitted project</th></tr></thead>
 <tbody>
 <tr><th scope="row">Native S++ Community runtime</th><td>Maven build</td><td>The generated Java application used by the demos</td></tr>
-<tr><th scope="row">Spring Boot and MyBatis</th><td><code>spp build --target spring-mybatis</code></td><td>Spring Boot 3.5, MyBatis and Java 21: controllers, services, mapper XML, schema, OpenAPI and JUnit tests translated from your <code>.spptest</code> files</td></tr>
-<tr><th scope="row">TypeScript on NestJS and Kysely</th><td><code>spp build --target ts-nest</code></td><td>Node 22 on PostgreSQL 16: Nest controllers and services, typed Kysely repositories, schema and Vitest tests</td></tr>
+<tr><th scope="row">Spring Boot and MyBatis</th><td><code>spp build --target spring-mybatis --out out/spring</code></td><td>Spring Boot 3.5, MyBatis and Java 21: controllers, services, mapper XML, schema, OpenAPI and JUnit tests translated from your <code>.spptest</code> files</td></tr>
+<tr><th scope="row">TypeScript on NestJS and Kysely</th><td><code>spp build --target ts-nest --out out/nest</code></td><td>Node 22 on PostgreSQL 16: Nest controllers and services, typed Kysely repositories, schema and Vitest tests</td></tr>
 </tbody></table></div>
 <p class="table-note">Both emit targets run in one process with LOCAL transactions on one database; a construct a target cannot express yet is a build error that names it. Distributed deployment is S++ Enterprise and is never a silent fallback. The open <a class="link-arrow" href="/credit-card/">credit card platform</a> reports 635 passing cases per target at 79f6e73.</p>
 <div class="btn-row"><a class="btn btn-outline" href="/book/">Read the book (Chapter 22, Appendix H)</a></div></div></section>
@@ -925,7 +925,7 @@ def patch_2612_1():
 <h3>Demos and book</h3>
 <ul>
 <li><strong>Demos.</strong> The bank-deposit and petstore demos no longer intercept quantum services, so they build on S++ Community without <code>allowQuantumIntercept</code>. Their tests use a single-caller harness, the demo APP files no longer use <code>concurrency: snapshot</code> (the version column is the default concurrency check), and the petstore APP uses <code>readCache</code> on its Person, Goods and Product tables.</li>
-<li><strong>Book.</strong> Appendix I now describes hosted collection bindings. Chapter 20 states that vote-mode amounts are fixed deltas or per-space evaluation, and that the compiler checks the conserved group only. Chapters 38 and 39 and the exchange demo guide state that the public exchange demo runs in memory mode and does not recover after a restart.</li>
+<li><strong>Book.</strong> Appendix I now describes hosted collection bindings. Chapter 20 states that vote-mode amounts are fixed deltas or per-space evaluation, and that the compiler checks the conserved group only. Chapters 38 and 39 describe the recorded exchange tests.</li>
 </ul>
 </div></section>'''
 
@@ -956,7 +956,7 @@ def patch_2612_2():
 <ul>
 <li><strong>Per-application access.</strong> Configure application IDs, bearer tokens and namespace allowlists with <code>qservice.boundary.apps</code>. The HTTPS endpoint can also require client certificates. The gateway scopes retries, receipt queries and linked reversals to the application ID, namespace and request key. Applications permitted in the same namespace can share its accounts.</li>
 <li><strong>Remote namespace admission.</strong> Each remote space identifies the space coordinator with mutual TLS and checks the namespace against the current membership table. A restricted space coordinator must supply an authorized namespace on business commands.</li>
-<li><strong>Upgrade.</strong> SpaceWire v7 requires upgrading the space coordinator and its remote spaces together. Use the standalone launcher with a fresh, empty group. An existing group requires restored registries and the same application IDs.</li>
+<li><strong>Upgrade.</strong> The 26.12.2 upgrade note applies to SpaceWire v7. Follow the protocol requirements of the version you deploy. For v7, upgrade the space coordinator and its remote spaces together. Use the standalone launcher with a fresh, empty group. An existing group requires restored registries and the same application IDs.</li>
 <li><strong>Book.</strong> Chapter 20 describes both dedicated space coordinators and the shared gateway.</li>
 </ul>
 <p class="table-note"><a class="link-arrow" href="/articles/whats-new-26-12-2/">What&rsquo;s new in 26.12.2</a> &middot; <a class="link-arrow" href="/product/qservice/#space-coordinator">QService deployment options</a></p>
@@ -988,11 +988,11 @@ def release_2612():
 <p class="table-note"><a class="link-arrow" href="/editions/">More about the editions</a></p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Targets</p><h2>S++ is the source; Spring Boot and TypeScript are targets.</h2>
-<p class="section-intro"><code>spp build --target spring-mybatis</code> and <code>--target ts-nest</code> emit a standalone Spring Boot and MyBatis project or a standalone NestJS and Kysely project from the unchanged S++ source, with the <code>.spptest</code> cases translated to JUnit or Vitest. Neither needs an S++ runtime library. Community runs them in one process with LOCAL transactions; distributed deployment is Enterprise. See <a class="link-arrow" href="/product/#targets">Emit targets</a> and <a class="link-arrow" href="/articles/whats-new-26-12/">What&rsquo;s new in 26.12</a>.</p></div></section>
+<p class="section-intro"><code>spp build --target spring-mybatis --out out/spring</code> and <code>spp build --target ts-nest --out out/nest</code> emit a standalone Spring Boot and MyBatis project or a standalone NestJS and Kysely project from the unchanged S++ source, with the <code>.spptest</code> cases translated to JUnit or Vitest. These two targets emit standalone projects. Supply <code>--source</code> and <code>--tests</code> for your project as needed. Community runs them in one process with LOCAL transactions; distributed deployment is Enterprise. See <a class="link-arrow" href="/product/#targets">Emit targets</a> and <a class="link-arrow" href="/articles/whats-new-26-12/">What&rsquo;s new in 26.12</a>.</p></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Language</p><h2>Text operators.</h2>
 <p class="section-intro">SPP has no string functions. 26.12 adds a small set of operators for text, available in both editions in calculations, checks and scenario conditions.</p>
-{string_operator_table()}
+{string_operator_table(include_case=False)}
 <p class="table-note">Write <code>s&lt;i&gt; == t</code> with spaces: the lexer reads <code>&gt;=</code> and <code>==</code> greedily, so <code>s&lt;i&gt;==t</code> is a syntax error. Full rules: <a class="link-arrow" href="/reference/string-operators/">String operators reference</a>.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Language</p><h2>Set and filter operators.</h2>
@@ -1030,7 +1030,7 @@ def release_2612():
 <section class="band"><div class="wrap"><p class="kicker">Versioning</p><h2>How releases are named.</h2>
 <ul>
 <li>Version numbers are YY.MM.patch and shared by the compiler, both runtimes, the Enterprise modules and the website. Artifacts and tags use numbers only, for example 26.12.0 and 26.12.1.</li>
-<li>Patch releases contain fixes only and keep the codename.</li>
+<li>Patch releases may include fixes and deployment updates. They keep the codename.</li>
 <li>The .12 release each year is LTS. Enterprise LTS support: 24 months. Other releases are supported until the next release.</li>
 <li>Codenames are bright stars in alphabetical order: Altair, then Bellatrix, Capella and so on.</li>
 <li>The language specification is versioned separately as S++ Language 1.x; the release notes state which version a release implements. 26.12 implements <strong>S++ Language 1.0</strong>, the first versioned language release.</li>
@@ -1051,7 +1051,7 @@ def releases_index():
             patch_rows += f'<tr><th scope="row"><a class="link-arrow" href="/releases/26.12/#26-12-{patch}">26.12.{patch}</a></th><td>Altair (patch)</td><td><span class="badge badge-live">Released {patch_date}</span></td></tr>'
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Releases</p><h1>S++ releases.</h1>
-<p class="lead">Versions are YY.MM.patch and shared by both editions. Each feature release has a star codename; the December release is LTS.</p></div></section>
+<p class="lead">Selected Altair release notes. Versions are YY.MM.patch and shared by both editions. Each feature release has a star codename; the December release is LTS.</p></div></section>
 <section class="band"><div class="wrap"><div class="table-wrap" role="region" aria-label="Releases" tabindex="0"><table>
 <thead><tr><th scope="col">Version</th><th scope="col">Codename</th><th scope="col">Status</th></tr></thead>
 <tbody>{patch_rows}<tr><th scope="row"><a class="link-arrow" href="/releases/26.12/">26.12</a></th><td>Altair (LTS)</td><td>{badge}</td></tr></tbody></table></div>
@@ -1098,7 +1098,7 @@ def get_started():
 <article class="card"><h3>The book</h3><p>The English book on business modelling, language mechanisms and engineering practice.</p><p><a class="link-arrow" href="/book/">Read the book</a></p></article>
 <article class="card"><h3>Tutorial and SDK manuals</h3><p>A first scenario, then the user guide and technical services.</p><p><a class="link-arrow" href="/tutorial/">Tutorial</a> &middot; <a class="link-arrow" href="/sdk/">SDK manuals</a></p></article>
 </div></div></section>
-{video_section('Video', 'A first lesson, in under a minute.', 'The first short lesson of the SEVEN LINES series: entity facts, technical identity and versioning in S++.', ['SL01'], ' band-white')}
+{video_section('Video', 'A first lesson.', 'The first short lesson of the SEVEN LINES series: entity facts, technical identity and versioning in S++.', ['SL01'], ' band-white')}
 {cta_band('Need help getting started?', 'Write to us and we will point you to the right material.')}'''
     return document('Get started | S++ (ServPP)', 'Install S++ Community with Temurin JDK 25 on Linux, build from source, or explore the guide, book and SDK manuals.', body, 'get-started')
 
@@ -1274,7 +1274,7 @@ def credit_card():
     return document('Open credit card platform | S++ (ServPP)', 'An open-source, Apache-2.0 issuer-side credit card platform written in S++ and mapped to BIAN 14.0. S++ is the requirement: 24 domain packages and 230 scenarios, with 635 tests reported passing at 79f6e73 on the native, Spring Boot with MyBatis and TypeScript targets.', body, 'credit-card')
 
 
-def string_operator_table():
+def string_operator_table(*, include_case=True):
     rows = [
         ('<code>a + b</code>', 'Concatenation. One side is text; the other may be text, a number or a character. Numbers convert as in Java (a decimal keeps its scale and may print as <code>1E+3</code>).', 'null joins as empty text'),
         ('<code>a ~= b</code>', 'Equality with ASCII letters A&ndash;Z compared case-insensitively; everything else as <code>==</code>.', 'as <code>==</code>'),
@@ -1286,6 +1286,8 @@ def string_operator_table():
         ('<code>s&lt;i&gt;</code>, <code>s&lt;i:j&gt;</code>, <code>s&lt;i:&gt;</code>, <code>s&lt;:j&gt;</code>', 'One character, or the part from i up to (not including) j, a suffix or a prefix. Zero-based, in code points; the result is text.', 'out of range rejects with <code>SPP_TEXT_RANGE</code>'),
         ('<code>a in b</code>', 'If b is text: a is part of b. If b is an array of numbers, text, characters or enum values: a is a member (numbers compare by value).', 'null text is empty; a null array has no members'),
     ]
+    if not include_case:
+        rows = [row for row in rows if 's.lower' not in row[0]]
     body = ''.join(f'<tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>' for a, b, c in rows)
     return ('<div class="table-wrap" role="region" aria-label="S++ text operators" tabindex="0"><table>'
             '<thead><tr><th scope="col">Operator</th><th scope="col">Meaning</th><th scope="col">null and errors</th></tr></thead>'
@@ -1307,7 +1309,7 @@ atomic calculate applyPercentage(Pct) { pct.amount = (pct.base * #pct.text / 100
 def string_operators():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Language reference</p><h1>String operators.</h1>
-<p class="lead">SPP has no string functions. Text is handled with a few operators, defined here. They are part of S++ Language 1.0, implemented from release 26.12, and are available in S++ Community and S++ Enterprise alike.</p></div></section>
+<p class="lead">Current Community main supports ASCII case conversion with <code>s.lower</code> and <code>s.upper</code>. Unicode case folding and locale-sensitive formatting are outside these operators.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Operators</p><h2>The operators and their rules.</h2>
 {string_operator_table()}
@@ -1334,7 +1336,7 @@ def string_operators():
 <li><code>SPP_TEXT_NUMBER_UNGUARDED</code> warns when <code>#s</code> is used without an <code>s.isDigital</code> guard.</li>
 <li><code>SPP_TEXT_DECIMAL_CONCAT</code> warns when a decimal is joined into text; format amounts for people in APP instead.</li>
 <li>The older named functions <code>isAsciiDigits</code> and <code>parseUnsignedInteger</code> are retired; use <code>s.isDigital</code> and <code>#s</code>.</li>
-<li>Not provided: split, trim, upper and lower case, blank tests, regular expressions, formatting and full Unicode case folding. Display formatting belongs in APP.</li>
+<li>Not provided: split, trim, blank tests, regular expressions, formatting and full Unicode case folding. Display formatting belongs in APP.</li>
 </ul>
 <div class="btn-row"><a class="btn btn-dark" href="/releases/26.12/">Release notes: S++ 26.12</a><a class="btn btn-outline" href="/tutorial/">Tutorial</a><a class="btn btn-outline" href="/guide/">Language guide</a></div></div></section>'''
     return document('String operators | S++ language reference', 'Reference for the S++ text operators: concatenation, case-insensitive equality, text to decimal, substrings, membership, length and digit tests.', body, 'resources')
