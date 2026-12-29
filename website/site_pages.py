@@ -323,7 +323,7 @@ def home():
 <p class="table-note"><a class="link-arrow" href="/product/qservice/">How QService works</a></p></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">How it fits together</p><h2>Where business is written is not where it runs.</h2>
-<p class="section-intro">The same SPP deploys as a local process (S++ Community), or as a distributed system or QService parallel spaces (S++ Enterprise), without change. The same tests run on every deployment and must agree. <a class="link-arrow" href="/editions/">Which edition does what</a></p>
+<p class="section-intro">Community supports local execution. Enterprise adds distributed deployment and QService. Check each example’s recorded runs for the configurations tested. <a class="link-arrow" href="/editions/">Which edition does what</a></p>
 <div class="grid grid-3">
 <div class="layer"><span class="tag">SPP</span><h3>Business</h3><p>Scenarios, atomic services, rules, quantum conservation, prefabs. No storage, formats, deployment or display text.</p></div>
 <div class="layer"><span class="tag">APP</span><h3>Application</h3><p>Tables and keys, query and write declarations, interface adapters, i18n and formats, execution placement. No business decisions.</p></div>
@@ -383,7 +383,7 @@ def product():
 <div class="layer"><span class="tag">APP</span><h3>Application</h3><p>Tables and keys, query and write declarations, interface adapters, i18n and formats, and execution placement. It makes no business decisions.</p></div>
 <div class="layer"><span class="tag">PHY</span><h3>Physical</h3><p>Database, QService, transaction coordinator and environment. It makes no business decisions.</p></div>
 </div>
-<div class="split" style="margin-top:36px"><div><h3>A scenario reads like a business sequence</h3><p>A scenario lists its participants, calls checks, calculations and updates in business order, and marks the transaction boundary in the source. Only the front end calls scenarios. Scenarios compose atomic services. There are no queries in loops and no bare database operations.</p></div>
+<div class="split" style="margin-top:36px"><div><h3>A scenario reads like a business sequence</h3><p>A scenario lists its participants, calls checks, calculations and updates in business order, and marks the transaction boundary in the source. Only the front end calls scenarios. Scenarios compose atomic services. There are no queries in loops and no bare database operations. APP declares the data access.</p></div>
 <div>{code(SNIPPET_PETSTORE, 'SPP: payShopOrder (Petstore demo)', 'Illustrative excerpt; omitted preparation and lookup steps are in the demo source.')}</div></div></div></section>
 
 <section class="band band-white" id="redundancy"><div class="wrap"><p class="kicker">Concision</p><h2>Redundancy is a defect.</h2>
@@ -398,14 +398,14 @@ def product():
 <div>{code(SNIPPET_PROJECTION, 'SPP: output projection')}</div></div></div></section>
 
 <section class="band" id="quantum"><div class="wrap"><p class="kicker">Conservation</p><h2>Quantum conservation is a language element.</h2>
-<div class="split"><div><p>A transfer is written as an arrow between two positions. Every commit conserves its legs, and totals are checked at runtime and in every test. Amounts that depend on a balance are evaluated server-side at transfer time, so there is no read-then-transfer race. Prefab pure functions are published by content hash and can execute inside QService next to the data.</p><p><a class="link-arrow" href="/product/qservice/">How QService executes this</a></p></div>
+<div class="split"><div><p>A transfer is written as an arrow between two positions. The store checks the declared bounds at settlement. APP can group supported operations for execution near the data.</p><p><a class="link-arrow" href="/product/qservice/">How QService executes this</a></p></div>
 <div>{code(SNIPPET_QUANTUM, 'SPP: quantum transfers')}</div></div></div></section>
 
 <section class="band band-white" id="i18n"><div class="wrap"><p class="kicker">Internationalisation</p><h2>The business layer speaks only in identifiers.</h2>
-<p class="section-intro">The business layer emits semantic identifiers. Texts, templates and formats live in APP. The compiler reports a missing template, placeholder or key as an error.</p></div></section>
+<p class="section-intro">Business rules use semantic identifiers. APP can supply presentation text, templates and formats.</p></div></section>
 
-<section class="band" id="deployment"><div class="wrap"><p class="kicker">Deployment and execution</p><h2>The same SPP runs wherever you need it.</h2>
-<p class="section-intro">Deploy as LOCAL (S++ Community), or distributed or as QService parallel spaces (S++ Enterprise), with the SPP unchanged. The same tests run on every deployment and must agree, and traces are comparable across deployments. Rules can be pushed down to QService, to the database (compiled to SQL), to stream processing, or to gateways.</p>
+<section class="band" id="deployment"><div class="wrap"><p class="kicker">Deployment and execution</p><h2>Choose a deployment for your application.</h2>
+<p class="section-intro">APP can select hosted push groups for supported QService operations. Database queries use declared bindings. Check target support and compare the business results on each configuration.</p>
 <p class="section-intro">The technical layer uses mature open source for storage, coordination and saga compensation. The SDK writes only thin adapters.</p>
 <div class="btn-row"><a class="btn btn-dark" href="/product/qservice/">QService</a><a class="btn btn-outline" href="/product/testing/">Testing and debugging</a><a class="btn btn-outline" href="/credit-card/">Open credit card platform</a><a class="btn btn-outline" href="/book/">Read the book</a></div></div></section>
 
@@ -436,7 +436,7 @@ def qservice():
 <p>QService Disk edition is available to small and mid-sized businesses. <a href="/pricing/#qservice-disk">See Disk edition pricing</a>.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Reliability</p><h2>Conservation as a system guarantee.</h2>
-<p class="section-intro">Traditional ledgers choose between strong consistency (two-phase commit, long locks) and throughput (eventual consistency plus after-the-fact repair). Quantum conservation removes that choice.</p>
+<p class="section-intro">A group can move value between several positions. Each debit has a matching credit, and the store checks the requested bounds at settlement.</p>
 <div class="grid grid-2">
 <div class="card"><h3>Money is never created or lost</h3><p>All legs of each commit conserve. Totals are checked at runtime and in every test.</p></div>
 <div class="card"><h3>No double debit</h3><p>A retained QService receipt can resolve a repeated command. Protect the calling scenario separately to prevent duplicate HTTP requests. Hosted vote-mode services evaluate balance-dependent amounts in each space during execution. Typed voting commands carry fixed transfer amounts.</p></div>
@@ -446,12 +446,12 @@ def qservice():
 <div class="card"><h3>Joining and replacing spaces</h3><p>In a managed hosted memory group, an administrator can sign a membership change to add a space. After it joins block by block and begins serving, a second signed change can remove the old space.</p></div>
 </div></div></section>
 
-<section class="band band-white"><div class="wrap"><p class="kicker">Performance</p><h2>Many remote hops collapse into one conservation command.</h2>
+<section class="band band-white"><div class="wrap"><p class="kicker">Performance</p><h2>What can run near the data?</h2>
 <ol class="flow">
-<li><strong>Local calculation and validation.</strong> The atomic calculations, checks and requires of a scenario run in one process. The classic &ldquo;validation service, calculation service, posting service&rdquo; chain becomes one conservation command, with distributed deployments settled by a transaction coordinator.</li>
-<li><strong>Parallel queries.</strong> Queries are declarative and never inside loops, so the compiler issues all reads of a scenario in parallel.</li>
-<li><strong>One message, one atomic command.</strong> All conservation moves of a scenario are packed into one atomic command to QService, which applies them without cross-service locks. Distributed application transactions are settled by a transaction coordinator.</li>
-<li><strong>Rule push-down.</strong> Fees and similar rules can execute inside QService next to the data.</li>
+<li><strong>Calculations and checks.</strong> The scenario declares the order of services and transaction boundaries.</li>
+<li><strong>Queries.</strong> APP binds reads to the database and identifies query predicates.</li>
+<li><strong>Settlement.</strong> A quantum command can group several transfer legs for atomic settlement.</li>
+<li><strong>Hosted operations.</strong> APP selects supported services for a QService push group.</li>
 </ol></div></section>
 
 <section class="band" id="measured"><div class="wrap"><p class="kicker">Measured throughput</p><h2>Order matching and in-memory transfers.</h2>
@@ -486,8 +486,8 @@ def testing():
 <p class="lead">S++ Community includes unit and functional tests and comparison of compatible execution traces. The conversion demos provide separate harnesses to compare outputs with legacy programs.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">.spptest</p><h2>Tests business staff can read.</h2>
-<div class="split"><div><p>A <code>.spptest</code> file states what a service must do in business terms. Quantum transfers pair debits and credits. Tests can assert transfers, balances and rejection outcomes.</p>
-<ul><li><strong>White box:</strong> unit tests per atomic service with S++ line and branch coverage.</li><li><strong>Black box:</strong> functional tests, interface tests over real HTTP, and integration tests across deployments.</li></ul></div>
+<div class="split"><div><p>A <code>.spptest</code> file describes expected behaviour in business terms. Tests can assert transfers, balances and rejection outcomes.</p>
+<ul><li>Use unit tests to exercise individual atomic services.</li><li>Use functional tests to check a scenario and its effects.</li></ul></div>
 <div>{code(SNIPPET_TEST, 'SPP test: .spptest')}</div></div></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Difftest</p><h2>The old system is the answer key.</h2>
@@ -495,17 +495,17 @@ def testing():
 
 <section class="band"><div class="wrap"><p class="kicker">Generated tests</p><h2>Coverage without writing every case.</h2>
 <div class="grid grid-3">
-<div class="card"><h3>By branch and reject code</h3><p>The SDK generates tests by branch, reject code and quantum boundary.</p></div>
-<div class="card"><h3>Interface tests</h3><p>OpenAPI interface tests exercise services over real HTTP.</p></div>
+<div class="card"><h3>Boundary cases</h3><p>The test generator can propose cases for selected boundaries and quantum transfers.</p></div>
+<div class="card"><h3>Interface tests</h3><p>Use the generated OpenAPI contract to plan tests for exposed HTTP operations.</p></div>
 <div class="card"><h3>Mutation analysis</h3><p>Mutation analysis shows whether the suite would notice a wrong rule.</p></div>
 </div></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Debugging</p><h2>No print statements needed.</h2>
 <div class="grid grid-2">
 <div class="card"><h3>Structured traces</h3><p>Traces use S++ names: service, branch, failed require, balances before and after, and query keys.</p></div>
-<div class="card"><h3>S++ stack traces and breakpoints</h3><p>Stack traces name S++ code. Breakpoints are set on <code>.spp</code> files through JSR-45.</p></div>
+<div class="card"><h3>Source mappings</h3><p>JSR-45 mappings connect generated Java to S++ source lines in compatible debuggers.</p></div>
 <div class="card"><h3>Trace diff</h3><p>Run <code>spp trace diff A B</code> to locate the first difference between compatible S++ traces.</p></div>
-<div class="card"><h3>Same tests everywhere</h3><p>The same tests run on every deployment (local in S++ Community; distributed and QService in S++ Enterprise) and must agree.</p></div>
+<div class="card"><h3>Deployment coverage</h3><p>Compare results on the configurations a project supports. See the <a href="/performance/#deployment-modes">Petstore runs and exclusions</a>.</p></div>
 </div></div></section>
 {cta_band()}'''
     return document('Testing and debugging | S++ (ServPP)', 'S++ .spptest tests, trace comparison, source mappings and separate conversion checks.', body, 'product')
@@ -1739,7 +1739,7 @@ def cics_db2_migration():
 <div class="split"><div>{code(SNIPPET_ADMIN_MENU, 'SPP: CardDemo COADM01C (14 S++ lines, 288 COBOL lines)')}</div>
 <div>{code(SNIPPET_PHY_JDBC, 'PHY: the demo repository on JDBC')}</div></div>
 
-<p class="table-note">The same SPP runs unchanged when the PHY changes. See the <a class="link-arrow" href="/product/">language overview</a>.</p></div></section>
+<p class="table-note">Check the target’s supported bindings when changing PHY. See the <a class="link-arrow" href="/product/">language overview</a>.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Worked examples</p><h2>CardDemo and GENAPP.</h2>
 <div class="grid grid-2">
