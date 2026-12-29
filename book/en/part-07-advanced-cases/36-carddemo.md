@@ -37,8 +37,10 @@ The oracle, the trusted source of correct answers, is the original program compi
 |Evidence|Result|
 |---|---|
 |Differential cases, 44 programs|3,558 cases, 0 differences|
-|Native `.spptest` suites exported from the archived runs|146 files, 4,404 tests, all pass|
-|Case IDs with a complete native projection|3,467 of 3,558 (13 partial, 78 none)|
+|Separate native `.spptest` regression suite|146 files, 4,404 tests, all pass|
+|Native projections of the 3,558 archived cases|3,467 complete, 13 partial, 78 absent|
+
+A native test can contain several calls, and a large batch case can span several tests. Some intermediate expectations come from S++ snapshots.
 
 Source defects are reproduced, not fixed. In the daily transaction report (CBTRN03C) the last amount is added twice at end of file; in the interest job (CBACT04C) the last account group's totals are not rolled forward. Each such behaviour is listed per program and covered by cases. The fixtures are synthetic and finite: this is differential evidence, not a proof, and z/OS record framing and real CICS/IMS behaviour are outside it.
 

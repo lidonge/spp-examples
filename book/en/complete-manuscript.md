@@ -2690,9 +2690,9 @@ With S++ Enterprise, several domains can share one QService. The application bin
 
 ## QService Spaces and Replication
 
-QService keeps the positions in memory, in several copies called *spaces*. Each space runs on its own process, ideally on a separate machine. A *space coordinator* sends every command to all spaces of a set and collects their results.
+Hosted QService groups can keep positions in several copies called *spaces*. A *space coordinator* sends commands to the group and collects the results. Separate processes and machines can provide independent failure domains.
 
-Why copies? In the memory mode, quantum durability comes from this in-memory replication, not from writing every transaction to disk. A value survives as long as the spaces do not all fail together, so spaces belong in independent failure domains. A read answers only when a majority of spaces hold the same value. A memory-mode space keeps no journal and no file of its own. A deployment with only two machines uses the memory-mapped primary/follower mode instead, which writes every confirmed transaction to disk on both machines (see the three deployment tiers below). A single-node deployment without replicas needs a local durable store. The public exchange demo runs one space in memory mode and resets on restart (Chapter 38).
+In hosted memory mode, replicas hold positions in memory. The ordinal Ledger disk profile supports one space. Its in-process memory spaces share a failure domain. The public exchange demo runs one space in memory mode and resets on restart (Chapter 38).
 
 ### Fault tolerance needs two failure domains
 
@@ -2700,16 +2700,16 @@ A *failure domain* is everything that fails together: a process, a machine, a po
 
 |Deployment|After a crash|
 |---|---|
-|At least two spaces in separate failure domains, which never fail at the same time|An acknowledged command is never lost. The surviving spaces keep serving. The failed space comes back empty and joins block by block (below).|
-|One space, or several spaces in one process or on one machine|Conservation still holds: every command is applied completely or not at all, and a restart opens at the latest consistent state. But the most recent acknowledged commands may be lost. This deployment is not fault tolerant.|
+|Hosted memory spaces in separate failure domains|Surviving spaces can retain a copy. Continued service depends on the live members and the group’s decision rules.|
+|In-process memory spaces|A process failure stops all the spaces together. Restart creates fresh memory spaces.|
 
-Example: three spaces inside the application's process look redundant, but one `kill -9` of that process stops all three. They are one failure domain. Two spaces are enough if they are apart: space A inside the application's process and space B in another process. Space A then runs in the same process as the space coordinator and is called directly. With two spaces, the first result returned decides and the reply still waits for the other; a later result that differs is corrected for that transaction only. When the application process dies, B still holds every acknowledged command, and A rejoins from B when the application restarts. When the application process dies, B still holds every acknowledged command, and A rejoins from B when the application restarts. QService's own crash test works the same way: every space runs in its own process, and the test kills them one at a time, never all together.
+For example, one `kill -9` stops all three ordinal Ledger memory spaces in a gateway process. A hosted group can instead place spaces on separate machines.
 
-### Replica Count and Write Capacity
+### Replacing Hosted Memory Spaces
 
-The *ledger core* is the part of the system that applies conserved changes to balances and other positions. QService never partitions that ledger across space groups. All accounts that can transfer value to one another belong to the same group. Each space holds a complete copy of that group’s positions and executes its commands. Adding spaces adds copies and improves fault tolerance. Write throughput grows with the capacity of the machines running those copies.
+The *ledger core* applies conserved changes to balances and other positions. Each space in a hosted group holds a complete copy of that group’s positions. Additional copies provide redundancy.
 
-Scale up with a rolling replacement in a managed space group. Start the new space on a bigger machine and add it with a signed membership change. Wait until its block-by-block join is complete and it is serving. Then remove the old space with a second signed change. Repeat one space at a time while preserving the redundancy required by the deployment tier below. Chapter 27 shows the admin commands. Reads and ordinary writes outside QService can scale out independently.
+For a managed hosted memory group, add a replacement space with a signed membership change. Wait until it has joined block by block and is serving before removing the old space with a second signed change. Chapter 27 shows the admin commands.
 
 ### Three deployment tiers
 
@@ -2718,16 +2718,16 @@ Many applications do not need QService at all. The tier depends on how much traf
 |Tier|What runs|What survives|
 |---|---|---|
 |S++ Community with PostgreSQL|One application process; quantum transfers settle in the application database through the standard central quantum store|What the database survives: its own commit, replication and backup|
-|QService memory mode (S++ Enterprise)|At least three machines, one space each, spread over availability zones where possible|No confirmed transaction is lost unless all spaces fail together. Nothing is written to disk|
-|QService memory-mapped primary/follower ×2 (S++ Enterprise)|Two machines, a primary and a follower, each writing a memory-mapped log|No confirmed transaction is lost, even if both machines lose power at the same moment|
+|Hosted QService memory mode (S++ Enterprise)|Separate machines, one space each, spread over availability zones where possible|A surviving replica can retain the state in memory|
+|Hosted QService memory-mapped primary/follower ×2 (S++ Enterprise)|Two machines, each writing a memory-mapped log|Both members confirm durable writes before success, provided storage honours flushes|
 
-Two spaces in separate failure domains already survive the loss of either one (above). The memory tier still asks for three machines, because two machines can fail together, and in-memory spaces that fail together lose everything. A third space still holds a copy while a failed one is being replaced. A deployment with only two machines uses the memory-mapped mode, where the disk is the backstop.
+These hosted configurations differ from the ordinal Ledger profiles. The disk profile uses a single space and replays a durable log at restart. The memory profile keeps its spaces in one process.
 
-**The memory-mapped primary/follower mode.** It is the primary-space scheme described below, with a disk under each space. The primary decides and ships the decided transfer groups to the follower, which applies them and never decides on its own. Both machines append every round to a memory-mapped log file. Rounds are flushed in small batches (group commit): a batch closes after a short window, 1 millisecond by default, or when it is full, and is then flushed to disk on both machines. A transaction is answered as success only after the flush that covers it has completed on the primary and the follower has confirmed its own. Every confirmed transaction is therefore on two disks, and even a simultaneous power loss on both machines loses none, provided each disk completes the flushes it reports. There is no option to reply before the flush.
+**The hosted memory-mapped primary/follower mode.** The primary sends decided transfer groups to the follower. Each writes a memory-mapped log. The primary batches rounds until the window closes (1 millisecond by default) or the batch fills. The hosted memory-mapped primary and follower both confirm durable writes before the service reports success. Storage must honour flushes. A missing receipt can leave the outcome unknown.
 
-- If the follower is unavailable, the primary cannot confirm. New transactions are answered "in doubt", and an alert reports that only one copy exists. The caller retries with the same request key once the follower has caught up; the retry returns the first result and never applies twice.
+- If the follower is unavailable, check the business result before retrying the command with the original key after catch-up. An unacknowledged transaction may still be present.
 - On restart each machine checks the chain of digests over its own log, then the two compare and copy only the missing records. A damaged flushed region or two different histories stop the recovery instead of guessing.
-- Every success reply waits for a flush on both machines. Throughput grows with concurrency as more transactions share each flush.
+- A batch can cover several transactions in one flush on each machine.
 - This tier suits small and mid-size companies: two ordinary machines and durable replies.
 
 **Running on Kubernetes (guidance).** This is deployment guidance, not a packaged chart in this release. Run the spaces as a StatefulSet with pod anti-affinity, so no two spaces share a node and, where possible, a zone. Allow only one disruption at a time. Mark a space ready only after it has caught up: a space that is still joining takes no traffic and does not count as a confirmation. Kubernetes only restarts processes; it does not choose the primary. QService decides that from its own membership table and generation, so a process that Kubernetes believes dead but that is still running is fenced by QService, not trusted.
@@ -2737,7 +2737,7 @@ Two spaces in separate failure domains already survive the loss of either one (a
 A space does three things with each command: it checks the bounds, applies the transfers and returns its result. Everything else is left out on purpose:
 
 - **No sequencer.** Commands are not put into one global order before they reach the spaces. Each space applies them as they arrive and changes each position with an atomic compare-and-set. Two spaces can therefore apply two commands on the same account in different orders. Additions commute, so both spaces end with the same balance. Only a bound decision can come out differently, and that is corrected afterwards (below).
-- **No disk in the memory mode.** A space keeps its positions in memory and writes no journal and no file. Durability comes from the other spaces, so no transaction waits for a disk. The memory-mapped primary/follower mode (above) is the one mode that writes to disk, and it pays for that in latency.
+- **Hosted memory mode.** Each space keeps positions in memory. The hosted mapped pair writes to disk on both members. The single-space ordinal Ledger disk profile uses its own durable log.
 - **No vote.** Spaces do not talk to each other. The space coordinator compares their results.
 - **No reservation.** A space has no reserve, freeze or escrow state. Reserving a change and confirming it later is the TCC pattern, which belongs to a transaction coordinator such as Seata or DTM.
 
@@ -5067,7 +5067,7 @@ COBOL, RPG and C systems have no class model to start from. The method above is 
 3. **Drafting.** A specialised AI model drafts the S++ for each fragment. Whole programs are never drafted in one piece.
 4. **Gates.** First the compiler must accept the draft. Then the difftest runs the original and the generated S++ service on the same inputs and compares, byte by byte: output records, file or table contents after the run, communication areas, exit status and abend class (the category of an abnormal end).
 5. **Review.** The lead corrects drafts and classifies every remaining difference as intentional, converter defect, approved, or environment limit. Defects in the original source are kept unless a decision says otherwise, because the goal is the same behavior.
-6. **Hand-over.** Accepted difftest cases are exported as `.spptest` suites. The delivered S++ can then be tested without the old system.
+6. **Hand-over.** Export supported difftest cases as `.spptest` suites and document any gaps. The delivered S++ can then be tested without the old system.
 
 ![Figure 34.2 — The legacy-language route: the original program is the answer key](figures/part-07-advanced-cases/34-legacy-route.svg)
 
@@ -5246,8 +5246,10 @@ The oracle, the trusted source of correct answers, is the original program compi
 |Evidence|Result|
 |---|---|
 |Differential cases, 44 programs|3,558 cases, 0 differences|
-|Native `.spptest` suites exported from the archived runs|146 files, 4,404 tests, all pass|
-|Case IDs with a complete native projection|3,467 of 3,558 (13 partial, 78 none)|
+|Separate native `.spptest` regression suite|146 files, 4,404 tests, all pass|
+|Native projections of the 3,558 archived cases|3,467 complete, 13 partial, 78 absent|
+
+A native test can contain several calls, and a large batch case can span several tests. Some intermediate expectations come from S++ snapshots.
 
 Source defects are reproduced, not fixed. In the daily transaction report (CBTRN03C) the last amount is added twice at end of file; in the interest job (CBACT04C) the last account group's totals are not rolled forward. Each such behaviour is listed per program and covered by cases. The fixtures are synthetic and finite: this is differential evidence, not a proof, and z/OS record framing and real CICS/IMS behaviour are outside it.
 
@@ -5469,11 +5471,11 @@ bind MarketAccount.bids : ring;
 bind MarketAccount.asks : ring;
 ```
 
-Inputs to every measurement below are the business S++ (read-only, not edited for speed), the APP configuration and the compiler, which generates the pushed-down QService services. There is no hand-written QService server code and no S++ Exchange-specific optimisation; the typed push engine is a general runtime used by every S++ program.
+Inputs to the order matching measurements are the business S++ (read-only, not edited for speed), the APP configuration and the compiler, which generates the pushed-down QService services. There is no hand-written QService server code and no S++ Exchange-specific optimisation; the typed push engine is a general runtime used by every S++ program.
 
-**Hardware:** AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux; cloud host, results vary by about ±20%. Fully generated code (S++ + APP + compiler), no hand-written server code.
+**Single-market hardware:** AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux; cloud host, results vary by about ±20%. Fully generated code (S++ + APP + compiler), no hand-written server code.
 
-**Workload:** one market, 1 million orders, in memory.
+**Matching workload:** one market, 1 million orders, in memory.
 
 **Order matching (QService, S++ Enterprise).** An exchange order book generated from S++: each order is matched, and every fill and fee is settled as conserved transfers inside the same transaction.
 
@@ -5481,14 +5483,13 @@ Inputs to every measurement below are the business S++ (read-only, not edited fo
 |---|---|---|
 |One market, one matcher thread, GC set as in the [GC deployment advice](https://servpp.com/data/gc-deployment-advice.md)|1.56 million orders/s|measured (median of 5 runs, spread 18%)|
 |Same, JVM default G1|880,000 orders/s|measured|
-|End to end: remote clients, intake, matching, receipt|about 1.2 million orders/s|measured; six remote clients on a second host, six intake threads in the matcher's L3 cache group|
 |2 independent markets in parallel, one matcher thread each|3.2 million orders/s|measured (median of 3 runs); 32-vCPU host|
 |4 independent markets in parallel|5.7 million orders/s|measured (median of 3 runs); 32-vCPU host|
 |8 independent markets in parallel|11.8 million orders/s|measured (median of 3 runs); 32-vCPU host|
 
 The multi-market rows were measured on AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated in four 8-core cache groups, JDK 25, each market in its own JVM with a 6 GB heap on two dedicated cores, GC as advised (one market on this host: 1.6 million orders/s). Throughput rises as more markets run in parallel.
 
-**Balance transfers (S++ quantum transfers).** The basic conserved operation every S++ ledger is built on: one debit and one credit, applied together or not at all.
+**In-memory balance-transfer microbenchmark.** Each thread used its own table of 1,024 accounts and a separate journal context. The standalone benchmark measures in-memory transfers and excludes application processing, network traffic and database commits.
 
 |Threads, each on its own accounts|Transfers per second|Basis|
 |---|---|---|
@@ -5499,7 +5500,7 @@ The multi-market rows were measured on AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 3
 |16 threads|about 908 million|measured (median of 3 runs)|
 |32 threads|about 1.69 billion|measured (median of 3 runs, spread 14%)|
 
-Hardware for the transfer table: AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), one JVM. Throughput rises as more threads run in parallel; above 8 threads the run reaches into a second cache group and each added thread gains a little less.
+Hardware for the transfer table: AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), Linux, one JVM. Throughput rose as more threads ran in parallel in this workload.
 
 Known limits, a CPU ladder (estimated, not measured), correctness counts and data files are on the public page <https://servpp.com/performance/>.
 
@@ -5546,7 +5547,7 @@ A move in transfers from the gateway's `mirror` into `allowance`; a move out tra
 
 ## Scenario 3 — A Matching Engine as a Generated Pushdown Service
 
-**Claim:** rules such as matching and fees can execute inside QService next to the data; the published numbers come from generated code; deployment does not change semantics.
+**Claim:** rules such as matching and fees can execute inside QService next to the data; the order matching measurements use generated services; deployment does not change semantics.
 
 The order book is four quantum updates and two scheduled calculates in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated order matching on one thread measured 1.56 million orders/s (JVM default G1: 880,000) on AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU, JDK 25, a cloud host with about ±20% variation, with no hand-written server code (Chapter 38 gives the table and its hardware line).
 
@@ -5580,7 +5581,7 @@ S++ Exchange slices 4 and 13 (Chapter 38) stop the writer JVM abruptly after com
 
 **Claim:** legacy code is converted verifiably, every difference is classified, and the delivery includes an S++ test suite that no longer needs the old system.
 
-CardDemo: 3,558 differential cases, 0 differences, then 4,404 native `.spptest` tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. S++ Exchange shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
+CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. S++ Exchange shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
 
 **Does not cover:** proof of equivalence. Fixtures are synthetic and finite, and IMS and real CICS behaviour are outside them.
 
@@ -5598,11 +5599,11 @@ Each CardDemo program record states which parts of the model's draft were kept a
 |---|---|---|
 |1 Several legs, one quantum update|One atomic command per transaction; all legs conserve|CardDemo CBTRN02C (76 cases); S++ Exchange trading replay|
 |2 Bound instead of check|No read-then-transfer race; no double debit on retry|S++ Exchange demo layer CR007, CR002, CR009 (public demo)|
-|3 Generated pushdown matching|Rule push-down into QService; fully generated numbers; same semantics on each deployment|S++ Exchange parity 32 cases / 129 checkpoints × 4 configurations; measurements in Chapter 38|
+|3 Generated pushdown matching|Rule push-down into QService; generated order matching; same semantics on each deployment|S++ Exchange parity 32 cases / 129 checkpoints × 4 configurations; measurements in Chapter 38|
 |4 Paragraphs into one calculate|Rules in one reviewable place|CardDemo 2,527 + 1,128 S++ lines for 44 programs; GENAPP 850 lines for 31 programs|
 |5 Reversal as transfers back|Money is never created or lost|Per-command conservation over 23,266 commands|
 |6 Crash and restart|Asynchronous space coordinator flow and recovery|S++ Exchange slices 4, 5, 13; demo `kill -9` restart|
-|7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo 3,558 / 0 and 4,404 tests; GENAPP 746 / 0|
+|7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo matched 3,558 cases and passed 4,404 native tests. GENAPP matched 746 operations.|
 |8 AI drafts, gates decide|Reviewable AI output|CardDemo per-program draft records|
 
 Claims not listed here, such as QService raw conservation throughput, are outside these cases and need their own benchmark reports.

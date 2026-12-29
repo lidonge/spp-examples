@@ -34,7 +34,9 @@ Keywords are contextual. Words such as `transaction`, `check`, `update`, `defaul
 
 ## Transactions and clients
 
-With APP `ordinaryUpdates: PARALLEL`, S++ Community runs updates on disjoint participants concurrently, and the compiler warns when a check or calculation splits an update run. Clients retry on `503 SPP_INFRA_UNAVAILABLE` and `503 SPP_OUTCOME_UNKNOWN` with the same request key, while business rejections keep their 4xx status.
+With APP `ordinaryUpdates: PARALLEL`, S++ Community runs updates on disjoint participants concurrently, and the compiler warns when a check or calculation splits an update run. Business rejections keep their 4xx status.
+
+`503 SPP_INFRA_UNAVAILABLE` means the failed step had no effect. Earlier independent commits still stand. With `503 SPP_OUTCOME_UNKNOWN`, the operation may still complete. Check the business result before resending. Verify that the scenario has duplicate protection and still retains the request record. Keep the original caller identity, `X-SPP-Request-Serial` and any idempotency key. Reusing a key alone can still run the request twice.
 
 ## All logic generated from S++
 
@@ -46,12 +48,12 @@ One transaction can now combine quantum transfers, ordinary database updates (AT
 
 ## QService (S++ Enterprise)
 
-- **Primary/follower for order books.** Followers apply the transfer groups shipped by the primary and never match orders themselves. A success reply needs at least one follower that is live and caught up to hold the round; otherwise the answer is "in doubt" and the caller retries with the same request key. On takeover, the successor seals the old generation from the most advanced verified copy, and a confirmed round is never left out.
+- **Primary/follower for order books.** Followers apply the transfer groups shipped by the primary and never match orders themselves. A replicated order book in memory needs a receipt from at least one live, caught-up follower to report success. If the result is in doubt, check the order state before resending the command with its original key. A successor seals the old generation from the most advanced verified copy.
 - **Vote mode when spaces disagree.** A majority per transaction can no longer add up to a set of transactions that no space could legally apply. When spaces disagree, the reply waits for the correction, and a transaction whose corrected final state would break a bound is rejected. Transactions on which all spaces agree pay nothing extra. A fenced space coordinator, one that was declared dead or replaced, is refused on every operation that changes a space, and its open transactions can only end as unknown.
-- **Memory-mapped primary/follower ×2.** A new deployment mode for two machines. Both write a memory-mapped log, and every transaction is answered only after the flush that covers it has completed on both (group commit, 1 ms batch window by default), so even a simultaneous power loss on both machines loses no confirmed transaction, provided each disk honours its flushes (use drives with power-loss protection). It is recommended for small and mid-size companies; enterprise SSDs with power-loss protection lower the latency.
+- **Hosted memory-mapped primary and follower.** The hosted memory-mapped primary and follower both confirm durable writes before the service reports success. Storage must honour flushes. A missing receipt can leave the outcome unknown. The pair batches writes with a default 1 ms window. The ordinal Ledger disk profile supports one space. Its in-process memory spaces share a failure domain.
 - **TypeScript on QService.** A NestJS application built with `--target ts-nest` can settle through QService via a Java space-coordinator sidecar on the same host, over loopback TLS 1.3. This release supports one application and memory-mode spaces.
 
-The three deployment tiers are S++ Community with PostgreSQL, QService memory mode on at least three machines across availability zones, and the memory-mapped primary/follower pair. See [Deployment options](/product/qservice/#deployment) and [Chapter 20](/book/part-04-consistency-and-execution/20-quantum-execution/).
+The deployment options include S++ Community with PostgreSQL, hosted QService memory spaces on separate machines and a hosted memory-mapped pair. See [Deployment options](/product/qservice/#deployment) and [Chapter 20](/book/part-04-consistency-and-execution/20-quantum-execution/).
 
 ## Upgrade notes
 

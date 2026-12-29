@@ -159,12 +159,11 @@ def metrics_table():
     matching = table('Order matching performance on AWS c8a', ['Order matching', 'Throughput', 'Basis'], [
         [f'One market, one matcher thread, GC set as in the {gc}', '1.56 million orders/s', 'measured (median of 5 runs, spread 18%)'],
         ['Same, JVM default G1', '880,000 orders/s', 'measured (3 runs)'],
-        ['End to end: remote clients, intake, matching, receipt', 'about 1.2 million orders/s', 'measured; clients on a second host in the same placement group'],
         ['2 independent markets in parallel, one matcher thread each', '3.2 million orders/s', 'measured (median of 3 runs); 32-vCPU host, see note'],
         ['4 independent markets in parallel', '5.7 million orders/s', 'measured (median of 3 runs); 32-vCPU host'],
         ['8 independent markets in parallel', '11.8 million orders/s', 'measured (median of 3 runs); 32-vCPU host'],
     ])
-    transfers = table('Balance transfer performance on AWS c8a', ['Threads, each on its own accounts', 'Transfers per second', 'Basis'], [
+    transfers = table('In-memory balance-transfer microbenchmark on AWS c8a.8xlarge', ['Threads, each on its own accounts', 'Transfers per second', 'Basis'], [
         ['1 thread', 'about 68 million', 'measured (median of 3 runs, spread 5%)'],
         ['2 threads', 'about 117 million', 'measured (median of 3 runs)'],
         ['4 threads', 'about 235 million', 'measured (median of 3 runs)'],
@@ -175,14 +174,14 @@ def metrics_table():
     return ('<h3>Order matching (QService, S++ Enterprise)</h3>'
             '<p>An exchange order book generated from S++: each incoming order is matched, and every fill and fee is settled as conserved transfers inside the same transaction.</p>'
             + matching +
-            '<p class="table-note"><strong>Hardware:</strong> single-market and end-to-end rows: AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux; the end-to-end run uses six remote clients and six intake threads in the matcher&#39;s L3 cache group. '
+            '<p class="table-note"><strong>Hardware:</strong> single-market rows: AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux. '
             'Multi-market rows: AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated in four 8-core cache groups, JDK 25, each market in its own JVM with a 6 GB heap on two dedicated cores, GC as advised (one market on this host: 1.6 million orders/s). '
             'Throughput rises as more markets run in parallel. Cloud hosts, results vary by about &plusmn;20%. Fully generated code (SPP+APP+compiler), no hand-written server code. GC settings: ' + gc + '.</p>'
-            '<h3>Balance transfers (S++ quantum transfers)</h3>'
-            '<p>The basic conserved operation every S++ ledger is built on: one debit and one credit, applied together or not at all, so value is never created or lost.</p>'
+            '<h3>In-memory balance-transfer microbenchmark</h3>'
+            '<p>Each thread used its own table of 1,024 accounts and a separate journal context. The standalone benchmark measures in-memory transfers and excludes application processing, network traffic and database commits.</p>'
             + transfers +
-            '<p class="table-note"><strong>Hardware:</strong> AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), one JVM. '
-            'Throughput rises as more threads run in parallel; above 8 threads the run reaches into a second cache group and each added thread gains a little less. Cloud host, results vary by about &plusmn;20%. Fully generated code.</p>')
+            '<p class="table-note"><strong>Hardware:</strong> AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), Linux, one JVM. '
+            'Throughput rose as more threads ran in parallel in this workload.</p>')
 
 
 SNIPPET_QUERY = '''repository events
@@ -254,12 +253,12 @@ def code(text, label=None, caption=None):
 def banking_band():
     """Owner 12-13: banking promotion. Every claim links to measured evidence; hardware lines live on /performance/."""
     return '''<section class="band band-dark" id="core-banking"><div class="wrap"><p class="kicker">Core banking on QService</p>
-<h2>A core banking system that keeps growing. Performance, accuracy and reliability stop being the bottleneck.</h2>
-<p class="lead">Write the bank&#39;s rules once in S++. QService executes every money movement as a conserved transfer, and capacity grows without rewriting the core: reads and ordinary writes scale out, and the quantum core scales up on bigger machines.</p>
+<h2>A core banking system built on conserved transfers.</h2>
+<p class="lead">Write the bank&#39;s rules once in S++. QService executes every money movement as a conserved transfer, and the benchmarks below show how throughput changed with concurrency.</p>
 <div class="grid grid-3">
-<article class="card"><h3>Reads scale out, the core scales up</h3><p>Reads and ordinary writes scale out with replicated databases. The quantum core scales up with cores on one machine: about 68 million balance transfers per second on one thread and about 1.69 billion on 32 threads; order matching from 1.6 to 11.8 million orders per second as independent markets go from 1 to 8. Measured on AWS c8a.8xlarge with AMD EPYC 9R45 (Zen 5) and 32 vCPUs, using fully generated code.</p><p><a class="link-arrow" href="/performance/">Measured numbers and hardware</a></p></article>
+<article class="card"><h3>Throughput with more threads and markets</h3><p>A standalone in-memory benchmark measured about 68 million transfers per second on one thread and about 1.69 billion on 32 threads, each with its own accounts and journal. Generated order matching rose from 1.6 to 11.8 million orders per second across one to eight independent markets. Both tests used AWS c8a.8xlarge with 32 vCPUs and JDK 25 on Linux.</p><p><a class="link-arrow" href="/performance/">Measured numbers and hardware</a></p></article>
 <article class="card"><h3>Accuracy by construction</h3><p>Money is never created or lost: every transfer debits and credits together or not at all, totals are checked at runtime and in every test, and a QService command retried with the same request key recovers the existing outcome within the configured retention instead of debiting twice.</p><p><a class="link-arrow" href="/product/qservice/">How conservation works</a></p></article>
-<article class="card"><h3>Reliability without a single point of failure</h3><p>Every space is a replica holding all accounts; a divergent space is outvoted and corrected per transaction, and a new space joins from a running one while the rest keep serving. The same S++ gives identical results locally, distributed, or on QService.</p><p><a class="link-arrow" href="/product/qservice/">QService reliability</a></p></article>
+<article class="card"><h3>QService deployment options</h3><p>The hosted memory-mapped primary and follower both confirm durable writes before the service reports success. Storage must honour flushes. A missing receipt can leave the outcome unknown. The ordinal Ledger disk profile supports one space. Its in-process memory spaces share a failure domain.</p><p><a class="link-arrow" href="/product/qservice/">QService reliability</a></p></article>
 </div>
 <p class="table-note"><strong>Matching on AWS c8a.</strong> Generated S++ matching reached 1.56 million orders per second on one matcher thread on c8a.2xlarge and 11.8 million orders per second across eight independent markets on c8a.8xlarge. Both hosts used AMD EPYC 9R45 (Zen 5). <a href="/performance/#comparison">Benchmarks and exchange-wide reference points</a>.</p>
 <p class="table-note">Nasdaq reports whole-exchange traffic. The S++ benchmarks measure matching and settlement.</p>
@@ -269,7 +268,7 @@ def banking_band():
 <li><strong>Real markets, not a test load.</strong> Nasdaq handles thousands of securities with uneven, bursty traffic. Our benchmark sends synthetic orders spread evenly across 8 markets.</li>
 <li><strong>Newer hardware.</strong> We measured on a current cloud processor. Nasdaq's record was set on the hardware of its day.</li>
 </ul>
-<p class="table-note">What the comparison does show: the matching and settlement core is not where an S++ exchange runs out of capacity.</p>
+<p class="table-note">Exchange capacity depends on the full workload, including order intake, matching and settlement.</p>
 <div class="btn-row"><a class="btn btn-primary" href="/contact/">Talk to us about your core</a><a class="btn btn-secondary" href="/demos/">See the banking demos</a></div>
 </div></section>'''
 
@@ -314,11 +313,11 @@ def home():
 <div class="grid grid-2">
 <article class="card"><span class="num">01</span><h3>A readable business layer</h3><p>Business is written once in SPP: scenarios, atomic services, rules and quantum conservation. Redundancy is treated as a defect that the compiler reports. Storage, interfaces and deployment live in APP and PHY.</p><p><a class="link-arrow" href="/product/">The language</a></p></article>
 <article class="card"><span class="num">02</span><h3>Conservation verified by machines</h3><p>Quantum conservation makes &ldquo;value is never created or lost&rdquo; a system guarantee that the compiler and runtime check on every transfer. Calculations run locally and queries run in parallel. Each scenario is one conservation boundary: a single process commits locally; distributed deployments settle it through a transaction coordinator (saga or TCC), without cross-service locks.</p><p><a class="link-arrow" href="/product/">The language</a></p></article>
-<article class="card"><span class="num">03</span><h3>QService performance</h3><p>QService runs generated order matching at <a href="#throughput">1.56 million orders per second</a> on one thread of an AWS c8a cloud host (JVM default settings: 880,000). The table gives its hardware line.</p><p><a class="link-arrow" href="/product/qservice/">QService</a></p></article>
-<article class="card"><span class="num">04</span><h3>Verifiable legacy conversion</h3><p>The old system is the answer key. Every converted program is compared case by case with the original, and differences are classified. Native suites are exported where available. See the evidence table for each system&rsquo;s export and coverage status; Exchange comparisons are replay checkpoints, not an exported native suite. COBOL (with CICS, Db2 and JCL) is the proven path; RPG and C are assessed per codebase.</p><p><a class="link-arrow" href="/conversion/">The conversion method</a></p></article>
+<article class="card"><span class="num">03</span><h3>QService performance</h3><p>QService runs generated order matching at <a href="#throughput">1.56 million orders per second</a> on one thread of an AWS c8a.2xlarge instance (JVM default settings: 880,000). The table gives its hardware line.</p><p><a class="link-arrow" href="/product/qservice/">QService</a></p></article>
+<article class="card"><span class="num">04</span><h3>Verifiable legacy conversion</h3><p>The old system is the answer key. Every converted program is compared case by case with the original, and differences are classified. We export supported comparisons as S++ regression tests and report gaps in coverage. The evidence table lists coverage by system. S++ Exchange reports replay checkpoints. COBOL (with CICS, Db2 and JCL) is the proven path; RPG and C are assessed per codebase.</p><p><a class="link-arrow" href="/conversion/">The conversion method</a></p></article>
 </div></div></section>
 
-<section class="band" id="throughput"><div class="wrap"><p class="kicker">Measured</p><h2>Order matching and transfers, generated from S++.</h2>
+<section class="band" id="throughput"><div class="wrap"><p class="kicker">Measured</p><h2>Generated order matching and an in-memory transfer microbenchmark.</h2>
 <p class="section-intro">QService is a business-agnostic conservation executor, part of S++ Enterprise.</p>
 {metrics_table()}
 <p class="table-note"><a class="link-arrow" href="/product/qservice/">How QService works</a></p></div></section>
@@ -352,7 +351,7 @@ def home():
 <section class="band"><div class="wrap"><div class="split">
 <div id="pricing"><p class="kicker">Pricing</p><h2>Free to write and run your own S++.</h2><p>Writing your own S++ is free: write, compile, generate, test and run in production with no metering. S++ Community, the open-source edition, is complete for single-process applications and uses the same fully optimised compiler as S++ Enterprise; Enterprise adds distributed deployment and transaction coordination (built on open-source Seata and DTM).</p>
 <h3>QService Disk edition</h3>
-<p>For small and mid-sized businesses, Disk edition stores durable state in memory-mapped files across a primary space and a replica space. The space coordinator runs in the application. Each transaction is acknowledged after its data is flushed to disk, so throughput grows with the number of concurrent callers and latency depends on the disk; for lower latency use an SSD with power-loss protection.</p>
+<p>QService Disk edition is for small and mid-sized businesses. For hosted operations, a memory-mapped primary and follower can store durable state on two machines. The ordinal Ledger disk profile supports one space. Concurrent requests can share a flush and increase throughput. Latency depends on the storage flush time. For lower latency, use an SSD with power-loss protection.</p>
 <ul>
 <li><strong>Starter</strong> covers up to 1,000 transactions per second (TPS) for USD 199/month.</li>
 <li><strong>Growth</strong> covers up to 5,000 TPS for USD 499/month.</li>
@@ -433,18 +432,18 @@ def product():
 def qservice():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Product / QService</p><h1>Ledger-grade performance and reliability, together.</h1>
-<p class="lead">QService is a business-agnostic conservation executor: atomic multi-leg conservation, key-ordered pools, hash-deployed prefabs, and an asynchronous command log for space-coordinator recovery. Generated order matching has been measured at <a href="#measured">1.56 million orders per second</a> on one matcher thread of an AWS c8a cloud host.</p>
+<p class="lead">QService is a business-agnostic conservation executor: atomic multi-leg conservation, key-ordered pools, hash-deployed prefabs, and an asynchronous command log for space-coordinator recovery. Generated order matching has been measured at <a href="#measured">1.56 million orders per second</a> on one matcher thread of an AWS c8a.2xlarge instance.</p>
 <p>QService Disk edition is available to small and mid-sized businesses. <a href="/pricing/#qservice-disk">See Disk edition pricing</a>.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Reliability</p><h2>Conservation as a system guarantee.</h2>
 <p class="section-intro">Traditional ledgers choose between strong consistency (two-phase commit, long locks) and throughput (eventual consistency plus after-the-fact repair). Quantum conservation removes that choice.</p>
 <div class="grid grid-2">
 <div class="card"><h3>Money is never created or lost</h3><p>All legs of each commit conserve. Totals are checked at runtime and in every test.</p></div>
-<div class="card"><h3>No double debit</h3><p>The request key lets a retry recover an existing result. Hosted vote-mode services evaluate balance-dependent amounts in each space during execution. Typed voting commands carry fixed transfer amounts.</p></div>
+<div class="card"><h3>No double debit</h3><p>A retained QService receipt can resolve a repeated command. Protect the calling scenario separately to prevent duplicate HTTP requests. Hosted vote-mode services evaluate balance-dependent amounts in each space during execution. Typed voting commands carry fixed transfer amounts.</p></div>
 <div class="card"><h3>Deployment does not change semantics</h3><p>A local transaction (S++ Community), a distributed transaction and QService parallel spaces (S++ Enterprise) give identical results.</p></div>
 <div class="card"><h3>Parallel-friendly</h3><p>Different accounts commit simultaneously, and every space applies commands in parallel. Conflicts on one account are handled locally.</p></div>
-<div class="card"><h3>Two arbitration modes</h3><p>In vote mode the space coordinator waits for every live space to return or time out. With two spaces the first result wins, and the reply still waits for the other space. Divergent results are corrected per transaction. In primary-space mode for order books, the primary enters and matches orders. Followers apply its transfer groups. A replicated order-book group needs a receipt from at least one live, caught-up follower before it can report success. Without a receipt, the answer is in doubt. If the primary dies, the next space in a fixed successor order takes over, as decided by a pluggable liveness service.</p></div>
-<div class="card"><h3>Joining and replacing spaces</h3><p>Every space holds a full copy of its ledger’s accounts. QService never partitions those accounts across space groups. Additional spaces increase redundancy. To increase write capacity, add a space on a bigger machine and let it join block by block. Once it is serving, remove the old space. The administrator signs both membership changes.</p></div>
+<div class="card"><h3>Two arbitration modes</h3><p>In vote mode the space coordinator waits for each live space to return or time out. With two spaces the first result wins. In primary-space mode the primary matches orders and followers apply its transfer groups. A replicated order book in memory needs a receipt from at least one live, caught-up follower to report success. A hosted mapped pair requires both durable receipts. A missing receipt can leave the result in doubt.</p></div>
+<div class="card"><h3>Joining and replacing spaces</h3><p>In a managed hosted memory group, an administrator can sign a membership change to add a space. After it joins block by block and begins serving, a second signed change can remove the old space.</p></div>
 </div></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Performance</p><h2>Many remote hops collapse into one conservation command.</h2>
@@ -459,12 +458,12 @@ def qservice():
 {metrics_table()}
 <p class="table-note">Order-book matching generated from S++, with its method and limits: <a class="link-arrow" href="/performance/">Performance and test data</a>.</p></div></section>
 
-<section class="band band-white" id="deployment"><div class="wrap"><p class="kicker">Deployment options</p><h2>Three tiers, one business model.</h2>
-<p class="section-intro">The S++ source is the same in every tier; only the deployment changes.</p>
+<section class="band band-white" id="deployment"><div class="wrap"><p class="kicker">Deployment options</p><h2>Community and hosted deployment options.</h2>
+<p class="section-intro">Choose a deployment based on where transfers settle and which failures the storage must survive.</p>
 <div class="grid grid-3">
 <div class="card"><h3>S++ Community with PostgreSQL</h3><p>One application process; transfers settle in the application database. Free and open source. The right start for most applications.</p></div>
-<div class="card"><h3>QService memory mode</h3><p>Two spaces in separate failure domains are the minimum for fault tolerance; this tier recommends three machines, one space each, across availability zones where possible, so a copy remains while a failed space is replaced. Nothing is written to disk; no confirmed transaction is lost unless all spaces fail together.</p></div>
-<div class="card"><h3>QService memory-mapped primary/follower &times;2</h3><p>Two machines, each writing a memory-mapped log. Every reply waits until the transaction is flushed on both, so even a simultaneous power loss on both machines loses no confirmed transaction, provided each disk honours its flushes (use drives with power-loss protection). Recommended for small and mid-size companies; throughput grows with concurrency as more transactions share each flush.</p></div>
+<div class="card"><h3>Hosted QService memory mode</h3><p>Place spaces in separate failure domains so a surviving space can retain a copy. Continued service depends on the group&rsquo;s decision rules. The ordinal Ledger memory profile keeps its spaces in one process.</p></div>
+<div class="card"><h3>Hosted memory-mapped primary and follower</h3><p>The hosted memory-mapped primary and follower both confirm durable writes before the service reports success. Storage must honour flushes. A missing receipt can leave the outcome unknown. The ordinal Ledger disk profile uses a single space and a durable log.</p></div>
 </div>
 <h3 id="space-coordinator">Space coordinator deployment</h3>
 <div class="grid grid-2">
@@ -478,7 +477,7 @@ def qservice():
 {video_section('Video', 'The ledger core, explained.', 'Follow the ledger core from conserved transfers to QService deployment and recovery.', ['LC1', 'LC2'], ' band-white')}
 {banking_band()}
 {cta_band()}'''
-    return document('QService | S++ (ServPP)', 'QService is a business-agnostic conservation executor with generated order matching measured at 1.56 million orders per second on one thread of an AWS c8a cloud host.', body, 'product')
+    return document('QService | S++ (ServPP)', 'QService is a business-agnostic conservation executor with generated order matching measured at 1.56 million orders per second on one thread of an AWS c8a.2xlarge instance.', body, 'product')
 
 
 def testing():
@@ -492,7 +491,7 @@ def testing():
 <div>{code(SNIPPET_TEST, 'SPP test: .spptest')}</div></div></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Difftest</p><h2>The old system is the answer key.</h2>
-<p class="section-intro">Difftest runs the legacy program and the converted S++ on the same cases. Every difference is classified: intentional, converter defect, approved, or environment limit. Native suites are exported where available. See the evidence table for each system&rsquo;s export and coverage status; Exchange comparisons are replay checkpoints, not an exported native suite. See how it applies to a <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion tool</a> and to <a class="link-arrow" href="/ai-legacy-migration/">AI-assisted legacy code migration</a>.</p></div></section>
+<p class="section-intro">Difftest runs the legacy program and the converted S++ on the same cases. Every difference is classified: intentional, converter defect, approved, or environment limit. We export supported comparisons as S++ regression tests and report gaps in coverage. The evidence table lists coverage by system. S++ Exchange reports replay checkpoints. See how it applies to a <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion tool</a> and to <a class="link-arrow" href="/ai-legacy-migration/">AI-assisted legacy code migration</a>.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Generated tests</p><h2>Coverage without writing every case.</h2>
 <div class="grid grid-3">
@@ -515,7 +514,7 @@ def testing():
 def conversion():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Conversion</p><h1>Modernise COBOL without guessing what it did.</h1>
-<p class="lead">We run the original program and the S++ conversion on the same inputs and compare every output: records, files, screen bytes, return codes. Native suites are exported where available. See the evidence table for each system&rsquo;s export and coverage status; Exchange comparisons are replay checkpoints, not an exported native suite. Your source never leaves your machines.</p>
+<p class="lead">We run the original program and the S++ conversion on the same inputs and compare every output: records, files, screen bytes, return codes. We export supported comparisons as S++ regression tests and report gaps in coverage. The evidence table lists coverage by system. S++ Exchange reports replay checkpoints. Your source never leaves your machines.</p>
 <p class="table-note" style="color:inherit">AWS CardDemo: 44 programs, 3,558 cases, 0 differences &middot; IBM GENAPP: 31 programs, 746 operations, 0 differences &middot; agreement on generated cases, not all inputs. We keep the original&rsquo;s quirks first, so the comparison stays exact, then you decide each fix explicitly.</p>
 <div class="btn-row"><a class="btn btn-primary" href="mailto:sales@servpp.com?subject=Parity%20pilot%20(conversion)">Send one program for a parity pilot</a><a class="btn btn-secondary" href="{CARDDEMO_SOURCE}">Read the CardDemo report and source</a></div>
 <p class="table-note" style="color:inherit">COBOL (with CICS, Db2 and JCL) is the proven path; RPG and C are assessed per codebase.</p></div></section>
@@ -527,7 +526,7 @@ def conversion():
 <li><strong>Compile and difftest gate.</strong> Converted code must compile and agree with the original on the same cases.</li>
 <li><strong>Classified acceptance.</strong> Every difference is classified as intentional, converter defect, approved, or environment limit, and acceptance is by signed result.</li>
 </ol>
-<p class="section-intro" style="margin-top:24px">Native suites are exported where available. See the evidence table for each system&rsquo;s export and coverage status; Exchange comparisons are replay checkpoints, not an exported native suite. Read more: <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion tool</a>, <a class="link-arrow" href="/ai-legacy-migration/">legacy code migration using AI</a>, <a class="link-arrow" href="/cics-db2-migration/">CICS to Java migration</a>.</p></div></section>
+<p class="section-intro" style="margin-top:24px">We export supported comparisons as S++ regression tests and report gaps in coverage. The evidence table lists coverage by system. S++ Exchange reports replay checkpoints. Read more: <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion tool</a>, <a class="link-arrow" href="/ai-legacy-migration/">legacy code migration using AI</a>, <a class="link-arrow" href="/cics-db2-migration/">CICS to Java migration</a>.</p></div></section>
 
 <section class="band band-white" id="toolkit"><div class="wrap"><p class="kicker">Toolkit</p><h2>The original runs as the answer key.</h2>
 <p class="section-intro">Every conversion project includes our legacy-to-Java toolkit. It is not sold separately. It turns the original programs into executable Java, so the old behaviour can be replayed case by case beside the new S++, and it supplies the structure the S++ drafting starts from.</p>
@@ -543,14 +542,14 @@ def conversion():
 <thead><tr><th scope="col">Source system</th><th scope="col">Language</th><th scope="col">Result</th></tr></thead>
 <tbody>
 <tr><th scope="row">S++ Exchange (rebuilt from the open-source OPEX exchange)</th><td>Kotlin / JVM</td><td>Release 26.12: 93.0% of the business REST endpoints (373 of 401) verified directly against the original; 2,783 replay checkpoints in 82 runs, 0 unexplained differences. The 28 remaining endpoints proxy to services absent from the open-source tree.</td></tr>
-<tr><th scope="row">AWS CardDemo (public sample, Apache-2.0)</th><td>COBOL (batch, CICS online, Db2)</td><td>44 programs converted; 3,558 archived differential cases compared with the S++ candidate, 0 differences; 4,404 native tests pass (3,467 case IDs with complete native projections, 13 partial, 78 none).</td></tr>
+<tr><th scope="row">AWS CardDemo (public sample, Apache-2.0)</th><td>COBOL (batch, CICS online, Db2)</td><td>CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests.</td></tr>
 <tr><th scope="row">IBM GENAPP insurance sample</th><td>COBOL (CICS, Db2)</td><td>All 31 programs converted; 746 compared operations (714 cases and four 8-step lifecycles) with 0 differences; 842 exported <code>.spptest</code> tests pass on S++. <a href="/demos/#genapp">Live demo</a>.</td></tr>
 </tbody></table></div>
 <p class="table-note">The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p>
 <p class="table-note">Per-program counts, the performance tables, methodology and downloadable data: <a class="link-arrow" href="/performance/">Performance and test data</a>.</p></div></section>
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Case study</p><h2>AWS CardDemo, converted from COBOL to S++.</h2>
-<div class="split"><div><p>CardDemo is a public credit-card sample from AWS (Apache-2.0) with batch jobs, CICS online transactions and Db2 data. All 3,558 archived differential cases were compared with the S++ candidate, with 0 differences. The exported native suite passes 4,404 tests; 3,467 case IDs have a complete native projection, 13 partial and 78 none. The converted system can be maintained without the COBOL.</p>
+<div class="split"><div><p>CardDemo is a public credit-card sample from AWS (Apache-2.0) with batch jobs, CICS online transactions and Db2 data. CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests. The converted system can be maintained without the COBOL.</p>
 <div class="btn-row">{demo_buttons('/demo/carddemo/', CARDDEMO_SOURCE, 'Try the live demo', primary=False)}</div></div>
 <div><div class="notice"><p>The demo and its source are published in the public repository. The method is the same one we apply to private systems, which stay on the customer&rsquo;s own machines.</p></div></div></div></div></section>
 
@@ -606,7 +605,7 @@ def demos():
 <p class="lead">AWS CardDemo (44 COBOL programs) and IBM GENAPP (31 programs) converted to S++ and compared with the originals: 0 differences on 3,558 and 746 compared operations. The full Exchange translation verifies 373 of 401 business REST endpoints against OPEX. You can open both insurance and card demos and the Exchange walkthrough without signing in. Sign in to trade.</p></div></section>
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Demo 1 {demo_badge()}</p><h2>AWS CardDemo converted from COBOL to S++: try it.</h2>
-<div class="split"><div><p>The public AWS CardDemo credit-card sample (Apache-2.0): 44 programs converted (core batch jobs, CICS online flows with Db2 access, the IMS authorization flows and IMS batch utilities). All 3,558 archived differential cases were compared with the S++ candidate, with 0 differences. The exported native <code>.spptest</code> suites pass 4,404 tests; 3,467 case IDs have a complete native projection, 13 partial and 78 none.</p>
+<div class="split"><div><p>The public AWS CardDemo credit-card sample (Apache-2.0): 44 programs converted (core batch jobs, CICS online flows with Db2 access, the IMS authorization flows and IMS batch utilities). CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests.</p>
 <p>30,175 COBOL lines became 3,976 S++ lines (physical lines of the whole COBOL programs against the S++ files holding their rules; adapters not counted).</p>
 <p>Read the converted source alongside the original behaviour, and see what a concise, reviewable business layer looks like for a real card-management application.</p>
 <div class="btn-row">{demo_buttons('/demo/carddemo/', CARDDEMO_SOURCE, 'Try CardDemo')}<a class="btn btn-outline" href="/demos/carddemo/">Read the CardDemo walkthrough</a></div></div>
@@ -621,7 +620,7 @@ def demos():
 
 <section class="band" id="exchange"><div class="wrap"><p class="kicker">Demo 3 {demo_badge()}</p><h2>A super exchange on your personal desktop</h2>
 <div class="split"><div><p>A working exchange, built on QService, runs on one desktop machine. It is S++ Exchange (rebuilt from the open-source OPEX exchange, Kotlin/JVM), release 26.12: 93.0% of the business REST endpoints (373 of 401) are verified directly against the original; the 28 remaining endpoints proxy to services absent from the open-source tree. The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p>
-<p>Generated order matching has been measured at 1.56 million orders per second on one matcher thread of an AWS c8a cloud host (see the <a class="link-arrow" href="/product/qservice/#measured">measured numbers</a> and their hardware line).</p>
+<p>Generated order matching has been measured at 1.56 million orders per second on one matcher thread of an AWS c8a.2xlarge instance (see the <a class="link-arrow" href="/product/qservice/#measured">measured numbers</a> and their hardware line).</p>
 <div class="btn-row">{demo_buttons('/demo/exchange/', EXCHANGE_SOURCE, 'Try the exchange')}<a class="btn btn-outline" href="/demos/exchange/">Read the exchange walkthrough</a></div></div>
 <div class="card"><h3>Why it matters</h3><ul><li>Matching, wallets and settlement on one machine</li><li>Business rules readable in S++</li><li>Conservation checked on every trade</li><li>The same SPP runs on QService, with a full ledger copy in each space</li></ul></div></div></div></section>
 
@@ -660,7 +659,7 @@ def investors():
 
 <h2>Evidence today</h2>
 <p>Published examples span subscription billing, lending, ledgers, manufacturing bills of materials and digital-asset exchange. The public demonstrations and book show how business rules are expressed and composed. Conversion evidence illustrates comparisons against existing implementations within the tested scope; matching test results do not establish complete behavioral equivalence.</p>
-<p>QService demonstrates a specialized execution capability for conserved transactions. Published measurements show <a href="/#throughput">1.56 million orders per second</a> of generated order matching on one thread of an AWS c8a cloud host. See the <a href="/product/qservice/#measured">measurement table and hardware configuration</a> for the workload and context. This is not a throughput claim for arbitrary business applications.</p>
+<p>QService demonstrates a specialized execution capability for conserved transactions. Published measurements show <a href="/#throughput">1.56 million orders per second</a> of generated order matching on one thread of an AWS c8a.2xlarge instance. See the <a href="/product/qservice/#measured">measurement table and hardware configuration</a> for the workload and context. This is not a throughput claim for arbitrary business applications.</p>
 <p>We intend to evaluate AI-assisted S++ development with reproducible tasks and tests before making comparative productivity claims. The next milestones are independent developer use, repeatable onboarding, third-party applications and enterprise technical evaluations.</p>
 
 <h2>What investment would accelerate</h2>
@@ -704,7 +703,7 @@ LADDER_SECTION = '''<section class="band band-white" id="cpu-ladder"><div class=
 <div class="table-wrap" role="region" aria-label="Estimated matcher performance on other CPUs, estimated, not measured" tabindex="0"><table>
 <thead><tr><th scope="col">CPU</th><th scope="col" class="num">Single-thread ratio vs c8a</th><th scope="col" class="num">Order matching, one thread, GC as advised</th></tr></thead>
 <tbody>
-<tr><th scope="row">AWS c8a, AMD EPYC 9R45 (Zen 5): <strong>measured</strong></th><td class="num">1.00</td><td class="num">1.56 million orders/s</td></tr>
+<tr><th scope="row">AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5): <strong>measured</strong></th><td class="num">1.00</td><td class="num">1.56 million orders/s</td></tr>
 <tr><th scope="row">Intel Xeon 8592+: estimated</th><td class="num">0.63</td><td class="num">about 980,000 orders/s</td></tr>
 <tr><th scope="row">AMD EPYC 9654: estimated</th><td class="num">0.75</td><td class="num">about 1.17 million orders/s</td></tr>
 <tr><th scope="row">AMD EPYC 9375F: estimated</th><td class="num">0.98</td><td class="num">about 1.52 million orders/s</td></tr>
@@ -777,14 +776,14 @@ def performance():
 <section class="band band-white" id="performance"><div class="wrap"><p class="kicker">Performance</p><h2>An exchange order book, generated from S++.</h2>
 <p class="section-intro">The workload is the matching core of S++ Exchange: one market, 1 million orders. The business code is read-only S++ (not edited for speed), the APP file selects representations, and the compiler generates the services that QService hosts. Every optimisation is an explicit, documented APP key listed in the <a class="link-arrow" href="https://github.com/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md">APP performance keys reference</a>; the business S++ was not edited. The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p>
 {metrics_table()}
-<p class="table-note">The GC figures depend on the JVM settings: with the settings in the <a href="/data/gc-deployment-advice.md">GC deployment advice</a> matching is about 1.8 times faster than with the JVM default.</p>
+<p class="table-note">The GC figures depend on the JVM settings: with the settings in the <a href="/data/gc-deployment-advice.md">GC deployment advice</a> single-market matching on AWS c8a.2xlarge is about 1.8 times faster than with the JVM default.</p>
 </div></section>
 
 {LADDER_SECTION}
 
 <section class="band" id="comparison"><div class="wrap"><p class="kicker">Comparison</p><h2>Reading the comparison with bank cores and Nasdaq.</h2>
-<p class="section-intro">The balance-transfer figures above measure the conservation core itself: one debit and one credit applied together in memory. Published bank-core figures count something different: whole business transactions, including database persistence. The two kinds of figure are not interchangeable.</p>
-<p>The core measurement shows how much work the in-memory transfer path can do on this hardware. Whole-transaction throughput also depends on database commits, networking and application work. Measure those together to identify the bottleneck for a deployment.</p>
+<p class="section-intro">The standalone transfer benchmark measures one debit and one credit applied together in memory. Published bank-core figures count something different: whole business transactions, including database persistence. The two kinds of figure are not interchangeable.</p>
+<p>Each thread used a separate set of accounts. Whole-transaction throughput also depends on database commits, networking and application work. Measure those together to identify the bottleneck for a deployment.</p>
 <div class="table-wrap" role="region" aria-label="Published reference points" tabindex="0"><table>
 <thead><tr><th scope="col">Published reference point</th><th scope="col" class="num">Published figure</th><th scope="col">What it counts</th></tr></thead><tbody>
 <tr><th scope="row"><a href="https://cdn.prod.website-files.com/6371f3e94a645947f33e2581/690a235a490f76b0c1457801_brochure_performance_27102025_v1.pdf">Thought Machine Vault Core</a></th><td class="num">8,000 per second, sustained</td><td>Whole banking transactions for a 70-million-account bank, as published by the vendor.</td></tr>
@@ -797,15 +796,14 @@ def performance():
 
 <section class="band" id="limits"><div class="wrap"><p class="kicker">Known limits</p><h2>What these numbers do not show.</h2>
 <ul>
-<li><strong>Matcher figures are one thread, in process.</strong> The matching rows exclude the network, voting and replication. The end-to-end row includes remote clients and intake, still on one server.</li>
-<li><strong>Cache placement.</strong> In the remote-client benchmark, placing ingress lanes in the matcher thread&rsquo;s L3 group improved completed throughput. A larger cache per core group or a shared last-level cache could help. That effect still needs a measurement.</li>
+<li><strong>Matcher figures are one thread, in process.</strong> Each market uses one matcher thread. The matching rows exclude network traffic, voting and replication.</li>
 <li><strong>Cloud noise.</strong> Results on a cloud host vary by about &plusmn;20%; the tuned-GC matching figure varied by 18% between runs.</li>
 <li><strong>Estimates are estimates.</strong> Rows marked estimated come from a measurement on other hardware scaled by a published benchmark ladder, not from a run on the stated CPU.</li>
-<li><strong>One workload.</strong> All figures use the same single-market order trace. Other businesses will differ.</li>
+<li><strong>Workloads.</strong> Matching uses an order trace. The transfer microbenchmark uses pre-generated transfers on separate account tables.</li>
 </ul></div></section>
 
 <section class="band band-white" id="deployment-modes"><div class="wrap"><p class="kicker">Deployment modes</p><h2>The same S++, six topologies, faults injected.</h2>
-<p class="section-intro">The Petstore example (three applications, money and stock through a central ledger) ran unchanged in one process (S++ Community) and in five multi-process topologies (S++ Enterprise): Docker Compose with the native transaction coordinator and with DTM, Kubernetes (kind with generated Helm charts, faults from Chaos Mesh) with both transaction coordinators, and across two hosts. Each run drove 40 customer journeys with deterministic request keys while killing, pausing, partitioning or slowing applications, databases and the transaction coordinator; the client resent with the same key on <code>503</code>. Afterwards the stores were read directly: money and stock sums are zero, no position is negative, and every customer wallet is exact. Across 56 runs (2,135 journeys) there was no wallet mismatch, and every topology matched the single-process result. Not yet covered: QService topologies and a Petstore TCC topology; a process killed between stages with the native transaction coordinator relies on in-process compensation, so DTM is recommended for multi-process production.</p>
+<p class="section-intro">The Petstore example (three applications, money and stock through a central ledger) ran unchanged in one process (S++ Community) and in five multi-process topologies (S++ Enterprise): Docker Compose with the native transaction coordinator and with DTM, Kubernetes (kind with generated Helm charts, faults from Chaos Mesh) with both transaction coordinators, and across two hosts. Each run drove 40 customer journeys with deterministic request keys while killing, pausing, partitioning or slowing applications, databases and the transaction coordinator; the test client reused the original key on <code>503</code>. For application requests, check the business result and duplicate protection before resending. Afterwards the stores were read directly: money and stock sums are zero, no position is negative, and every customer wallet is exact. Across 56 runs (2,135 journeys) there was no wallet mismatch, and every topology matched the single-process result. Not yet covered: QService topologies and a Petstore TCC topology; a process killed between stages with the native transaction coordinator relies on in-process compensation, so DTM is recommended for multi-process production.</p>
 <p class="table-note">These are correctness runs on multi-core Linux hosts, not throughput measurements.</p></div></section>
 <section class="band" id="correctness"><div class="wrap"><p class="kicker">Correctness data</p><h2>The original system is the answer key.</h2>
 {diff}
@@ -828,7 +826,7 @@ def performance():
 <div class="card"><h3>COBOL: run the original</h3><p>CardDemo batch and online programs run under GnuCOBOL; Db2 programs run through an embedded-SQL layer over PostgreSQL. GENAPP's COBOL is converted to Java by our conversion toolkit and run, with H2 for storage. For each case we compare process status, abends, output file or screen bytes, database rows and checksums with the S++ side.</p></div>
 <div class="card"><h3>Open source: run the upstream code</h3><p>For Java, .NET, Ruby, Go and Kotlin projects the oracle is the upstream source, compiled unmodified at the pinned commit, driven with seeded input grids that include boundaries, rejections and unusual orders. Persistence and servers are replaced by fixtures where a slice excludes them.</p></div>
 <div class="card"><h3>What &ldquo;exact&rdquo; and &ldquo;classified&rdquo; mean</h3><p><strong>Exact:</strong> both sides agree, including defects of the original that the conversion reproduces on purpose. <strong>Classified departure:</strong> the S++ output differs on purpose, with a named reason, usually a crash or information loss in the original. A classified difference is never counted as a pass without being listed. <strong>Differ:</strong> an unexplained difference; every published table has none.</p></div>
-<div class="card"><h3>Native suites where available</h3><p>Native suites are exported where available. See the evidence table for each system&rsquo;s export and coverage status; Exchange comparisons are replay checkpoints, not an exported native suite. The counts above are tests run by the stock S++ test command with no failures and no skips.</p></div>
+<div class="card"><h3>Native regression tests</h3><p>CardDemo and GENAPP ran their native suites with the S++ test command. A test can span multiple calls, and one batch case can span several tests. Some intermediate expectations use S++ snapshots. S++ Exchange reports replay checkpoints.</p></div>
 </div>
 <h3 style="margin-top:28px">What is not covered</h3>
 <ul>
@@ -836,7 +834,7 @@ def performance():
 <li>A slice is a slice. Each open-source row lists what was left out (persistence, servers, plugins and more) in <code>oss-slices.csv</code>.</li>
 <li>CardDemo's IMS programs run against an IMS call shim in the oracle, not a real IMS runtime. A small number of CardDemo cases (91) have no complete native test; the per-program file lists them.</li>
 <li>S++ Exchange covers 373 of 401 business REST endpoints (see coverage above) and its full-stack Compose comparison is still open.</li>
-<li>Performance numbers are single-server and on one workload; see the limits above.</li>
+<li>The benchmarks cover specific workloads; see the limits above.</li>
 </ul>
 <p class="table-note">The converted S++ and oracle drivers for the open-source slices and the S++ Exchange translation workspace are not yet public. CardDemo, GENAPP and the S++ Exchange demo are in the <a href="{GITHUB_EXAMPLES}">public examples repository</a>, with per-case reports and commands to re-run them.</p>
 </div></section>
@@ -848,7 +846,7 @@ def performance():
 </div></section>
 {video_section('Video', 'How we measure it.', 'A short film on how we measure generated S++ services and QService. The figures, hardware and measurement basis are documented on this page.', ['BENCH-L'], ' band-white')}
 {cta_band('Want to see a measurement run?', 'Evaluators can ask us to run or witness any of these tests on their own workload.')}"""
-    return document('Performance and test data | S++ (ServPP)', 'Performance of S++ generated services (measured and estimated figures, labelled), differential test counts against the original COBOL, Java, Kotlin and other systems, methodology and downloadable data.', body, 'performance')
+    return document('Performance and test data | S++ (ServPP)', 'Generated order matching and a standalone transfer microbenchmark, differential test counts against the original COBOL, Java, Kotlin and other systems, methodology and downloadable data.', body, 'performance')
 
 
 
@@ -1005,7 +1003,7 @@ def release_2612():
 <section class="band band-white"><div class="wrap"><p class="kicker">Runtime</p><h2>Transactions and clients.</h2>
 <ul>
 <li><strong>Parallel updates in Community.</strong> With APP <code>ordinaryUpdates: PARALLEL</code>, the official scheduler runs updates on disjoint participants concurrently, quantum updates first. A check or calculation between updates is a barrier, and the compiler warns with <code>SPP_PARALLEL_UPDATES_INTERLEAVED</code> when one splits an update run. Explicit <code>serial {{ }}</code> and <code>parallel {{ }}</code> groups are honoured exactly. Another scheduler can replace it through a public interface.</li>
-<li><strong>Retry semantics.</strong> Business rejections keep their 4xx status and code. <code>503 SPP_INFRA_UNAVAILABLE</code> (nothing took effect) and <code>503 SPP_OUTCOME_UNKNOWN</code> (the attempt may still complete) both mean: retry with the same request key.</li>
+<li><strong>Retry semantics.</strong> Business rejections keep their 4xx status and code. <code>503 SPP_INFRA_UNAVAILABLE</code> means the failed step had no effect. Earlier independent commits still stand. With <code>503 SPP_OUTCOME_UNKNOWN</code>, the operation may still complete. Check the business result before resending. Verify that the scenario has duplicate protection and still retains the request record. Keep the original caller identity, <code>X-SPP-Request-Serial</code> and any idempotency key. Reusing a key alone can still run the request twice.</li>
 <li><strong>No silent quantum fallback.</strong> A quantum store that only an Enterprise module implements never settles in the same-process journal; without the module, quantum operations fail with a clear message.</li>
 <li><strong>TCC settlement (Enterprise).</strong> Cross-domain transfers as Try/Confirm/Cancel on the open-source DTM server: APP names the reserved columns and the compiler generates the three phases.</li>
 <li><strong>All logic generated from S++.</strong> The Community runtime no longer has a generic interpreting layer: every check, calculation, update and transfer of an application is generated code from its S++ source, with no fallback path.</li>
@@ -1017,9 +1015,9 @@ def release_2612():
 
 <section class="band"><div class="wrap"><p class="kicker">QService (S++ Enterprise)</p><h2>Reliability and a new deployment mode.</h2>
 <ul>
-<li><strong>Primary/follower for order books.</strong> Followers apply the transfer groups shipped by the primary and never match orders themselves. A success reply needs at least one follower that is live and caught up to hold the round; otherwise the answer is <em>in doubt</em> and the caller retries with the same request key. On takeover, the successor seals the old generation from the most advanced verified copy, and a confirmed round is never left out.</li>
+<li><strong>Primary/follower for order books.</strong> Followers apply the transfer groups shipped by the primary and never match orders themselves. A replicated order book in memory needs a receipt from at least one live, caught-up follower to report success. If the result is <em>in doubt</em>, check the order state before resending the command with its original key. A successor seals the old generation from the most advanced verified copy.</li>
 <li><strong>Vote mode: safe when spaces disagree.</strong> A majority per transaction can no longer combine into a set of transactions that no space could legally apply. When spaces disagree, the reply waits for the correction, and a transaction whose corrected final state would break a bound is rejected. Transactions on which all spaces agree pay nothing extra. A space coordinator that is fenced, because it was declared dead or replaced, is refused on every operation that changes a space; its open transactions can only end as unknown and are settled from the spaces&rsquo; evidence.</li>
-<li><strong>New deployment mode: memory-mapped primary/follower &times;2.</strong> Two machines each write a memory-mapped log, and every transaction is answered only after the flush that covers it has completed on both (group commit, 1 ms batch window by default). Even a simultaneous power loss on both machines loses no confirmed transaction, provided each disk honours its flushes (use drives with power-loss protection). Recommended for small and mid-size companies; throughput grows with concurrency as more transactions share each flush. See <a class="link-arrow" href="/product/qservice/#deployment">Deployment options</a>.</li>
+<li><strong>Hosted memory-mapped primary and follower.</strong> The hosted memory-mapped primary and follower both confirm durable writes before the service reports success. Storage must honour flushes. A missing receipt can leave the outcome unknown. The pair batches writes with a default 1 ms window. The ordinal Ledger disk profile supports one space. Its in-process memory spaces share a failure domain. See <a class="link-arrow" href="/product/qservice/#deployment">Deployment options</a>.</li>
 <li><strong>TypeScript applications on QService.</strong> A NestJS application generated with <code>--target ts-nest</code> can settle through QService via a Java space-coordinator sidecar on the same host (loopback TLS 1.3). This release supports one application and memory-mode spaces.</li>
 </ul>
 <p class="table-note">How it works: <a class="link-arrow" href="/book/part-04-consistency-and-execution/20-quantum-execution/">Chapter 20</a> of the book.</p></div></section>
@@ -1027,7 +1025,7 @@ def release_2612():
 <section class="band band-white"><div class="wrap"><p class="kicker">Upgrade notes</p><h2>Upgrade the primary and its followers together.</h2>
 <ul>
 <li>QService recovery images and probes use a new format (QSR v4), and the space protocol (SpaceWire) has new messages. Upgrade the primary and all followers, and every space coordinator with its spaces, at the same time; mixing versions is not supported.</li>
-<li>The memory-mapped mode only replies after the flush. There is no asynchronous flush option.</li>
+<li>In the hosted mapped pair, success requires a completed flush on both members.</li>
 <li>Kubernetes: guidance for running spaces as a StatefulSet is in Chapter 20; a packaged chart is not part of this release.</li>
 </ul></div></section>
 
@@ -1587,9 +1585,9 @@ def cobol_to_java():
 <p class="table-note">Physical lines, whole COBOL files against the corresponding S++ files. GENAPP also has 73 shared S++ lines, 7 APP lines, 58 lines of message resources and 77 lines of counter and queue configuration; the Java adapter and test harness used during migration are counted separately. Line counts describe these samples only.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Proof</p><h2>Our COBOL to Java migration approach: how equivalence is shown.</h2>
-<p class="section-intro">Difftest runs the original COBOL and the converted S++ on the same cases. It compares outputs, records, COMMAREA bytes and abend codes, and every difference is classified as intentional, converter defect, approved, or environment limit. Native suites are exported where available. See the evidence table for each system&rsquo;s export and coverage status; Exchange comparisons are replay checkpoints, not an exported native suite.</p>
+<p class="section-intro">Difftest runs the original COBOL and the converted S++ on the same cases. It compares outputs, records, COMMAREA bytes and abend codes, and every difference is classified as intentional, converter defect, approved, or environment limit. We export supported comparisons as S++ regression tests and report gaps in coverage. The evidence table lists coverage by system. S++ Exchange reports replay checkpoints.</p>
 <div class="grid grid-2">
-<div class="card"><h3>AWS CardDemo (Apache-2.0)</h3><p>44 programs converted. All 3,558 archived differential cases were compared with the S++ candidate, with 0 differences. The exported native <code>.spptest</code> suite passes 4,404 tests; 3,467 case IDs have a complete native projection, 13 partial and 78 none. <a class="link-arrow" href="/conversion/#carddemo">Case study</a></p></div>
+<div class="card"><h3>AWS CardDemo (Apache-2.0)</h3><p>CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests. <a class="link-arrow" href="/conversion/#carddemo">Case study</a></p></div>
 <div class="card"><h3>IBM GENAPP (EPL-2.0)</h3><p>All 31 programs converted. 746 compared operations (714 cases and four 8-step lifecycles), 0 differences. Each comparison covers the full 32,500-byte COMMAREA, the abend code and the database tables. <a class="link-arrow" href="/demos/#genapp">Live demo</a></p></div>
 </div>
 
@@ -1643,11 +1641,11 @@ def ai_legacy_migration():
         ('What is an oracle in code migration?',
          'The original program, running on the same inputs. Its outputs, records and abend codes are the expected result. Difftest compares the converted code with it case by case.'),
         ('Why not ask an AI to translate and then write unit tests?',
-         'Tests written from the same reading of the code share its mistakes. Cases replayed against the original running program do not. Native suites are exported where available. See the evidence table for each system&rsquo;s export and coverage status; Exchange comparisons are replay checkpoints, not an exported native suite.'),
+         'Tests written from the same reading of the code share its mistakes. Cases replayed against the original running program do not. We export supported comparisons as S++ regression tests and report gaps in coverage. The evidence table lists coverage by system. S++ Exchange reports replay checkpoints.'),
         ('Which parts are AI and which are deterministic?',
          'The compiler, the generated Java, the toolkit that parses COBOL, the gates and the comparison are deterministic. AI drafts sections of business code, and it passes the same compile, test and difftest gates as hand-written code.'),
         ('How do you test a COBOL migration?',
-         'Run the original and the converted code on the same cases, compare outputs, records, COMMAREA bytes and database rows, classify every difference, and keep the accepted cases as regression tests.'),
+         'Run the original and the converted code on the same cases, compare outputs, records, COMMAREA bytes and database rows, classify every difference, and export supported cases as regression tests with any coverage gaps documented.'),
     ]
     faq_body, faq_head = faq_section(faq_items)
     body = f'''
@@ -1681,7 +1679,7 @@ def ai_legacy_migration():
 <li><strong>Early runs fail.</strong> The first round of the account-update transaction had three cases that differed on required diagnostics. Each was corrected one by one.</li>
 </ul>
 
-<p>Results on the two public samples: all 3,558 archived CardDemo differential cases were compared with the S++ candidate with 0 differences; its exported native suite passes 4,404 tests (3,467 case IDs with a complete native projection, 13 partial, 78 none). GENAPP has 746 compared operations and 842 passing exported <code>.spptest</code> tests. Native suites are exported where available. See the evidence table for each system&rsquo;s export and coverage status; Exchange comparisons are replay checkpoints, not an exported native suite. Details: <a class="link-arrow" href="/performance/">test data</a>, <a class="link-arrow" href="/product/testing/">testing and debugging</a>.</p>
+<p>CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests. GENAPP matched 746 operations and passed 842 native <code>.spptest</code> tests. Details: <a class="link-arrow" href="/performance/">test data</a>, <a class="link-arrow" href="/product/testing/">testing and debugging</a>.</p>
 
 </div></section>
 
