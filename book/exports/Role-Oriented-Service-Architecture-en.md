@@ -1849,6 +1849,37 @@ atomic calculate schedule(Loan) {
 
 Adding months or years keeps the day number when the target month has it and otherwise clamps to the last day of the month: January 31 plus 1 month is February 28, or February 29 in a leap year. Properties are read-only. A quantity is a whole number (`1.5 days` is a compile error); an expression that is not a whole number at run time, a null date in an operator other than `==` and `!=`, and a result outside the supported calendar reject the scenario with `SPP_DATE_AMOUNT`, `SPP_DATE_NULL` and `SPP_DATE_RANGE`. Date operators are compile errors in quantum transfer amounts, quantum services and APP expressions.
 
+## Instants: DateTime
+
+`DateTime` is a point in time in UTC with millisecond precision. It maps to `java.time.Instant` and to a `timestamp(3) with time zone` column, and it never depends on the time zone of the JVM, Node or database session. Like `Date`, it is handled with operators:
+
+```spp
+const DateTime Launch = DateTime("2026-12-10T10:00:00Z");
+atomic calculate plan(Shift) {
+    shift.late = shift.ends + 90 minutes;
+    shift.minutes = (shift.ends - shift.starts) / 1 minute;
+    shift.hours = (shift.ends - shift.starts) / 1 hour;
+    shift.early = (shift.starts - shift.ends) / 1 minute;
+    shift.onBreak = shift.breakAt in [shift.starts, shift.ends];
+    shift.afterLaunch = shift.starts >= Launch;
+    shift.day = shift.starts.date;
+    shift.midnight = DateTime(shift.day);
+}
+```
+
+|Form|Meaning|
+|---|---|
+|`DateTime("2026-12-10T10:00:00Z")`|A constant. The only text is `YYYY-MM-DDTHH:MM:SSZ` with an optional fraction of one to three digits and an upper-case `T` and `Z`; offsets, lower-case letters, a space for `T`, missing seconds and leap seconds are refused. A constant that is not an instant is a compile error|
+|`DateTime(text)`, `DateTime(d)`|A run-time text (a bad one rejects with `SPP_DATETIME_INVALID`), or midnight UTC of a `Date`|
+|`t + n hours`, `t - n minutes`, `t + n seconds`, `t + n days`|The instant moved by a whole number of fixed units (`n` that is not whole rejects with `SPP_DATE_AMOUNT`). There are no months or years: a month is not a fixed length|
+|`(b - a) / n unit`|The whole number of units (`second`, `minute`, `hour`, `day`) between two instants, **rounded toward negative infinity**|
+|`==`, `!=`, `<`, `<=`, `>`, `>=`, `t in [a, b]`|Comparison; `in` is inclusive at both ends|
+|`t.date`|The UTC calendar day, as a `Date`; read calendar parts from it (`t.date.year`)|
+
+Two rules differ from `Date`. First, the difference of two instants is floored: when `b` is 61 seconds earlier than `a`, `(b - a) / 1 minute` is `-2`, and in the example a shift of 2 hours 30 minutes 30 seconds gives `150` minutes while the same span reversed gives `-151`. A `Date` difference such as `(b - a) / 1 day` keeps its truncation toward zero, so a distance of minus one and a half days is `-1`. Second, `Date` and `DateTime` never mix implicitly: write `t.date` or `DateTime(d)`. A `const Date` cannot be built with `DateTime(...)`, nor the reverse. A result outside `0001-01-01T00:00:00.000Z` to `9999-12-31T23:59:59.999Z` rejects with `SPP_DATE_RANGE`. Write `t = t + 1 hour`; `t += 1 hour` and text concatenation with an instant are not available.
+
+A request, a reply, a stored JSON fact (an array element, a nested participant, a `DateTime[]`) and the replayed result of an idempotent request all carry the same canonical text `YYYY-MM-DDTHH:MM:SS.SSSZ`, always with three fraction digits, on the native, Spring and TypeScript targets; a JSON number is refused. A request whose instant text is not valid is refused before the scenario runs with `SPP_DATETIME_INVALID`. Inside a filter, compare the field itself (`legs[dep >= cutoff]`); `legs[dep.date == d]` is refused, so compare an instant range (`dep >= DateTime(d) && dep < DateTime(d) + 1 day`) or test it in a loop. A repository query may use a DateTime column as a condition, and every target compares it as an instant. A DateTime cannot be a primary key, a unique index, a business number or an ordering key, and it is refused in quantum services and push groups; its column has no APP override.
+
 ## Date Literals, Enum Values and Blank Text
 
 A date constant is written `Date("2026-12-10")` or `Date(2026, 12, 10)`. A constant that is not a calendar day is a compile error, a computed one rejects with `SPP_DATE_INVALID`, and `isDate(y, m, d)` tests the parts without rejecting. A date is never an eight-digit integer: keep the field a `Date` and use `d.year`, `d.month`, `d.day` and `d + n months`. The old integer helpers (`isGregorianDate`, `dateYear`, `dateMonth`, `dateDay`, `dateEpochDay`, `addUtcMonths`) and the text helpers `isAsciiDigits` and `parseUnsignedInteger` are reported as `SPP_LEGACY_SYNTAX`; write `s.isDigital` and `#s` for the text ones.
@@ -2224,9 +2255,9 @@ SPP has no `select for update`. The runtime locks at the write and at settlement
 
 ## Bounded Automatic Retry
 
-A conflict or a rejection caused by a stale read is not a business failure, so the platform replays the step instead of reporting it. When an eligible serial step ends in `PERSISTENCE_VERSION_CONFLICT`, each attempt reads the rows again, computes the plan again and runs the transaction again. A step that ends in a quantum transfer is also replayed after that transfer's own `QUANTUM_BOUND_REJECTED`. This covers the common case in which a read-compute-transfer step computed an amount from a balance that another request changed before the transfer settled: the late request is rejected only because it saw an old balance, so it recomputes from the latest value and tries again.
+An eligible serial step reads from a repository and ends in a top-level `REQUIRED` transaction. The transaction makes a versioned write or a quantum transfer. There is no independent commit inside the transaction. On `PERSISTENCE_VERSION_CONFLICT` or `QUANTUM_BOUND_REJECTED` from the transfer's own bound check, the runtime can read the facts again, recompute the plan and run that step again. The retry starts after any earlier commit.
 
-The number of replays after the first attempt is an APP setting, three by default; zero turns replay off. When the budget is used up, the caller receives the last result, and the technical error can be mapped to a status in APP. A `require` or check that itself names `QUANTUM_BOUND_REJECTED` is a business rule and is not replayed. Native, Spring MyBatis and TypeScript Nest targets all behave this way. See Appendix H for the keys.
+In native code a retry requires a confirmed `ROLLED_BACK` outcome and no suppressed failures. A business check that raises `QUANTUM_BOUND_REJECTED` by name does not trigger a retry. The APP setting `@optimisticRetry` allows three retries by default. Zero turns them off. If the bound still fails when the retries run out, the caller gets the last rejection. See Appendix H for the keys.
 
 ## LOCAL: One Resource, One Commit
 
@@ -2278,7 +2309,7 @@ Scenario refundShopOrder(Buyer, Merchant, ShopOrder, RefundAgreement) {
 
 The quantum positions are the most contended data in the system. Every step inside the boundary before the transfer would keep them waiting longer. So the boundary starts with the transfer, and the ordinary writes that must commit with it follow it.
 
-Every bound is checked at settlement against the authoritative value. Stores that support balance-dependent amounts compute them during execution (Chapter 20). If a value read before the boundary has gone stale, the bound fails, the transfer is refused and the scenario fails. It is not retried behind the caller's back. If a committed transfer must be undone later, the runtime applies the reverse transfer (below).
+Every bound is checked at settlement against the authoritative value. Stores that support balance-dependent amounts compute them during execution (Chapter 20). Suppose the merchant spends some of the cash after `calculateRefund`. If the refund would now take the cash below zero, the transfer is refused. After a clean rollback, an eligible step can read the facts and calculate the refund again within the retry limit. This retry takes place inside the original call.
 
 A calculation followed by a quantum update on the same path within a transaction raises `SPP_CALC_BEFORE_QUANTUM_IN_TRANSACTION`. The current compiler treats this as a warning by default and as an error with `-Dspp.lint.strict=true`. Move input preparation before the boundary. A calculation that uses settled facts belongs after the final quantum update.
 
@@ -2339,7 +2370,9 @@ Insufficient stock may lead to waiting for a restock, or to cancellation and ref
 |Application independently accepted but approval rejected|Keep for retry or mark rejected/canceled, and decide fee treatment|
 |Goods delivered but later business cannot finish|Return, refund or another remedy; state changes do not return physical goods|
 
-These are decisions, not a general order to undo every step. Uncommitted changes roll back. Committed quantum changes are reversed automatically, without a business inverse written by hand. The business still decides on cancellation, release or continued fulfilment. A later partial refund or fee is a new activity; it does not erase the original payment history.
+The runtime rolls back open work and can reverse a committed transfer in a split transaction. There is an exception in native code. Suppose a bound hosted push commits and the same block also runs another update. If the block fails, the push stays in effect. The trace records `HOSTED_PUSH_NOT_REVERSED`. The outcome is `UNKNOWN` and the recovery status is `RECOVERY_REQUIRED`. Check what the push changed before reporting a reversal.
+
+The business still decides on cancellation, release or continued fulfilment. A later partial refund or fee is a new activity. It does not erase the original payment history.
 
 The layers stay separate here too. Whether a refund is allowed, and for how much, is SPP. What to do when executing the refund times out is APP: confirm, retry, recover. A timeout is not a business rejection.
 
@@ -2657,9 +2690,9 @@ With S++ Enterprise, several domains can share one QService. The application bin
 
 ## QService Spaces and Replication
 
-QService keeps the positions in memory, in several copies called *spaces*. Each space runs on its own process, ideally on a separate machine. A *space coordinator* sends every command to all spaces of a set and collects their results.
+Hosted QService groups can keep positions in several copies called *spaces*. A *space coordinator* sends commands to the group and collects the results. Separate processes and machines can provide independent failure domains.
 
-Why copies? In the memory mode, quantum durability comes from this in-memory replication, not from writing every transaction to disk. A value survives as long as the spaces do not all fail together, so spaces belong in independent failure domains. A read answers only when a majority of spaces hold the same value. A memory-mode space keeps no journal and no file of its own. A deployment with only two machines uses the memory-mapped primary/follower mode instead, which writes every confirmed transaction to disk on both machines (see the three deployment tiers below). A single-node deployment without replicas needs a local durable store. The public exchange demo runs one space in memory mode and resets on restart (Chapter 38).
+In hosted memory mode, replicas hold positions in memory. The ordinal Ledger disk profile supports one space. Its in-process memory spaces share a failure domain. The public exchange demo runs one space in memory mode and resets on restart (Chapter 38).
 
 ### Fault tolerance needs two failure domains
 
@@ -2667,16 +2700,16 @@ A *failure domain* is everything that fails together: a process, a machine, a po
 
 |Deployment|After a crash|
 |---|---|
-|At least two spaces in separate failure domains, which never fail at the same time|An acknowledged command is never lost. The surviving spaces keep serving. The failed space comes back empty and joins block by block (below).|
-|One space, or several spaces in one process or on one machine|Conservation still holds: every command is applied completely or not at all, and a restart opens at the latest consistent state. But the most recent acknowledged commands may be lost. This deployment is not fault tolerant.|
+|Hosted memory spaces in separate failure domains|Surviving spaces can retain a copy. Continued service depends on the live members and the group’s decision rules.|
+|In-process memory spaces|A process failure stops all the spaces together. Restart creates fresh memory spaces.|
 
-Example: three spaces inside the application's process look redundant, but one `kill -9` of that process stops all three. They are one failure domain. Two spaces are enough if they are apart: space A inside the application's process and space B in another process. When the application process dies, B still holds every acknowledged command, and A rejoins from B when the application restarts. QService's own crash test works the same way: every space runs in its own process, and the test kills them one at a time, never all together.
+For example, one `kill -9` stops all three ordinal Ledger memory spaces in a gateway process. A hosted group can instead place spaces on separate machines.
 
-### Replica Count and Write Capacity
+### Replacing Hosted Memory Spaces
 
-The *ledger core* is the part of the system that applies conserved changes to balances and other positions. QService never partitions that ledger across space groups. All accounts that can transfer value to one another belong to the same group. Each space holds a complete copy of that group’s positions and executes its commands. Adding spaces adds copies and improves fault tolerance. Write throughput grows with the capacity of the machines running those copies.
+The *ledger core* applies conserved changes to balances and other positions. Each space in a hosted group holds a complete copy of that group’s positions. Additional copies provide redundancy.
 
-Scale up with a rolling replacement in a managed space group. Start the new space on a bigger machine and add it with a signed membership change. Wait until its block-by-block join is complete and it is serving. Then remove the old space with a second signed change. Repeat one space at a time while preserving the redundancy required by the deployment tier below. Chapter 27 shows the admin commands. Reads and ordinary writes outside QService can scale out independently.
+For a managed hosted memory group, add a replacement space with a signed membership change. Wait until it has joined block by block and is serving before removing the old space with a second signed change. Chapter 27 shows the admin commands.
 
 ### Three deployment tiers
 
@@ -2685,16 +2718,16 @@ Many applications do not need QService at all. The tier depends on how much traf
 |Tier|What runs|What survives|
 |---|---|---|
 |S++ Community with PostgreSQL|One application process; quantum transfers settle in the application database through the standard central quantum store|What the database survives: its own commit, replication and backup|
-|QService memory mode (S++ Enterprise)|At least three machines, one space each, spread over availability zones where possible|No confirmed transaction is lost unless all spaces fail together. Nothing is written to disk|
-|QService memory-mapped primary/follower ×2 (S++ Enterprise)|Two machines, a primary and a follower, each writing a memory-mapped log|No confirmed transaction is lost, even if both machines lose power at the same moment|
+|Hosted QService memory mode (S++ Enterprise)|Separate machines, one space each, spread over availability zones where possible|A surviving replica can retain the state in memory|
+|Hosted QService memory-mapped primary/follower ×2 (S++ Enterprise)|Two machines, each writing a memory-mapped log|Both members confirm durable writes before success, provided storage honours flushes|
 
-Two spaces in separate failure domains already survive the loss of either one (above). The memory tier still asks for three machines, because two machines can fail together, and in-memory spaces that fail together lose everything. A third space still holds a copy while a failed one is being replaced. A deployment with only two machines uses the memory-mapped mode, where the disk is the backstop.
+These hosted configurations differ from the ordinal Ledger profiles. The disk profile uses a single space and replays a durable log at restart. The memory profile keeps its spaces in one process.
 
-**The memory-mapped primary/follower mode.** It is the primary-space scheme described below, with a disk under each space. The primary decides and ships the decided transfer groups to the follower, which applies them and never decides on its own. Both machines append every round to a memory-mapped log file. Rounds are flushed in small batches (group commit): a batch closes after a short window, 1 millisecond by default, or when it is full, and is then flushed to disk on both machines. A transaction is answered as success only after the flush that covers it has completed on the primary and the follower has confirmed its own. Every confirmed transaction is therefore on two disks, and even a simultaneous power loss on both machines loses none, provided each disk completes the flushes it reports. There is no option to reply before the flush.
+**The hosted memory-mapped primary/follower mode.** The primary sends decided transfer groups to the follower. Each writes a memory-mapped log. The primary batches rounds until the window closes (1 millisecond by default) or the batch fills. The hosted memory-mapped primary and follower both confirm durable writes before the service reports success. Storage must honour flushes. A missing receipt can leave the outcome unknown.
 
-- If the follower is unavailable, the primary cannot confirm. New transactions are answered "in doubt", and an alert reports that only one copy exists. The caller retries with the same request key once the follower has caught up; the retry returns the first result and never applies twice.
+- If the follower is unavailable, check the business result before retrying the command with the original key after catch-up. An unacknowledged transaction may still be present.
 - On restart each machine checks the chain of digests over its own log, then the two compare and copy only the missing records. A damaged flushed region or two different histories stop the recovery instead of guessing.
-- Every success reply waits for a flush on both machines. Throughput grows with concurrency as more transactions share each flush.
+- A batch can cover several transactions in one flush on each machine.
 - This tier suits small and mid-size companies: two ordinary machines and durable replies.
 
 **Running on Kubernetes (guidance).** This is deployment guidance, not a packaged chart in this release. Run the spaces as a StatefulSet with pod anti-affinity, so no two spaces share a node and, where possible, a zone. Allow only one disruption at a time. Mark a space ready only after it has caught up: a space that is still joining takes no traffic and does not count as a confirmation. Kubernetes only restarts processes; it does not choose the primary. QService decides that from its own membership table and generation, so a process that Kubernetes believes dead but that is still running is fenced by QService, not trusted.
@@ -2704,7 +2737,7 @@ Two spaces in separate failure domains already survive the loss of either one (a
 A space does three things with each command: it checks the bounds, applies the transfers and returns its result. Everything else is left out on purpose:
 
 - **No sequencer.** Commands are not put into one global order before they reach the spaces. Each space applies them as they arrive and changes each position with an atomic compare-and-set. Two spaces can therefore apply two commands on the same account in different orders. Additions commute, so both spaces end with the same balance. Only a bound decision can come out differently, and that is corrected afterwards (below).
-- **No disk in the memory mode.** A space keeps its positions in memory and writes no journal and no file. Durability comes from the other spaces, so no transaction waits for a disk. The memory-mapped primary/follower mode (above) is the one mode that writes to disk, and it pays for that in latency.
+- **Hosted memory mode.** Each space keeps positions in memory. The hosted mapped pair writes to disk on both members. The single-space ordinal Ledger disk profile uses its own durable log.
 - **No vote.** Spaces do not talk to each other. The space coordinator compares their results.
 - **No reservation.** A space has no reserve, freeze or escrow state. Reserving a change and confirming it later is the TCC pattern, which belongs to a transaction coordinator such as Seata or DTM.
 
@@ -2762,31 +2795,42 @@ A new or recovered space joins by a block-by-block rolling snapshot. The positio
 2. It forwards the operations it holds for that block and sends the block's contents.
 3. It unfreezes the block. All other blocks keep working the whole time.
 
+The source numbers nothing itself: it sends, with each block, the highest sequence number it had received from every space coordinator at the freeze. Every operation of a space coordinator at or below that number is inside the copy; every one above it is not. Number comparison is enough because each space coordinator numbers its own commands and reaches the source over one ordered channel. The joining space caches the decisions that the space coordinators broadcast while a block is not yet online. When the block arrives it drops cached decisions at or below the number, which the copy already contains, and applies the ones above it exactly once. The space coordinators need no gate and no pause for this. The source stops forwarding when the joining space says it has the block.
+
 The joining space overwrites the block, applies the forwarded operations and answers for that block from then on. So it comes online partly before it is complete. Until all its blocks are synced it returns results only for synced blocks, and the space coordinator corrects any early result. If the source space dies, the join continues from another normal space.
 
 ![Figure 20.5 — A space joins block by block while the other blocks keep working](../en/figures/part-04-consistency-and-execution/20-block-join.svg)
 
 *Figure 20.5 — A space joins block by block while the other blocks keep working.*
 
-The space coordinator keeps the only record of the flow: a log of every command, written before the command is sent and completed when the results return, and shipped to a hot-standby space coordinator. With no standby, the space coordinator writes the log itself. There is no space coordinator election and no lease between space coordinators; a deployment gives the application one address by ordinary hot-standby means. In the memory mode, spaces hold no log and no file of their own.
+A space coordinator does five things: it dispatches commands to the spaces, counts their results, tells the spaces what was decided so that they stay in step, keeps the log, and runs the join of a new space. It does not decode business content. It sees a command as an opaque set of transfers, so it can serve any domain. A deployment may run any number of space coordinators, one per business domain or area (see Several Space Coordinators). Software does not elect one of them: its availability comes from a hot standby that the deployment supplies.
+
+The space coordinator keeps a log for recovery. A deployment can supply a hot standby with the same identity. There is no space coordinator election and no lease between space coordinators. In memory mode the spaces hold no file of their own.
 
 ## Space Coordinator Log and Restart Recovery (S++ Enterprise)
 
-A client that gets no answer resends the request with the same key. The QService space coordinator uses the request key to return an existing result without applying the transfer twice. It keeps recent results in memory and appends every result to a log that a background thread writes to disk, never once per request. Seven runtime keys shape this, each documented with its default in the QService runtime-keys reference that ships with S++ Enterprise:
+The log is append-only. The space coordinator keeps recent results in a ring in memory. A background thread copies sender-sequence results to the log in batches. With a log directory set, another thread writes the segments to disk.
+
+Suppose the client gets no answer. It keeps the original request key. What can the space coordinator tell it after a restart?
+
+With `qservice.log.dir` set, only sender-sequence records from this log go to disk. The serial must fit `qservice.seq.serial`. This applies to both the typed lane and the generic path. The setting is off by default. An ordinary string key can identify a recent result in memory, but this log does not save that result to disk. Check the business outcome before resending such a request after a restart.
 
 |Key|Default|Effect|
 |---|---|---|
-|`qservice.log.dir`|empty (memory only)|Directory of the space coordinator's persisted log. One space coordinator per directory; files older than the idempotency validity are deleted.|
-|`qservice.log.flushMillis`|20|How often the log thread writes what accumulated. A crash loses at most this interval from the file; no request waits for it.|
+|`qservice.log.dir`|empty (memory only)|Directory for the sender-sequence log. Use one directory per space coordinator. Files older than the idempotency validity period are deleted.|
+|`qservice.log.flushMillis`|20|Delay between background writes in milliseconds. The actual delay can be longer. No request waits for a disk flush.|
 |`qservice.log.payloadCapBytes`|67108864|Size bound of the stored response payloads of order requests, so a retry returns the same fills. The oldest payloads age out; a retry of one of them is answered as in doubt and never executed again.|
-|`qservice.seq.ring`|4096|Records in the space coordinator's in-memory ring of recent results; older ones are answered from the log. Needs its own CPU core for the log copier thread.|
-|`qservice.seq.serial`|off|Layout of the requester serial (`sep:<c>` or `fixed:<n>`) that lets the space coordinator number requests instead of hashing keys. Change it only with the log empty or retained.|
-|`qservice.space.seqRing`|16384|Records a space keeps per space coordinator of the sequence numbers it applied, used to rebuild the tail a restarting space coordinator did not flush.|
+|`qservice.seq.ring`|4096|Recent sender-sequence records in memory. The space coordinator looks in the log for older records. Give the log copier its own CPU core.|
+|`qservice.seq.serial`|off|Layout of the requester serial (`sep:<c>` or `fixed:<n>`). With `sep:-`, `shop-47` has prefix `shop` and number 47. Keep the same layout for retained records.|
+|`qservice.seq.standbyAck`|false (true in a space coordinator pair)|With `true`, the space coordinator appends the entry marker to the log stream the standby reads before sending the command to the spaces. In a pair with a standby in another process the default is `true`; `false` there means no automatic takeover.|
+|`qservice.space.seqRing`|16384|Recent sequence numbers each space keeps per space coordinator on the generic path. Recovery scans at most this many numbers. The typed lane writes no such records.|
 |`qservice.lane.groups`|true|Lets the typed transfer lane run groups of three or more plain legs; `false` sends every group through the generic path.|
 
-After a restart the space coordinator reads its log files, so retries are answered from them and numbering continues above the earlier run. It also asks a majority of the spaces for the highest sequence number they applied and for the records its log did not flush, and numbers above them. Exactly-once across the crash of one space coordinator rests on its hot standby holding the entry markers.
+With a log directory set, the space coordinator can answer a retry from a retained result in its files. It asks the spaces for their highest sequence numbers. A majority must answer. The next number is higher than any in the files or in the replies. The spaces can show which commands are missing from the files, but they cannot identify the sender of each one.
 
-There is one documented window. If both space coordinators die together within the last `qservice.log.flushMillis`, the guarantee is best effort. A retry from a sender the log knows, whose number lies just above its last flushed number, is answered `IDEMPOTENCY_IN_DOUBT` and is not executed. The guard answers at most as often as the unflushed tail is long, so a genuinely new request in that range can be refused the same way, but never executed. A sender the log has never seen, whose first requests fell inside the unflushed tail, is not guarded, and its retry can be executed again. The window is at most `qservice.log.flushMillis` of traffic.
+A hot standby can use an entry marker only after it reaches the log stream. If the standby is lost too, or there is only a local file, the last commands may be missing from disk. Recovery of this tail is best effort. The tail can be longer than the window a space keeps.
+
+On the generic path, suppose recovery finds three records in the spaces that are missing from the files. For a sender the files know, the space coordinator checks the next three numbers after the last one it saved. It can answer `IDEMPOTENCY_IN_DOUBT` without executing the request. This can also catch a new request. The guard can cover at most three such numbers across all senders. If a sender's first requests were all in the missing tail, the guard cannot recognise that sender. A retry can then run again.
 
 On QService main after 26.12.1, the hosted push endpoint carries an uncertain result in the response body even when the HTTP status is 200. For example, the response can be `{"error":{"code":"IDEMPOTENCY_IN_DOUBT"},"key":"c9-77"}`. `HOSTED_STALE_GENERATION` uses the same envelope and tells the caller to contact the new primary. Resend with the original request key in either case so QService can identify the original command.
 
@@ -2821,13 +2865,15 @@ One rule decides when a space is dead. A space that misses the time limit sits o
 
 When a space joins, every space coordinator that wrote to it confirms that all its earlier commands are decided, by sending a *drained* marker. The space comes online only after it has a marker from each of them. This also works across processes, which then run with `qservice.coordinator.alwaysOrdered=true`. Once all blocks are ready, the space coordinators in the other processes poll for the join (every `qservice.join.drainPollMillis`, default 100 ms), seed their recent entries and send their markers. The process that drives the join waits at most `qservice.join.drainWaitMillis` (default 30 seconds) and the join fails if a marker is missing. Space coordinators whose identity was removed from the membership table are not waited for. A deployment can supply a liveness function with `QServiceRuntimeProfile.setCoordinatorLiveness`, so the join marks a space coordinator that is confirmed dead as drained on its behalf. By default no death is inferred, and space coordinators do not yet register themselves with the liveness service, so a join with a dead space coordinator that nobody confirms waits until the timeout.
 
-### When a space coordinator process dies
+### When a space coordinator fails
 
-Before it sends a command, a space coordinator writes an entry marker to its log; when the results return, it logs the decision. A hot standby with the same identity takes over from that log:
+For a sender-sequence request the space coordinator first registers an entry marker in memory. It links the sender's number to the space coordinator's number. With `qservice.seq.standbyAck=false` (the default for a single space coordinator), a background copier then appends the marker to the log stream, and a command can reach a space before the standby sees the marker. In a space coordinator pair, where the standby runs in another process, the default is `true`. With `qservice.seq.standbyAck=true`, the append finishes before dispatch. The disk write is still asynchronous.
 
-1. It reads the logged results, so a retry gets the first answer.
-2. It resends every command that has a marker but no decision, with the same conservation ID.
-3. A space that already applied that command finds it in its window for this space coordinator and answers without applying it again. The others apply it.
+If the whole process dies, it takes an in-process standby with it. For a takeover, check which records the standby actually has. Suppose it has the mark for a command with a given conservation ID:
+
+1. A retained result can answer a retry.
+2. If the mark is still open, the deployment can resend the command with the same conservation ID.
+3. A space that still has the command in its window answers without applying it again. A space that missed the command can now apply it.
 
 A space coordinator that the liveness service has declared dead, or whose identity was removed from the membership table, is fenced. Every space refuses each operation from it that would change anything, so it cannot finish a transaction it started; for that space coordinator such a transaction can only end UNKNOWN. The next space coordinator that meets the transaction's claim on a position settles it from the spaces' own evidence: applied in every space, it stands; applied only in some, it is reversed. A restarted space coordinator always uses a new generation, never the fenced one.
 
@@ -2843,13 +2889,13 @@ The primary is chosen without an election:
 - A pluggable liveness service decides whether a space is dead. That is a shared fact, not a guess by each space coordinator. The service is chosen with `qservice.liveness`: `none` (the default), `inprocess` for a single host, or `etcd:<endpoints>` for production (an optional module). Vote mode needs no liveness service.
 - The primary is the first live space in the order. When it dies, the next one takes over and the *generation* goes up by one. When a follower dies, nothing moves.
 - A space that comes back joins at the end of the order. It never takes primacy back.
-- A space coordinator serves only its own generation. Once the generation moves, it is fenced for good: its callers get `HOSTED_STALE_GENERATION` and retry the same key at the new primary, and it stops sending to other spaces.
+- A space coordinator serves only its own generation. Once the generation moves, it is fenced for good: its callers get `HOSTED_STALE_GENERATION` and should check the command outcome, and it stops sending to other spaces.
 
 The primary’s space coordinator waits for every live space to return that item or reach its timeout. A space that times out sits out that item and is corrected when it answers. A replicated order-book request still needs a follower receipt to succeed. Without one, the answer is "in doubt". Only a follower that the membership table shows as live, that has applied the round and that is not still joining counts. So an answered order is held by at least one space besides the primary, and the successor catches up from that space before it serves. After three timeouts in a row (`qservice.spaces.deadAfterTimeouts`) it is dead and later rejoins by the block join. Because it sat out the item, it may not hold that result when the caller is answered. Starting the successor's space coordinator is deployment wiring; QService does not start it.
 
 The fence also lives in the spaces. Every command from the space coordinator to a space of a push group carries the generation. A space, local or remote, refuses a command with a generation older than the newest it has accepted, or older than the one in its membership table. The refusal is `HOSTED_STALE_GENERATION`; it changes nothing and is not a death. The old primary, even one cut off from the table, stops serving at the first refusal.
 
-With a successor order configured, each follower keeps the answer it received for each request key, with the command or the decided round. After a failover, a retry with the same key finds the answer at the new primary and returns it without dispatching again. The recovery image that a rejoining space receives carries the kept answers too, rejections included, so a retry still finds its first answer after a second failover. An answer that the new primary inherited is returned only once another space holds the same state; until then the retry is answered "in doubt". One limit applies: with three or more spaces in vote mode, the winner is not known when a follower is dispatched, so followers do not keep the answer.
+With a successor order configured, each follower keeps the answer it received for each request key, with the command or the decided round. After a failover, check the retained command receipt at the new primary. A recovery image can carry retained answers, including rejections. An answer that the new primary inherited is returned only once another space holds the same state; until then the retry is answered "in doubt". One limit applies: with three or more spaces in vote mode, the winner is not known when a follower is dispatched, so followers do not keep the answer.
 
 ### Worked example
 
@@ -2857,13 +2903,13 @@ Two markets, East and West, each have an application process with its own space 
 
 1. **Start.** CE and CW read the membership table from the spaces: S1, S2, S3, epoch 7. They read the same table, so they cannot see different groups.
 2. **Normal work.** CE sends command 500 and CW sends its own command 500. The spaces keep the two in separate windows. Each space coordinator counts its own votes: two equal results out of three decide.
-3. **CE dies.** CE has written the entry marker for its command 501 and sent it. S1 applied it; S2 and S3 had not received it. CE's standby takes over with CE's identity and resends 501 with the same conservation ID. S1 answers from its window for CE without applying it again. S2 and S3 apply it. The East client retries and gets one answer. CW notices nothing.
+3. **CE fails.** CE sent command 501. The standby has the mark for 501 and is still running. S1 applied the command. S2 and S3 had not received it. CE's standby takes over with CE's identity and resends 501 with the same conservation ID. S1 answers from its window for CE without applying it again. S2 and S3 apply it. The East client retries and gets one answer. CW notices nothing.
 4. **A space is added.** The administrator signs "add S4", and CW relays it: epoch 8. CE's standby sends its next command with epoch 7, which is refused. It reads the table again and resends with epoch 8. S4 joins block by block and comes online after the drained markers.
 
 The East order book is a push group with its own three spaces, B1, B2 and B3, in that successor order. Its space coordinator runs in B1's process:
 
 5. **A slow space.** B3 does not return one item in time. The caller is answered once B1 and B2 have returned, and B3 is corrected when it answers. When this happens three times in a row, B3 is dead and later block-joins.
-6. **The primary dies.** The liveness service declares B1 dead. B2 becomes the primary at generation 2, and the deployment starts a space coordinator in B2's process. The old space coordinator is fenced, by the generation in every command and by the spaces themselves, and callers retry the same key at the new one; B2 first seals generation 1 at the end of the most advanced copy it can verify, which holds every answered order, then serves, and answers a retry from the answer it kept. When B1 returns, it joins at the end: B2, B3, B1.
+6. **The primary dies.** The liveness service declares B1 dead. B2 becomes the primary at generation 2, and the deployment starts a space coordinator in B2's process. The old space coordinator is fenced, by the generation in every command and by the spaces themselves, and callers check the outcome at the new one. B2 uses the most advanced copy it can verify to seal generation 1. When B1 returns, it joins at the end: B2, B3, B1.
 
 ### Who decides what
 
@@ -3266,21 +3312,11 @@ Topology T2 has three process roles: the application, the Java space-coordinator
 
 This proof covers one journey over the existing Java boundary. It is not generated wiring, a full application or a physical-host failure test, and it carries no performance claim.
 
-### Parity
+### Recorded tests by target
 
-Each target runs the same business cases as the native runtime. The cases translate the `.spptest` assertions and the Java acceptance cases, compare HTTP status, reply, business rejection and the stored database state after each case, and run on H2 and on PostgreSQL 16.14. Counts from the Basic main at `816d0569` (release 26.12 "Altair"):
+Recorded test runs use different suites across targets. CardDemo passed 4,404 native tests, GENAPP passed 842 and bank deposit passed 90. Petstore ran 42 native tests with one skipped. See the individual run records for target-specific coverage.
 
-|Demo|Cases|Native (H2)|Spring (H2)|Spring (PostgreSQL 16.14)|
-|---|---:|---:|---:|---:|
-|Petstore (several domains)|68|68|68|68|
-|Bank Deposit|90|90|90|90|
-|Invoicing|12|not listed|12|12|
-|Wallet ledger|11|not listed|11|11|
-|Booking|9|not listed|9|9|
-
-The NestJS target is newer: the acceptance gate defined for it is the same Invoicing and Wallet ledger cases on PostgreSQL 16, and the book gives no TypeScript count for those cases until that run is published; the credit card case below is the only TypeScript count reported. The Spring parity run covers one database per application; multiple databases, network failures and the distributed modes above are outside it.
-
-> **Case: an open credit card platform.** [`spp-credit-card`](https://github.com/lidonge/spp-credit-card) is an issuer-side credit card platform written in S++ under the Apache-2.0 licence and mapped to the BIAN 14.0 service landscape. Its 24 Community domain packages hold 138 scenarios. The S++ sources are the requirements. The project reports all 347 cases from 35 `.spptest` files passing on native Java, Spring Boot with MyBatis (H2) and TypeScript (Node 22 with PostgreSQL 16), with zero failures or skips. CI runs the native suite against the public S++ Community SDK. A cross-domain call that has neither a fake nor a locally deployed provider fails loudly instead of passing. The S++ Enterprise deployment is planned, not yet available.
+> **Case: an open credit card platform.** [spp-credit-card](https://github.com/lidonge/spp-credit-card) is an issuer-side credit card platform mapped to BIAN 14.0. At 79f6e73, the Community credit card project contains 24 domain packages and 230 scenarios. Its repository reports 635 passing cases from 62 test files on each of native Java, Spring Boot with MyBatis and TypeScript with PostgreSQL. The Enterprise adapter package is separate.
 
 ## Numbers and Environments
 
@@ -3806,18 +3842,22 @@ A repeated request must not repeat its business effect. Four different problems 
 
 ## Idempotency Identifies the Same Request
 
-A payment of 100 dollars settles, but the answer never reaches the page. The page sends the request again. The second attempt must return the first result, not debit the buyer again.
+A payment of 100 dollars settles, but the answer never reaches the page. Before sending the payment again, the page needs to know how the service recognises a retry.
 
-The current remote-update protocol identifies a request by three things: the caller, the caller's serial number for this request, and the target service. Then:
+A remote update is identified by three things. Keep the same caller, the same serial and the same target service. Check that request protection is enabled for this call and that the record is still within its retention period. Here is how a backend that saves replies and checks the input handles the payment.
 
-1. The first request with serial S-501 is registered as *running*, executes and is registered as *completed* with its result.
-2. A retry with S-501 and the same content gets the original participant facts and result back. Nothing executes again.
-3. A request with S-501 but a different amount or payee is a conflict and is rejected (Chapter 25 explains content fingerprints, one way to make this comparison).
-4. A request whose outcome is not yet clear is registered as *recovery needed*, not simply as "seen".
+1. The first request with serial S-501 claims that identity. The service runs and saves the completed result.
+2. A retry with the same identity and the same input gets the saved reply while the record is retained.
+3. With the same identity but a different amount or payee, the input no longer matches. The service rejects the request (see Chapter 25 on fingerprints).
+4. If the outcome is still uncertain, check the original payment. Keep its identity for recovery.
 
-![Figure 26.1 — One request identity, four outcomes](../en/figures/part-05-business-and-technology/26-idempotency-outcomes.svg)
+![Figure 26.1 — A protected request with a backend that saves the reply](../en/figures/part-05-business-and-technology/26-idempotency-outcomes.svg)
 
-*Figure 26.1 — One request identity, four outcomes.*
+*Figure 26.1 — A protected request with a backend that saves the reply.*
+
+With DTM a retry under the same key after a successful saga can return `SPP_REQUEST_ALREADY_COMPLETED`. Look up the receipt.
+
+Without a request coordination provider, native code runs the call directly. The payment can run twice even with the same serial. If the client omits `X-SPP-Request-Serial`, the native web server generates a fresh serial for each call.
 
 The serial number is not the order number. One order goes through many activities, such as payment, shipping and refund, and each call has its own serial. A retry must reuse the serial of the original call. A client that creates a new serial on every retry makes the same payment impossible to recognize.
 
@@ -3831,7 +3871,7 @@ Whether an order can be paid again is SPP business eligibility. Expired technica
 
 For quantum settlement in S++ Community, the JDBC journal compares a versioned SHA-256 fingerprint of the request: the same key with the same request returns the saved receipt, and a changed expression, operand or bound is rejected with `IDEMPOTENCY_PAYLOAD_MISMATCH` (Chapter 20).
 
-Current remote idempotency and UI guards are separate. Local calls do not repeat transport registration; quantum deduplication belongs to its backend. Queries do not replay through the update protocol; query caches are distinct. See [call idempotency](../references/app-call-idempotency-and-duplicate-guard.md).
+Remote request protection and UI guards are separate. A local call has no separate remote registration. The quantum store has its own rules for retries. Queries do not replay through the update protocol. Query caches are distinct. See [call idempotency](../references/app-call-idempotency-and-duplicate-guard.md).
 
 ## Optimistic Locking Protects Competition Between Different Requests
 
@@ -4003,6 +4043,17 @@ qsvc-admin --url https://qsvc-1:8443 <tls and token options> resume
 
 `drain` returns once nothing is in flight; if the timeout passes first, it reports how many requests remain and the command exits with status 1. `health` exits with 0 only when the space coordinator is ready.
 
+### Before restarting an embedded Ledger
+
+In Spring QService, check the account database and the Ledger image together. An account row keeps the number of its position in the space. Empty spaces start numbering again at zero. An old account could then point to a new account's balance.
+
+If the database already holds these numbers, the application refuses to start in either of the following cases.
+
+- `QSERVICE_VOLATILE_ORDINALS` means the spaces would start empty. This happens with `memory` or with `ledger` and no `spp.qservice.file`.
+- `QSERVICE_IMAGE_MISSING` means the configured image is missing or empty. Check the file setting or restore the matching image from backup.
+
+In both cases, open intents or saved book members from the previous run can also block startup. Draining requests does not restore the image.
+
 Use the group management endpoint on the separate admin port (`qservice.admin.port`) for space membership. It binds to the local address by default. The administrator signs membership changes locally. The space coordinator relays them.
 
 To scale up a managed space group, start the replacement space on the larger machine. Use `qsvc-admin group op --key <admin-key> add-space <new-space-spec>`, with the group admin URL and token file. Use `qsvc-admin group status` to wait until the new space has finished joining and is serving. Then use `qsvc-admin group op --key <admin-key> remove-space <old-space-id>`. The space coordinator that relays the operation waits for its in-flight commands when switching to the new membership. Other space coordinators refresh their membership when they encounter the new epoch. The deployment configures the space group. The application PHY specifies how to reach QService.
@@ -4088,16 +4139,7 @@ The four-domain, 34-scenario example covers membership, goods, cart, orders, pay
 
 Counts exclude blank lines and comments but include brace-only lines. About one thousand business lines plus three hundred configuration lines expand into about one hundred thousand Java lines, including models, request/response types, interfaces, implementations and integration. Business specialists mainly maintain SPP; tools deterministically produce expanded models, calls and persistence.
 
-A rough Spring Boot + MyBatis + Lombok estimate is:
-
-|Java Scope|Maintained Code and Configuration|
-|---|---:|
-|Conventional monolith for 34 scenarios using local transactions|About 6,000–10,000 lines|
-|Including this example's domain calls, conserved transactions, durable idempotency and recovery responsibilities|About 10,000–20,000 lines|
-
-Java, SQL/Mapper and necessary configuration are counted together, as with S++ source plus configuration. Dependencies, tests, pages and generated accessors are excluded. Existing frameworks and components are assumed to handle repetition; developers need not rewrite generated output line by line.
-
-The rough comparison is thus about 1,350 maintained S++ lines versus ten to twenty thousand conventional Java-project lines. Java ranges are responsibility-based estimates, not independently measured implementations. One hundred thousand is actual generated volume, a different quantity. [Appendix F7](#section-52) gives methods and assumptions.
+Appendix F records the measured Petstore source and generated-code sizes. A comparable hand-written implementation was not measured.
 
 ## Connecting to the First Five Parts
 
@@ -4599,7 +4641,7 @@ If current stock is too low, the reason is “insufficient stock”. Otherwise t
 |Reservation fails; recovery confirmed|Request kept, reservation undone|`fail` saves the business rejection and the reason|
 |Reservation or recovery outcome unknown|Resource changes not confirmed|APP confirms and recovers; no rejection is recorded yet|
 
-Only failures with a definite, meaningful outcome reach business handling. A timeout is not the same as “insufficient stock”. It must not cause `fail` to reject the request, and it must never cause `fail` to reserve again. The `recoveryStatus` guard in the handler prevents both mistakes.
+The runtime writes `recoveryStatus` before calling `fail`. It can call the handler even when the status is `RECOVERY_REQUIRED`. The guard above then skips the stock check and the save. The request stays on file while APP checks the outcome. A timeout alone gives no reason to reject the reservation or try it again. The runtime sets `Handled` to true only after recovery is confirmed and the handler finishes.
 
 If saving the rejection also fails, do not pretend it was saved. Keep the evidence and let confirmation continue. Two different things are being recorded: `ResultInfo` describes this one execution, while the stored status and reason describe the reservation request itself.
 
@@ -5006,7 +5048,7 @@ COBOL, RPG and C systems have no class model to start from. The method above is 
 3. **Drafting.** A specialised AI model drafts the S++ for each fragment. Whole programs are never drafted in one piece.
 4. **Gates.** First the compiler must accept the draft. Then the difftest runs the original and the generated S++ service on the same inputs and compares, byte by byte: output records, file or table contents after the run, communication areas, exit status and abend class (the category of an abnormal end).
 5. **Review.** The lead corrects drafts and classifies every remaining difference as intentional, converter defect, approved, or environment limit. Defects in the original source are kept unless a decision says otherwise, because the goal is the same behavior.
-6. **Hand-over.** Accepted difftest cases are exported as `.spptest` suites. The delivered S++ can then be tested without the old system.
+6. **Hand-over.** Export supported difftest cases as `.spptest` suites and document any gaps. The delivered S++ can then be tested without the old system.
 
 ![Figure 34.2 — The legacy-language route: the original program is the answer key](../en/figures/part-07-advanced-cases/34-legacy-route.svg)
 
@@ -5168,7 +5210,7 @@ Chapters 36 and 37 use a few IBM mainframe terms. You do not need mainframe expe
 
 The upstream is pinned at commit `59cc6c2f`. Its tracked files contain 44 COBOL sources (30,175 physical lines; 25 use `EXEC CICS`, 12 are core batch), 62 copybooks, 55 JCL members and 21 BMS maps. Data lives in VSAM key-sequenced files and, for an extension, in Db2 tables.
 
-The published conversion covers 44 programs: the 12 core batch jobs and 22 online flows, three of which use Db2 (34 programs, 25,640 COBOL lines), and ten further programs added later, each with its own difftest suite and 0 differences (4,535 COBOL lines). Together the 44 programs have 30,175 COBOL lines and use 59 copybooks with 10,467 lines. The ten added programs are: the three IMS authorization programs, the IMS batch utilities (PAUDBUNL, DBUNLDGS, PAUDBLOD, CBPAUP0C), the date-validation utility CSUTLDTC, the wait utility COBSWAIT and the Db2 batch COBTUPDT. The IMS programs run against a DL/I call shim in the oracle, because no IMS runtime is available. All line counts below cover the 44 programs, counted by the same rule on both sides (physical lines of whole COBOL programs against the S++ files that hold their rules).
+The published conversion covers 44 programs: the 12 core batch jobs and 22 online flows, three of which use Db2 (34 programs, 25,640 COBOL lines), and ten further programs added later, each with its own difftest suite and 0 differences (4,535 COBOL lines). Together the 44 programs have 30,175 COBOL lines and use 59 copybooks with 10,467 lines. The ten added programs are: the three IMS authorization programs, the IMS batch utilities (PAUDBUNL, DBUNLDGS, PAUDBLOD, CBPAUP0C), the date-validation utility CSUTLDTC, the wait utility COBSWAIT and the Db2 batch COBTUPDT. CardDemo uses an IMS call shim. Native IMS DL/I execution remains unverified. All line counts below cover the 44 programs, counted by the same rule on both sides (physical lines of whole COBOL programs against the S++ files that hold their rules).
 
 ## Approach
 
@@ -5176,7 +5218,7 @@ The route of Chapter 34 was applied to each program. Tools generated a rule card
 
 ## Verification
 
-The oracle, the trusted source of correct answers, is the original program compiled with GnuCOBOL 3.1.2 (IBM dialect, Berkeley DB indexed files, frozen clock), with OCESQL and PostgreSQL 14 for the Db2 programs. Our conversion toolkit was tried first for each online program; where it could not yet process one, the GnuCOBOL path was used and the converter defect was recorded. For every case the harness compares output records, file after-images, COMMAREA bytes, exit status and abend class.
+CardDemo used GnuCOBOL, with OCESQL and PostgreSQL for Db2 cases. The checks cover recorded outputs, transaction data and database state where applicable.
 
 ![Figure 36.1 — CardDemo verification: the original COBOL as oracle](../en/figures/part-07-advanced-cases/36-carddemo-oracle.svg)
 
@@ -5185,8 +5227,10 @@ The oracle, the trusted source of correct answers, is the original program compi
 |Evidence|Result|
 |---|---|
 |Differential cases, 44 programs|3,558 cases, 0 differences|
-|Native `.spptest` suites exported from the archived runs|146 files, 4,404 tests, all pass|
-|Case IDs with a complete native projection|3,467 of 3,558 (13 partial, 78 none)|
+|Separate native `.spptest` regression suite|146 files, 4,404 tests, all pass|
+|Native projections of the 3,558 archived cases|3,467 complete, 13 partial, 78 absent|
+
+A native test can contain several calls, and a large batch case can span several tests. Some intermediate expectations come from S++ snapshots.
 
 Source defects are reproduced, not fixed. In the daily transaction report (CBTRN03C) the last amount is added twice at end of file; in the interest job (CBACT04C) the last account group's totals are not rolled forward. Each such behaviour is listed per program and covered by cases. The fixtures are synthetic and finite: this is differential evidence, not a proof, and z/OS record framing and real CICS/IMS behaviour are outside it.
 
@@ -5243,7 +5287,7 @@ The excerpt omits three branches, the initial assignments, the transaction-numbe
 |---|---:|---:|
 |COBOL programs (44)|44|30,175|
 |Copybooks they use|59|10,467|
-|S++ business code|41|3,976: 2,527 logic (scenarios, calculations), 1,128 definitions (entities, roles, contracts, enums), 321 blank|
+|S++ files at b63a5bc|41|3,820 physical lines|
 |APP/PHY platform configuration, counted separately|11|268|
 
 Structure changed more than size. COBOL paragraphs that move records field by field, check file status and format screens became adapter or APP concerns; what remains in S++ is the decision order, the amounts and the transfers. Three indexed listing programs share one 23-line S++ file, configured in APP for one or two output passes, and the two pending-authorization unload utilities share one 12-line file. The first 34 programs alone are 25,640 COBOL lines against 3,372 S++ lines (13.2 %); the ten added ones are 4,535 against 604 (13.3 %).
@@ -5259,7 +5303,7 @@ GENAPP is IBM's public CICS sample of a general insurance application: customers
 
 ## Source System and Scale
 
-The upstream [cics-genapp](https://github.com/cicsdev/cics-genapp) is pinned at commit `f6f3f4b2`. It has 31 COBOL programs with 8,982 physical lines, 500 `EXEC CICS` and 56 `EXEC SQL` statements, 13 copybooks (417 lines), 29 JCL members and one BMS map. The Db2 JCL defines 8 tables and 9 indexes. All 31 programs are covered: customer add, inquiry and update; policy add, inquiry, update and delete for Motor, House and Endowment; add, inquiry and delete for Commercial; five front-end transactions that run without a screen (headless); statistics, setup and diagnostic-queue programs.
+The upstream [cics-genapp](https://github.com/cicsdev/cics-genapp) is pinned at commit `f6f3f4b2`. It has 31 COBOL programs with 8,982 physical lines, 500 `EXEC CICS` and 56 `EXEC SQL` statements, 29 JCL members and one BMS map. The Db2 JCL defines 8 tables and 9 indexes. All 31 programs are covered: customer add, inquiry and update; policy add, inquiry, update and delete for Motor, House and Endowment; add, inquiry and delete for Commercial; five front-end transactions that run without a screen (headless); statistics, setup and diagnostic-queue programs.
 
 ## Approach
 
@@ -5279,11 +5323,11 @@ The oracle is the pinned COBOL converted to Java by our toolkit and run against 
 |Lifecycles (Motor, House, Endowment, Commercial), 8 steps each (for example add, inquire, update, delete), each step using the keys generated by earlier steps|32 operations, 0 differences|
 |Total|746 operations, 0 differences|
 
-Compatibility behaviour is preserved and recorded. For example, when the House or Endowment add fails, the original writes its error text into the Motor field, so the House reply carries an empty message; and a Motor update with a stale revision (an out-of-date version number) keeps the Db2 row while the VSAM copy is still rewritten. Such behavior is kept on purpose, because callers of the original may depend on it. CICS screens, production Db2 concurrency and the external CICS named counters that generate keys are outside the pilot. Native `.spptest` suites have not yet been generated for this case.
+Compatibility behaviour is preserved and recorded. For example, when the House or Endowment add fails, the original writes its error text into the Motor field, so the House reply carries an empty message; and a Motor update with a stale revision (an out-of-date version number) keeps the Db2 row while the VSAM copy is still rewritten. Such behavior is kept on purpose, because callers of the original may depend on it. CICS screens, production Db2 concurrency and the external CICS named counters that generate keys are outside the pilot. The separate native suite passed 842 tests in 34 files.
 
 ## What the S++ Looks Like
 
-The policy insert program LGAPDB01 has 595 COBOL lines, including the SQL for four policy types. Its S++ file has 27 lines; the decision is:
+The policy insert program LGAPDB01 has 595 COBOL lines, including the SQL for four policy types. Its S++ file has 21 lines at b63a5bc; the decision is:
 
 ```spp
 atomic calculate decideLGAPDB01(StoreFacts, StoreDecision) {
@@ -5312,11 +5356,11 @@ The scenario that exposes it is read-only: `readonly Scenario policyInsertResult
 |Side|Physical lines|
 |---|---:|
 |COBOL, 31 programs (whole files, including branches and terminal control outside the pilot)|8,982|
-|S++ business code, one file per program|850|
-|Shared S++|73|
+|S++ program files at b63a5bc|711|
+|Shared S++|70|
 |APP declarations, front-end locale resources, counter and statistics configuration, counted separately|7, 58, 77|
 
-Because storage is still performed by the migration adapter, this ratio compares decision logic with whole programs; it is less like-for-like than CardDemo, where much of the persistence is declared in APP.
+The original inventories contain 30,175 COBOL lines for CardDemo and 8,982 for GENAPP. At b63a5bc, the corresponding S++ directories contain 3,820 physical lines in 41 files and 781 in 33 files respectively. GENAPP includes 70 shared lines. Counts exclude adapters and deployment files.
 
 
 ---
@@ -5329,11 +5373,11 @@ S++ Exchange is rebuilt in S++ from the open-source OPEX exchange, a spot exchan
 
 ## Source System and Scope
 
-The upstream [OPEX core](https://github.com/opexdev/core) is pinned at commit `c246a3cf`. Its business modules (API, wallet, accountant, market, profile, chain gateway, price management, matching engine and matching gateway) contain about 59.4k non-test Kotlin lines. Technical modules (authentication gateway, user management, OTP, device management, event log) are replaced by open-source components and are not translated.
+The upstream [OPEX core](https://github.com/opexdev/core) is pinned at commit `c246a3cf`. Its business modules (API, wallet, accountant, market, profile, chain gateway, price management, matching engine and matching gateway) make up the business scope. Technical modules (authentication gateway, user management, OTP, device management, event log) are replaced by open-source components and are not translated.
 
-Coverage is counted per REST endpoint. The original has 476 REST endpoints; 75 are technical and replaced by open-source components, leaving 401 business endpoints. In release 26.12 (December 9, 2026), 373 of them (93.0%) are verified directly: their business logic was replayed against the pinned original at that endpoint. Counting the REST endpoints, the Kafka handlers and the jobs together, 396 of 424 (93.4%) are verified directly. (The previous status, on December 7, 2026, was 291 of 401, 72.6%.) The mapping from endpoint to checkpoint set is a judgement, not a machine proof.
+Coverage is counted per REST endpoint. The original has 476 REST endpoints; 75 are technical and replaced by open-source components, leaving 401 business endpoints. In release 26.12 (December 9, 2026), 373 of them (93.0%) are verified directly: their business logic was replayed against the pinned original at that endpoint. Counting the REST endpoints, the Kafka handlers and the jobs together, 396 of 424 (93.4%) are verified directly. The mapping from endpoint to checkpoint set is a judgement, not a machine proof.
 
-The verified part is the money path: order placement and cancellation, matching, fees, holds and settlement, deposit, the withdrawal lifecycle and limits, internal transfers, vouchers, currency and gateway configuration, the chain deposit gateway, market data, order and trade history, and profile review; it also covers OTC and swap, wallet reads and statistics, the address book and bank accounts. Not translated: 28 REST endpoints (15 configuration, content and user-level endpoints, 11 support endpoints, 1 support attachment endpoint, and the landing external-rate endpoint). Their handlers proxy to opex-config, opex-support and opex-storage, which are absent from the pinned open-source tree, and the route `/v1/rate/{base}/EXTERNAL` has no backend there either, so there is no behaviour to translate or replay. Because the S++ covers only part of the Kotlin scope, no line ratio is given here.
+The verified part is the money path: order placement and cancellation, matching, fees, holds and settlement, deposit, the withdrawal lifecycle and limits, internal transfers, vouchers, currency and gateway configuration, the chain deposit gateway, market data, order and trade history, and profile review; it also covers OTC and swap, wallet reads and statistics, the address book and bank accounts. Not translated: 28 REST endpoints (15 configuration, content and user-level endpoints, 11 support endpoints, 1 support attachment endpoint, and the landing external-rate endpoint). The 28 remaining REST endpoints lack an upstream implementation in the pinned tree. Some proxy to absent services. The route `/v1/rate/{base}/EXTERNAL` has no backend there. Because the S++ covers only part of the Kotlin scope, no line ratio is given here.
 
 ## Verification
 
@@ -5342,15 +5386,9 @@ The work was cut into **slices**, each one a functional area such as trading or 
 |Area (slices)|Comparison|Result|
 |---|---|---|
 |Trading (1–5)|32 scenarios, 129 commands; 17 stored OPEX traces|28 scenarios exact; 3 differ only in a rejected-order record; 1 reproduces a pinned defect (a zero-priced market buy settles one-sided). All 17 traces reproduced|
-|Deposit, withdrawal, wallet configuration, transfers, vouchers (6–7)|126 checkpoints|All exact|
-|Accountant (8)|31 checkpoints|27 exact, 4 classified|
-|Public and user API (9)|121 checkpoints|All exact; four further live reads reproduce three source defects|
-|Price management and wallet valuation (10)|8 comparisons|All exact|
-|Profile review and risk boundary (11)|9 comparisons|All exact|
-|Blockchain deposit gateway (12)|12 checkpoints|All exact|
-|Recovery and full-stack acceptance (13)|Process-halt tests; compact Compose replay of 5 engine steps|Passed; the full Compose comparison against the pinned stack is open|
+|Release 26.12 replay|82 runs, 2,783 checkpoints|2,728 exact, 55 classified departures, zero unexplained differences|
 
-The table reports each slice at its acceptance. Release 26.12 re-ran every suite on one tree: 82 runs give 2,783 checkpoints, of which 2,728 are exact, 55 are classified departures and none differs unexplained (December 9, 2026; the December 7 run had 1,930 checkpoints in 45 suites). The classified departures are intentional and named, for example where the original crashes or loses information, or where a declared precision limit applies. The full-stack Docker Compose comparison was not part of this run and remains open. Slice acceptance is by feature and checkpoint, not by line coverage; the endpoint count above is the coverage measure.
+The table distinguishes the trading traces from the release replay. The classified departures are intentional and named, for example where the original crashes or loses information, or where a declared precision limit applies. The full-stack Docker Compose comparison was not part of this run and remains open. Slice acceptance is by feature and checkpoint, not by line coverage; the endpoint count above is the coverage measure.
 
 ## Two Books and Reconciliation
 
@@ -5394,7 +5432,7 @@ Read the lines in order. The seller's `q` units repay the goods the market lent 
 
 A cancellation moves the two entry legs back. **Time-in-force** rules, which say how long an order may wait, are part of the same service. A **fill-or-kill** order must be filled completely at once or not at all; if it cannot be, it is reversed before any fill. An **immediate-or-cancel** order takes whatever can be filled now; its unfilled remainder is reversed at the end of the round. The trading core with these services, its checks and its scenarios is one 429-line S++ file.
 
-The model is implemented in S++ Community (formerly Basic) and hosted in QService, the closed S++ Enterprise service that keeps quantum balances and runs quantum services next to them. Its **parity**, meaning that both runtimes give the same results, is checked between the hosted group and Community's local execution of the same S++: 32 cases and 129 checkpoints in four configurations (ring or default collections, binary or Protobuf encoding), and per-command conservation over a 23,266-command workload. The latest revision's replay against the pinned OPEX, with its classified differences, is still being closed.
+The model is implemented in S++ Community (formerly Basic) and hosted in QService, the closed S++ Enterprise service that keeps quantum balances and runs quantum services next to them. Its **parity**, meaning that both runtimes give the same results, is checked between the hosted group and Community's local execution of the same S++: 32 cases and 129 checkpoints in four configurations (ring or default collections, binary or Protobuf encoding), and per-command conservation over a 23,266-command workload. Release coverage is reported separately against the pinned upstream system.
 
 ## Generated Matching Service and Measurements
 
@@ -5408,11 +5446,11 @@ bind MarketAccount.bids : ring;
 bind MarketAccount.asks : ring;
 ```
 
-Inputs to every measurement below are the business S++ (read-only, not edited for speed), the APP configuration and the compiler, which generates the pushed-down QService services. There is no hand-written QService server code and no S++ Exchange-specific optimisation; the typed push engine is a general runtime used by every S++ program.
+Inputs to the order matching measurements are the business S++ (read-only, not edited for speed), the APP configuration and the compiler, which generates the pushed-down QService services. There is no hand-written QService server code and no S++ Exchange-specific optimisation; the typed push engine is a general runtime used by every S++ program.
 
-**Hardware:** AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux; cloud host, results vary by about ±20%. Fully generated code (S++ + APP + compiler), no hand-written server code.
+**Single-market hardware:** AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux; cloud host, results vary by about ±20%. Fully generated code (S++ + APP + compiler), no hand-written server code.
 
-**Workload:** one market, 1 million orders, in memory.
+**Matching workload:** one market, 1 million orders, in memory.
 
 **Order matching (QService, S++ Enterprise).** An exchange order book generated from S++: each order is matched, and every fill and fee is settled as conserved transfers inside the same transaction.
 
@@ -5420,14 +5458,13 @@ Inputs to every measurement below are the business S++ (read-only, not edited fo
 |---|---|---|
 |One market, one matcher thread, GC set as in the [GC deployment advice](https://servpp.com/data/gc-deployment-advice.md)|1.56 million orders/s|measured (median of 5 runs, spread 18%)|
 |Same, JVM default G1|880,000 orders/s|measured|
-|End to end: remote clients, intake, matching, receipt|about 1.2 million orders/s|measured; six remote clients on a second host, six intake threads in the matcher's L3 cache group|
 |2 independent markets in parallel, one matcher thread each|3.2 million orders/s|measured (median of 3 runs); 32-vCPU host|
 |4 independent markets in parallel|5.7 million orders/s|measured (median of 3 runs); 32-vCPU host|
 |8 independent markets in parallel|11.8 million orders/s|measured (median of 3 runs); 32-vCPU host|
 
-The multi-market rows were measured on AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated in four 8-core cache groups, JDK 25, each market in its own JVM with a 6 GB heap on two dedicated cores, GC as advised (one market on this host: 1.6 million orders/s). Throughput rises as more markets run in parallel.
+The multi-market rows were measured on AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated in four 8-core cache groups, Temurin JDK 25 on Linux, each market in its own JVM with a 6 GB heap on two dedicated cores, GC as advised (one market on this host: 1.6 million orders/s). Throughput grows with concurrency across independent markets.
 
-**Balance transfers (S++ quantum transfers).** The basic conserved operation every S++ ledger is built on: one debit and one credit, applied together or not at all.
+**In-memory balance-transfer microbenchmark.** Each thread used its own table of 1,024 accounts and a separate journal context. The standalone benchmark measures in-memory transfers and excludes application processing, network traffic and database commits.
 
 |Threads, each on its own accounts|Transfers per second|Basis|
 |---|---|---|
@@ -5438,13 +5475,13 @@ The multi-market rows were measured on AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 3
 |16 threads|about 908 million|measured (median of 3 runs)|
 |32 threads|about 1.69 billion|measured (median of 3 runs, spread 14%)|
 
-Hardware for the transfer table: AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), one JVM. Throughput rises as more threads run in parallel; above 8 threads the run reaches into a second cache group and each added thread gains a little less.
+Hardware for the transfer table: AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), Linux, one JVM. Throughput rose as more threads ran in parallel in this workload.
 
-Known limits, a CPU ladder (estimated, not measured), correctness counts and data files are on the public page <https://servpp.com/performance/>.
+The public [performance page](https://servpp.com/performance/) includes the measurement limits, correctness counts and comparison summaries.
 
 ## Demo
 
-The public demo uses the official OPEX web client (MIT) as front end and S++ Exchange behind it, on one market between two demo assets. Since 2026-12-06 the public demo runs on the QService-hosted path: it runs the trading core unchanged in an embedded QService host and adds a small S++ demo layer for credit custody: idempotent moves in and out by transfer id, a one-time grant and a net-out limit. The demo runs one space in memory mode. Balances and open orders are kept in that host and are reset when the process restarts, and the fills shown in the page history are kept in adapter memory and are lost with them. The demo does not use the memory-mapped primary/follower mode of Chapter 20.
+The example includes an OPEX web client (MIT) and a QService hosting path for one market. The hosted tests compare generated execution with local results. Release coverage is reported separately against the pinned upstream system.
 
 
 ---
@@ -5467,7 +5504,7 @@ Bounds are the allowed ranges written at the call (`bounds { balance: [0, null];
 
 ## Scenario 2 — A Bound Instead of a Procedural Check
 
-**Claim:** balance-dependent limits are enforced at transfer time, so a read-then-transfer race cannot overdraw; a retry with the same request key returns the first result instead of moving value twice.
+**Claim:** balance-dependent limits are enforced at transfer time, so a read-then-transfer race cannot overdraw; the example checks a transfer identifier for duplicates.
 
 The public exchange demo adds a small credit-custody layer (Chapter 38). Its rules have identifiers such as CR002, CR007 and CR009. Rule CR007 says a user may move out at most what that user has moved in, net. The limit is a quantum position, not a computed check:
 
@@ -5485,17 +5522,17 @@ A move in transfers from the gateway's `mirror` into `allowance`; a move out tra
 
 ## Scenario 3 — A Matching Engine as a Generated Pushdown Service
 
-**Claim:** rules such as matching and fees can execute inside QService next to the data; the published numbers come from generated code; deployment does not change semantics.
+**Claim:** rules such as matching and fees can execute inside QService next to the data; the order matching measurements use generated services; deployment does not change semantics.
 
-The order book is four quantum updates and two scheduled calculates in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated order matching on one thread measured 1.56 million orders/s (JVM default G1: 880,000) on AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU, JDK 25, a cloud host with about ±20% variation, with no hand-written server code (Chapter 38 gives the table and its hardware line).
+The order book is four quantum updates and two scheduled calculates in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. See the matching and transfer benchmarks in Chapter 38 for the hardware, workload and measurement boundaries.
 
-The tables, raw files and test counts behind this chapter are published at <https://servpp.com/performance/>.
+The tables, comparison summaries and test counts behind this chapter are published at <https://servpp.com/performance/>.
 
 ## Scenario 4 — COBOL Paragraphs Collapse into One Calculate
 
 **Claim:** business rules live in one place, concise enough for reviewers to read line by line; redundancy is a defect.
 
-The CardDemo bill payment flow (572 COBOL lines) becomes 74 S++ lines; its decision chain is one calculate whose branch order is the original check order (Chapter 36). Field-by-field record moves, file-status handling and screen formatting leave the business code. Across the 44 published CardDemo programs, 30,175 COBOL lines and 10,467 copybook lines correspond to 2,527 lines of S++ logic and 1,128 lines of definitions; three listing programs share one 23-line file and two unload utilities one 12-line file. In GENAPP, 8,982 COBOL lines correspond to 850 lines of per-program S++, with storage still in a migration adapter.
+The CardDemo bill payment flow (572 COBOL lines) becomes 74 S++ lines; its decision chain is one calculate whose branch order is the original check order (Chapter 36). Field-by-field record moves, file-status handling and screen formatting leave the business code. Across the 44 published CardDemo programs, 30,175 COBOL lines and 10,467 copybook lines correspond to 3,820 physical lines of S++ in 41 files (adapters and deployment files excluded). In GENAPP, 8,982 COBOL lines correspond to 781 physical lines of S++ in 33 files, including 70 shared lines, with storage still in a migration adapter.
 
 **Does not cover:** effort or productivity. Physical lines measure what a reviewer must read, not how long the conversion took; APP/PHY configuration (268 lines in CardDemo) is counted separately.
 
@@ -5513,13 +5550,13 @@ An S++ Exchange cancellation moves the two entry legs back: the remaining goods 
 
 S++ Exchange slices 4 and 13 (Chapter 38) stop the writer JVM abruptly after committed trades. On reopening, the live book, order holds, wallet balances and retry markers are compared with the committed flow; a two-market test restores a common checkpoint and continues with cancellations. Slice 5 deletes the derived trade rows and rebuilds them from the reopened flow, comparing every field. In the hosted exchange demo, `kill -9` and restart leave balances, open orders and order ids identical.
 
-**Does not cover:** multi-space replica failure in these cases; the demo runs one space in memory mode and does not use the memory-mapped primary/follower mode (Chapter 20).
+**Does not cover:** multi-space replica failure in these cases; see Chapter 20 for the limits of each storage profile.
 
 ## Scenario 7 — The Old System as the Answer Key
 
-**Claim:** legacy code is converted verifiably, every difference is classified, and the delivery includes an S++ test suite that no longer needs the old system.
+**Claim:** We export supported comparisons as S++ regression tests and report any gaps in the export.
 
-CardDemo: 3,558 differential cases, 0 differences, then 4,404 native `.spptest` tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. S++ Exchange shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
+CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. S++ Exchange shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
 
 **Does not cover:** proof of equivalence. Fixtures are synthetic and finite, and IMS and real CICS behaviour are outside them.
 
@@ -5537,11 +5574,11 @@ Each CardDemo program record states which parts of the model's draft were kept a
 |---|---|---|
 |1 Several legs, one quantum update|One atomic command per transaction; all legs conserve|CardDemo CBTRN02C (76 cases); S++ Exchange trading replay|
 |2 Bound instead of check|No read-then-transfer race; no double debit on retry|S++ Exchange demo layer CR007, CR002, CR009 (public demo)|
-|3 Generated pushdown matching|Rule push-down into QService; fully generated numbers; same semantics on each deployment|S++ Exchange parity 32 cases / 129 checkpoints × 4 configurations; measurements in Chapter 38|
-|4 Paragraphs into one calculate|Rules in one reviewable place|CardDemo 2,527 + 1,128 S++ lines for 44 programs; GENAPP 850 lines for 31 programs|
+|3 Generated pushdown matching|Rule push-down into QService; generated order matching; same semantics on each deployment|S++ Exchange parity 32 cases / 129 checkpoints × 4 configurations; measurements in Chapter 38|
+|4 Paragraphs into one calculate|Rules in one reviewable place|CardDemo 3,820 S++ lines for 44 programs; GENAPP 781 lines for 31 programs|
 |5 Reversal as transfers back|Money is never created or lost|Per-command conservation over 23,266 commands|
 |6 Crash and restart|Asynchronous space coordinator flow and recovery|S++ Exchange slices 4, 5, 13; demo `kill -9` restart|
-|7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo 3,558 / 0 and 4,404 tests; GENAPP 746 / 0|
+|7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo matched 3,558 cases and passed 4,404 native tests. GENAPP matched 746 operations.|
 |8 AI drafts, gates decide|Reviewable AI output|CardDemo per-program draft records|
 
 Claims not listed here, such as QService raw conservation throughput, are outside these cases and need their own benchmark reports.
@@ -6581,7 +6618,7 @@ This section checks the case against main revision `0fafa21d` and cites existing
 |Verification Batch|Result|Scope|
 |---|---|---|
 |October 13, 2026 clean develop joint regression|1,226 tests; zero failures, errors or skips|Language 366, runtime 628, generator 107, bank case 86, Petstore 39; internal recipient accounts, historical snapshots and included fault/concurrency tests|
-|Subsequent testing bank regression|86 tests; zero failures or errors, two skips|Separate quantum and ordinary H2 data sources in one JVM; two LOCAL-only commit-fault tests skipped|
+|Subsequent testing bank regression|Split-storage checks|Separate quantum and ordinary data sources in one JVM|
 |Independent reversal-preview tests|Two passing tests in each of develop and testing|No preview writes; formal reversal preserves later deposits; missing originals are rejected without side effects|
 |Chinese workbench verification|Backend tests and browser flows pass in both environments|Exact decimal display, negative-amount rejection, preview, reversal, receipt lookup and mobile layout; see [workbench acceptance](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/web-workbench.md)|
 
@@ -6658,53 +6695,27 @@ for suffix in (".spp", ".enum", ".app", ".phy", ".java"):
           sum(code_lines(source) for source in sources))
 ```
 
-SPP can place multiple declarations/calls on one line, while Java formatting, accessors and request/response types expand lines. This is version-specific scale, not a universal expressiveness, productivity or speed ratio. Exact handwritten Java comparison requires an independent implementation with equivalent business, capability and acceptance. The following is an estimate by responsibility.
+SPP can place multiple declarations/calls on one line, while Java formatting, accessors and request/response types expand lines. This is version-specific scale, not a universal expressiveness, productivity or speed ratio. Exact handwritten Java comparison requires an independent implementation with equivalent business, capability and acceptance.
 
-### Estimate with Common Java Frameworks
+A comparable hand-written implementation was not measured.
 
-Assume Spring Boot + MyBatis + Lombok, existing reusable components, no separate remote interface for every internal operation and no manually expanded accessors. Lombok provides model boilerplate, MyBatis SQL mapping and Spring declarative transactions. Their source is dependency, not project-maintained code. See [Lombok Data](https://projectlombok.org/features/Data), [MyBatis Mapper](https://mybatis.org/mybatis-3/sqlmap-xml.html) and [Spring transactions](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative.html). Documentation establishes capabilities; estimates are the book's engineering judgment, not vendor benchmarks.
+## F8 Recorded Tests by Target
 
-|Maintained Content|Estimated Lines|Basis|
-|---|---:|---|
-|Models, DTOs and enums|1,000–2,000|Four domains, reused models and Lombok|
-|Entries, conversion and mapping|1,000–2,000|34 scenario boundaries|
-|Orchestration, calculation and eligibility|3,000–5,000|Approximately 90–150 per scenario including shared rules|
-|Persistence, SQL, mappings and schema|2,000–4,000|Facts, snapshots, version conditions and associations|
-|Conservation, idempotency and recovery integration|2,000–5,000|Bilateral deltas, bounds, original confirmation and phase recovery|
-|Domain calls, environments and technical errors|1,000–2,000|Local/remote adaptation, resources and environment selection|
-|Total|10,000–20,000|Java, SQL/Mapper and necessary configuration|
+Recorded test runs use different suites across targets. CardDemo passed 4,404 native tests, GENAPP passed 842 and bank deposit passed 90. Petstore ran 42 native tests with one skipped. See the individual run records for target-specific coverage.
 
-Responsibilities are allocated to avoid duplication: business rejection belongs to scenario/checks; timeout confirmation to recovery/technical handling. Proposed general cache pruning and full security/governance not yet implemented in the case are excluded, as is developing the shared framework itself.
-
-A conventional monolith with local transactions, merged models, less domain adaptation and only local rollback may need 6,000–10,000 lines. That narrower scope omits domain deployment and its confirmation/recovery and is not an equivalent-capability baseline.
-
-Mature accounting, idempotency and coordination middleware reduces handwritten code; building such general facilities can exceed these ranges. Formatting also matters. Ten to twenty thousand describes maintenance scale, not an exact productivity multiplier or development time.
-
-## F8 Test Parity Across Runtimes
-
-The same `.spptest` suites can run against every emit target (Appendix H). The table gives the number of tests that pass on each runtime, with 0 differences from the native S++ Community run. For CardDemo, the Native column was measured on the full suite (146 files, 4,404 tests), which is in the public demo in this repository; all pass (tools/run-spptest.sh, Basic 26.12). The Spring Boot and TypeScript columns were last measured on the earlier 3,823-test suite (126 files) and have not been re-run.
-
-|Demo|Native|Spring Boot, H2|Spring Boot, PostgreSQL|TypeScript|
-|---|---|---|---|---|
-|AWS CardDemo|4,404|3,823|3,823|3,823|
-|IBM GENAPP|842|842|842|842|
-|Bank deposit|90|90|90|90|
-|Petstore|42 (+1 skipped)|68|68|28|
-|Credit card platform|347|347|291 (earlier suite)|347|
-
-Petstore counts differ per runtime because each runtime's suite has its own test set; they are not meant to be equal. GENAPP's generated project uses no database tables, so the PostgreSQL run verifies datasource wiring, not DB-backed logic.
+At 79f6e73, the Community credit card project contains 24 domain packages and 230 scenarios. Its repository reports 635 passing cases from 62 test files on each of native Java, Spring Boot with MyBatis and TypeScript with PostgreSQL. The Enterprise adapter package is separate.
 
 ## F9 Open-Source Slice Demos
 
-Eleven slices of widely used open-source projects were rewritten in S++ and replayed against the unmodified upstream code at a pinned commit: 153,113 cases and 1,959,885 compared fields, with no unexplained difference. Each demo directory holds the S++ source, the case generator, the oracle driver, the recorded evidence (comparison, mutation check, line counts), the upstream license and a NOTICE; the upstream source is fetched at the pinned commit and is not stored in the repository. Hyperswitch has 624 cases where the original computes money in floating point; those are classified departures against the exact decimal value. OFBiz has 165 classified departures. The per-slice figures, pinned commits and out-of-scope parts are in the downloadable `oss-slices.csv` on the Performance and test data page.
+The eleven recorded slices contain 153,513 comparison units and 1,784,779 field checks. Units include individual eShop steps. No differences remain unexplained. The comparisons include classified departures. The per-slice figures, pinned commits and out-of-scope parts are in the downloadable `oss-slices.csv` on the Performance and test data page. The public examples repository includes the comparison drivers and recorded results.
 
-|Upstream project|Demo directory|License|Slice|Cases|
+|Upstream project|Demo directory|License|Slice|Comparison units|
 |---|---|---|---|---|
 |Apache Fineract|[`demos/fineract`](https://github.com/lidonge/spp-examples/tree/main/demos/fineract)|Apache-2.0|Loan repayment schedule generation|2,880|
 |Kill Bill|[`demos/killbill`](https://github.com/lidonge/spp-examples/tree/main/demos/killbill)|Apache-2.0|Recurring and fixed invoice items, proration|7,697|
 |Formance Ledger and Numscript|[`demos/formance`](https://github.com/lidonge/spp-examples/tree/main/demos/formance)|MIT|Numscript posting semantics|7,620|
-|eShop Ordering.Domain|[`demos/eshop`](https://github.com/lidonge/spp-examples/tree/main/demos/eshop)|MIT|Order, order item and buyer aggregates|69,669|
-|Apache OFBiz manufacturing|[`demos/ofbiz-bom`](https://github.com/lidonge/spp-examples/tree/main/demos/ofbiz-bom)|Apache-2.0|Bill of materials explosion|9,400|
+|eShop Ordering.Domain|[`demos/eshop`](https://github.com/lidonge/spp-examples/tree/main/demos/eshop)|MIT|Order, order item and buyer aggregates|69,669 steps|
+|Apache OFBiz manufacturing|[`demos/ofbiz-bom`](https://github.com/lidonge/spp-examples/tree/main/demos/ofbiz-bom)|Apache-2.0|Bill of materials explosion|9,800|
 |Solidus|[`demos/solidus`](https://github.com/lidonge/spp-examples/tree/main/demos/solidus)|BSD-3-Clause|Promotion calculators, default tax, eligibility rules|9,000|
 |Hyperswitch|[`demos/hyperswitch`](https://github.com/lidonge/spp-examples/tree/main/demos/hyperswitch)|Apache-2.0|Amount conversion, surcharges, status rules|29,041|
 |Cbox Tax|[`demos/cbox-tax`](https://github.com/lidonge/spp-examples/tree/main/demos/cbox-tax)|MIT|EU VAT place of supply, rate bands, invoice rounding|3,840|
@@ -6806,7 +6817,7 @@ phy { environment develop {
 |`int`, `long`, `boolean`, `decimal`|Integers `12`, `1_000`; decimals `0.5`, `3.0`; a sign only on a `const`|
 |`String`, `String(10)`, `"x"`|`BLANK` is the abstract empty text: `x == BLANK`, `x = BLANK` or `x.isBlank`; APP decides padding|
 |`decimal(15,2)`, `decimal(15,0,DOWN)`|Scale and rounding are declared on the field or local; a plain `a / b` rounds once on assignment|
-|`Date`, `DateTime`|Dates use operators (G3). Literals `Date("2026-12-10")` and `Date(2026, 12, 10)`; `isDate(y, m, d)` tests parts without rejecting|
+|`Date`, `DateTime`|Dates use operators (G3). Literals `Date("2026-12-10")` and `Date(2026, 12, 10)`; `isDate(y, m, d)` tests parts without rejecting. `DateTime` is a UTC instant: literal `DateTime("2026-12-10T10:00:00Z")`, units `hours`, `minutes`, `seconds`, `days`; the difference of two instants is floored, a `Date` difference is truncated (Chapter 16, "Instants: DateTime")|
 |`quantum long x`, `quantum decimal(16,0) x`|Changed only by `->`|
 |`T[]`|Arrays of participants, numbers, Strings and enums|
 |Nullable numeric field|`int? count;`, `long? quota;`, `decimal(15,2)? amount;`. APP may also declare `nullable Rate.amount, Rate.quota;`.|

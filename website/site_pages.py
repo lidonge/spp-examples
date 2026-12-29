@@ -334,12 +334,12 @@ def home():
 <div class="grid grid-3">
 <div class="card"><div class="stat">44 programs</div><p class="stat-label">AWS CardDemo, COBOL to S++: 44 programs converted. 3,558 test cases compared with the original, 0 differences.</p></div>
 <div class="card"><div class="stat">31 programs</div><p class="stat-label">IBM GENAPP, COBOL with CICS and Db2 to S++: all 31 programs converted. 746 operations compared with the original, 0 differences.</p></div>
-<div class="card"><div class="stat">373 of 401 endpoints</div><p class="stat-label">S++ Exchange (rebuilt from the open-source OPEX exchange): 93% of the business REST endpoints verified. 2,783 checkpoints compared with the original, 0 unexplained differences. The other 28 call services missing from the open-source code.</p></div>
+<div class="card"><div class="stat">373 of 401 endpoints</div><p class="stat-label">S++ Exchange (rebuilt from the open-source OPEX exchange). Release 26.12 verified 373 of 401 business REST endpoints (93.0%) and 396 of 424 endpoints, Kafka handlers and jobs combined (93.4%).</p></div>
 </div><p class="table-note"><a class="link-arrow" href="/conversion/">Method, evidence table and the CardDemo case study</a></p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Open source</p><h2>An open credit card platform, with S++ as the requirement.</h2>
-<p class="section-intro">An issuer-side credit card platform mapped to BIAN 14.0, Apache-2.0, on S++ Community: 24 domain packages, 229 scenarios, 630 S++ tests passing on the native runtime, on Spring Boot with MyBatis and on TypeScript.</p>
-<div class="btn-row"><a class="btn btn-dark" href="/credit-card/">Open credit card platform</a><a class="btn btn-outline" href="{CC_SANDBOX}">Try the live API sandbox</a><a class="btn btn-outline" href="/get-started/">Get started</a></div></div></section>
+<p class="section-intro">At 79f6e73, the Community credit card project contains 24 domain packages and 230 scenarios. Its repository reports 635 passing cases from 62 test files on each of native Java, Spring Boot with MyBatis and TypeScript with PostgreSQL. The Enterprise adapter package is separate.</p>
+<div class="btn-row"><a class="btn btn-dark" href="/credit-card/">Open credit card platform</a><a class="btn btn-outline" href="{CC_SANDBOX}">Open the API sandbox</a><a class="btn btn-outline" href="/get-started/">Get started</a></div></div></section>
 
 <section class="band band-dark"><div class="wrap"><p class="kicker">Live demos</p><h2>Try it yourself.</h2>
 <div class="grid grid-3">
@@ -349,7 +349,7 @@ def home():
 </div></div></section>
 
 <section class="band"><div class="wrap"><div class="split">
-<div id="pricing"><p class="kicker">Pricing</p><h2>Free to write and run your own S++.</h2><p>Writing your own S++ is free: write, compile, generate, test and run in production with no metering. S++ Community, the open-source edition, is complete for single-process applications and uses the same fully optimised compiler as S++ Enterprise; Enterprise adds distributed deployment and transaction coordination (built on open-source Seata and DTM).</p>
+<div id="pricing"><p class="kicker">Pricing</p><h2>Free to write and run your own S++.</h2><p>Writing your own S++ is free: write, compile, generate, test and run in production with no metering. S++ Community, the open-source edition, is complete for single-process applications and uses the same compiler as S++ Enterprise; Enterprise adds distributed deployment and transaction coordination (built on open-source Seata and DTM).</p>
 <h3>QService Disk edition</h3>
 <p>QService Disk edition is for small and mid-sized businesses. For hosted operations, a memory-mapped primary and follower can store durable state on two machines. The ordinal Ledger disk profile supports one space. Concurrent requests can share a flush and increase throughput. Latency depends on the storage flush time. For lower latency, use an SSD with power-loss protection.</p>
 <ul>
@@ -387,10 +387,10 @@ def product():
 <div>{code(SNIPPET_PETSTORE, 'SPP: payShopOrder (Petstore demo)', 'Illustrative excerpt; omitted preparation and lookup steps are in the demo source.')}</div></div></div></section>
 
 <section class="band band-white" id="redundancy"><div class="wrap"><p class="kicker">Concision</p><h2>Redundancy is a defect.</h2>
-<p class="section-intro">S++ exists so that humans can review core systems again, so the compiler treats repetition as an error to report. Built-in checks and <code>--strict</code> mode flag problems such as <code>SPP_REDUNDANT_FIELD_COPY</code>, raised for five or more same-name field copies.</p></div></section>
+<p class="section-intro">The linter warns about qualifying runs of at least five same-name field copies. Strict mode can reject warnings.</p></div></section>
 
 <section class="band" id="queries"><div class="wrap"><p class="kicker">Data access</p><h2>Declarative queries and writes.</h2>
-<div class="split"><div><p>Queries are logical conditions over named parameters, never loops. The compiler therefore knows every read in a scenario and can issue them in parallel. Writes are declared with their keys. Only index-backed conditions are allowed, so a query that would scan a table does not compile.</p></div>
+<div class="split"><div><p>APP can select hosted push groups for supported QService operations. Database queries use declared bindings. Indexed predicates are checked, and small reference tables can use unfiltered queries.</p></div>
 <div>{code(SNIPPET_QUERY, 'APP: query and write declarations')}</div></div></div></section>
 
 <section class="band band-white" id="roles"><div class="wrap"><p class="kicker">Roles</p><h2>Role play instead of field copying.</h2>
@@ -410,15 +410,15 @@ def product():
 <div class="btn-row"><a class="btn btn-dark" href="/product/qservice/">QService</a><a class="btn btn-outline" href="/product/testing/">Testing and debugging</a><a class="btn btn-outline" href="/credit-card/">Open credit card platform</a><a class="btn btn-outline" href="/book/">Read the book</a></div></div></section>
 
 <section class="band" id="targets"><div class="wrap"><p class="kicker">Emit targets</p><h2>S++ is the source. Spring Boot and TypeScript are targets.</h2>
-<p class="section-intro">The same SPP, APP and PHY build for three runtimes. The emitted projects are ordinary code in a widely used stack and need no S++ runtime library, so leaving S++ is always possible. Rules still change in the S++ source, never in the generated files.</p>
+<p class="section-intro">Supported projects can emit standalone Spring Boot or NestJS applications. Native Java uses the Community runtime.</p>
 <div class="table-wrap" role="region" aria-label="Emit targets" tabindex="0"><table>
 <thead><tr><th scope="col">Target</th><th scope="col">Command</th><th scope="col">Emitted project</th></tr></thead>
 <tbody>
 <tr><th scope="row">Native S++ Community runtime</th><td>Maven build</td><td>The generated Java application used by the demos</td></tr>
-<tr><th scope="row">Spring Boot and MyBatis</th><td><code>spp build --target spring-mybatis</code></td><td>Spring Boot 3.5, MyBatis and Java 21: controllers, services, mapper XML, schema, OpenAPI and JUnit tests translated from your <code>.spptest</code> files</td></tr>
-<tr><th scope="row">TypeScript on NestJS and Kysely</th><td><code>spp build --target ts-nest</code></td><td>Node 22 on PostgreSQL 16: Nest controllers and services, typed Kysely repositories, schema and Vitest tests</td></tr>
+<tr><th scope="row">Spring Boot and MyBatis</th><td><code>spp build --target spring-mybatis --out out/spring</code></td><td>Spring Boot 3.5, MyBatis and Java 21: controllers, services, mapper XML, schema, OpenAPI and JUnit tests translated from your <code>.spptest</code> files</td></tr>
+<tr><th scope="row">TypeScript on NestJS and Kysely</th><td><code>spp build --target ts-nest --out out/nest</code></td><td>Node 22 on PostgreSQL 16: Nest controllers and services, typed Kysely repositories, schema and Vitest tests</td></tr>
 </tbody></table></div>
-<p class="table-note">Both emit targets run in one process with LOCAL transactions on one database; a construct a target cannot express yet is a build error that names it. Distributed deployment is S++ Enterprise and is never a silent fallback. The open <a class="link-arrow" href="/credit-card/">credit card platform</a> compiles on all three targets and reports 630 passing test cases on each (native, Spring Boot with MyBatis, TypeScript), with 0 failed and 0 skipped.</p>
+<p class="table-note">Both emit targets run in one process with LOCAL transactions on one database; a construct a target cannot express yet is a build error that names it. Distributed deployment is S++ Enterprise and is never a silent fallback. The open <a class="link-arrow" href="/credit-card/">credit card platform</a> reports 635 passing cases per target at 79f6e73.</p>
 <div class="btn-row"><a class="btn btn-outline" href="/book/">Read the book (Chapter 22, Appendix H)</a></div></div></section>
 
 <section class="band band-white" id="editions"><div class="wrap"><p class="kicker">Editions</p><h2>S++ Community and S++ Enterprise.</h2>
@@ -486,7 +486,7 @@ def testing():
 <p class="lead">Quality is built into the toolchain: unit and functional tests, difftest against the legacy system, generated tests and mutation analysis, and debugging that speaks the language of the business source.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">.spptest</p><h2>Tests business staff can read.</h2>
-<div class="split"><div><p>A <code>.spptest</code> file states what a service must do in business terms. Conservation is checked in every test, and cross-domain fakes take one line.</p>
+<div class="split"><div><p>A <code>.spptest</code> file states what a service must do in business terms. Quantum transfers pair debits and credits. Tests can assert transfers, balances and rejection outcomes.</p>
 <ul><li><strong>White box:</strong> unit tests per atomic service with S++ line and branch coverage.</li><li><strong>Black box:</strong> functional tests, interface tests over real HTTP, and integration tests across deployments.</li></ul></div>
 <div>{code(SNIPPET_TEST, 'SPP test: .spptest')}</div></div></div></section>
 
@@ -533,7 +533,7 @@ def conversion():
 <div class="grid grid-3">
 <div class="card"><h3>COBOL: the proven path</h3><p>Batch and online programs with copybooks (including <code>COPY REPLACING</code>, <code>REDEFINES</code>, <code>OCCURS</code> and level-88 conditions), fixed and variable source formats, and <code>CALL</code> chains. Embedded SQL (cursors, <code>WHENEVER</code>, <code>SQLCODE</code>, commit) becomes Java data access. Common CICS commands (<code>SEND</code>, <code>RESP</code>/<code>RESP2</code>, TS/TD queues, <code>GETMAIN</code>, <code>INQUIRE</code>) and VSAM access are mapped to runtime calls. JCL job steps (<code>EXEC PGM</code>, <code>EXEC PROC</code>, <code>DD</code>, inline <code>SYSIN</code>, IDCAMS, SORT, IEBGENER) become runnable job classes.</p></div>
 <div class="card"><h3>How it feeds S++</h3><ol class="flow"><li>The toolkit parses each program; its structure becomes a rule card and an S++ skeleton.</li><li>The converted original runs as the oracle on the same inputs as the S++.</li><li>The difftest gate compares outputs, records, COMMAREA bytes and abend codes; nothing is accepted on a difference that is not classified.</li></ol></div>
-<div class="card"><h3>Evidence and limits</h3><p>IBM GENAPP: all 31 programs (CICS, Db2, VSAM) ran on the toolkit as the oracle; 746 operations, 0 differences. AWS CardDemo: the toolkit was tried first for each online program, with GnuCOBOL as the fallback; 3,558 cases, 0 differences. Converter defects found on the way are fixed and recorded, so the oracle follows COBOL semantics. Not covered yet: IMS DL/I (such programs are delivered as rule specifications), external PROCLIB expansion, and full JCL dataset semantics (GDG, DISP).</p></div>
+<div class="card"><h3>Evidence and limits</h3><p>CardDemo used GnuCOBOL, with OCESQL and PostgreSQL for Db2 cases. GENAPP used a Java translation of the COBOL as its oracle. CardDemo uses an IMS call shim. Native IMS DL/I execution remains unverified.</p></div>
 </div>
 <p class="table-note">RPG (with CL) and C conversion is available for projects at an earlier stage of maturity and is assessed per codebase. A C program can serve as its own oracle by running natively. No coverage figures are published for RPG or C.</p></div></section>
 
@@ -555,24 +555,13 @@ def conversion():
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Product</p><h2>SDK, Platform and your own AI agent.</h2>
 <div class="grid grid-3">
-<div class="card"><h3>SDK</h3><p>S++ Community: the open-source compiler, runtime and test tools, plus a local executor delivered as an MCP server that parses, difftests, checks and signs results.</p></div>
+<div class="card"><h3>SDK</h3><p>S++ Community includes the compiler, local runtime, CLI, editor tools, S++ tests and trace comparison. The demos provide separate comparison harnesses. Distributed transaction coordination requires the Enterprise generator and runtime. Community can reject unsupported settings during generation.</p></div>
 <div class="card"><h3>Platform</h3><p>Step-by-step instructions, acceptance by signed results, metering and project binding.</p></div>
 <div class="card"><h3>Your AI agent</h3><p>Claude Code, Codex, Cursor or another agent supplies the compute. Optional extras: a specialised S++ drafting model and a private appliance.</p></div>
 </div></div></section>
 
-<section class="band"><div class="wrap"><p class="kicker">AI and data</p><h2>A specialised model, with tools first.</h2>
-<p class="section-intro">AI drafts, and the compiler, difftest and <code>.spptest</code> gates check. Humans review business meaning. A specialised model trained on verified conversions is being trialled as a drafter; its output passes the same gates. Tools come first, the model supplies judgement.</p>
-<div class="table-wrap" role="region" aria-label="Specialised model results" tabindex="0"><table>
-<thead><tr><th scope="col">Measure</th><th scope="col" class="num">Result</th></tr></thead>
-<tbody>
-<tr><th scope="row">Paragraph translation, compiles first time (with best-of-N and gates)</th><td class="num">~74%</td></tr>
-<tr><th scope="row">Generated test cases that run</th><td class="num">76%</td></tr>
-<tr><th scope="row">Branch coverage of generated tests</th><td class="num">75%</td></tr>
-<tr><th scope="row">Generated fakes that compile</th><td class="num">63%</td></tr>
-<tr><th scope="row">APP declarations from a skeleton generator: fresh flows compiling first time</th><td class="num">22 of 22 (41% for pure model generation)</td></tr>
-<tr><th scope="row">Runnable tests after telling the model which inputs a program accepts, without retraining</th><td class="num">36% to 76%</td></tr>
-</tbody></table></div>
-<p class="table-note">The model is LoRA-tuned on Qwen3-Coder 30B, one capability at a time, and deployed at a 70% gate. Training data with execution-verified labels is licensable and model-agnostic.</p></div></section>
+<section class="band"><div class="wrap"><p class="kicker">AI and data</p><h2>AI drafts, tools check.</h2>
+<p class="section-intro">AI drafts, and the compiler, difftest and <code>.spptest</code> gates check. Humans review business meaning. Drafts that compile are then compared with the original on the same cases.</p></div></section>
 {video_section('Video', 'The original program as the answer key.', 'Two short films on verified conversion: each compares an original open-source program with its S++ rewrite.', ['KEY-02', 'KEY-04'], ' band-white')}
 {pilot_band('conversion')}'''
     return document('Legacy conversion | S++ (ServPP)', 'Verifiable conversion of COBOL, C, RPG and Java to S++: the old system is the answer key. Evidence, method and the AWS CardDemo case study.', body, 'conversion')
@@ -594,27 +583,27 @@ def demo_facts_section():
                   f'<p><a class="link-arrow" href="{GITHUB_EXAMPLES}/tree/main/demos/{name}">Source and evidence</a>{walkthrough}</p></div>')
     return (f'<section class="band band-white" id="facts"><div class="wrap"><p class="kicker">S++ at a glance</p>'
             '<h2>Every demo: lines, evidence, performance, deployment.</h2>'
-            '<p class="section-intro">The same box heads every demo README. Lines are counted by one layout-neutral rule on both sides, '
-            'legacy against S++ only. Throughput is published only for numbers measured on a final build on AWS c8a, with the hardware line.</p>'
+            '<p class="section-intro">The same box heads every demo README. Each example identifies its counting method. '
+            'Deployment options depend on the example and target. See each demo’s recorded runs for tested configurations.</p>'
             f'{items}</div></section>')
 
 
 def demos():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Live demos</p><h1>Three real systems, converted and running.</h1>
-<p class="lead">AWS CardDemo (44 COBOL programs) and IBM GENAPP (31 programs) converted to S++ and compared with the originals: 0 differences on 3,558 and 746 compared operations. The full Exchange translation verifies 373 of 401 business REST endpoints against OPEX. You can open both insurance and card demos and the Exchange walkthrough without signing in. Sign in to trade.</p></div></section>
+<p class="lead">AWS CardDemo (44 COBOL programs) and IBM GENAPP (31 programs) converted to S++ and compared with the originals: 0 differences on 3,558 and 746 compared operations. Release 26.12 verified 373 of 401 business REST endpoints (93.0%) and 396 of 424 endpoints, Kafka handlers and jobs combined (93.4%). You can open both insurance and card demos and the Exchange walkthrough without signing in. Sign in to trade.</p></div></section>
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Demo 1 {demo_badge()}</p><h2>AWS CardDemo converted from COBOL to S++: try it.</h2>
 <div class="split"><div><p>The public AWS CardDemo credit-card sample (Apache-2.0): 44 programs converted (core batch jobs, CICS online flows with Db2 access, the IMS authorization flows and IMS batch utilities). CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests.</p>
-<p>30,175 COBOL lines became 3,976 S++ lines (physical lines of the whole COBOL programs against the S++ files holding their rules; adapters not counted).</p>
+<p>CardDemo has 30,175 COBOL lines. At b63a5bc its 41 S++ files contain 3,820 physical lines, excluding adapters and deployment files.</p>
 <p>Read the converted source alongside the original behaviour, and see what a concise, reviewable business layer looks like for a real card-management application.</p>
 <div class="btn-row">{demo_buttons('/demo/carddemo/', CARDDEMO_SOURCE, 'Try CardDemo')}<a class="btn btn-outline" href="/demos/carddemo/">Read the CardDemo walkthrough</a></div></div>
 <div class="card"><h3>What you can check</h3><ul><li>Customer, account, card and transaction flows</li><li>Batch and online behaviour in one system</li><li>Business rules written once, in SPP</li><li>The difftest and <code>.spptest</code> evidence</li></ul><p style="margin-top:12px"><a class="link-arrow" href="/conversion/#carddemo">Case study</a></p></div></div></div></section>
 
 <section class="band band-white" id="genapp"><div class="wrap"><p class="kicker">Demo 2 {demo_badge()}</p><h2>IBM GENAPP insurance sample converted from COBOL to S++: try it.</h2>
 <div class="split"><div><p>The public IBM CICS General Insurance Application (GENAPP, EPL-2.0): customer and policy transactions over CICS, Db2 and VSAM. All 31 programs are converted. 714 independent cases and four 8-step lifecycles, 746 operations in all, were compared with the COBOL original and show 0 differences.</p>
-<p>8,982 COBOL lines became 923 S++ lines (physical lines, same counting).</p>
-<p>Add a customer, then add, inquire, update and delete motor, endowment and house policies. Commercial policies support add, inquire and delete, with no update. The Source tab shows the original COBOL beside the S++, and a summary counts COBOL lines against S++ business lines, with APP and PHY binding counted separately.</p>
+<p>GENAPP has 8,982 COBOL lines. At b63a5bc its 33 S++ files contain 781 physical lines, including 70 shared lines. Counts exclude adapters and deployment files.</p>
+<p>Add and look up customers. Add, look up, update and delete motor, endowment and house policies. Commercial policies support add, lookup and delete.</p>
 <div class="btn-row">{demo_buttons('/demo/genapp/', GENAPP_SOURCE, 'Try GENAPP')}<a class="btn btn-outline" href="/demos/genapp/">Read the GENAPP walkthrough</a></div></div>
 <div class="card"><h3>What you can check</h3><ul><li>Customer and four kinds of insurance policy</li><li>Policy updates for motor, endowment and house</li><li>COBOL and S++ side by side, program by program</li><li>The comparison results, in the repository</li></ul></div></div></div></section>
 
@@ -688,7 +677,6 @@ def resources():
     return document('Documentation | S++ (ServPP)', 'Documentation for S++ (ServPP): the book, tutorial, SDK manuals, articles, examples and source.', body, 'resources')
 
 
-PERF_HARDWARE = "AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux; numbers from fully generated code (SPP+APP+compiler), no hand-written server code."
 
 
 def perf_table(caption, head, rows, label):
@@ -724,25 +712,25 @@ def performance():
             ('S++ Exchange (rebuilt from the open-source OPEX exchange)', 'Kotlin / JVM, PostgreSQL', '2,783 checkpoints in 82 runs (release 26.12)', '0 unexplained; 55 classified departures (2,728 exact)', 'not exported'),
         ], 'Differential test results')
     parity = perf_table(
-        'Tests passing, with 0 differences against the native run. &ldquo;Native&rdquo; is the S++ Community runtime. The Petstore counts differ per runtime because each runtime&rsquo;s suite has its own test set; they are not meant to be equal. The Native column was measured on the full CardDemo suite (146 files, 4,404 tests), all of which is in the public demo in this repo, all passing (tools/run-spptest.sh, Basic 26.12). For CardDemo, 3,823 is the result from the earlier Spring Boot and TypeScript suite (126 files); those targets have not been re-run against the latest build. The credit card platform row counts test cases (62 test files) and was measured with the current suite in every column except Spring Boot with PostgreSQL (earlier suite) on S++ Basic main, 0 failed and 0 skipped. GENAPP&rsquo;s generated project uses no database tables, so the PostgreSQL run verifies datasource wiring, not DB-backed logic.',
-        ['Demo', 'Native', 'Spring Boot, H2', 'Spring Boot, PostgreSQL', 'TypeScript'],
+        'Recorded test runs use different suites across targets. CardDemo passed 4,404 native tests, GENAPP passed 842 and bank deposit passed 90. Petstore ran 42 native tests with one skipped. See the individual run records for target-specific coverage.',
+        ['Demo', 'Native', 'Spring Boot with MyBatis', 'TypeScript'],
         [
-            ('AWS CardDemo', '4,404', '3,823 (earlier suite)', '3,823 (earlier suite)', '3,823 (earlier suite)'),
-            ('IBM GENAPP', '842', '842', '842', '842'),
-            ('Bank deposit', '90', '90', '90', '90'),
-            ('Petstore', '42 (+1 skipped)', '68', '68', '28'),
-            ('Credit card platform', '630', '630', '291 (earlier suite)', '630'),
-        ], 'Test parity across runtimes')
+            ('AWS CardDemo', '4,404', 'Earlier suite', 'Earlier suite'),
+            ('IBM GENAPP', '842', '842', '842'),
+            ('Bank deposit', '90', '90', '90'),
+            ('Petstore', '42 run, 1 skipped', '68', '28'),
+            ('Credit card platform at 79f6e73', '635', '635', '635'),
+        ], 'Recorded tests by target')
 
     oss = perf_table(
-        'One slice of each project, replayed against the unmodified upstream code at the pinned commit. Out-of-scope parts are listed in <code>oss-slices.csv</code>. Totals over the eleven slices: 153,113 cases, 1,959,885 compared fields, 0 differing cases.',
-        ['Slice (upstream, licence)', 'What was converted', 'Cases', 'Fields compared', 'Differences'],
+        'The eleven recorded slices contain 153,513 comparison units and 1,784,779 field checks. Units include individual eShop steps. No differences remain unexplained. The comparisons include classified departures. See <code>oss-slices.csv</code> for the scope of each slice.',
+        ['Slice (upstream, licence)', 'What was converted', 'Comparison units', 'Fields compared', 'Unexplained differences'],
         [
-            ('<a class="link-arrow" href="https://github.com/apache/fineract">Apache Fineract</a> (Apache-2.0)', 'Loan repayment schedule generation', '2,880', '167,040', '0'),
-            ('<a class="link-arrow" href="https://github.com/killbill/killbill">Kill Bill</a> (Apache-2.0)', 'Recurring and fixed invoice item generation, proration, bill cycle day', '7,697', '229,330', '0'),
+            ('<a class="link-arrow" href="https://github.com/apache/fineract">Apache Fineract</a> (Apache-2.0)', 'Loan repayment schedule generation', '2,880', '169,920', '0'),
+            ('<a class="link-arrow" href="https://github.com/killbill/killbill">Kill Bill</a> (Apache-2.0)', 'Recurring and fixed invoice item generation, proration, bill cycle day', '7,697', '192,241', '0'),
             ('<a class="link-arrow" href="https://github.com/formancehq/ledger">Formance Ledger</a> and <a class="link-arrow" href="https://github.com/formancehq/numscript">Numscript</a> (MIT)', 'Numscript posting semantics: sources, destinations, allotments, overdraft', '7,620', '90,156', '0'),
-            ('<a class="link-arrow" href="https://github.com/dotnet/eShop">eShop Ordering.Domain</a> (MIT)', 'Order, order item and buyer aggregate logic; 14,523 command sequences replayed step by step', '69,669', '703,447', '0'),
-            ('<a class="link-arrow" href="https://github.com/apache/ofbiz-framework">Apache OFBiz</a> manufacturing (Apache-2.0)', 'Bill of materials explosion with virtual products and rules', '9,400', '335,332', '0 (9,235 exact, 165 classified departures)'),
+            ('<a class="link-arrow" href="https://github.com/dotnet/eShop">eShop Ordering.Domain</a> (MIT)', 'Order, order item and buyer aggregate logic; 14,523 command sequences replayed step by step', '69,669 steps', '554,612', '0 (210 classified steps)'),
+            ('<a class="link-arrow" href="https://github.com/apache/ofbiz-framework">Apache OFBiz</a> manufacturing (Apache-2.0)', 'Bill of materials explosion with virtual products and rules', '9,800', '343,270', '0 (9,635 exact, 165 classified departures)'),
             ('<a class="link-arrow" href="https://github.com/solidusio/solidus">Solidus</a> (BSD-3-Clause)', 'Promotion calculators, default tax, promotion eligibility rules', '9,000', '9,000', '0'),
             ('<a class="link-arrow" href="https://github.com/juspay/hyperswitch">Hyperswitch</a> (Apache-2.0)', 'Amount conversion, surcharges, payment and payout status rules', '29,041', '85,207', '0 (28,417 exact, 624 classified departures)'),
             ('<a class="link-arrow" href="https://github.com/cboxdk/laravel-tax">Cbox Tax</a> (MIT)', 'EU VAT place of supply, rate bands, invoice rounding', '3,840', '61,698', '0'),
@@ -761,25 +749,24 @@ def performance():
         dl('verification/opex-checkpoints.csv', 'S++ Exchange checkpoints per suite'),
         dl('verification/opex-coverage-summary.json', 'the S++ Exchange coverage figure and checkpoint totals'),
         dl('verification/oss-slices.csv', 'open-source slices: upstream, licence, pinned commit, scope, counts'),
-        dl('verification/oss/fineract-difftest-summary.txt', 'runner output for each slice (eleven files, same folder)'),
+        dl('verification/oss/fineract-difftest-summary.txt', 'comparison summaries for each slice (eleven files, same folder)'),
         dl('NOTICE-third-party.md', 'upstream projects, licences, pinned commits'),
     ])
     body = f"""
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Evidence</p><h1>Performance and test data.</h1>
-<p class="lead">What we measured, what we compared against the original systems, how, and what is not covered. Raw files are published for download.</p></div></section>
+<p class="lead">What we measured, what we compared against the original systems, how, and what is not covered. Download comparison summaries and GC settings.</p></div></section>
 
 <section class="band"><div class="wrap">
-<div class="notice"><p><strong>Single-market in-process benchmark hardware:</strong> {PERF_HARDWARE} Cloud host, results vary by about &plusmn;20%. The balance-transfer and independent-market rows were measured on AWS c8a.8xlarge (32 vCPU), see the table note. Figures marked estimated are not measured on this host and say how they were derived.</p></div>
-<ul class="toc-list" style="margin-top:24px"><li><a href="#performance">Performance</a></li><li><a href="#cpu-ladder">CPU ladder (estimated)</a></li><li><a href="#comparison">Reading the comparison</a></li><li><a href="#limits">Known limits</a></li><li><a href="#correctness">Correctness data</a></li><li><a href="#method">Methodology</a></li><li><a href="#downloads">Downloads</a></li></ul>
+<div class="notice"><p>Results vary by host and workload. Each benchmark identifies its hardware and measurement boundaries.</p></div>
+<ul class="toc-list" style="margin-top:24px"><li><a href="#performance">Performance</a></li><li><a href="#comparison">Reading the comparison</a></li><li><a href="#limits">Known limits</a></li><li><a href="#correctness">Correctness data</a></li><li><a href="#method">Methodology</a></li><li><a href="#downloads">Downloads</a></li></ul>
 </div></section>
 
 <section class="band band-white" id="performance"><div class="wrap"><p class="kicker">Performance</p><h2>An exchange order book, generated from S++.</h2>
-<p class="section-intro">The workload is the matching core of S++ Exchange: one market, 1 million orders. The business code is read-only S++ (not edited for speed), the APP file selects representations, and the compiler generates the services that QService hosts. Every optimisation is an explicit, documented APP key listed in the <a class="link-arrow" href="https://github.com/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md">APP performance keys reference</a>; the business S++ was not edited. The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p>
+<p class="section-intro">The single-market benchmark uses 1 million orders in the matching core of S++ Exchange. The business code is read-only S++ (not edited for speed), the APP file selects representations, and the compiler generates the services that QService hosts. See the <a class="link-arrow" href="https://github.com/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md">APP performance keys reference</a> for configuration details. The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p>
 {metrics_table()}
 <p class="table-note">The GC figures depend on the JVM settings: with the settings in the <a href="/data/gc-deployment-advice.md">GC deployment advice</a> single-market matching on AWS c8a.2xlarge is about 1.8 times faster than with the JVM default.</p>
 </div></section>
 
-{LADDER_SECTION}
 
 <section class="band" id="comparison"><div class="wrap"><p class="kicker">Comparison</p><h2>Reading the comparison with bank cores and Nasdaq.</h2>
 <p class="section-intro">The standalone transfer benchmark measures one debit and one credit applied together in memory. Published bank-core figures count something different: whole business transactions, including database persistence. The two kinds of figure are not interchangeable.</p>
@@ -807,23 +794,23 @@ def performance():
 <p class="table-note">These are correctness runs on multi-core Linux hosts, not throughput measurements.</p></div></section>
 <section class="band" id="correctness"><div class="wrap"><p class="kicker">Correctness data</p><h2>The original system is the answer key.</h2>
 {diff}
-<h3 style="margin-top:36px">Test parity across runtimes</h3>
+<h3 style="margin-top:36px">Recorded tests by target</h3>
 {parity}
 <h3 style="margin-top:36px">S++ Exchange: checkpoints and coverage</h3>
-<p>Release 26.12 (tag <code>opex2spp-26.12</code>, 2026-12-09) re-ran every suite on one tree: 82 runs give 2,783 checkpoints, replayed against the pinned original (<a class="link-arrow" href="https://github.com/opexdev/core">opexdev/core</a>, MIT) over a PostgreSQL 16 oracle. 2,728 are exact, 55 are classified departures, and none differs unexplained. The per-suite counts of this release are in <a href="/data/verification/opex-checkpoints.csv"><code>opex-checkpoints.csv</code></a>. The 55 classified departures, by suite: core trading 3 (a rejected-row record differs for fill-or-kill, market GTC and unsupported constraints); wallet consumers 2 (the oracle harness has no transaction proxy); wallet admin leftovers 6 (the original fails with a database error when two or more deposit statuses are given); fee configuration 1 (missing-row insert in the original); accountant activity 3 (the original cache ignores the reporting currency); blockchain gateway admin 10 (defects of the source); pair settings 4 (order types rendered in canonical form, and a duplicate-insert crash); live order reads 4; market REST 1 (null-pointer crash in the original when no status is given); profile pf2 4 and profile pf2 API 3 (page-request crashes in the original, answered as validation errors); price management API 2 (the S++ margin is declared with 10 digits, 6 of them fractional, and keeps six); market pair list 2 (the original keeps 18 fraction digits; the accepted S++ type keeps 12); wallet snapshot statistics 5 (two snapshot rows on the same day); on-chain localization API 4 (2 setup rows that the original cannot insert, and 2 surrogate-id gaps after a conflicting re-save; row content is identical); gateway API 1 (the original rejects the update body before the controller runs). The full-stack Docker Compose comparison was not part of this run and remains open. The 2026-12-07 run, before this release, had 1,930 checkpoints in 45 suites (1,885 exact, 45 classified).</p>
+<p>Release 26.12 (tag <code>opex2spp-26.12</code>, 2026-12-09) re-ran every suite on one tree: 82 runs give 2,783 checkpoints, replayed against the pinned original (<a class="link-arrow" href="https://github.com/opexdev/core">opexdev/core</a>, MIT) over a PostgreSQL 16 oracle. 2,728 are exact, 55 are classified departures, and none differs unexplained. The per-suite counts of this release are in <a href="/data/verification/opex-checkpoints.csv"><code>opex-checkpoints.csv</code></a>. The 55 classified departures, by suite: core trading 3 (a rejected-row record differs for fill-or-kill, market GTC and unsupported constraints); wallet consumers 2 (the oracle harness has no transaction proxy); wallet admin leftovers 6 (the original fails with a database error when two or more deposit statuses are given); fee configuration 1 (missing-row insert in the original); accountant activity 3 (the original cache ignores the reporting currency); blockchain gateway admin 10 (defects of the source); pair settings 4 (order types rendered in canonical form, and a duplicate-insert crash); live order reads 4; market REST 1 (null-pointer crash in the original when no status is given); profile pf2 4 and profile pf2 API 3 (page-request crashes in the original, answered as validation errors); price management API 2 (the S++ margin is declared with 10 digits, 6 of them fractional, and keeps six); market pair list 2 (the original keeps 18 fraction digits; the accepted S++ type keeps 12); wallet snapshot statistics 5 (two snapshot rows on the same day); on-chain localization API 4 (2 setup rows that the original cannot insert, and 2 surrogate-id gaps after a conflicting re-save; row content is identical); gateway API 1 (the original rejects the update body before the controller runs). The full-stack Docker Compose comparison was not part of this run and remains open.</p>
 <div class="grid grid-3" style="margin-top:20px">
 <div class="card"><div class="stat">93.0%</div><p class="stat-label">of the business REST endpoints are verified directly against the original: 373 of 401 (release 26.12); counting REST endpoints, Kafka handlers and jobs together, 396 of 424 (93.4%)</p></div>
 <div class="card"><div class="stat">476</div><p class="stat-label">REST endpoints in the original; 75 judged technical and replaced by open-source components, leaving a denominator of 401</p></div>
 <div class="card"><div class="stat">2,783</div><p class="stat-label">replay checkpoints in 82 runs: 2,728 exact, 55 classified, 0 differ</p></div>
 </div>
-<p class="table-note">An endpoint counts as verified only when its business logic was replayed against the original at that endpoint. The mapping from endpoint to checkpoint set is a judgement, not a machine proof, and the translation is not complete: 28 REST endpoints are not translated (configuration, content and user-level endpoints, support endpoints and the landing external-rate endpoint). Their handlers proxy to opex-config, opex-support and opex-storage, which are absent from the pinned open-source tree, and the route <code>/v1/rate/{{base}}/EXTERNAL</code> has no backend there either. This is the only S++ Exchange coverage figure we publish, with the all-handlers figure of the same release.</p>
+<p class="table-note">An endpoint counts as verified only when its business logic was replayed against the original at that endpoint. The mapping from endpoint to checkpoint set is a judgement, not a machine proof, and the translation is not complete: 28 REST endpoints are not translated (configuration, content and user-level endpoints, support endpoints and the landing external-rate endpoint). The 28 remaining REST endpoints lack an upstream implementation in the pinned tree. Some proxy to absent services. The route <code>/v1/rate/{{base}}/EXTERNAL</code> has no backend there. This is the only S++ Exchange coverage figure we publish, with the all-handlers figure of the same release.</p>
 <h3 style="margin-top:36px">Open-source slices</h3>
 {oss}
 </div></section>
 
 <section class="band band-white" id="method"><div class="wrap"><p class="kicker">Methodology</p><h2>How the oracles work.</h2>
 <div class="grid grid-2">
-<div class="card"><h3>COBOL: run the original</h3><p>CardDemo batch and online programs run under GnuCOBOL; Db2 programs run through an embedded-SQL layer over PostgreSQL. GENAPP's COBOL is converted to Java by our conversion toolkit and run, with H2 for storage. For each case we compare process status, abends, output file or screen bytes, database rows and checksums with the S++ side.</p></div>
+<div class="card"><h3>COBOL: run the original</h3><p>CardDemo used GnuCOBOL, with OCESQL and PostgreSQL for Db2 cases. GENAPP used a Java translation of the COBOL as its oracle.</p></div>
 <div class="card"><h3>Open source: run the upstream code</h3><p>For Java, .NET, Ruby, Go and Kotlin projects the oracle is the upstream source, compiled unmodified at the pinned commit, driven with seeded input grids that include boundaries, rejections and unusual orders. Persistence and servers are replaced by fixtures where a slice excludes them.</p></div>
 <div class="card"><h3>What &ldquo;exact&rdquo; and &ldquo;classified&rdquo; mean</h3><p><strong>Exact:</strong> both sides agree, including defects of the original that the conversion reproduces on purpose. <strong>Classified departure:</strong> the S++ output differs on purpose, with a named reason, usually a crash or information loss in the original. A classified difference is never counted as a pass without being listed. <strong>Differ:</strong> an unexplained difference; every published table has none.</p></div>
 <div class="card"><h3>Native regression tests</h3><p>CardDemo and GENAPP ran their native suites with the S++ test command. A test can span multiple calls, and one batch case can span several tests. Some intermediate expectations use S++ snapshots. S++ Exchange reports replay checkpoints.</p></div>
@@ -832,19 +819,19 @@ def performance():
 <ul>
 <li>The tests prove agreement on the cases we generated, not on all possible inputs. Seeded grids are broad but finite.</li>
 <li>A slice is a slice. Each open-source row lists what was left out (persistence, servers, plugins and more) in <code>oss-slices.csv</code>.</li>
-<li>CardDemo's IMS programs run against an IMS call shim in the oracle, not a real IMS runtime. A small number of CardDemo cases (91) have no complete native test; the per-program file lists them.</li>
+<li>CardDemo uses an IMS call shim. Native IMS DL/I execution remains unverified. The per-program file identifies the 91 cases without a complete native projection.</li>
 <li>S++ Exchange covers 373 of 401 business REST endpoints (see coverage above) and its full-stack Compose comparison is still open.</li>
 <li>The benchmarks cover specific workloads; see the limits above.</li>
 </ul>
-<p class="table-note">The converted S++ and oracle drivers for the open-source slices and the S++ Exchange translation workspace are not yet public. CardDemo, GENAPP and the S++ Exchange demo are in the <a href="{GITHUB_EXAMPLES}">public examples repository</a>, with per-case reports and commands to re-run them.</p>
+<p class="table-note">The <a href="{GITHUB_EXAMPLES}">public examples repository</a> includes the eleven slices, comparison drivers and recorded results. The full OPEX translation workspace and oracle harness are separate.</p>
 </div></section>
 
-<section class="band" id="downloads"><div class="wrap"><p class="kicker">Downloads</p><h2>Raw data and summaries.</h2>
-<p class="section-intro">MIT-licensed, except where <code>NOTICE-third-party.md</code> says otherwise. We do not publish the order trace used as the workload , customer material, or the source of the S++ Enterprise modules (QService and distributed deployment).</p>
+<section class="band" id="downloads"><div class="wrap"><p class="kicker">Downloads</p><h2>Comparison summaries and GC settings.</h2>
+<p class="section-intro">Download comparison summaries and GC settings. The performance tables report selected results. Raw benchmark logs and the order trace are excluded. See <code>NOTICE-third-party.md</code> for third-party licences.</p>
 <ul class="toc-list" style="display:block">{downloads}</ul>
-<p class="table-note">CardDemo, GENAPP and S++ Exchange per-case evidence files are in the examples repository: <a href="{CARDDEMO_SOURCE}">CardDemo</a>, <a href="{GENAPP_SOURCE}">GENAPP</a>, <a href="{EXCHANGE_SOURCE}">S++ Exchange demo</a>.</p>
+<p class="table-note">Example sources and recorded evidence: <a href="{CARDDEMO_SOURCE}">CardDemo</a>, <a href="{GENAPP_SOURCE}">GENAPP</a>, <a href="{EXCHANGE_SOURCE}">S++ Exchange demo</a>.</p>
 </div></section>
-{video_section('Video', 'How we measure it.', 'A short film on how we measure generated S++ services and QService. The figures, hardware and measurement basis are documented on this page.', ['BENCH-L'], ' band-white')}
+{video_section('Video', 'How we measure it.', 'A short film on matching benchmarks. The figures, hardware and measurement basis are documented on this page.', ['BENCH-L'], ' band-white')}
 {cta_band('Want to see a measurement run?', 'Evaluators can ask us to run or witness any of these tests on their own workload.')}"""
     return document('Performance and test data | S++ (ServPP)', 'Generated order matching and a standalone transfer microbenchmark, differential test counts against the original COBOL, Java, Kotlin and other systems, methodology and downloadable data.', body, 'performance')
 
@@ -854,23 +841,23 @@ def performance():
 
 def editions_table():
     rows = [
-        ('Compiler and generator (SPP, APP, PHY)', 'Yes: the full compiler, fully optimised', 'Yes: the same compiler'),
+        ('Compiler and generator (SPP, APP, PHY)', 'Yes: the full compiler', 'Yes: the same compiler'),
         ('Single-process (<code>LOCAL</code>) runtime: one or more domains in one JVM', 'Yes', 'Yes'),
         ('Standard quantum store in the same process (<code>jdbcQuantum</code>), in-process saga compensation', 'Yes', 'Yes'),
-        ('CLI, editor tooling, <code>.spptest</code> tests, difftest, traces', 'Yes', 'Yes'),
+        ('CLI, editor tooling, <code>.spptest</code> tests and trace comparison', 'Yes', 'Yes'),
         ('Public extension interfaces (SPIs) for deployment, transaction engines and stores', 'Yes', 'Yes'),
         ('Multi-process deployment of one application (<code>domainRoute</code>), deployment generation', '&ndash;', 'Yes'),
         ('Distributed transaction engines: DTM saga, TCC quantum settlement, Seata adapter', '&ndash;', 'Yes'),
         ('QService, its remote client (<code>quantumService</code> store), hosted push groups, prefab deployment', '&ndash;', 'Yes'),
         ('Official enhanced components: request idempotency, duplicate-submission guard, change tracking, partial updates, invocation logging, MyBatis writes, communication and identity (appframe-channels)', 'Public SPIs; runs correctly without the components', 'Yes'),
-        ('Automatic parallel update scheduling (official scheduler)', 'Yes (default, replaceable via the <code>UpdateSchedulingProvider</code> SPI)', 'Yes'),
+        ('APP parallel update scheduling for supported operations', 'Yes (explicit APP configuration)', 'Yes'),
         ('Licence', 'Apache-2.0, no licence checks', 'Commercial'),
     ]
     body = ''.join(f'<tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>' for a, b, c in rows)
     return ('<div class="table-wrap" role="region" aria-label="S++ Community and S++ Enterprise" tabindex="0"><table>'
             '<thead><tr><th scope="col">Capability</th><th scope="col">S++ Community</th><th scope="col">S++ Enterprise</th></tr></thead>'
             f'<tbody>{body}</tbody></table></div>'
-            '<p class="table-note">Business SPP and the APP/PHY language are the same in both editions. An APP/PHY feature that needs an Enterprise module compiles in Community and stops at start-up with a clear message naming the missing module. Limits exist only in the closed modules: Community generated code is never deliberately slowed, and Enterprise evaluation builds carry evaluation limits that Community does not have.</p>')
+            '<p class="table-note">S++ Community includes the compiler, local runtime, CLI, editor tools, S++ tests and trace comparison. The demos provide separate comparison harnesses. Distributed transaction coordination requires the Enterprise generator and runtime. Community can reject unsupported settings during generation.</p>')
 
 
 def editions():
@@ -884,7 +871,7 @@ def editions():
 </div></section>
 
 <section class="band band-white"><div class="wrap"><div class="grid grid-2">
-<div class="card"><h3>S++ Community</h3><p>Write, compile, generate, test and run your own S++ in production with no metering and no account. One process can host several application domains and settle quanta in the same process. The generator is the one Enterprise uses, with every optimisation turned on. Formerly called the basic SDK; the source is at <a class="link-arrow" href="{GITHUB_BASIC}">github.com/lidonge/spp-basic</a> (to be renamed spp-community, with the old address redirecting).</p></div>
+<div class="card"><h3>S++ Community</h3><p>Write, compile, generate, test and run your own S++ in production with no metering and no account. One process can host several application domains and settle quanta in the same process. The generator is the one Enterprise uses, with supported optimisations selected in APP. Formerly called the basic SDK; the source is at <a class="link-arrow" href="{GITHUB_BASIC}">github.com/lidonge/spp-basic</a> (to be renamed spp-community, with the old address redirecting).</p></div>
 <div class="card"><h3>S++ Enterprise</h3><p>Enterprise provides multi-process routing, deployment generation and distributed transaction engines built on open-source Seata and DTM. For distributed quantum execution, use <a class="link-arrow" href="/product/qservice/">QService</a> in memory mode or Disk edition. Use TCC when each domain must keep its own database. The business SPP does not change when you move from Community to Enterprise. <a class="link-arrow" href="mailto:{SALES_EMAIL}">{SALES_EMAIL}</a></p></div>
 </div></div></section>
 
@@ -927,7 +914,7 @@ def patch_2612_1():
 <h3>Demos and book</h3>
 <ul>
 <li><strong>Demos.</strong> The bank-deposit and petstore demos no longer intercept quantum services, so they build on S++ Community without <code>allowQuantumIntercept</code>. Their tests use a single-caller harness, the demo APP files no longer use <code>concurrency: snapshot</code> (the version column is the default concurrency check), and the petstore APP uses <code>readCache</code> on its Person, Goods and Product tables.</li>
-<li><strong>Book.</strong> Appendix I now describes hosted collection bindings. Chapter 20 states that vote-mode amounts are fixed deltas or per-space evaluation, and that the compiler checks the conserved group only. Chapters 38 and 39 and the exchange demo guide state that the public exchange demo runs in memory mode and does not recover after a restart.</li>
+<li><strong>Book.</strong> Appendix I now describes hosted collection bindings. Chapter 20 states that vote-mode amounts are fixed deltas or per-space evaluation, and that the compiler checks the conserved group only. Chapters 38 and 39 describe the recorded exchange tests.</li>
 </ul>
 </div></section>'''
 
@@ -958,7 +945,7 @@ def patch_2612_2():
 <ul>
 <li><strong>Per-application access.</strong> Configure application IDs, bearer tokens and namespace allowlists with <code>qservice.boundary.apps</code>. The HTTPS endpoint can also require client certificates. The gateway scopes retries, receipt queries and linked reversals to the application ID, namespace and request key. Applications permitted in the same namespace can share its accounts.</li>
 <li><strong>Remote namespace admission.</strong> Each remote space identifies the space coordinator with mutual TLS and checks the namespace against the current membership table. A restricted space coordinator must supply an authorized namespace on business commands.</li>
-<li><strong>Upgrade.</strong> SpaceWire v7 requires upgrading the space coordinator and its remote spaces together. Use the standalone launcher with a fresh, empty group. An existing group requires restored registries and the same application IDs.</li>
+<li><strong>Upgrade.</strong> The 26.12.2 upgrade note applies to SpaceWire v7. Follow the protocol requirements of the version you deploy. For v7, upgrade the space coordinator and its remote spaces together. Use the standalone launcher with a fresh, empty group. An existing group requires restored registries and the same application IDs.</li>
 <li><strong>Book.</strong> Chapter 20 describes both dedicated space coordinators and the shared gateway.</li>
 </ul>
 <p class="table-note"><a class="link-arrow" href="/articles/whats-new-26-12-2/">What&rsquo;s new in 26.12.2</a> &middot; <a class="link-arrow" href="/product/qservice/#space-coordinator">QService deployment options</a></p>
@@ -985,16 +972,16 @@ def release_2612():
 {patch_2612_1()}
 
 <section class="band"><div class="wrap"><p class="kicker">Editions</p><h2>Two editions, one release.</h2>
-<p class="section-intro">26.12 is the first release with the two edition names: <strong>S++ Community</strong> (open source, formerly called the basic SDK) and <strong>S++ Enterprise</strong> (commercial). The Enterprise edition provides distributed deployment and transaction coordination. Distributed quantum execution uses QService in memory mode or Disk edition, or TCC when each domain must keep its own database. The compiler stays whole and fully optimised in Community.</p>
+<p class="section-intro">26.12 is the first release with the two edition names: <strong>S++ Community</strong> (open source, formerly called the basic SDK) and <strong>S++ Enterprise</strong> (commercial). The Enterprise edition provides distributed deployment and transaction coordination. Distributed quantum execution uses QService in memory mode or Disk edition, or TCC when each domain must keep its own database. Community includes the compiler and local runtime.</p>
 {editions_table()}
 <p class="table-note"><a class="link-arrow" href="/editions/">More about the editions</a></p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Targets</p><h2>S++ is the source; Spring Boot and TypeScript are targets.</h2>
-<p class="section-intro"><code>spp build --target spring-mybatis</code> and <code>--target ts-nest</code> emit a standalone Spring Boot and MyBatis project or a standalone NestJS and Kysely project from the unchanged S++ source, with the <code>.spptest</code> cases translated to JUnit or Vitest. Neither needs an S++ runtime library. Community runs them in one process with LOCAL transactions; distributed deployment is Enterprise. See <a class="link-arrow" href="/product/#targets">Emit targets</a> and <a class="link-arrow" href="/articles/whats-new-26-12/">What&rsquo;s new in 26.12</a>.</p></div></section>
+<p class="section-intro"><code>spp build --target spring-mybatis --out out/spring</code> and <code>spp build --target ts-nest --out out/nest</code> emit a standalone Spring Boot and MyBatis project or a standalone NestJS and Kysely project from the unchanged S++ source, with the <code>.spptest</code> cases translated to JUnit or Vitest. These two targets emit standalone projects. Supply <code>--source</code> and <code>--tests</code> for your project as needed. Community runs them in one process with LOCAL transactions; distributed deployment is Enterprise. See <a class="link-arrow" href="/product/#targets">Emit targets</a> and <a class="link-arrow" href="/articles/whats-new-26-12/">What&rsquo;s new in 26.12</a>.</p></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Language</p><h2>Text operators.</h2>
 <p class="section-intro">SPP has no string functions. 26.12 adds a small set of operators for text, available in both editions in calculations, checks and scenario conditions.</p>
-{string_operator_table()}
+{string_operator_table(include_case=False)}
 <p class="table-note">Write <code>s&lt;i&gt; == t</code> with spaces: the lexer reads <code>&gt;=</code> and <code>==</code> greedily, so <code>s&lt;i&gt;==t</code> is a syntax error. Full rules: <a class="link-arrow" href="/reference/string-operators/">String operators reference</a>.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Language</p><h2>Set and filter operators.</h2>
@@ -1032,7 +1019,7 @@ def release_2612():
 <section class="band"><div class="wrap"><p class="kicker">Versioning</p><h2>How releases are named.</h2>
 <ul>
 <li>Version numbers are YY.MM.patch and shared by the compiler, both runtimes, the Enterprise modules and the website. Artifacts and tags use numbers only, for example 26.12.0 and 26.12.1.</li>
-<li>Patch releases contain fixes only and keep the codename.</li>
+<li>Patch releases may include fixes and deployment updates. They keep the codename.</li>
 <li>The .12 release each year is LTS. Enterprise LTS support: 24 months. Other releases are supported until the next release.</li>
 <li>Codenames are bright stars in alphabetical order: Altair, then Bellatrix, Capella and so on.</li>
 <li>The language specification is versioned separately as S++ Language 1.x; the release notes state which version a release implements. 26.12 implements <strong>S++ Language 1.0</strong>, the first versioned language release.</li>
@@ -1053,7 +1040,7 @@ def releases_index():
             patch_rows += f'<tr><th scope="row"><a class="link-arrow" href="/releases/26.12/#26-12-{patch}">26.12.{patch}</a></th><td>Altair (patch)</td><td><span class="badge badge-live">Released {patch_date}</span></td></tr>'
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Releases</p><h1>S++ releases.</h1>
-<p class="lead">Versions are YY.MM.patch and shared by both editions. Each feature release has a star codename; the December release is LTS.</p></div></section>
+<p class="lead">Selected Altair release notes. Versions are YY.MM.patch and shared by both editions. Each feature release has a star codename; the December release is LTS.</p></div></section>
 <section class="band"><div class="wrap"><div class="table-wrap" role="region" aria-label="Releases" tabindex="0"><table>
 <thead><tr><th scope="col">Version</th><th scope="col">Codename</th><th scope="col">Status</th></tr></thead>
 <tbody>{patch_rows}<tr><th scope="row"><a class="link-arrow" href="/releases/26.12/">26.12</a></th><td>Altair (LTS)</td><td>{badge}</td></tr></tbody></table></div>
@@ -1100,9 +1087,9 @@ def get_started():
 <article class="card"><h3>The book</h3><p>The English book on business modelling, language mechanisms and engineering practice.</p><p><a class="link-arrow" href="/book/">Read the book</a></p></article>
 <article class="card"><h3>Tutorial and SDK manuals</h3><p>A first scenario, then the user guide and technical services.</p><p><a class="link-arrow" href="/tutorial/">Tutorial</a> &middot; <a class="link-arrow" href="/sdk/">SDK manuals</a></p></article>
 </div></div></section>
-{video_section('Video', 'A first lesson, in under a minute.', 'The first short lesson of the SEVEN LINES series: entity facts, technical identity and versioning in S++.', ['SL01'], ' band-white')}
+{video_section('Video', 'A first lesson.', 'The first short lesson of the SEVEN LINES series: entity facts, technical identity and versioning in S++.', ['SL01'], ' band-white')}
 {cta_band('Need help getting started?', 'Write to us and we will point you to the right material.')}'''
-    return document('Get started | S++ (ServPP)', 'Install S++ Community with JDK 25, build from source, or explore the guide, book and SDK manuals.', body, 'get-started')
+    return document('Get started | S++ (ServPP)', 'Install S++ Community with Temurin JDK 25 on Linux, build from source, or explore the guide, book and SDK manuals.', body, 'get-started')
 
 
 def partner_terms():
@@ -1190,13 +1177,13 @@ def contact():
 def credit_card_bian():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Open credit card platform</p><h1>BIAN 14.0 mapping table.</h1>
-<p class="lead">The 26.12 release-review assessment of the open credit card platform, with the S++ source behind each row. The project repository tracks the current assessment.</p>
+<p class="lead">The release-review table is pinned to db208ae. At 79f6e73, the authors assess 35 BIAN 14.0 service domains as 8 full, 19 partial and 8 uncovered. This is a self-assessment.</p>
 <div class="btn-row"><a class="btn btn-primary" href="{GITHUB_CREDIT_CARD}/blob/main/docs/bian-mapping.md">Current assessment on GitHub</a><a class="btn btn-outline" href="/credit-card/">Credit card platform</a></div></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Read this first</p><h2>Self-assessment, not certification.</h2>
 <p class="section-intro">This table is a self-assessment by the authors of the S++ Open Credit Card Platform. It is not a BIAN certification, assessment or endorsement, and it implies no affiliation with or membership of BIAN. BIAN logos are not used.</p>
 <p class="section-intro">"Mapped to BIAN Service Landscape 14.0" means only that our domains and services were named and scoped against the BIAN service domains, control records and behaviour qualifiers published in the public BIAN 14.0 OpenAPI files. The official definitions are at <a href="https://bian.org">bian.org</a> and in the <a href="https://github.com/bian-official/public">bian-official/public</a> repository (release 14.0.0). BIAN is a trademark of its owner.</p>
-<p class="section-intro">Coverage is judged by us, against the issuer-side credit card scope only (acquiring, terminals, switching and network operation are out of scope), and each row cites the S++ source it rests on. Only features merged on <code>main</code> are listed.</p>
+<p class="section-intro">Coverage is judged by us, against the issuer-side credit card scope only (acquiring, terminals, switching and network operation are out of scope), and each row cites the S++ source it rests on. The rows below describe the release-review snapshot.</p>
 <h3>Coverage terms</h3><ul><li><strong>full</strong>: Every issuer-side behaviour qualifier we list for the service domain is built, with S++ source and native tests. Items marked out of scope for an external system are not counted against it.</li><li><strong>partial</strong>: S++ source exists, but part of the service domain is not built, is an adapter interface only, or is limited to one use case.</li><li><strong>not covered</strong>: No S++ implementation in this repository. An adapter interface declaration alone does not count as coverage.</li></ul></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Mapping</p><h2>35 service domains.</h2>
@@ -1249,17 +1236,17 @@ def credit_card():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Open source &middot; Apache-2.0</p><h1>An open credit card platform. S++ is the requirement.</h1>
 <p class="lead">An issuer-side credit card platform written in S++ and mapped to BIAN 14.0. There is no separate rule catalogue to keep in step with the code: the S++ sources are the requirements, concise enough for a business reviewer to read. S++ is the language of value, and this is what it looks like in a regulated, value-moving industry.</p>
-<div class="btn-row"><a class="btn btn-primary" href="{GITHUB_CREDIT_CARD}">spp-credit-card on GitHub</a><a class="btn btn-outline" href="{CC_SANDBOX}">Try the live API sandbox</a><a class="btn btn-outline" href="/demos/credit-card/">Read the walkthrough</a><a class="btn btn-outline" href="/get-started/">Get S++ Community</a></div></div></section>
+<div class="btn-row"><a class="btn btn-primary" href="{GITHUB_CREDIT_CARD}">spp-credit-card on GitHub</a><a class="btn btn-outline" href="{CC_SANDBOX}">Open the API sandbox</a><a class="btn btn-outline" href="/demos/credit-card/">Read the walkthrough</a><a class="btn btn-outline" href="/get-started/">Get S++ Community</a></div></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Status</p><h2>Runs today on S++ Community.</h2>
 <div class="grid grid-3">
-<div class="card"><div class="stat">630</div><p class="stat-label">S++ test cases, all passing on the native runtime, on Spring Boot with MyBatis and on TypeScript (NestJS and Kysely)</p></div>
+<div class="card"><div class="stat">635</div><p class="stat-label">reported passing test cases per target at 79f6e73 on the native runtime, on Spring Boot with MyBatis and on TypeScript (NestJS and Kysely)</p></div>
 <div class="card"><div class="stat">BIAN 14.0</div><p class="stat-label">service landscape; Card Transaction Tracking replaces the earlier Credit Card Position Keeping domain</p></div>
 <div class="card"><div class="stat">Apache-2.0</div><p class="stat-label">licence; third-party sources keep their own, listed in the licence register</p></div></div>
-<p class="section-intro" style="margin-top:24px">Runs today on S++ Community: 24 domain packages and 229 scenarios compile on all three targets. The project reports 630 test cases across 62 files, all passing on native Java, Spring Boot with MyBatis (H2) and TypeScript on NestJS and Kysely (Node 22, PostgreSQL 16), with zero failures or skips. The S++ Enterprise deployment is planned, not yet available.</p></div></section>
+<p class="section-intro" style="margin-top:24px">At 79f6e73, the Community credit card project contains 24 domain packages and 230 scenarios. Its repository reports 635 passing cases from 62 test files on each of native Java, Spring Boot with MyBatis and TypeScript with PostgreSQL. The Enterprise adapter package is separate.</p></div></section>
 
-<section class="band band-white"><div class="wrap"><p class="kicker">Live sandbox</p><h2>Call the platform from your browser.</h2>
-<p class="section-intro">The sandbox runs the generated Spring Boot service with its OpenAPI description. Pick an operation, click <strong>Fill with AI</strong> to get a request that points at the demo records, then <strong>Execute</strong>. The data is demo data only and is reset every day at 03:00 UTC, so a one-time operation (activating a card, reversing a demo transaction) may already have been used until the next reset.</p>
+<section class="band band-white"><div class="wrap"><p class="kicker">API sandbox</p><h2>Call the platform from your browser.</h2>
+<p class="section-intro">Open Swagger UI to inspect and try the sandbox operations. <strong>Fill with AI</strong> requires a configured gateway. Shared demo data may already have changed.</p>
 <div class="btn-row"><a class="btn btn-dark" href="{CC_SANDBOX}">Open the API sandbox</a></div></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Scope</p><h2>Issuer side, end to end.</h2>
@@ -1268,15 +1255,15 @@ def credit_card():
 <li><strong>Credit and money.</strong> The credit line and the money are separate conservation spaces. Authorization hold, release, posting, payment, fees and interest are transfers in those spaces, and a reversal is the reverse transfer.</li>
 <li><strong>Rule sources.</strong> The public AWS CardDemo (Apache-2.0), already converted to S++ (<a href="/demos/#carddemo">CardDemo evidence</a>), Apache Fineract concepts, and US Regulation Z (12 CFR 1026) with the Credit CARD Act, designed from the regulation text.</li>
 <li>Deliberate departures from CardDemo behaviour are documented in the repository.</li>
-<li><strong>BIAN 14.0 mapping.</strong> The project maintains a <a href="{GITHUB_CREDIT_CARD}/blob/main/docs/bian-mapping.md">self-assessment against 35 BIAN service domains</a>. The <a href="/credit-card/bian-mapping/">release-review assessment</a> records the earlier coverage.</li></ul>
+<li><strong>BIAN 14.0 mapping.</strong> The project maintains a <a href="{GITHUB_CREDIT_CARD}/blob/main/docs/bian-mapping.md">self-assessment against 35 BIAN service domains</a>. The <a href="/credit-card/bian-mapping/">release-review assessment at db208ae</a> records the earlier coverage.</li></ul>
 <div class="btn-row"><a class="btn btn-dark" href="{GITHUB_CREDIT_CARD}">Browse the source</a><a class="btn btn-outline" href="/product/">The language</a><a class="btn btn-outline" href="/editions/">Editions</a></div></div></section>
 {video_section('Video', 'Postings across business domains.', 'How S++ keeps postings consistent when a card repayment crosses business domains. The platform is mapped to BIAN Service Landscape 14.0 (a self-assessment, not a certification).', ['BIAN-01'], ' band-white')}
 {banking_band()}
 {cta_band('Build on it, or talk to us.', 'Use the platform as a reference, contribute, or ask how S++ Enterprise fits a card issuer.')}'''
-    return document('Open credit card platform | S++ (ServPP)', 'An open-source, Apache-2.0 issuer-side credit card platform written in S++ and mapped to BIAN 14.0. S++ is the requirement: 24 domain packages and 229 scenarios, with 630 tests passing on the native, Spring Boot with MyBatis and TypeScript targets.', body, 'credit-card')
+    return document('Open credit card platform | S++ (ServPP)', 'An open-source, Apache-2.0 issuer-side credit card platform written in S++ and mapped to BIAN 14.0. S++ is the requirement: 24 domain packages and 230 scenarios, with 635 tests reported passing at 79f6e73 on the native, Spring Boot with MyBatis and TypeScript targets.', body, 'credit-card')
 
 
-def string_operator_table():
+def string_operator_table(*, include_case=True):
     rows = [
         ('<code>a + b</code>', 'Concatenation. One side is text; the other may be text, a number or a character. Numbers convert as in Java (a decimal keeps its scale and may print as <code>1E+3</code>).', 'null joins as empty text'),
         ('<code>a ~= b</code>', 'Equality with ASCII letters A&ndash;Z compared case-insensitively; everything else as <code>==</code>.', 'as <code>==</code>'),
@@ -1288,6 +1275,8 @@ def string_operator_table():
         ('<code>s&lt;i&gt;</code>, <code>s&lt;i:j&gt;</code>, <code>s&lt;i:&gt;</code>, <code>s&lt;:j&gt;</code>', 'One character, or the part from i up to (not including) j, a suffix or a prefix. Zero-based, in code points; the result is text.', 'out of range rejects with <code>SPP_TEXT_RANGE</code>'),
         ('<code>a in b</code>', 'If b is text: a is part of b. If b is an array of numbers, text, characters or enum values: a is a member (numbers compare by value).', 'null text is empty; a null array has no members'),
     ]
+    if not include_case:
+        rows = [row for row in rows if 's.lower' not in row[0]]
     body = ''.join(f'<tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>' for a, b, c in rows)
     return ('<div class="table-wrap" role="region" aria-label="S++ text operators" tabindex="0"><table>'
             '<thead><tr><th scope="col">Operator</th><th scope="col">Meaning</th><th scope="col">null and errors</th></tr></thead>'
@@ -1309,7 +1298,7 @@ atomic calculate applyPercentage(Pct) { pct.amount = (pct.base * #pct.text / 100
 def string_operators():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Language reference</p><h1>String operators.</h1>
-<p class="lead">SPP has no string functions. Text is handled with a few operators, defined here. They are part of S++ Language 1.0, implemented from release 26.12, and are available in S++ Community and S++ Enterprise alike.</p></div></section>
+<p class="lead">Current Community main supports ASCII case conversion with <code>s.lower</code> and <code>s.upper</code>. Unicode case folding and locale-sensitive formatting are outside these operators.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Operators</p><h2>The operators and their rules.</h2>
 {string_operator_table()}
@@ -1336,7 +1325,7 @@ def string_operators():
 <li><code>SPP_TEXT_NUMBER_UNGUARDED</code> warns when <code>#s</code> is used without an <code>s.isDigital</code> guard.</li>
 <li><code>SPP_TEXT_DECIMAL_CONCAT</code> warns when a decimal is joined into text; format amounts for people in APP instead.</li>
 <li>The older named functions <code>isAsciiDigits</code> and <code>parseUnsignedInteger</code> are retired; use <code>s.isDigital</code> and <code>#s</code>.</li>
-<li>Not provided: split, trim, upper and lower case, blank tests, regular expressions, formatting and full Unicode case folding. Display formatting belongs in APP.</li>
+<li>Not provided: split, trim, blank tests, regular expressions, formatting and full Unicode case folding. Display formatting belongs in APP.</li>
 </ul>
 <div class="btn-row"><a class="btn btn-dark" href="/releases/26.12/">Release notes: S++ 26.12</a><a class="btn btn-outline" href="/tutorial/">Tutorial</a><a class="btn btn-outline" href="/guide/">Language guide</a></div></div></section>'''
     return document('String operators | S++ language reference', 'Reference for the S++ text operators: concatenation, case-insensitive equality, text to decimal, substrings, membership, length and digit tests.', body, 'resources')
@@ -1418,7 +1407,7 @@ def set_operators():
     table = ''.join(f'<tr><th scope="row">{a}</th><td>{b}</td></tr>' for a, b in rows)
     body = f"""
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Language reference</p><h1>Set and filter operators.</h1>
-<p class="lead">Membership in a constant set, filters over arrays, projections and exact aggregates are expressions, not loops. A chain of filter and member compiles to one loop with no intermediate array. They are part of S++ Language 1.0, implemented from release 26.12, in S++ Community and S++ Enterprise alike.</p></div></section>
+<p class="lead">Membership in a constant set, filters over arrays, projections and exact aggregates are expressions, not loops. A filter can be combined with a projection and an aggregate in one expression. They are part of S++ Language 1.0, implemented from release 26.12, in S++ Community and S++ Enterprise alike.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Operators</p><h2>The forms and their rules.</h2>
 <div class="table-wrap" role="region" aria-label="S++ set and filter operators" tabindex="0"><table>
@@ -1469,7 +1458,8 @@ SNIPPET_COBOL_LIMIT = '''COMPUTE WS-TEMP-BAL = ACCT-CURR-CYC-CREDIT
                     - ACCT-CURR-CYC-DEBIT
                     + DALYTRAN-AMT'''
 
-SNIPPET_SPP_LIMIT = '''long exposure = (postingFacts.cycleCredit - postingFacts.cycleDebit + postingFacts.amount) % CATEGORY_MODULUS;
+SNIPPET_SPP_LIMIT = '''long categoryModulus = DisplayBase * 100;
+long exposure = (postingFacts.cycleCredit - postingFacts.cycleDebit + postingFacts.amount) % categoryModulus;
 if (postingFacts.expired) {
     postingPlan.outcome = PostingOutcome.EXPIRED;
 } else if (exposure > postingFacts.creditLimit) {
@@ -1487,12 +1477,11 @@ atomic calculate accrue(AccrualBasis, AccrualResult) {
     accrualResult.qualifiedUnits = accrualBasis.amount / accrualBasis.unit;
 }'''
 
-SNIPPET_ADMIN_MENU = '''atomic calculate assessAdminMenuOption(AdminMenuOption, MenuOptionResult) {
-    if (adminMenuOption.option < 1 || adminMenuOption.option > ADMIN_MENU_OPTION_COUNT) {
-        menuOptionResult.outcome = MenuOptionOutcome.INVALID;
-    } else {
-        menuOptionResult.outcome = MenuOptionOutcome.ACCEPTED;
-    }
+SNIPPET_ADMIN_MENU = '''const int AdminMenuOptionCount = 6;
+
+atomic calculate assessAdminMenuOption(AdminMenuOption, MenuOptionResult) {
+    menuOptionResult.outcome = adminMenuOption.option < 1 || adminMenuOption.option > AdminMenuOptionCount
+        ? MenuOptionOutcome.INVALID : MenuOptionOutcome.ACCEPTED;
 }'''
 
 SNIPPET_PHY_JDBC = '''repository journalRecords {
@@ -1540,7 +1529,7 @@ def cobol_developer_shortage():
 def cobol_to_java():
     faq_items = [
         ('COBOL to Java conversion tool open source: is there one?',
-         'Not as a standalone COBOL converter. S++ Community is open source (Apache-2.0): the full compiler that generates Java from S++, the single-process runtime, <code>.spptest</code> tests and difftest, with no account and no licence checks. The COBOL conversion toolkit itself is part of conversion projects and is not published or sold separately. The converted CardDemo and GENAPP samples, with their source and difftest evidence, are public.'),
+         'Not as a standalone COBOL converter. S++ Community is open source (Apache-2.0): the full compiler that generates Java from S++, the single-process runtime, <code>.spptest</code> tests and trace comparison, with no account and no licence checks. The COBOL conversion toolkit itself is part of conversion projects and is not published or sold separately. The converted CardDemo and GENAPP samples, with their source and difftest evidence, are public.'),
         ('Is S++ a COBOL to Java converter, and how is it different from a line-by-line one?',
          'It converts COBOL, but we do not translate line by line. The business rules of each COBOL program are rewritten as S++ business code, and the S++ compiler generates the Java. Technical access (files, SQL, CICS) is declared separately in APP and PHY files, so it does not clutter the business code.'),
         ('What is the COBOL to Java migration approach?',
@@ -1578,11 +1567,11 @@ def cobol_to_java():
 <thead><tr><th scope="col">Public sample</th><th scope="col" class="num">COBOL lines</th><th scope="col" class="num">S++ lines</th></tr></thead>
 <tbody>
 <tr><th scope="row">CardDemo CBTRN02C (daily posting)</th><td class="num">731</td><td class="num">102</td></tr>
-<tr><th scope="row">CardDemo COADM01C (admin menu)</th><td class="num">288</td><td class="num">17</td></tr>
-<tr><th scope="row">GENAPP, all 31 programs</th><td class="num">8,982</td><td class="num">850</td></tr>
+<tr><th scope="row">CardDemo COADM01C (admin menu)</th><td class="num">288</td><td class="num">14</td></tr>
+<tr><th scope="row">GENAPP, all 31 programs</th><td class="num">8,982</td><td class="num">781</td></tr>
 </tbody></table></div>
 
-<p class="table-note">Physical lines, whole COBOL files against the corresponding S++ files. GENAPP also has 73 shared S++ lines, 7 APP lines, 58 lines of message resources and 77 lines of counter and queue configuration; the Java adapter and test harness used during migration are counted separately. Line counts describe these samples only.</p></div></section>
+<p class="table-note">The original inventories contain 30,175 COBOL lines for CardDemo and 8,982 for GENAPP. At b63a5bc, the corresponding S++ directories contain 3,820 physical lines in 41 files and 781 in 33 files respectively. GENAPP includes 70 shared lines. Counts exclude adapters and deployment files.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Proof</p><h2>Our COBOL to Java migration approach: how equivalence is shown.</h2>
 <p class="section-intro">Difftest runs the original COBOL and the converted S++ on the same cases. It compares outputs, records, COMMAREA bytes and abend codes, and every difference is classified as intentional, converter defect, approved, or environment limit. We export supported comparisons as S++ regression tests and report gaps in coverage. The evidence table lists coverage by system. S++ Exchange reports replay checkpoints.</p>
@@ -1591,7 +1580,7 @@ def cobol_to_java():
 <div class="card"><h3>IBM GENAPP (EPL-2.0)</h3><p>All 31 programs converted. 746 compared operations (714 cases and four 8-step lifecycles), 0 differences. Each comparison covers the full 32,500-byte COMMAREA, the abend code and the database tables. <a class="link-arrow" href="/demos/#genapp">Live demo</a></p></div>
 </div>
 
-<p class="table-note">What is not yet shown: z/OS EBCDIC bytes, real Db2 locking behaviour, CICS region scheduling and performance are left to the target environment. IMS DL/I programs are delivered as rule specifications. Per-program data and downloads: <a class="link-arrow" href="/performance/">performance and test data</a>.</p>
+<p class="table-note">What is not yet shown: z/OS EBCDIC bytes, real Db2 locking behaviour, CICS region scheduling and performance are left to the target environment. CardDemo uses an IMS call shim. Native IMS DL/I execution remains unverified. Per-program data and downloads: <a class="link-arrow" href="/performance/">performance and test data</a>.</p>
 
 </div></section>
 
@@ -1600,18 +1589,18 @@ def cobol_to_java():
 <div class="card"><h3>Decimals and rounding</h3><p>In S++ the precision, scale and rounding mode are declared on the result, and ordinary division is used in the calculation. If a calculation may lose digits and no mode is declared, the compiler warns and uses <code>DOWN</code>.</p>
 {code(SNIPPET_ROUNDING)}
 
-<p>Legacy width behaviour is kept and then tested: a COMPUTE into an 11-digit field, interest truncated to cents per category, and a value of 32,348 truncated to 2,348 in an S9(4) COMP field under IBM&rsquo;s default TRUNC(STD) are all reproduced and compared with the original.</p>
+<p>The CardDemo posting example checks the receiving width of an 11-digit field. Validate other width and rounding rules against the source program.</p>
 
 </div>
 <div class="card"><h3>Copybooks and record layouts</h3><p>The conversion toolkit handles copybooks including <code>COPY REPLACING</code>, <code>REDEFINES</code>, <code>OCCURS</code> and level-88 conditions, in fixed and variable source formats, and follows <code>CALL</code> chains.</p>
 
-<p>Fixed-length layouts stay at the technical boundary. CardDemo has 62 copybooks and its indexed files map to them record by record (for example the 300-byte account file to CVACT01Y); GENAPP has 13. The business layer works on roles and enums, and difftest compares the fixed-length bytes.</p>
+<p>Fixed-length layouts stay at the technical boundary. The CardDemo inventory lists 62 copybooks. The 44 converted programs use 59. The business layer works on roles and enums, and difftest compares the fixed-length bytes.</p>
 
 </div>
 </div></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Open edition</p><h2>COBOL to Java conversion tool open source: what is open and what is not.</h2>
-<p class="section-intro">S++ Community is Apache-2.0: the compiler that generates the Java, the runtime, <code>.spptest</code> and difftest tools. You can write, compile, test and run your own S++ in production with no metering. The COBOL conversion toolkit is part of conversion projects and is not published or sold separately. See <a class="link-arrow" href="/editions/">Community and Enterprise</a>.</p>
+<p class="section-intro">S++ Community is Apache-2.0: the compiler that generates the Java, the runtime, <code>.spptest</code> and trace comparison tools. You can write, compile, test and run your own S++ in production with no metering. The COBOL conversion toolkit is part of conversion projects and is not published or sold separately. See <a class="link-arrow" href="/editions/">Community and Enterprise</a>.</p>
 
 </div></section>
 
@@ -1626,7 +1615,7 @@ def cobol_to_java():
 {related('cobol')}
 {cta_band('Have COBOL to convert?', 'Tell us the size and constraints. We will explain how verifiable conversion would run on your own machines.')}'''
     return document('COBOL to Java Conversion Tool, Verified by Difftest | S++',
-                    'COBOL to Java conversion tool: a COBOL to Java converter that turns business rules into concise S++, generates Java and proves the same behaviour by difftest. Open source COBOL to Java conversion tool question answered: S++ Community.',
+                    'COBOL to Java conversion tool: a COBOL to Java converter that turns business rules into concise S++, generates Java and compares the recorded outputs. Open source COBOL to Java conversion tool question answered: S++ Community.',
                     body, 'conversion', faq_head)
 
 
@@ -1655,7 +1644,7 @@ def ai_legacy_migration():
 <section class="band"><div class="wrap"><p class="kicker">Reliability</p><h2>Can AI convert COBOL? Legacy code migration using AI, tested.</h2>
 <p class="section-intro">Not by itself, and our own conversions show why. On the public AWS CardDemo, drafts from the specialised drafting model often adopted the right validation order and branches, but the final code needed correction by a lead: fixed-width amount rules, zero-interest journal entries and group accumulation in the posting and interest jobs. Some drafts were not usable. The draft for the account-update transaction mixed in Java, used the wrong state and area-code tables, and was rewritten. The drafts for the transaction-type maintenance and user-directory programs were also rewritten.</p>
 
-<p>A draft that compiles is not a draft that behaves. On the paragraph-translation measure we track, about 74% compile first time with best-of-N and gates. That number says nothing about behaviour, which is why the gates go further than compilation.</p>
+<p>A draft that compiles is not a draft that behaves, which is why the gates go further than compilation.</p>
 
 </div></section>
 
@@ -1663,16 +1652,16 @@ def ai_legacy_migration():
 <div class="table-wrap" role="region" aria-label="Where COBOL conversions break" tabindex="0"><table>
 <thead><tr><th scope="col">Area</th><th scope="col">What the original actually does (public samples)</th></tr></thead>
 <tbody>
-<tr><th scope="row">Decimal arithmetic</th><td>A COMPUTE lands in an 11-digit field before the limit comparison. A banking sample does S9(10)V99 arithmetic without ON SIZE ERROR, so a debit of 0.01 on -9,999,999,999.99 wraps to 0.00 and is accepted. A 32,348 result is cut to 2,348 in an S9(4) COMP field.</td></tr>
+<tr><th scope="row">Decimal arithmetic</th><td>The CardDemo posting job uses an 11-digit receiving field before the limit comparison.</td></tr>
 <tr><th scope="row">State and control flow</th><td>At end of file, the interest job rewrites its loop marker, so the last account group is written but not carried forward. The daily report adds the last amount again on the EOF iteration. A menu program indexes its table with an invalid option after reporting it.</td></tr>
 <tr><th scope="row">File and database I/O</th><td>A failed duplicate write still leaves the earlier balance change in place. Db2 host values with no indicator, VARCHAR padding, cursor limits and SQLCODE values all change visible results. Record layouts are fixed-length bytes.</td></tr>
-<tr><th scope="row">CICS</th><td>COMMAREA contents, abend codes, RESP values and queue behaviour are part of the observable result, not just the screen text. Commands such as GET CONTAINER and WRITEQ NOSUSPEND needed converter work before they could be compared.</td></tr>
+<tr><th scope="row">CICS</th><td>COMMAREA contents, abend codes, RESP values and queue behaviour are part of the observable result, not just the screen text. The GENAPP fixture compares COMMAREA bytes and abend codes.</td></tr>
 </tbody></table></div>
 
 <p class="table-note">An LLM reading this code tends to normalise exactly these behaviours, or to fix them. The conversion has to reproduce them, or classify the departure on purpose.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Difftest</p><h2>How the oracle catches errors.</h2>
-<p class="section-intro">The original runs on the same synthetic cases as the converted code. For CardDemo the original COBOL runs under GnuCOBOL, and the Db2 programs run against PostgreSQL through an embedded-SQL precompiler. For GENAPP the original runs as Java generated by our conversion toolkit. The comparison covers outputs, records, COMMAREA, abend codes and database rows.</p>
+<p class="section-intro">CardDemo used GnuCOBOL, with OCESQL and PostgreSQL for Db2 cases. GENAPP used a Java translation of the COBOL as its oracle.</p>
 <ul>
 <li><strong>Differences are classified, not hidden.</strong> Each is intentional, a converter defect, approved, or an environment limit. In one case the original program crashes on an out-of-range menu index; the oracle copy guards it, and S++ returns an invalid-option result.</li>
 <li><strong>The oracle is checked too.</strong> On GENAPP the comparison exposed two converter defects: a ten-digit number overflowing a nine-digit COMP field, and a numeric status compared with the text 00. Both were fixed so the oracle follows COBOL semantics.</li>
@@ -1694,7 +1683,7 @@ def ai_legacy_migration():
 <section class="band"><div class="wrap"><p class="kicker">Limits</p><h2>COBOL modernization with AI: what we do not claim.</h2>
 <ul><li>The oracle is GnuCOBOL or toolkit-generated Java on Linux, not a z/OS system. EBCDIC bytes, real Db2 locking and CICS region scheduling are not covered by these results.</li>
 <li>One date-validation module is checked against a compatibility shim, not against IBM Language Environment.</li>
-<li>Three CardDemo IMS programs are delivered as specifications, not converted code.</li></ul>
+<li>CardDemo uses an IMS call shim. Native IMS DL/I execution remains unverified.</li></ul>
 
 <div class="btn-row"><a class="btn btn-dark" href="/conversion/">Conversion method</a><a class="btn btn-outline" href="/demos/">Live demos</a></div></div></section>
 {faq_body}
@@ -1718,7 +1707,7 @@ def cics_db2_migration():
         ('How do you verify CICS and Db2 behaviour?',
          'The original runs on the same cases and the results are compared: business response, COMMAREA and the database rows after each run. CardDemo and GENAPP show 0 differences over 3,558 cases and 746 operations.'),
         ('Is IMS supported?',
-         'Not yet. IMS DL/I programs are delivered as rule specifications, as with three CardDemo programs.'),
+         'CardDemo uses an IMS call shim. Native IMS DL/I execution remains unverified.'),
     ]
     faq_body, faq_head = faq_section(faq_items)
     body = f'''
@@ -1743,14 +1732,14 @@ def cics_db2_migration():
 </div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">What the S++ looks like</p><h2>Rules in SPP, access in APP and PHY.</h2>
-<div class="split"><div>{code(SNIPPET_ADMIN_MENU, 'SPP: CardDemo COADM01C (17 S++ lines, 288 COBOL lines)')}</div>
+<div class="split"><div>{code(SNIPPET_ADMIN_MENU, 'SPP: CardDemo COADM01C (14 S++ lines, 288 COBOL lines)')}</div>
 <div>{code(SNIPPET_PHY_JDBC, 'PHY: the demo repository on JDBC')}</div></div>
 
 <p class="table-note">The same SPP runs unchanged when the PHY changes. See the <a class="link-arrow" href="/product/">language overview</a>.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Worked examples</p><h2>CardDemo and GENAPP.</h2>
 <div class="grid grid-2">
-<div class="card"><h3>AWS CardDemo (Apache-2.0)</h3><p>A public credit-card sample with batch jobs, CICS online transactions and Db2. 44 programs converted: core batch jobs, CICS online flows, Db2 and IMS programs. Three Db2 programs (transaction-type browse and maintenance, and authorization fraud persistence) went through 108 cases and 354 program calls with 0 differences; for example the browse program is 2,098 COBOL lines and 382 S++ lines. 3,558 cases in all, 0 differences. <a class="link-arrow" href="/demos/#carddemo">Demo</a></p></div>
+<div class="card"><h3>AWS CardDemo (Apache-2.0)</h3><p>A public credit-card sample with batch jobs, CICS online transactions and Db2. 44 programs converted: core batch jobs, CICS online flows, Db2 and IMS programs. Three Db2 programs (transaction-type browse and maintenance, and authorization fraud persistence) went through 108 cases and 354 program calls with 0 differences; for example the browse program is 2,098 COBOL lines and 369 S++ lines. 3,558 cases in all, 0 differences. <a class="link-arrow" href="/demos/#carddemo">Demo</a></p></div>
 <div class="card"><h3>IBM GENAPP (EPL-2.0)</h3><p>A public insurance sample over CICS, Db2 and VSAM: 31 COBOL programs, 8,982 lines, 500 EXEC CICS statements and 56 EXEC SQL statements. Customers and motor, house, endowment and commercial policies are converted, with 746 compared operations and 0 differences. <a class="link-arrow" href="/demos/#genapp">Demo</a></p></div>
 </div>
 
@@ -1759,17 +1748,17 @@ def cics_db2_migration():
 <section class="band band-white"><div class="wrap"><p class="kicker">Verification</p><h2>CICS migration: how CICS and Db2 behaviour is checked.</h2>
 <ul>
 <li><strong>Db2 programs:</strong> the original SQL runs under GnuCOBOL with an embedded-SQL precompiler against PostgreSQL. The comparison covers the business response, the COMMAREA and the table contents afterwards.</li>
-<li><strong>CICS programs:</strong> the toolkit is tried first on each online program. Where it stopped on a blocker, a GnuCOBOL fallback supplied the oracle. GENAPP ran on toolkit-generated Java.</li>
-<li><strong>GENAPP observation points:</strong> the full 32,500-byte COMMAREA, the abend code, seven business tables and two VSAM mirror tables, with each case in its own database schema.</li>
+<li><strong>CICS programs.</strong> CardDemo used GnuCOBOL, with OCESQL and PostgreSQL for Db2 cases. GENAPP used a Java translation of the COBOL as its oracle.</li>
+<li><strong>GENAPP observation points:</strong> the full 32,500-byte COMMAREA, the abend code, seven business tables and two VSAM mirror tables.</li>
 <li><strong>Defects are reproduced, not fixed silently:</strong> for example a stale revision on a motor policy update leaves the Db2 row alone while the VSAM record is rewritten.</li>
 </ul>
 
-<p class="table-note">Not covered: BMS screens, production Db2 concurrency and locking, z/OS EBCDIC bytes and CICS region scheduling. IMS DL/I programs are specifications only. See <a class="link-arrow" href="/product/testing/">testing and difftest</a> and <a class="link-arrow" href="/performance/">test data</a>.</p>
+<p class="table-note">Not covered: BMS screens, production Db2 concurrency and locking, z/OS EBCDIC bytes and CICS region scheduling. CardDemo uses an IMS call shim. Native IMS DL/I execution remains unverified. See <a class="link-arrow" href="/product/testing/">testing and difftest</a> and <a class="link-arrow" href="/performance/">test data</a>.</p>
 
 </div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Targets</p><h2>Db2 migration tool or not? Db2 to PostgreSQL migration and other target databases.</h2>
-<p class="section-intro">Persistence is declared in APP and PHY, so the business code does not name a database. This is not a Db2 migration tool for tables and data; it re-declares each converted program&rsquo;s access. The demos run on H2. The generated query binding is also tested against PostgreSQL 16, and APP query providers can be plain JDBC, jOOQ, MyBatis or a non-SQL store. We have not published a certified database matrix; tell us the database you need. S++ Community, the Apache-2.0 compiler and runtime, is enough to run converted code in a single process; see <a class="link-arrow" href="/editions/">editions</a>.</p>
+<p class="section-intro">Persistence is declared in APP and PHY, so the business code does not name a database. This is not a Db2 migration tool for tables and data; it re-declares each converted program&rsquo;s access. The comparison fixtures use H2 or PostgreSQL depending on the sample. We have not published a certified database matrix; tell us the database you need. S++ Community, the Apache-2.0 compiler and runtime, is enough to run converted code in a single process; see <a class="link-arrow" href="/editions/">editions</a>.</p>
 
 <div class="btn-row">{demo_buttons('/demo/genapp/', GENAPP_SOURCE, 'Try GENAPP', primary=False)}<a class="btn btn-dark" href="/conversion/">Conversion method</a></div></div></section>
 {faq_body}

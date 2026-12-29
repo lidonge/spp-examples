@@ -16,7 +16,7 @@ Bounds are the allowed ranges written at the call (`bounds { balance: [0, null];
 
 ## Scenario 2 — A Bound Instead of a Procedural Check
 
-**Claim:** balance-dependent limits are enforced at transfer time, so a read-then-transfer race cannot overdraw; a retry with the same request key returns the first result instead of moving value twice.
+**Claim:** balance-dependent limits are enforced at transfer time, so a read-then-transfer race cannot overdraw; the example checks a transfer identifier for duplicates.
 
 The public exchange demo adds a small credit-custody layer (Chapter 38). Its rules have identifiers such as CR002, CR007 and CR009. Rule CR007 says a user may move out at most what that user has moved in, net. The limit is a quantum position, not a computed check:
 
@@ -36,15 +36,15 @@ A move in transfers from the gateway's `mirror` into `allowance`; a move out tra
 
 **Claim:** rules such as matching and fees can execute inside QService next to the data; the order matching measurements use generated services; deployment does not change semantics.
 
-The order book is four quantum updates and two scheduled calculates in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. Generated order matching on one thread measured 1.56 million orders/s (JVM default G1: 880,000) on AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU, JDK 25, a cloud host with about ±20% variation, with no hand-written server code (Chapter 38 gives the table and its hardware line).
+The order book is four quantum updates and two scheduled calculates in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. See the matching and transfer benchmarks in Chapter 38 for the hardware, workload and measurement boundaries.
 
-The tables, raw files and test counts behind this chapter are published at <https://servpp.com/performance/>.
+The tables, comparison summaries and test counts behind this chapter are published at <https://servpp.com/performance/>.
 
 ## Scenario 4 — COBOL Paragraphs Collapse into One Calculate
 
 **Claim:** business rules live in one place, concise enough for reviewers to read line by line; redundancy is a defect.
 
-The CardDemo bill payment flow (572 COBOL lines) becomes 74 S++ lines; its decision chain is one calculate whose branch order is the original check order (Chapter 36). Field-by-field record moves, file-status handling and screen formatting leave the business code. Across the 44 published CardDemo programs, 30,175 COBOL lines and 10,467 copybook lines correspond to 2,527 lines of S++ logic and 1,128 lines of definitions; three listing programs share one 23-line file and two unload utilities one 12-line file. In GENAPP, 8,982 COBOL lines correspond to 850 lines of per-program S++, with storage still in a migration adapter.
+The CardDemo bill payment flow (572 COBOL lines) becomes 74 S++ lines; its decision chain is one calculate whose branch order is the original check order (Chapter 36). Field-by-field record moves, file-status handling and screen formatting leave the business code. Across the 44 published CardDemo programs, 30,175 COBOL lines and 10,467 copybook lines correspond to 3,820 physical lines of S++ in 41 files (adapters and deployment files excluded). In GENAPP, 8,982 COBOL lines correspond to 781 physical lines of S++ in 33 files, including 70 shared lines, with storage still in a migration adapter.
 
 **Does not cover:** effort or productivity. Physical lines measure what a reviewer must read, not how long the conversion took; APP/PHY configuration (268 lines in CardDemo) is counted separately.
 
@@ -62,11 +62,11 @@ An S++ Exchange cancellation moves the two entry legs back: the remaining goods 
 
 S++ Exchange slices 4 and 13 (Chapter 38) stop the writer JVM abruptly after committed trades. On reopening, the live book, order holds, wallet balances and retry markers are compared with the committed flow; a two-market test restores a common checkpoint and continues with cancellations. Slice 5 deletes the derived trade rows and rebuilds them from the reopened flow, comparing every field. In the hosted exchange demo, `kill -9` and restart leave balances, open orders and order ids identical.
 
-**Does not cover:** multi-space replica failure in these cases; the demo runs one space in memory mode and does not use the memory-mapped primary/follower mode (Chapter 20).
+**Does not cover:** multi-space replica failure in these cases; see Chapter 20 for the limits of each storage profile.
 
 ## Scenario 7 — The Old System as the Answer Key
 
-**Claim:** legacy code is converted verifiably, every difference is classified, and the delivery includes an S++ test suite that no longer needs the old system.
+**Claim:** We export supported comparisons as S++ regression tests and report any gaps in the export.
 
 CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. S++ Exchange shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
 
@@ -87,7 +87,7 @@ Each CardDemo program record states which parts of the model's draft were kept a
 |1 Several legs, one quantum update|One atomic command per transaction; all legs conserve|CardDemo CBTRN02C (76 cases); S++ Exchange trading replay|
 |2 Bound instead of check|No read-then-transfer race; no double debit on retry|S++ Exchange demo layer CR007, CR002, CR009 (public demo)|
 |3 Generated pushdown matching|Rule push-down into QService; generated order matching; same semantics on each deployment|S++ Exchange parity 32 cases / 129 checkpoints × 4 configurations; measurements in Chapter 38|
-|4 Paragraphs into one calculate|Rules in one reviewable place|CardDemo 2,527 + 1,128 S++ lines for 44 programs; GENAPP 850 lines for 31 programs|
+|4 Paragraphs into one calculate|Rules in one reviewable place|CardDemo 3,820 S++ lines for 44 programs; GENAPP 781 lines for 31 programs|
 |5 Reversal as transfers back|Money is never created or lost|Per-command conservation over 23,266 commands|
 |6 Crash and restart|Asynchronous space coordinator flow and recovery|S++ Exchange slices 4, 5, 13; demo `kill -9` restart|
 |7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo matched 3,558 cases and passed 4,404 native tests. GENAPP matched 746 operations.|

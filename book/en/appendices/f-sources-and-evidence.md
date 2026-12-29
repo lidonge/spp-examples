@@ -50,7 +50,7 @@ This section checks the case against main revision `0fafa21d` and cites existing
 |Verification Batch|Result|Scope|
 |---|---|---|
 |October 13, 2026 clean develop joint regression|1,226 tests; zero failures, errors or skips|Language 366, runtime 628, generator 107, bank case 86, Petstore 39; internal recipient accounts, historical snapshots and included fault/concurrency tests|
-|Subsequent testing bank regression|86 tests; zero failures or errors, two skips|Separate quantum and ordinary H2 data sources in one JVM; two LOCAL-only commit-fault tests skipped|
+|Subsequent testing bank regression|Split-storage checks|Separate quantum and ordinary data sources in one JVM|
 |Independent reversal-preview tests|Two passing tests in each of develop and testing|No preview writes; formal reversal preserves later deposits; missing originals are rejected without side effects|
 |Chinese workbench verification|Backend tests and browser flows pass in both environments|Exact decimal display, negative-amount rejection, preview, reversal, receipt lookup and mobile layout; see [workbench acceptance](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/web-workbench.md)|
 
@@ -127,53 +127,27 @@ for suffix in (".spp", ".enum", ".app", ".phy", ".java"):
           sum(code_lines(source) for source in sources))
 ```
 
-SPP can place multiple declarations/calls on one line, while Java formatting, accessors and request/response types expand lines. This is version-specific scale, not a universal expressiveness, productivity or speed ratio. Exact handwritten Java comparison requires an independent implementation with equivalent business, capability and acceptance. The following is an estimate by responsibility.
+SPP can place multiple declarations/calls on one line, while Java formatting, accessors and request/response types expand lines. This is version-specific scale, not a universal expressiveness, productivity or speed ratio. Exact handwritten Java comparison requires an independent implementation with equivalent business, capability and acceptance.
 
-### Estimate with Common Java Frameworks
+A comparable hand-written implementation was not measured.
 
-Assume Spring Boot + MyBatis + Lombok, existing reusable components, no separate remote interface for every internal operation and no manually expanded accessors. Lombok provides model boilerplate, MyBatis SQL mapping and Spring declarative transactions. Their source is dependency, not project-maintained code. See [Lombok Data](https://projectlombok.org/features/Data), [MyBatis Mapper](https://mybatis.org/mybatis-3/sqlmap-xml.html) and [Spring transactions](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative.html). Documentation establishes capabilities; estimates are the book's engineering judgment, not vendor benchmarks.
+## F8 Recorded Tests by Target
 
-|Maintained Content|Estimated Lines|Basis|
-|---|---:|---|
-|Models, DTOs and enums|1,000–2,000|Four domains, reused models and Lombok|
-|Entries, conversion and mapping|1,000–2,000|34 scenario boundaries|
-|Orchestration, calculation and eligibility|3,000–5,000|Approximately 90–150 per scenario including shared rules|
-|Persistence, SQL, mappings and schema|2,000–4,000|Facts, snapshots, version conditions and associations|
-|Conservation, idempotency and recovery integration|2,000–5,000|Bilateral deltas, bounds, original confirmation and phase recovery|
-|Domain calls, environments and technical errors|1,000–2,000|Local/remote adaptation, resources and environment selection|
-|Total|10,000–20,000|Java, SQL/Mapper and necessary configuration|
+Recorded test runs use different suites across targets. CardDemo passed 4,404 native tests, GENAPP passed 842 and bank deposit passed 90. Petstore ran 42 native tests with one skipped. See the individual run records for target-specific coverage.
 
-Responsibilities are allocated to avoid duplication: business rejection belongs to scenario/checks; timeout confirmation to recovery/technical handling. Proposed general cache pruning and full security/governance not yet implemented in the case are excluded, as is developing the shared framework itself.
-
-A conventional monolith with local transactions, merged models, less domain adaptation and only local rollback may need 6,000–10,000 lines. That narrower scope omits domain deployment and its confirmation/recovery and is not an equivalent-capability baseline.
-
-Mature accounting, idempotency and coordination middleware reduces handwritten code; building such general facilities can exceed these ranges. Formatting also matters. Ten to twenty thousand describes maintenance scale, not an exact productivity multiplier or development time.
-
-## F8 Test Parity Across Runtimes
-
-The same `.spptest` suites can run against every emit target (Appendix H). The table gives the number of tests that pass on each runtime, with 0 differences from the native S++ Community run. For CardDemo, the Native column was measured on the full suite (146 files, 4,404 tests), which is in the public demo in this repository; all pass (tools/run-spptest.sh, Basic 26.12). The Spring Boot and TypeScript columns were last measured on the earlier 3,823-test suite (126 files) and have not been re-run.
-
-|Demo|Native|Spring Boot, H2|Spring Boot, PostgreSQL|TypeScript|
-|---|---|---|---|---|
-|AWS CardDemo|4,404|3,823|3,823|3,823|
-|IBM GENAPP|842|842|842|842|
-|Bank deposit|90|90|90|90|
-|Petstore|42 (+1 skipped)|68|68|28|
-|Credit card platform|347|347|291 (earlier suite)|347|
-
-Petstore counts differ per runtime because each runtime's suite has its own test set; they are not meant to be equal. GENAPP's generated project uses no database tables, so the PostgreSQL run verifies datasource wiring, not DB-backed logic.
+At 79f6e73, the Community credit card project contains 24 domain packages and 230 scenarios. Its repository reports 635 passing cases from 62 test files on each of native Java, Spring Boot with MyBatis and TypeScript with PostgreSQL. The Enterprise adapter package is separate.
 
 ## F9 Open-Source Slice Demos
 
-Eleven slices of widely used open-source projects were rewritten in S++ and replayed against the unmodified upstream code at a pinned commit: 153,113 cases and 1,959,885 compared fields, with no unexplained difference. Each demo directory holds the S++ source, the case generator, the oracle driver, the recorded evidence (comparison, mutation check, line counts), the upstream license and a NOTICE; the upstream source is fetched at the pinned commit and is not stored in the repository. Hyperswitch has 624 cases where the original computes money in floating point; those are classified departures against the exact decimal value. OFBiz has 165 classified departures. The per-slice figures, pinned commits and out-of-scope parts are in the downloadable `oss-slices.csv` on the Performance and test data page.
+The eleven recorded slices contain 153,513 comparison units and 1,784,779 field checks. Units include individual eShop steps. No differences remain unexplained. The comparisons include classified departures. The per-slice figures, pinned commits and out-of-scope parts are in the downloadable `oss-slices.csv` on the Performance and test data page. The public examples repository includes the comparison drivers and recorded results.
 
-|Upstream project|Demo directory|License|Slice|Cases|
+|Upstream project|Demo directory|License|Slice|Comparison units|
 |---|---|---|---|---|
 |Apache Fineract|[`demos/fineract`](https://github.com/lidonge/spp-examples/tree/main/demos/fineract)|Apache-2.0|Loan repayment schedule generation|2,880|
 |Kill Bill|[`demos/killbill`](https://github.com/lidonge/spp-examples/tree/main/demos/killbill)|Apache-2.0|Recurring and fixed invoice items, proration|7,697|
 |Formance Ledger and Numscript|[`demos/formance`](https://github.com/lidonge/spp-examples/tree/main/demos/formance)|MIT|Numscript posting semantics|7,620|
-|eShop Ordering.Domain|[`demos/eshop`](https://github.com/lidonge/spp-examples/tree/main/demos/eshop)|MIT|Order, order item and buyer aggregates|69,669|
-|Apache OFBiz manufacturing|[`demos/ofbiz-bom`](https://github.com/lidonge/spp-examples/tree/main/demos/ofbiz-bom)|Apache-2.0|Bill of materials explosion|9,400|
+|eShop Ordering.Domain|[`demos/eshop`](https://github.com/lidonge/spp-examples/tree/main/demos/eshop)|MIT|Order, order item and buyer aggregates|69,669 steps|
+|Apache OFBiz manufacturing|[`demos/ofbiz-bom`](https://github.com/lidonge/spp-examples/tree/main/demos/ofbiz-bom)|Apache-2.0|Bill of materials explosion|9,800|
 |Solidus|[`demos/solidus`](https://github.com/lidonge/spp-examples/tree/main/demos/solidus)|BSD-3-Clause|Promotion calculators, default tax, eligibility rules|9,000|
 |Hyperswitch|[`demos/hyperswitch`](https://github.com/lidonge/spp-examples/tree/main/demos/hyperswitch)|Apache-2.0|Amount conversion, surcharges, status rules|29,041|
 |Cbox Tax|[`demos/cbox-tax`](https://github.com/lidonge/spp-examples/tree/main/demos/cbox-tax)|MIT|EU VAT place of supply, rate bands, invoice rounding|3,840|
