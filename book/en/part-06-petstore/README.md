@@ -22,16 +22,7 @@ The four-domain, 34-scenario example covers membership, goods, cart, orders, pay
 
 Counts exclude blank lines and comments but include brace-only lines. About one thousand business lines plus three hundred configuration lines expand into about one hundred thousand Java lines, including models, request/response types, interfaces, implementations and integration. Business specialists mainly maintain SPP; tools deterministically produce expanded models, calls and persistence.
 
-A rough Spring Boot + MyBatis + Lombok estimate is:
-
-|Java Scope|Maintained Code and Configuration|
-|---|---:|
-|Conventional monolith for 34 scenarios using local transactions|About 6,000–10,000 lines|
-|Including this example's domain calls, conserved transactions, durable idempotency and recovery responsibilities|About 10,000–20,000 lines|
-
-Java, SQL/Mapper and necessary configuration are counted together, as with S++ source plus configuration. Dependencies, tests, pages and generated accessors are excluded. Existing frameworks and components are assumed to handle repetition; developers need not rewrite generated output line by line.
-
-The rough comparison is thus about 1,350 maintained S++ lines versus ten to twenty thousand conventional Java-project lines. Java ranges are responsibility-based estimates, not independently measured implementations. One hundred thousand is actual generated volume, a different quantity. [Appendix F7](../appendices/f-sources-and-evidence.md#f7-petstore-code-size-statistics) gives methods and assumptions.
+Appendix F records the measured Petstore source and generated-code sizes. A comparable hand-written implementation was not measured.
 
 ## Connecting to the First Five Parts
 
