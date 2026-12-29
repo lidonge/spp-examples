@@ -595,7 +595,7 @@ def demos():
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Demo 1 {demo_badge()}</p><h2>AWS CardDemo converted from COBOL to S++: try it.</h2>
 <div class="split"><div><p>The public AWS CardDemo credit-card sample (Apache-2.0): 44 programs converted (core batch jobs, CICS online flows with Db2 access, the IMS authorization flows and IMS batch utilities). CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests.</p>
-<p>30,175 COBOL lines became 3,976 S++ lines (physical lines of the whole COBOL programs against the S++ files holding their rules; adapters not counted).</p>
+<p>CardDemo has 30,175 COBOL lines. At b63a5bc its 41 S++ files contain 3,820 physical lines, excluding adapters and deployment files.</p>
 <p>Read the converted source alongside the original behaviour, and see what a concise, reviewable business layer looks like for a real card-management application.</p>
 <div class="btn-row">{demo_buttons('/demo/carddemo/', CARDDEMO_SOURCE, 'Try CardDemo')}<a class="btn btn-outline" href="/demos/carddemo/">Read the CardDemo walkthrough</a></div></div>
 <div class="card"><h3>What you can check</h3><ul><li>Customer, account, card and transaction flows</li><li>Batch and online behaviour in one system</li><li>Business rules written once, in SPP</li><li>The difftest and <code>.spptest</code> evidence</li></ul><p style="margin-top:12px"><a class="link-arrow" href="/conversion/#carddemo">Case study</a></p></div></div></div></section>
