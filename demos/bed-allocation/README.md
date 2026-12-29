@@ -42,7 +42,13 @@ Upstream: 65 logic lines (constraint provider 38, `Stay` 27) plus 28 declaration
 
 ## Run
 
-    export BASIC_CLI_JAR=<fresh Basic CLI> SDK_M2=<Maven cache> MAVEN_REPO=<Maven cache with Timefold core 2.9.0>   # JDK 25
+Use Git, Python 3.10+ and JDK 25. The oracle also needs Maven 3.9+ and Timefold Solver Core 2.9.0. Set `MAVEN_REPO` separately if the solver and SDK use different caches. Replace the example paths. Set `SDK_M2` to a Maven repository with the dependencies listed in [build-spp.sh](tools/build-spp.sh).
+
+    export JAVA_HOME="/path/to/jdk-25"
+    export PATH="$JAVA_HOME/bin:$PATH"
+    export BASIC_CLI_JAR="/path/to/spp-basic-cli.jar"
+    export SDK_M2="$HOME/.m2/repository"
+    export MAVEN_REPO="$SDK_M2"
     tools/fetch-upstream.sh && tools/build-oracle.sh && tools/build-spp.sh && tools/difftest.py && tools/mutate.py
     python3 tools/loc.py .scratch/upstream < tools/loc-slice.txt; python3 tools/loc.py --spp spp/bedplan.spp
 
