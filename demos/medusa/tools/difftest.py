@@ -18,7 +18,7 @@ for l in open(a.expected):
     if l.strip():
         r = json.loads(l); expected[r["id"]] = r["expect"]
 cp = open(a.classpath).read().strip()
-p = subprocess.run([os.path.expanduser("~/sppj/jdk/current/bin/java"), "-cp", cp, "SppRunner", a.domain, a.models, "medusaApp"],
+p = subprocess.run([os.path.join(os.environ["JAVA_HOME"], "bin", "java"), "-cp", cp, "SppRunner", a.domain, a.models, "medusaApp"],
                    input="\n".join(json.dumps({"scenario": c["scenario"], "request": c["request"]}) for c in cases), capture_output=True, text=True)
 results = [json.loads(l[8:], parse_float=Decimal) for l in p.stdout.splitlines() if l.startswith("@RESULT ")]
 if a.dump: open(a.dump, "w").write("\n".join(json.dumps(r) for r in results) + "\n")
