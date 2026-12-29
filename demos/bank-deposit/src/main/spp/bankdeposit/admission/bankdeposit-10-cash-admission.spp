@@ -130,11 +130,8 @@ atomic calculate assessCashAdmission(
             boolean specialUsd = cashChannel.transactionFamily == "XT01821"
                 && depositRequest.currency == "USD";
             if (!specialUsd || depositRequest.amount > cashAuthorizationPolicy.specialUsdLevelB) {
-                boolean levelA = (specialUsd
-                    && depositRequest.amount > cashAuthorizationPolicy.specialUsdLevelA)
-                    || (!specialUsd
-                    && depositRequest.amount > cashAuthorizationPolicy.levelAMultiplier
-                    * cashAuthorizationPolicy.tellerLimit);
+                boolean levelA = specialUsd ? depositRequest.amount > cashAuthorizationPolicy.specialUsdLevelA : depositRequest.amount > cashAuthorizationPolicy.levelAMultiplier
+                    * cashAuthorizationPolicy.tellerLimit;
                 admissionDecision.requiredLevel = levelA ? AuthorizationLevel.A : AuthorizationLevel.B;
                 admissionDecision.authorizationCode = levelA ? "A8147" : specialUsd ? "B7006" : "B7000";
             }
@@ -144,8 +141,7 @@ atomic calculate assessCashAdmission(
         || authorizationEvidence.grantedLevel == AuthorizationLevel.A
         || (admissionDecision.requiredLevel == AuthorizationLevel.B
         && authorizationEvidence.grantedLevel == AuthorizationLevel.B);
-    AdmissionStatus ready = admissionDecision.warningCode != BLANK ? AdmissionStatus.WARNING : AdmissionStatus.READY;
-    admissionDecision.status = admissionDecision.executable ? ready : AdmissionStatus.PENDING_AUTHORIZATION;
+    admissionDecision.status = !admissionDecision.executable ? AdmissionStatus.PENDING_AUTHORIZATION : admissionDecision.warningCode != BLANK ? AdmissionStatus.WARNING : AdmissionStatus.READY;
 }
 
 atomic check checkCashAuthorization(AdmissionDecision) {
