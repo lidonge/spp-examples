@@ -34,7 +34,7 @@ Keywords are contextual. Words such as `transaction`, `check`, `update`, `defaul
 
 ## Transactions and clients
 
-With APP `ordinaryUpdates: PARALLEL`, S++ Community runs updates on disjoint participants concurrently, and the compiler warns when a check or calculation splits an update run. Clients retry on `503 SPP_INFRA_UNAVAILABLE` and `503 SPP_OUTCOME_UNKNOWN` with the same request key, while business rejections keep their 4xx status.
+With APP `ordinaryUpdates: PARALLEL`, S++ Community runs updates on disjoint participants concurrently, and the compiler warns when a check or calculation splits an update run. Business rejections keep their 4xx status. HTTP 503 SPP_INFRA_UNAVAILABLE means the failed step had no effect. Earlier independent commits can remain. With SPP_OUTCOME_UNKNOWN the operation may still complete. Check the business result before resending. For duplicate-protected requests, preserve the caller identity, X-SPP-Request-Serial and applicable idempotency key. Reusing a key alone does not guarantee safe replay.
 
 ## All logic generated from S++
 
@@ -46,7 +46,7 @@ One transaction can now combine quantum transfers, ordinary database updates (AT
 
 ## QService (S++ Enterprise)
 
-- **Primary/follower for order books.** Followers apply the transfer groups shipped by the primary and never match orders themselves. A success reply needs at least one follower that is live and caught up to hold the round; otherwise the answer is "in doubt" and the caller retries with the same request key. On takeover, the successor seals the old generation from the most advanced verified copy, and a confirmed round is never left out.
+- **Primary/follower for order books.** Followers apply the transfer groups shipped by the primary and never match orders themselves. A success reply needs at least one follower that is live and caught up to hold the round; otherwise the answer is "in doubt" and the caller should check the original receipt before resending. On takeover, the successor checks the most advanced verified copy.
 - **Vote mode when spaces disagree.** A majority per transaction can no longer add up to a set of transactions that no space could legally apply. When spaces disagree, the reply waits for the correction, and a transaction whose corrected final state would break a bound is rejected. Transactions on which all spaces agree pay nothing extra. A fenced space coordinator, one that was declared dead or replaced, is refused on every operation that changes a space, and its open transactions can only end as unknown.
 - **Memory-mapped primary/follower ×2.** A new deployment mode for two machines. Both write a memory-mapped log, and every transaction is answered only after the flush that covers it has completed on both (group commit, 1 ms batch window by default), so even a simultaneous power loss on both machines loses no confirmed transaction, provided each disk honours its flushes (use drives with power-loss protection). It is recommended for small and mid-size companies; enterprise SSDs with power-loss protection lower the latency.
 - **TypeScript on QService.** A NestJS application built with `--target ts-nest` can settle through QService via a Java space-coordinator sidecar on the same host, over loopback TLS 1.3. This release supports one application and memory-mode spaces.
