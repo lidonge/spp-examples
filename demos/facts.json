@@ -86,7 +86,7 @@
    },
    "ratio": 0.92,
    "count_note": "Counted by one layout-neutral rule on both sides (tools/loc.py): code lines only, no blanks, comments or imports, a wrapped statement counts once.",
-   "equivalence": "69,669 steps, 554,612 compared fields, 0 differences against the original C#",
+   "equivalence": "69,669 steps, 554,612 compared fields, 210 steps with a classified difference on rejection, 0 unexplained differences against the original C#",
    "quantum": false,
    "performance": null,
    "video": {
