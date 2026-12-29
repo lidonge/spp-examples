@@ -518,7 +518,7 @@ def conversion():
 <li><strong>Compile and difftest gate.</strong> Converted code must compile and agree with the original on the same cases.</li>
 <li><strong>Classified acceptance.</strong> Every difference is classified as intentional, converter defect, approved, or environment limit, and acceptance is by signed result.</li>
 </ol>
-<p class="section-intro" style="margin-top:24px">We export supported comparisons as S++ regression tests and report any gaps in the export. Read more: <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion tool</a>, <a class="link-arrow" href="/ai-legacy-migration/">legacy code migration using AI</a>, <a class="link-arrow" href="/cics-db2-migration/">CICS to Java migration</a>.</p></div></section>
+<p class="section-intro" style="margin-top:24px">Read more: <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion tool</a>, <a class="link-arrow" href="/ai-legacy-migration/">legacy code migration using AI</a>, <a class="link-arrow" href="/cics-db2-migration/">CICS to Java migration</a>.</p></div></section>
 
 <section class="band band-white" id="toolkit"><div class="wrap"><p class="kicker">Toolkit</p><h2>The original runs as the answer key.</h2>
 <p class="section-intro">Every conversion project includes our legacy-to-Java toolkit. It is not sold separately. It turns the original programs into executable Java, so the old behaviour can be replayed case by case beside the new S++, and it supplies the structure the S++ drafting starts from.</p>
@@ -598,15 +598,15 @@ def demos():
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Demo 1 {demo_badge()}</p><h2>AWS CardDemo converted from COBOL to S++: try it.</h2>
 <div class="split"><div><p>The public AWS CardDemo credit-card sample (Apache-2.0): 44 programs converted (core batch jobs, CICS online flows with Db2 access, the IMS authorization flows and IMS batch utilities). CardDemo matched the archived COBOL results on 3,558 generated cases across 44 programs. Of those cases, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separately counted native suite passed 4,404 tests.</p>
-<p>30,175 COBOL lines became 3,976 S++ lines (physical lines of the whole COBOL programs against the S++ files holding their rules; adapters not counted).</p>
+<p>CardDemo has 30,175 COBOL lines. At b63a5bc its 41 S++ files contain 3,820 physical lines, excluding adapters and deployment files.</p>
 <p>Read the converted source alongside the original behaviour, and see what a concise, reviewable business layer looks like for a real card-management application.</p>
 <div class="btn-row">{demo_buttons('/demo/carddemo/', CARDDEMO_SOURCE, 'Try CardDemo')}<a class="btn btn-outline" href="/demos/carddemo/">Read the CardDemo walkthrough</a></div></div>
 <div class="card"><h3>What you can check</h3><ul><li>Customer, account, card and transaction flows</li><li>Batch and online behaviour in one system</li><li>Business rules written once, in SPP</li><li>The difftest and <code>.spptest</code> evidence</li></ul><p style="margin-top:12px"><a class="link-arrow" href="/conversion/#carddemo">Case study</a></p></div></div></div></section>
 
 <section class="band band-white" id="genapp"><div class="wrap"><p class="kicker">Demo 2 {demo_badge()}</p><h2>IBM GENAPP insurance sample converted from COBOL to S++: try it.</h2>
 <div class="split"><div><p>The public IBM CICS General Insurance Application (GENAPP, EPL-2.0): customer and policy transactions over CICS, Db2 and VSAM. All 31 programs are converted. 714 independent cases and four 8-step lifecycles, 746 operations in all, were compared with the COBOL original and show 0 differences.</p>
-<p>8,982 COBOL lines became 923 S++ lines (physical lines, same counting).</p>
-<p>Add a customer, then add, inquire, update and delete motor, endowment and house policies. Commercial policies support add, inquire and delete, with no update. The Source tab shows the original COBOL beside the S++, and a summary counts COBOL lines against S++ business lines, with APP and PHY binding counted separately.</p>
+<p>GENAPP has 8,982 COBOL lines. At b63a5bc its 33 S++ files contain 781 physical lines, including 70 shared lines. Counts exclude adapters and deployment files.</p>
+<p>Add and look up customers. Add, look up, update and delete motor, endowment and house policies. Commercial policies support add, lookup and delete.</p>
 <div class="btn-row">{demo_buttons('/demo/genapp/', GENAPP_SOURCE, 'Try GENAPP')}<a class="btn btn-outline" href="/demos/genapp/">Read the GENAPP walkthrough</a></div></div>
 <div class="card"><h3>What you can check</h3><ul><li>Customer and four kinds of insurance policy</li><li>Policy updates for motor, endowment and house</li><li>COBOL and S++ side by side, program by program</li><li>The comparison results, in the repository</li></ul></div></div></div></section>
 
@@ -794,7 +794,7 @@ def performance():
 <div class="card"><h3>COBOL: run the original</h3><p>CardDemo used GnuCOBOL, with OCESQL and PostgreSQL for Db2 cases. GENAPP used a Java translation of the COBOL as its oracle.</p></div>
 <div class="card"><h3>Open source: run the upstream code</h3><p>For Java, .NET, Ruby, Go and Kotlin projects the oracle is the upstream source, compiled unmodified at the pinned commit, driven with seeded input grids that include boundaries, rejections and unusual orders. Persistence and servers are replaced by fixtures where a slice excludes them.</p></div>
 <div class="card"><h3>What &ldquo;exact&rdquo; and &ldquo;classified&rdquo; mean</h3><p><strong>Exact:</strong> both sides agree, including defects of the original that the conversion reproduces on purpose. <strong>Classified departure:</strong> the S++ output differs on purpose, with a named reason, usually a crash or information loss in the original. A classified difference is never counted as a pass without being listed. <strong>Differ:</strong> an unexplained difference; every published table has none.</p></div>
-<div class="card"><h3>Native suites where available</h3><p>We export supported comparisons as S++ regression tests and report any gaps in the export. Exchange reports replay checkpoints separately.</p></div>
+<div class="card"><h3>Native export coverage</h3><p>We export supported comparisons as S++ regression tests and report any gaps in the export. Exchange reports replay checkpoints separately.</p></div>
 </div>
 <h3 style="margin-top:28px">What is not covered</h3>
 <ul>
@@ -1437,7 +1437,8 @@ SNIPPET_COBOL_LIMIT = '''COMPUTE WS-TEMP-BAL = ACCT-CURR-CYC-CREDIT
                     - ACCT-CURR-CYC-DEBIT
                     + DALYTRAN-AMT'''
 
-SNIPPET_SPP_LIMIT = '''long exposure = (postingFacts.cycleCredit - postingFacts.cycleDebit + postingFacts.amount) % CATEGORY_MODULUS;
+SNIPPET_SPP_LIMIT = '''long categoryModulus = DisplayBase * 100;
+long exposure = (postingFacts.cycleCredit - postingFacts.cycleDebit + postingFacts.amount) % categoryModulus;
 if (postingFacts.expired) {
     postingPlan.outcome = PostingOutcome.EXPIRED;
 } else if (exposure > postingFacts.creditLimit) {
@@ -1455,12 +1456,11 @@ atomic calculate accrue(AccrualBasis, AccrualResult) {
     accrualResult.qualifiedUnits = accrualBasis.amount / accrualBasis.unit;
 }'''
 
-SNIPPET_ADMIN_MENU = '''atomic calculate assessAdminMenuOption(AdminMenuOption, MenuOptionResult) {
-    if (adminMenuOption.option < 1 || adminMenuOption.option > ADMIN_MENU_OPTION_COUNT) {
-        menuOptionResult.outcome = MenuOptionOutcome.INVALID;
-    } else {
-        menuOptionResult.outcome = MenuOptionOutcome.ACCEPTED;
-    }
+SNIPPET_ADMIN_MENU = '''const int AdminMenuOptionCount = 6;
+
+atomic calculate assessAdminMenuOption(AdminMenuOption, MenuOptionResult) {
+    menuOptionResult.outcome = adminMenuOption.option < 1 || adminMenuOption.option > AdminMenuOptionCount
+        ? MenuOptionOutcome.INVALID : MenuOptionOutcome.ACCEPTED;
 }'''
 
 SNIPPET_PHY_JDBC = '''repository journalRecords {
@@ -1546,11 +1546,11 @@ def cobol_to_java():
 <thead><tr><th scope="col">Public sample</th><th scope="col" class="num">COBOL lines</th><th scope="col" class="num">S++ lines</th></tr></thead>
 <tbody>
 <tr><th scope="row">CardDemo CBTRN02C (daily posting)</th><td class="num">731</td><td class="num">102</td></tr>
-<tr><th scope="row">CardDemo COADM01C (admin menu)</th><td class="num">288</td><td class="num">17</td></tr>
-<tr><th scope="row">GENAPP, all 31 programs</th><td class="num">8,982</td><td class="num">850</td></tr>
+<tr><th scope="row">CardDemo COADM01C (admin menu)</th><td class="num">288</td><td class="num">14</td></tr>
+<tr><th scope="row">GENAPP, all 31 programs</th><td class="num">8,982</td><td class="num">781</td></tr>
 </tbody></table></div>
 
-<p class="table-note">Physical lines, whole COBOL files against the corresponding S++ files. GENAPP also has 73 shared S++ lines, 7 APP lines, 58 lines of message resources and 77 lines of counter and queue configuration; the Java adapter and test harness used during migration are counted separately. Line counts describe these samples only.</p></div></section>
+<p class="table-note">The original inventories contain 30,175 COBOL lines for CardDemo and 8,982 for GENAPP. At b63a5bc, the corresponding S++ directories contain 3,820 physical lines in 41 files and 781 in 33 files respectively. GENAPP includes 70 shared lines. Counts exclude adapters and deployment files.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Proof</p><h2>Our COBOL to Java migration approach: how equivalence is shown.</h2>
 <p class="section-intro">Difftest runs the original COBOL and the converted S++ on the same cases. It compares outputs, records, COMMAREA bytes and abend codes, and every difference is classified as intentional, converter defect, approved, or environment limit. We export supported comparisons as S++ regression tests and report any gaps in the export.</p>
@@ -1711,14 +1711,14 @@ def cics_db2_migration():
 </div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">What the S++ looks like</p><h2>Rules in SPP, access in APP and PHY.</h2>
-<div class="split"><div>{code(SNIPPET_ADMIN_MENU, 'SPP: CardDemo COADM01C (17 S++ lines, 288 COBOL lines)')}</div>
+<div class="split"><div>{code(SNIPPET_ADMIN_MENU, 'SPP: CardDemo COADM01C (14 S++ lines, 288 COBOL lines)')}</div>
 <div>{code(SNIPPET_PHY_JDBC, 'PHY: the demo repository on JDBC')}</div></div>
 
 <p class="table-note">The same SPP runs unchanged when the PHY changes. See the <a class="link-arrow" href="/product/">language overview</a>.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Worked examples</p><h2>CardDemo and GENAPP.</h2>
 <div class="grid grid-2">
-<div class="card"><h3>AWS CardDemo (Apache-2.0)</h3><p>A public credit-card sample with batch jobs, CICS online transactions and Db2. 44 programs converted: core batch jobs, CICS online flows, Db2 and IMS programs. Three Db2 programs (transaction-type browse and maintenance, and authorization fraud persistence) went through 108 cases and 354 program calls with 0 differences; for example the browse program is 2,098 COBOL lines and 382 S++ lines. 3,558 cases in all, 0 differences. <a class="link-arrow" href="/demos/#carddemo">Demo</a></p></div>
+<div class="card"><h3>AWS CardDemo (Apache-2.0)</h3><p>A public credit-card sample with batch jobs, CICS online transactions and Db2. 44 programs converted: core batch jobs, CICS online flows, Db2 and IMS programs. Three Db2 programs (transaction-type browse and maintenance, and authorization fraud persistence) went through 108 cases and 354 program calls with 0 differences; for example the browse program is 2,098 COBOL lines and 369 S++ lines. 3,558 cases in all, 0 differences. <a class="link-arrow" href="/demos/#carddemo">Demo</a></p></div>
 <div class="card"><h3>IBM GENAPP (EPL-2.0)</h3><p>A public insurance sample over CICS, Db2 and VSAM: 31 COBOL programs, 8,982 lines, 500 EXEC CICS statements and 56 EXEC SQL statements. Customers and motor, house, endowment and commercial policies are converted, with 746 compared operations and 0 differences. <a class="link-arrow" href="/demos/#genapp">Demo</a></p></div>
 </div>
 

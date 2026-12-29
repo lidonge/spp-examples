@@ -87,7 +87,7 @@ Each CardDemo program record states which parts of the model's draft were kept a
 |1 Several legs, one quantum update|One atomic command per transaction; all legs conserve|CardDemo CBTRN02C (76 cases); S++ Exchange trading replay|
 |2 Bound instead of check|No read-then-transfer race; no double debit on retry|S++ Exchange demo layer CR007, CR002, CR009 (public demo)|
 |3 Generated pushdown matching|Rule push-down into QService; local and hosted results for the recorded configurations|S++ Exchange parity 32 cases / 129 checkpoints × 4 configurations; measurements in Chapter 38|
-|4 Paragraphs into one calculate|Rules in one reviewable place|CardDemo 2,527 + 1,128 S++ lines for 44 programs; GENAPP 850 lines for 31 programs|
+|4 Paragraphs into one calculate|Rules in one reviewable place|At b63a5bc, CardDemo has 3,820 physical S++ lines and GENAPP has 781, including 70 shared lines|
 |5 Reversal as transfers back|Money is never created or lost|Per-command conservation over 23,266 commands|
 |6 Crash and restart|Asynchronous space coordinator flow and recovery|S++ Exchange slices 4, 5, 13; demo `kill -9` restart|
 |7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo 3,558 comparisons, 3,467 complete projections, 13 partial, 78 none, 4,404 native tests. GENAPP 746 comparisons|
