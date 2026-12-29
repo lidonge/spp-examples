@@ -707,7 +707,7 @@ def performance():
         'Counts come from the evidence files published below; each file lists every program or suite.',
         ['System', 'Original language', 'Compared', 'Differences', 'Exported .spptest tests'],
         [
-            ('AWS CardDemo (public sample)', 'COBOL: batch, CICS online, Db2', '3,558 cases, 44 programs', '0', '4,404 pass, 0 fail, 0 skipped; 3,467 complete case-ID projections, 13 partial, 78 none'),
+            ('AWS CardDemo (public sample)', 'COBOL: batch, CICS online, Db2, IMS', '3,558 cases, 44 programs', '0', '4,404 pass, 0 fail, 0 skipped; 3,467 complete case-ID projections, 13 partial, 78 none'),
             ('IBM CICS GENAPP (public sample)', 'COBOL: CICS, Db2', '746 operations: 714 cases plus four 8-step lifecycles; 31 programs converted', '0', '842 pass, 0 fail, 0 skipped'),
             ('S++ Exchange (rebuilt from the open-source OPEX exchange)', 'Kotlin / JVM, PostgreSQL', '2,783 checkpoints in 82 runs (release 26.12)', '0 unexplained; 55 classified departures (2,728 exact)', 'not exported'),
         ], 'Differential test results')
@@ -819,7 +819,7 @@ def performance():
 </div>
 <h3 style="margin-top:28px">What is not covered</h3>
 <ul>
-<li>The tests prove agreement on the cases we generated, not on all possible inputs. Seeded grids are broad but finite.</li>
+<li>The tests show agreement on the cases we generated. Seeded grids are broad but finite.</li>
 <li>A slice is a slice. Each open-source row lists what was left out (persistence, servers, plugins and more) in <code>oss-slices.csv</code>.</li>
 <li>CardDemo uses an IMS call shim. Native IMS DL/I execution remains unverified. The per-program file identifies the 91 cases without a complete native projection.</li>
 <li>S++ Exchange covers 373 of 401 business REST endpoints (see coverage above) and its full-stack Compose comparison is still open.</li>
@@ -1139,7 +1139,7 @@ def partners():
 <section class="band"><div class="wrap"><p class="kicker">Evidence you can show a client</p><h2>Public examples and comparison records.</h2>
 <ul>
 <li>AWS CardDemo (COBOL, CICS, Db2, IMS): 44 programs converted, 3,558 differential cases, 0 differences against the original COBOL.</li>
-<li>IBM GENAPP (COBOL, CICS, Db2, VSAM): 31 programs, 746 compared operations, 0 differences against the original COBOL.</li>
+<li>IBM GENAPP (COBOL, CICS, Db2, VSAM): 31 programs, 746 operations compared with a Java translation of the COBOL, 0 differences.</li>
 </ul>
 <p class="table-note">Agreement is on the generated cases, not on all possible inputs. Source and evidence are in the <a class="link-arrow" href="{GITHUB_EXAMPLES}">public examples repository</a>; the demos are on the <a class="link-arrow" href="/demos/">demos</a> page.</p></div></section>
 
@@ -1729,7 +1729,7 @@ def cics_db2_migration():
 <tr><th scope="row">Rollback and abends</th><td>Transaction boundaries; a failed second write rolls back the first row.</td></tr>
 </tbody></table></div>
 
-<p class="table-note">The conversion toolkit maps common CICS commands (SEND, RESP/RESP2, TS and TD queues, GETMAIN, INQUIRE) and embedded SQL (cursors, WHENEVER, SQLCODE, commit) to runtime calls. IMS DL/I is not covered. <a class="link-arrow" href="/conversion/#toolkit">Toolkit details</a></p>
+<p class="table-note">The conversion toolkit maps common CICS commands (SEND, RESP/RESP2, TS and TD queues, GETMAIN, INQUIRE) and embedded SQL (cursors, WHENEVER, SQLCODE, commit) to runtime calls. CardDemo uses an IMS call shim. Native IMS DL/I execution remains unverified. <a class="link-arrow" href="/conversion/#toolkit">Toolkit details</a></p>
 
 </div></section>
 
@@ -1808,7 +1808,7 @@ INDUSTRIES = {
         'license': 'EPL-2.0',
         'upstream': 'https://github.com/cicsdev/cics-genapp',
         'evidence': 'demos/genapp/README.md#results',
-        'result': '714 cases and four eight-step lifecycles, totaling 746 compared operations with 0 differences against the original COBOL.',
+        'result': '714 cases and four eight-step lifecycles, totaling 746 compared operations with 0 differences against a Java translation of the COBOL.',
         'live': '/demos/#genapp',
     },
     'energy-utilities': {

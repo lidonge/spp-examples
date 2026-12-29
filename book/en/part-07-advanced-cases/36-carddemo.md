@@ -42,6 +42,8 @@ CardDemo used GnuCOBOL, with OCESQL and PostgreSQL for Db2 cases. The checks cov
 
 A native test can contain several calls, and a large batch case can span several tests. Some intermediate expectations come from S++ snapshots.
 
+The S++ replay checked the archived fingerprints without running COBOL again. Some intermediate expectations in the native tests come from S++ snapshots. A case may be split into several native tests, so compare coverage by case ID.
+
 Source defects are reproduced, not fixed. In the daily transaction report (CBTRN03C) the last amount is added twice at end of file; in the interest job (CBACT04C) the last account group's totals are not rolled forward. Each such behaviour is listed per program and covered by cases. The fixtures are synthetic and finite: this is differential evidence, not a proof, and z/OS record framing and real CICS/IMS behaviour are outside it.
 
 ## What the S++ Looks Like
