@@ -164,7 +164,7 @@ def metrics_table():
         ['4 independent markets in parallel', '5.7 million orders/s', 'measured (median of 3 runs); 32-vCPU host'],
         ['8 independent markets in parallel', '11.8 million orders/s', 'measured (median of 3 runs); 32-vCPU host'],
     ])
-    transfers = table('Balance transfer performance on AWS c8a', ['Threads, each on its own accounts', 'Transfers per second', 'Basis'], [
+    transfers = table('In-memory balance-transfer microbenchmark on AWS c8a.8xlarge', ['Threads, each on its own accounts', 'Transfers per second', 'Basis'], [
         ['1 thread', 'about 68 million', 'measured (median of 3 runs, spread 5%)'],
         ['2 threads', 'about 117 million', 'measured (median of 3 runs)'],
         ['4 threads', 'about 235 million', 'measured (median of 3 runs)'],
@@ -178,11 +178,11 @@ def metrics_table():
             '<p class="table-note"><strong>Hardware:</strong> single-market and end-to-end rows: AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux; the end-to-end run uses six remote clients and six intake threads in the matcher&#39;s L3 cache group. '
             'Multi-market rows: AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated in four 8-core cache groups, JDK 25, each market in its own JVM with a 6 GB heap on two dedicated cores, GC as advised (one market on this host: 1.6 million orders/s). '
             'Throughput rises as more markets run in parallel. Cloud hosts, results vary by about &plusmn;20%. Fully generated code (SPP+APP+compiler), no hand-written server code. GC settings: ' + gc + '.</p>'
-            '<h3>Balance transfers (S++ quantum transfers)</h3>'
-            '<p>The basic conserved operation every S++ ledger is built on: one debit and one credit, applied together or not at all, so value is never created or lost.</p>'
+            '<h3>In-memory balance-transfer microbenchmark</h3>'
+            '<p>Each thread used its own table of 1,024 accounts and a separate journal context. The standalone benchmark measures in-memory transfers and excludes application processing, network traffic and database commits.</p>'
             + transfers +
-            '<p class="table-note"><strong>Hardware:</strong> AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), one JVM. '
-            'Throughput rises as more threads run in parallel; above 8 threads the run reaches into a second cache group and each added thread gains a little less. Cloud host, results vary by about &plusmn;20%. Fully generated code.</p>')
+            '<p class="table-note"><strong>Hardware:</strong> AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated, one thread per core in four 8-core cache groups, JDK 25 (Temurin), Linux, one JVM. '
+            'Throughput rose as more threads ran in parallel in this workload.</p>')
 
 
 SNIPPET_QUERY = '''repository events
@@ -254,10 +254,10 @@ def code(text, label=None, caption=None):
 def banking_band():
     """Owner 12-13: banking promotion. Every claim links to measured evidence; hardware lines live on /performance/."""
     return '''<section class="band band-dark" id="core-banking"><div class="wrap"><p class="kicker">Core banking on QService</p>
-<h2>A core banking system that keeps growing. Performance, accuracy and reliability stop being the bottleneck.</h2>
-<p class="lead">Write the bank&#39;s rules once in S++. QService executes every money movement as a conserved transfer, and capacity grows without rewriting the core: reads and ordinary writes scale out, and the quantum core scales up on bigger machines.</p>
+<h2>A core banking system built on conserved transfers.</h2>
+<p class="lead">Write the bank&#39;s rules once in S++. QService executes every money movement as a conserved transfer, and the benchmarks below show how throughput changed with concurrency.</p>
 <div class="grid grid-3">
-<article class="card"><h3>Reads scale out, the core scales up</h3><p>Reads and ordinary writes scale out with replicated databases. The quantum core scales up with cores on one machine: about 68 million balance transfers per second on one thread and about 1.69 billion on 32 threads; order matching from 1.6 to 11.8 million orders per second as independent markets go from 1 to 8. Measured on AWS c8a.8xlarge with AMD EPYC 9R45 (Zen 5) and 32 vCPUs, using fully generated code.</p><p><a class="link-arrow" href="/performance/">Measured numbers and hardware</a></p></article>
+<article class="card"><h3>Throughput with more threads and markets</h3><p>A standalone in-memory benchmark measured about 68 million transfers per second on one thread and about 1.69 billion on 32 threads, each with its own accounts and journal. Generated order matching rose from 1.6 to 11.8 million orders per second across one to eight independent markets. Both tests used AWS c8a.8xlarge with 32 vCPUs and JDK 25 on Linux.</p><p><a class="link-arrow" href="/performance/">Measured numbers and hardware</a></p></article>
 <article class="card"><h3>Accuracy by construction</h3><p>Money is never created or lost: every transfer debits and credits together or not at all, totals are checked at runtime and in every test, and a QService command retried with the same request key recovers the existing outcome within the configured retention instead of debiting twice.</p><p><a class="link-arrow" href="/product/qservice/">How conservation works</a></p></article>
 <article class="card"><h3>Reliability without a single point of failure</h3><p>Every space is a replica holding all accounts; a divergent space is outvoted and corrected per transaction, and a new space joins from a running one while the rest keep serving. The same S++ gives identical results locally, distributed, or on QService.</p><p><a class="link-arrow" href="/product/qservice/">QService reliability</a></p></article>
 </div>
@@ -269,7 +269,7 @@ def banking_band():
 <li><strong>Real markets, not a test load.</strong> Nasdaq handles thousands of securities with uneven, bursty traffic. Our benchmark sends synthetic orders spread evenly across 8 markets.</li>
 <li><strong>Newer hardware.</strong> We measured on a current cloud processor. Nasdaq's record was set on the hardware of its day.</li>
 </ul>
-<p class="table-note">What the comparison does show: the matching and settlement core is not where an S++ exchange runs out of capacity.</p>
+<p class="table-note">Exchange capacity depends on the full workload, including order intake, matching and settlement.</p>
 <div class="btn-row"><a class="btn btn-primary" href="/contact/">Talk to us about your core</a><a class="btn btn-secondary" href="/demos/">See the banking demos</a></div>
 </div></section>'''
 
@@ -318,7 +318,7 @@ def home():
 <article class="card"><span class="num">04</span><h3>Verifiable legacy conversion</h3><p>The old system is the answer key. Every converted program is compared case by case with the original, and differences are classified. Native suites are exported where available. See the evidence table for each system&rsquo;s export and coverage status; Exchange comparisons are replay checkpoints, not an exported native suite. COBOL (with CICS, Db2 and JCL) is the proven path; RPG and C are assessed per codebase.</p><p><a class="link-arrow" href="/conversion/">The conversion method</a></p></article>
 </div></div></section>
 
-<section class="band" id="throughput"><div class="wrap"><p class="kicker">Measured</p><h2>Order matching and transfers, generated from S++.</h2>
+<section class="band" id="throughput"><div class="wrap"><p class="kicker">Measured</p><h2>Generated order matching and an in-memory transfer microbenchmark.</h2>
 <p class="section-intro">QService is a business-agnostic conservation executor, part of S++ Enterprise.</p>
 {metrics_table()}
 <p class="table-note"><a class="link-arrow" href="/product/qservice/">How QService works</a></p></div></section>
@@ -783,8 +783,8 @@ def performance():
 {LADDER_SECTION}
 
 <section class="band" id="comparison"><div class="wrap"><p class="kicker">Comparison</p><h2>Reading the comparison with bank cores and Nasdaq.</h2>
-<p class="section-intro">The balance-transfer figures above measure the conservation core itself: one debit and one credit applied together in memory. Published bank-core figures count something different: whole business transactions, including database persistence. The two kinds of figure are not interchangeable.</p>
-<p>The core measurement shows how much work the in-memory transfer path can do on this hardware. Whole-transaction throughput also depends on database commits, networking and application work. Measure those together to identify the bottleneck for a deployment.</p>
+<p class="section-intro">The standalone transfer benchmark measures one debit and one credit applied together in memory. Published bank-core figures count something different: whole business transactions, including database persistence. The two kinds of figure are not interchangeable.</p>
+<p>Each thread used a separate set of accounts. Whole-transaction throughput also depends on database commits, networking and application work. Measure those together to identify the bottleneck for a deployment.</p>
 <div class="table-wrap" role="region" aria-label="Published reference points" tabindex="0"><table>
 <thead><tr><th scope="col">Published reference point</th><th scope="col" class="num">Published figure</th><th scope="col">What it counts</th></tr></thead><tbody>
 <tr><th scope="row"><a href="https://cdn.prod.website-files.com/6371f3e94a645947f33e2581/690a235a490f76b0c1457801_brochure_performance_27102025_v1.pdf">Thought Machine Vault Core</a></th><td class="num">8,000 per second, sustained</td><td>Whole banking transactions for a 70-million-account bank, as published by the vendor.</td></tr>
@@ -801,7 +801,7 @@ def performance():
 <li><strong>Cache placement.</strong> In the remote-client benchmark, placing ingress lanes in the matcher thread&rsquo;s L3 group improved completed throughput. A larger cache per core group or a shared last-level cache could help. That effect still needs a measurement.</li>
 <li><strong>Cloud noise.</strong> Results on a cloud host vary by about &plusmn;20%; the tuned-GC matching figure varied by 18% between runs.</li>
 <li><strong>Estimates are estimates.</strong> Rows marked estimated come from a measurement on other hardware scaled by a published benchmark ladder, not from a run on the stated CPU.</li>
-<li><strong>One workload.</strong> All figures use the same single-market order trace. Other businesses will differ.</li>
+<li><strong>Workloads.</strong> Matching uses an order trace. The transfer microbenchmark uses pre-generated transfers on separate account tables.</li>
 </ul></div></section>
 
 <section class="band band-white" id="deployment-modes"><div class="wrap"><p class="kicker">Deployment modes</p><h2>The same S++, six topologies, faults injected.</h2>
@@ -836,7 +836,7 @@ def performance():
 <li>A slice is a slice. Each open-source row lists what was left out (persistence, servers, plugins and more) in <code>oss-slices.csv</code>.</li>
 <li>CardDemo's IMS programs run against an IMS call shim in the oracle, not a real IMS runtime. A small number of CardDemo cases (91) have no complete native test; the per-program file lists them.</li>
 <li>S++ Exchange covers 373 of 401 business REST endpoints (see coverage above) and its full-stack Compose comparison is still open.</li>
-<li>Performance numbers are single-server and on one workload; see the limits above.</li>
+<li>The benchmarks cover specific workloads; see the limits above.</li>
 </ul>
 <p class="table-note">The converted S++ and oracle drivers for the open-source slices and the S++ Exchange translation workspace are not yet public. CardDemo, GENAPP and the S++ Exchange demo are in the <a href="{GITHUB_EXAMPLES}">public examples repository</a>, with per-case reports and commands to re-run them.</p>
 </div></section>
@@ -848,7 +848,7 @@ def performance():
 </div></section>
 {video_section('Video', 'How we measure it.', 'A short film on how we measure generated S++ services and QService. The figures, hardware and measurement basis are documented on this page.', ['BENCH-L'], ' band-white')}
 {cta_band('Want to see a measurement run?', 'Evaluators can ask us to run or witness any of these tests on their own workload.')}"""
-    return document('Performance and test data | S++ (ServPP)', 'Performance of S++ generated services (measured and estimated figures, labelled), differential test counts against the original COBOL, Java, Kotlin and other systems, methodology and downloadable data.', body, 'performance')
+    return document('Performance and test data | S++ (ServPP)', 'Generated order matching and a standalone transfer microbenchmark, differential test counts against the original COBOL, Java, Kotlin and other systems, methodology and downloadable data.', body, 'performance')
 
 
 
