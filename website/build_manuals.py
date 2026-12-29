@@ -69,6 +69,14 @@ def build_manuals(base, output, header, links_extension):
                     'central quantum store are S++ Enterprise modules.',
                     'client and QService publishing (`calc deploy`, `prefab deploy`) are S++ Enterprise modules.',
                 )
+            if relative == 'sdk-tools/docs/tutorial-validation.md':
+                # Keep the upstream snapshot intact and omit H2 suite totals in the public view.
+                source = source.replace(
+                    'The reactor passed: language 392, basic runtime\n'
+                    '  666, generator 128 and the custom sample 3 tests (1,189 total; zero failures,\n'
+                    '  errors or skips).', 'The reactor passed.'
+                )
+                source = source.replace('the full 1,189-test suite', 'the full suite')
             if relative == 'sdk-tools/samples/tutorial/README.md':
                 # The parity runner lives in the public spp-basic repository, not in the published manuals.
                 source = source.replace('(../../../scripts/ts-parity/README.md)',

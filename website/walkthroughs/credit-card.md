@@ -1,5 +1,7 @@
 The open credit card platform models an issuer's side of a card account. It decides whether to authorize a purchase, books the transaction when it posts, closes a statement cycle and allocates a received payment. It tracks monetary balances and the use of the credit line as separate sets of positions.
 
+These excerpts use credit-card commit 321e4ce. Current main has changed the authorization sequence and the posting and payment signatures.
+
 ## Follow a card lifecycle
 
 1. Open [the lifecycle test](https://github.com/lidonge/spp-credit-card/blob/321e4cebfbd6f5d787a21397de0f10647423f161/spp/tests/cardjourney.spptest#L89). At `cardauth.authorize`, inspect the accepted outcome and the assertions for held and available credit.
@@ -77,4 +79,4 @@ The allocation determines how much each bucket pays into clearing. The last tran
 
 ## What the repository verifies
 
-The [repository test record](https://github.com/lidonge/spp-credit-card/blob/914615d02aac5c076472d505986f38399e97aa97/README.md#status) reports **347 of 347 S++ test cases** passing on each Community target (native Java, Spring Boot with MyBatis on H2, and TypeScript with NestJS and Kysely on PostgreSQL 16). It identifies the lifecycle above as one cross-domain test. The domain suites use fakes for cross-domain reads. See the [platform overview](/credit-card/) for the supported issuer capabilities.
+The [historical repository record](https://github.com/lidonge/spp-credit-card/blob/914615d02aac5c076472d505986f38399e97aa97/README.md#status) describes the earlier Community suite at 914615d. At 79f6e73, the Community credit card project contains 24 domain packages and 230 scenarios. Its repository reports 635 passing cases from 62 test files on each of native Java, Spring Boot with MyBatis and TypeScript with PostgreSQL. The Enterprise adapter package is separate. See the [platform overview](/credit-card/) for the supported issuer capabilities.

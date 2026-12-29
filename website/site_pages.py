@@ -338,8 +338,8 @@ def home():
 </div><p class="table-note"><a class="link-arrow" href="/conversion/">Method, evidence table and the CardDemo case study</a></p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Open source</p><h2>An open credit card platform, with S++ as the requirement.</h2>
-<p class="section-intro">An issuer-side credit card platform mapped to BIAN 14.0, Apache-2.0, on S++ Community: 24 domain packages, 229 scenarios, 630 S++ tests passing on the native runtime, on Spring Boot with MyBatis and on TypeScript.</p>
-<div class="btn-row"><a class="btn btn-dark" href="/credit-card/">Open credit card platform</a><a class="btn btn-outline" href="{CC_SANDBOX}">Try the live API sandbox</a><a class="btn btn-outline" href="/get-started/">Get started</a></div></div></section>
+<p class="section-intro">At 79f6e73, the Community credit card project contains 24 domain packages and 230 scenarios. Its repository reports 635 passing cases from 62 test files on each of native Java, Spring Boot with MyBatis and TypeScript with PostgreSQL. The Enterprise adapter package is separate.</p>
+<div class="btn-row"><a class="btn btn-dark" href="/credit-card/">Open credit card platform</a><a class="btn btn-outline" href="{CC_SANDBOX}">Open the API sandbox</a><a class="btn btn-outline" href="/get-started/">Get started</a></div></div></section>
 
 <section class="band band-dark"><div class="wrap"><p class="kicker">Live demos</p><h2>Try it yourself.</h2>
 <div class="grid grid-3">
@@ -418,7 +418,7 @@ def product():
 <tr><th scope="row">Spring Boot and MyBatis</th><td><code>spp build --target spring-mybatis</code></td><td>Spring Boot 3.5, MyBatis and Java 21: controllers, services, mapper XML, schema, OpenAPI and JUnit tests translated from your <code>.spptest</code> files</td></tr>
 <tr><th scope="row">TypeScript on NestJS and Kysely</th><td><code>spp build --target ts-nest</code></td><td>Node 22 on PostgreSQL 16: Nest controllers and services, typed Kysely repositories, schema and Vitest tests</td></tr>
 </tbody></table></div>
-<p class="table-note">Both emit targets run in one process with LOCAL transactions on one database; a construct a target cannot express yet is a build error that names it. Distributed deployment is S++ Enterprise and is never a silent fallback. The open <a class="link-arrow" href="/credit-card/">credit card platform</a> compiles on all three targets and reports 630 passing test cases on each (native, Spring Boot with MyBatis, TypeScript), with 0 failed and 0 skipped.</p>
+<p class="table-note">Both emit targets run in one process with LOCAL transactions on one database; a construct a target cannot express yet is a build error that names it. Distributed deployment is S++ Enterprise and is never a silent fallback. The open <a class="link-arrow" href="/credit-card/">credit card platform</a> reports 635 passing cases per target at 79f6e73.</p>
 <div class="btn-row"><a class="btn btn-outline" href="/book/">Read the book (Chapter 22, Appendix H)</a></div></div></section>
 
 <section class="band band-white" id="editions"><div class="wrap"><p class="kicker">Editions</p><h2>S++ Community and S++ Enterprise.</h2>
@@ -723,15 +723,15 @@ def performance():
             ('S++ Exchange (rebuilt from the open-source OPEX exchange)', 'Kotlin / JVM, PostgreSQL', '2,783 checkpoints in 82 runs (release 26.12)', '0 unexplained; 55 classified departures (2,728 exact)', 'not exported'),
         ], 'Differential test results')
     parity = perf_table(
-        'Tests passing, with 0 differences against the native run. &ldquo;Native&rdquo; is the S++ Community runtime. The Petstore counts differ per runtime because each runtime&rsquo;s suite has its own test set; they are not meant to be equal. The Native column was measured on the full CardDemo suite (146 files, 4,404 tests), all of which is in the public demo in this repo, all passing (tools/run-spptest.sh, Basic 26.12). For CardDemo, 3,823 is the result from the earlier Spring Boot and TypeScript suite (126 files); those targets have not been re-run against the latest build. The credit card platform row counts test cases (62 test files) and was measured with the current suite in every column except Spring Boot with PostgreSQL (earlier suite) on S++ Basic main, 0 failed and 0 skipped. GENAPP&rsquo;s generated project uses no database tables, so the PostgreSQL run verifies datasource wiring, not DB-backed logic.',
-        ['Demo', 'Native', 'Spring Boot, H2', 'Spring Boot, PostgreSQL', 'TypeScript'],
+        'Recorded test runs use different suites across targets. CardDemo passed 4,404 native tests, GENAPP passed 842 and bank deposit passed 90. Petstore ran 42 native tests with one skipped. See the individual run records for target-specific coverage.',
+        ['Demo', 'Native', 'Spring Boot with MyBatis', 'TypeScript'],
         [
-            ('AWS CardDemo', '4,404', '3,823 (earlier suite)', '3,823 (earlier suite)', '3,823 (earlier suite)'),
-            ('IBM GENAPP', '842', '842', '842', '842'),
-            ('Bank deposit', '90', '90', '90', '90'),
-            ('Petstore', '42 (+1 skipped)', '68', '68', '28'),
-            ('Credit card platform', '630', '630', '291 (earlier suite)', '630'),
-        ], 'Test parity across runtimes')
+            ('AWS CardDemo', '4,404', 'Earlier suite', 'Earlier suite'),
+            ('IBM GENAPP', '842', '842', '842'),
+            ('Bank deposit', '90', '90', '90'),
+            ('Petstore', '42 run, 1 skipped', '68', '28'),
+            ('Credit card platform at 79f6e73', '635', '635', '635'),
+        ], 'Recorded tests by target')
 
     oss = perf_table(
         'The eleven recorded slices contain 153,513 comparison units and 1,784,779 field checks. Units include individual eShop steps. No differences remain unexplained. The comparisons include classified departures. See <code>oss-slices.csv</code> for the scope of each slice.',
@@ -805,7 +805,7 @@ def performance():
 <p class="table-note">These are correctness runs on multi-core Linux hosts, not throughput measurements.</p></div></section>
 <section class="band" id="correctness"><div class="wrap"><p class="kicker">Correctness data</p><h2>The original system is the answer key.</h2>
 {diff}
-<h3 style="margin-top:36px">Test parity across runtimes</h3>
+<h3 style="margin-top:36px">Recorded tests by target</h3>
 {parity}
 <h3 style="margin-top:36px">S++ Exchange: checkpoints and coverage</h3>
 <p>Release 26.12 (tag <code>opex2spp-26.12</code>, 2026-12-09) re-ran every suite on one tree: 82 runs give 2,783 checkpoints, replayed against the pinned original (<a class="link-arrow" href="https://github.com/opexdev/core">opexdev/core</a>, MIT) over a PostgreSQL 16 oracle. 2,728 are exact, 55 are classified departures, and none differs unexplained. The per-suite counts of this release are in <a href="/data/verification/opex-checkpoints.csv"><code>opex-checkpoints.csv</code></a>. The 55 classified departures, by suite: core trading 3 (a rejected-row record differs for fill-or-kill, market GTC and unsupported constraints); wallet consumers 2 (the oracle harness has no transaction proxy); wallet admin leftovers 6 (the original fails with a database error when two or more deposit statuses are given); fee configuration 1 (missing-row insert in the original); accountant activity 3 (the original cache ignores the reporting currency); blockchain gateway admin 10 (defects of the source); pair settings 4 (order types rendered in canonical form, and a duplicate-insert crash); live order reads 4; market REST 1 (null-pointer crash in the original when no status is given); profile pf2 4 and profile pf2 API 3 (page-request crashes in the original, answered as validation errors); price management API 2 (the S++ margin is declared with 10 digits, 6 of them fractional, and keeps six); market pair list 2 (the original keeps 18 fraction digits; the accepted S++ type keeps 12); wallet snapshot statistics 5 (two snapshot rows on the same day); on-chain localization API 4 (2 setup rows that the original cannot insert, and 2 surrogate-id gaps after a conflicting re-save; row content is identical); gateway API 1 (the original rejects the update body before the controller runs). The full-stack Docker Compose comparison was not part of this run and remains open.</p>
@@ -1188,13 +1188,13 @@ def contact():
 def credit_card_bian():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Open credit card platform</p><h1>BIAN 14.0 mapping table.</h1>
-<p class="lead">The 26.12 release-review assessment of the open credit card platform, with the S++ source behind each row. The project repository tracks the current assessment.</p>
+<p class="lead">The release-review table is pinned to db208ae. At 79f6e73, the authors assess 35 BIAN 14.0 service domains as 8 full, 19 partial and 8 uncovered. This is a self-assessment.</p>
 <div class="btn-row"><a class="btn btn-primary" href="{GITHUB_CREDIT_CARD}/blob/main/docs/bian-mapping.md">Current assessment on GitHub</a><a class="btn btn-outline" href="/credit-card/">Credit card platform</a></div></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Read this first</p><h2>Self-assessment, not certification.</h2>
 <p class="section-intro">This table is a self-assessment by the authors of the S++ Open Credit Card Platform. It is not a BIAN certification, assessment or endorsement, and it implies no affiliation with or membership of BIAN. BIAN logos are not used.</p>
 <p class="section-intro">"Mapped to BIAN Service Landscape 14.0" means only that our domains and services were named and scoped against the BIAN service domains, control records and behaviour qualifiers published in the public BIAN 14.0 OpenAPI files. The official definitions are at <a href="https://bian.org">bian.org</a> and in the <a href="https://github.com/bian-official/public">bian-official/public</a> repository (release 14.0.0). BIAN is a trademark of its owner.</p>
-<p class="section-intro">Coverage is judged by us, against the issuer-side credit card scope only (acquiring, terminals, switching and network operation are out of scope), and each row cites the S++ source it rests on. Only features merged on <code>main</code> are listed.</p>
+<p class="section-intro">Coverage is judged by us, against the issuer-side credit card scope only (acquiring, terminals, switching and network operation are out of scope), and each row cites the S++ source it rests on. The rows below describe the release-review snapshot.</p>
 <h3>Coverage terms</h3><ul><li><strong>full</strong>: Every issuer-side behaviour qualifier we list for the service domain is built, with S++ source and native tests. Items marked out of scope for an external system are not counted against it.</li><li><strong>partial</strong>: S++ source exists, but part of the service domain is not built, is an adapter interface only, or is limited to one use case.</li><li><strong>not covered</strong>: No S++ implementation in this repository. An adapter interface declaration alone does not count as coverage.</li></ul></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Mapping</p><h2>35 service domains.</h2>
@@ -1247,17 +1247,17 @@ def credit_card():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Open source &middot; Apache-2.0</p><h1>An open credit card platform. S++ is the requirement.</h1>
 <p class="lead">An issuer-side credit card platform written in S++ and mapped to BIAN 14.0. There is no separate rule catalogue to keep in step with the code: the S++ sources are the requirements, concise enough for a business reviewer to read. S++ is the language of value, and this is what it looks like in a regulated, value-moving industry.</p>
-<div class="btn-row"><a class="btn btn-primary" href="{GITHUB_CREDIT_CARD}">spp-credit-card on GitHub</a><a class="btn btn-outline" href="{CC_SANDBOX}">Try the live API sandbox</a><a class="btn btn-outline" href="/demos/credit-card/">Read the walkthrough</a><a class="btn btn-outline" href="/get-started/">Get S++ Community</a></div></div></section>
+<div class="btn-row"><a class="btn btn-primary" href="{GITHUB_CREDIT_CARD}">spp-credit-card on GitHub</a><a class="btn btn-outline" href="{CC_SANDBOX}">Open the API sandbox</a><a class="btn btn-outline" href="/demos/credit-card/">Read the walkthrough</a><a class="btn btn-outline" href="/get-started/">Get S++ Community</a></div></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Status</p><h2>Runs today on S++ Community.</h2>
 <div class="grid grid-3">
-<div class="card"><div class="stat">630</div><p class="stat-label">S++ test cases, all passing on the native runtime, on Spring Boot with MyBatis and on TypeScript (NestJS and Kysely)</p></div>
+<div class="card"><div class="stat">635</div><p class="stat-label">reported passing test cases per target at 79f6e73 on the native runtime, on Spring Boot with MyBatis and on TypeScript (NestJS and Kysely)</p></div>
 <div class="card"><div class="stat">BIAN 14.0</div><p class="stat-label">service landscape; Card Transaction Tracking replaces the earlier Credit Card Position Keeping domain</p></div>
 <div class="card"><div class="stat">Apache-2.0</div><p class="stat-label">licence; third-party sources keep their own, listed in the licence register</p></div></div>
-<p class="section-intro" style="margin-top:24px">Runs today on S++ Community: 24 domain packages and 229 scenarios compile on all three targets. The project reports 630 test cases across 62 files, all passing on native Java, Spring Boot with MyBatis (H2) and TypeScript on NestJS and Kysely (Node 22, PostgreSQL 16), with zero failures or skips. The S++ Enterprise deployment is planned, not yet available.</p></div></section>
+<p class="section-intro" style="margin-top:24px">At 79f6e73, the Community credit card project contains 24 domain packages and 230 scenarios. Its repository reports 635 passing cases from 62 test files on each of native Java, Spring Boot with MyBatis and TypeScript with PostgreSQL. The Enterprise adapter package is separate.</p></div></section>
 
-<section class="band band-white"><div class="wrap"><p class="kicker">Live sandbox</p><h2>Call the platform from your browser.</h2>
-<p class="section-intro">The sandbox runs the generated Spring Boot service with its OpenAPI description. Pick an operation, click <strong>Fill with AI</strong> to get a request that points at the demo records, then <strong>Execute</strong>. The data is demo data only and is reset every day at 03:00 UTC, so a one-time operation (activating a card, reversing a demo transaction) may already have been used until the next reset.</p>
+<section class="band band-white"><div class="wrap"><p class="kicker">API sandbox</p><h2>Call the platform from your browser.</h2>
+<p class="section-intro">Open Swagger UI to inspect and try the sandbox operations. <strong>Fill with AI</strong> requires a configured gateway. Shared demo data may already have changed.</p>
 <div class="btn-row"><a class="btn btn-dark" href="{CC_SANDBOX}">Open the API sandbox</a></div></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Scope</p><h2>Issuer side, end to end.</h2>
@@ -1266,12 +1266,12 @@ def credit_card():
 <li><strong>Credit and money.</strong> The credit line and the money are separate conservation spaces. Authorization hold, release, posting, payment, fees and interest are transfers in those spaces, and a reversal is the reverse transfer.</li>
 <li><strong>Rule sources.</strong> The public AWS CardDemo (Apache-2.0), already converted to S++ (<a href="/demos/#carddemo">CardDemo evidence</a>), Apache Fineract concepts, and US Regulation Z (12 CFR 1026) with the Credit CARD Act, designed from the regulation text.</li>
 <li>Deliberate departures from CardDemo behaviour are documented in the repository.</li>
-<li><strong>BIAN 14.0 mapping.</strong> The project maintains a <a href="{GITHUB_CREDIT_CARD}/blob/main/docs/bian-mapping.md">self-assessment against 35 BIAN service domains</a>. The <a href="/credit-card/bian-mapping/">release-review assessment</a> records the earlier coverage.</li></ul>
+<li><strong>BIAN 14.0 mapping.</strong> The project maintains a <a href="{GITHUB_CREDIT_CARD}/blob/main/docs/bian-mapping.md">self-assessment against 35 BIAN service domains</a>. The <a href="/credit-card/bian-mapping/">release-review assessment at db208ae</a> records the earlier coverage.</li></ul>
 <div class="btn-row"><a class="btn btn-dark" href="{GITHUB_CREDIT_CARD}">Browse the source</a><a class="btn btn-outline" href="/product/">The language</a><a class="btn btn-outline" href="/editions/">Editions</a></div></div></section>
 {video_section('Video', 'Postings across business domains.', 'How S++ keeps postings consistent when a card repayment crosses business domains. The platform is mapped to BIAN Service Landscape 14.0 (a self-assessment, not a certification).', ['BIAN-01'], ' band-white')}
 {banking_band()}
 {cta_band('Build on it, or talk to us.', 'Use the platform as a reference, contribute, or ask how S++ Enterprise fits a card issuer.')}'''
-    return document('Open credit card platform | S++ (ServPP)', 'An open-source, Apache-2.0 issuer-side credit card platform written in S++ and mapped to BIAN 14.0. S++ is the requirement: 24 domain packages and 229 scenarios, with 630 tests passing on the native, Spring Boot with MyBatis and TypeScript targets.', body, 'credit-card')
+    return document('Open credit card platform | S++ (ServPP)', 'An open-source, Apache-2.0 issuer-side credit card platform written in S++ and mapped to BIAN 14.0. S++ is the requirement: 24 domain packages and 230 scenarios, with 635 tests reported passing at 79f6e73 on the native, Spring Boot with MyBatis and TypeScript targets.', body, 'credit-card')
 
 
 def string_operator_table():

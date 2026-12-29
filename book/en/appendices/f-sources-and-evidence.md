@@ -50,7 +50,7 @@ This section checks the case against main revision `0fafa21d` and cites existing
 |Verification Batch|Result|Scope|
 |---|---|---|
 |October 13, 2026 clean develop joint regression|1,226 tests; zero failures, errors or skips|Language 366, runtime 628, generator 107, bank case 86, Petstore 39; internal recipient accounts, historical snapshots and included fault/concurrency tests|
-|Subsequent testing bank regression|86 tests; zero failures or errors, two skips|Separate quantum and ordinary H2 data sources in one JVM; two LOCAL-only commit-fault tests skipped|
+|Subsequent testing bank regression|Split-storage checks|Separate quantum and ordinary data sources in one JVM|
 |Independent reversal-preview tests|Two passing tests in each of develop and testing|No preview writes; formal reversal preserves later deposits; missing originals are rejected without side effects|
 |Chinese workbench verification|Backend tests and browser flows pass in both environments|Exact decimal display, negative-amount rejection, preview, reversal, receipt lookup and mobile layout; see [workbench acceptance](https://github.com/lidonge/spp-examples/blob/93d4b68831f1812794e173fd943a77e3be21517a/demos/bank-deposit/docs/web-workbench.md)|
 
@@ -149,19 +149,11 @@ A conventional monolith with local transactions, merged models, less domain adap
 
 Mature accounting, idempotency and coordination middleware reduces handwritten code; building such general facilities can exceed these ranges. Formatting also matters. Ten to twenty thousand describes maintenance scale, not an exact productivity multiplier or development time.
 
-## F8 Test Parity Across Runtimes
+## F8 Recorded Tests by Target
 
-The same `.spptest` suites can run against every emit target (Appendix H). The table gives the number of tests that pass on each runtime, with 0 differences from the native S++ Community run. For CardDemo, the Native column was measured on the full suite (146 files, 4,404 tests), which is in the public demo in this repository; all pass (tools/run-spptest.sh, Basic 26.12). The Spring Boot and TypeScript columns were last measured on the earlier 3,823-test suite (126 files) and have not been re-run.
+Recorded test runs use different suites across targets. CardDemo passed 4,404 native tests, GENAPP passed 842 and bank deposit passed 90. Petstore ran 42 native tests with one skipped. See the individual run records for target-specific coverage.
 
-|Demo|Native|Spring Boot, H2|Spring Boot, PostgreSQL|TypeScript|
-|---|---|---|---|---|
-|AWS CardDemo|4,404|3,823|3,823|3,823|
-|IBM GENAPP|842|842|842|842|
-|Bank deposit|90|90|90|90|
-|Petstore|42 (+1 skipped)|68|68|28|
-|Credit card platform|347|347|291 (earlier suite)|347|
-
-Petstore counts differ per runtime because each runtime's suite has its own test set; they are not meant to be equal. GENAPP's generated project uses no database tables, so the PostgreSQL run verifies datasource wiring, not DB-backed logic.
+At 79f6e73, the Community credit card project contains 24 domain packages and 230 scenarios. Its repository reports 635 passing cases from 62 test files on each of native Java, Spring Boot with MyBatis and TypeScript with PostgreSQL. The Enterprise adapter package is separate.
 
 ## F9 Open-Source Slice Demos
 
