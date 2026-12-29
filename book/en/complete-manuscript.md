@@ -2246,7 +2246,7 @@ The finds that load participants are plain snapshot reads, inside or outside a t
 
 |Queried Facts|What Protects Them|
 |---|---|
-|Ordinary participant|The write locks the row and compares the revision token read at the find. A fact changed by another transaction since then is rejected with `PERSISTENCE_VERSION_CONFLICT`; the caller re-reads and retries the scenario|
+|Ordinary participant|The write locks the row and compares the revision token read at the find. A concurrent change can produce `PERSISTENCE_VERSION_CONFLICT`. See the step retry rules below.|
 |Quantum facts|No ordinary read lock. The transaction locks every position it moves in one sorted order, by attribute and then position key, and checks bounds at settlement|
 |Participant with ordinary and quantum facts|Ordinary facts are protected by the revision compare at the write; quantum facts by the sorted settlement lock|
 |Query the APP declares `locked`|Keeps its row lock, because the application asked for it; declare it only on one scalar key|
@@ -2255,9 +2255,9 @@ SPP has no `select for update`. The runtime locks at the write and at settlement
 
 ## Bounded Automatic Retry
 
-An eligible serial step reads from a repository and ends in a top-level `REQUIRED` transaction. The transaction makes a versioned write or a quantum transfer. There is no independent commit inside the transaction. On `PERSISTENCE_VERSION_CONFLICT` or `QUANTUM_BOUND_REJECTED` from the transfer's own bound check, the runtime can read the facts again, recompute the plan and run that step again. The retry starts after any earlier commit.
+An eligible serial step reads from a repository and ends in a top-level `REQUIRED` transaction. The transaction makes a versioned write or a quantum transfer. There is no independent commit inside the transaction. On `PERSISTENCE_VERSION_CONFLICT` or `QUANTUM_BOUND_REJECTED` from the transfer's own bound check, the runtime can read the facts again, recompute the plan and run that step again. In native code the runtime restores the step inputs before retrying. Earlier commits stay in place.
 
-In native code a retry requires a confirmed `ROLLED_BACK` outcome and no suppressed failures. A business check that raises `QUANTUM_BOUND_REJECTED` by name does not trigger a retry. The APP setting `@optimisticRetry` allows three retries by default. Zero turns them off. If the bound still fails when the retries run out, the caller gets the last rejection. See Appendix H for the keys.
+A native retry requires a confirmed `ROLLED_BACK` outcome and no suppressed failures. A business check that raises `QUANTUM_BOUND_REJECTED` by name does not trigger a retry. The APP setting `@optimisticRetry` allows three retries by default. Zero turns them off. If the bound still fails when the retries run out, the caller gets the last rejection. See Appendix H for the keys.
 
 ## LOCAL: One Resource, One Commit
 
