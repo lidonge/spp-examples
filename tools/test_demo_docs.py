@@ -48,3 +48,9 @@ class DemoInstructions(unittest.TestCase):
         self.assertIn("tools/run-sessions.sh sessions-b", run)
         self.assertLess(run.index("tools/build-oracle.sh"), run.index("tools/run-sessions.sh"))
         self.assertIn("tools/run-quantum.sh grid", run)
+
+    def test_eshop_distinguishes_classified_differences(self):
+        doc = readme("eshop")
+        for section in (doc.split("<!-- facts:end")[0], doc.split("## Results")[1].split("## How")[0]):
+            self.assertIn("210 steps", section)
+            self.assertIn("0 unexplained differences", section)
