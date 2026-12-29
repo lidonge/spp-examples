@@ -42,7 +42,7 @@ bid.claim -> bid.receive.balance : q - fill.buyerFee;
 bid.claim -> market.baseFee.balance : fill.buyerFee;
 ```
 
-The first line offsets the filled quantity on the two orders. The next two split the buyer's claim between the buyer's wallet and the fee account. The seller's transfers are part of the same update, so both sides of the fill settle together.
+The first line offsets the filled quantity on the two orders. The next two split the buyer's claim between the buyer's wallet and the fee account. The seller's transfers are part of the same update, so both sides of the fill settle together. Budget orders can further reduce the fill quantity.
 
 ## Release the unfilled hold on cancel
 
@@ -53,10 +53,10 @@ item.claim -> item.qty : item.left;
 market.cash -> item.pay.balance : item.left * level.price;
 ```
 
-After the update finds the order and checks its owner, these lines reverse the claim and return the corresponding reserved JOY. A partially filled order releases the hold for the quantity still open.
+After the update finds the order and checks its owner, these lines reverse the claim and return the corresponding reserved JOY. A partially filled order releases the hold for the quantity still open. Cancelling a buy also returns any accumulated price improvement.
 
 ## Parity evidence
 
 In the repository's `s05-cancel-resting` replay, a sell order partly fills and is then cancelled. The OPEX and S++ traces show the same fill, order statuses and balances, including the release of the remaining hold. [Browse the trading replay evidence](https://github.com/lidonge/spp-examples/tree/main/demos/opex-exchange#measured-equivalence-with-opex).
 
-The S++ Exchange release comparison verifies **373 of 401 business REST endpoints** directly against the pinned OPEX original. The remaining **28** depend on backends absent from that source tree. The release evidence records **2,783 checkpoints** with **2,728 exact matches, 55 classified departures and 0 unclassified differences**. [Download the release coverage summary](/data/verification/opex-coverage-summary.json) and [checkpoint counts](/data/verification/opex-checkpoints.csv).
+The S++ Exchange release comparison verifies **373 of 401 business REST endpoints** directly against the pinned OPEX original. The 28 remaining REST endpoints lack an upstream implementation in the pinned tree. The release evidence records **2,783 checkpoints** with **2,728 exact matches, 55 classified departures and 0 unclassified differences**. [Download the release coverage summary](/data/verification/opex-coverage-summary.json) and [checkpoint counts](/data/verification/opex-checkpoints.csv).
