@@ -2690,9 +2690,9 @@ With S++ Enterprise, several domains can share one QService. The application bin
 
 ## QService Spaces and Replication
 
-QService keeps the positions in memory, in several copies called *spaces*. Each space runs on its own process, ideally on a separate machine. A *space coordinator* sends every command to all spaces of a set and collects their results.
+Hosted QService groups can keep positions in several copies called *spaces*. A *space coordinator* sends commands to the group and collects the results. Separate processes and machines can provide independent failure domains.
 
-Why copies? In the memory mode, quantum durability comes from this in-memory replication, not from writing every transaction to disk. A value survives as long as the spaces do not all fail together, so spaces belong in independent failure domains. A read answers only when a majority of spaces hold the same value. A memory-mode space keeps no journal and no file of its own. A deployment with only two machines uses the memory-mapped primary/follower mode instead, which writes every confirmed transaction to disk on both machines (see the three deployment tiers below). A single-node deployment without replicas needs a local durable store. The public exchange demo runs one space in memory mode and resets on restart (Chapter 38).
+In hosted memory mode, replicas hold positions in memory. The ordinal Ledger disk profile supports one space. Its in-process memory spaces share a failure domain. The public exchange demo runs one space in memory mode and resets on restart (Chapter 38).
 
 ### Fault tolerance needs two failure domains
 
@@ -2700,16 +2700,16 @@ A *failure domain* is everything that fails together: a process, a machine, a po
 
 |Deployment|After a crash|
 |---|---|
-|At least two spaces in separate failure domains, which never fail at the same time|An acknowledged command is never lost. The surviving spaces keep serving. The failed space comes back empty and joins block by block (below).|
-|One space, or several spaces in one process or on one machine|Conservation still holds: every command is applied completely or not at all, and a restart opens at the latest consistent state. But the most recent acknowledged commands may be lost. This deployment is not fault tolerant.|
+|Hosted memory spaces in separate failure domains|Surviving spaces can retain a copy. Continued service depends on the live members and the group’s decision rules.|
+|In-process memory spaces|A process failure stops all the spaces together. Restart creates fresh memory spaces.|
 
-Example: three spaces inside the application's process look redundant, but one `kill -9` of that process stops all three. They are one failure domain. Two spaces are enough if they are apart: space A inside the application's process and space B in another process. Space A then runs in the same process as the space coordinator and is called directly. With two spaces, the first result returned decides and the reply still waits for the other; a later result that differs is corrected for that transaction only. When the application process dies, B still holds every acknowledged command, and A rejoins from B when the application restarts. When the application process dies, B still holds every acknowledged command, and A rejoins from B when the application restarts. QService's own crash test works the same way: every space runs in its own process, and the test kills them one at a time, never all together.
+For example, one `kill -9` stops all three ordinal Ledger memory spaces in a gateway process. A hosted group can instead place spaces on separate machines.
 
-### Replica Count and Write Capacity
+### Replacing Hosted Memory Spaces
 
-The *ledger core* is the part of the system that applies conserved changes to balances and other positions. QService never partitions that ledger across space groups. All accounts that can transfer value to one another belong to the same group. Each space holds a complete copy of that group’s positions and executes its commands. Adding spaces adds copies and improves fault tolerance. Write throughput grows with the capacity of the machines running those copies.
+The *ledger core* applies conserved changes to balances and other positions. Each space in a hosted group holds a complete copy of that group’s positions. Additional copies provide redundancy.
 
-Scale up with a rolling replacement in a managed space group. Start the new space on a bigger machine and add it with a signed membership change. Wait until its block-by-block join is complete and it is serving. Then remove the old space with a second signed change. Repeat one space at a time while preserving the redundancy required by the deployment tier below. Chapter 27 shows the admin commands. Reads and ordinary writes outside QService can scale out independently.
+For a managed hosted memory group, add a replacement space with a signed membership change. Wait until it has joined block by block and is serving before removing the old space with a second signed change. Chapter 27 shows the admin commands.
 
 ### Three deployment tiers
 
@@ -2718,16 +2718,16 @@ Many applications do not need QService at all. The tier depends on how much traf
 |Tier|What runs|What survives|
 |---|---|---|
 |S++ Community with PostgreSQL|One application process; quantum transfers settle in the application database through the standard central quantum store|What the database survives: its own commit, replication and backup|
-|QService memory mode (S++ Enterprise)|At least three machines, one space each, spread over availability zones where possible|No confirmed transaction is lost unless all spaces fail together. Nothing is written to disk|
-|QService memory-mapped primary/follower ×2 (S++ Enterprise)|Two machines, a primary and a follower, each writing a memory-mapped log|No confirmed transaction is lost, even if both machines lose power at the same moment|
+|Hosted QService memory mode (S++ Enterprise)|Separate machines, one space each, spread over availability zones where possible|A surviving replica can retain the state in memory|
+|Hosted QService memory-mapped primary/follower ×2 (S++ Enterprise)|Two machines, each writing a memory-mapped log|Both members confirm durable writes before success, provided storage honours flushes|
 
-Two spaces in separate failure domains already survive the loss of either one (above). The memory tier still asks for three machines, because two machines can fail together, and in-memory spaces that fail together lose everything. A third space still holds a copy while a failed one is being replaced. A deployment with only two machines uses the memory-mapped mode, where the disk is the backstop.
+These hosted configurations differ from the ordinal Ledger profiles. The disk profile uses a single space and replays a durable log at restart. The memory profile keeps its spaces in one process.
 
-**The memory-mapped primary/follower mode.** It is the primary-space scheme described below, with a disk under each space. The primary decides and ships the decided transfer groups to the follower, which applies them and never decides on its own. Both machines append every round to a memory-mapped log file. Rounds are flushed in small batches (group commit): a batch closes after a short window, 1 millisecond by default, or when it is full, and is then flushed to disk on both machines. A transaction is answered as success only after the flush that covers it has completed on the primary and the follower has confirmed its own. Every confirmed transaction is therefore on two disks, and even a simultaneous power loss on both machines loses none, provided each disk completes the flushes it reports. There is no option to reply before the flush.
+**The hosted memory-mapped primary/follower mode.** The primary sends decided transfer groups to the follower. Each writes a memory-mapped log. The primary batches rounds until the window closes (1 millisecond by default) or the batch fills. The hosted memory-mapped primary and follower both confirm durable writes before the service reports success. Storage must honour flushes. A missing receipt can leave the outcome unknown.
 
-- If the follower is unavailable, the primary cannot confirm. New transactions are answered "in doubt", and an alert reports that only one copy exists. The caller retries with the same request key once the follower has caught up; the retry returns the first result and never applies twice.
+- If the follower is unavailable, check the business result before retrying the command with the original key after catch-up. An unacknowledged transaction may still be present.
 - On restart each machine checks the chain of digests over its own log, then the two compare and copy only the missing records. A damaged flushed region or two different histories stop the recovery instead of guessing.
-- Every success reply waits for a flush on both machines. Throughput grows with concurrency as more transactions share each flush.
+- A batch can cover several transactions in one flush on each machine.
 - This tier suits small and mid-size companies: two ordinary machines and durable replies.
 
 **Running on Kubernetes (guidance).** This is deployment guidance, not a packaged chart in this release. Run the spaces as a StatefulSet with pod anti-affinity, so no two spaces share a node and, where possible, a zone. Allow only one disruption at a time. Mark a space ready only after it has caught up: a space that is still joining takes no traffic and does not count as a confirmation. Kubernetes only restarts processes; it does not choose the primary. QService decides that from its own membership table and generation, so a process that Kubernetes believes dead but that is still running is fenced by QService, not trusted.
@@ -2737,7 +2737,7 @@ Two spaces in separate failure domains already survive the loss of either one (a
 A space does three things with each command: it checks the bounds, applies the transfers and returns its result. Everything else is left out on purpose:
 
 - **No sequencer.** Commands are not put into one global order before they reach the spaces. Each space applies them as they arrive and changes each position with an atomic compare-and-set. Two spaces can therefore apply two commands on the same account in different orders. Additions commute, so both spaces end with the same balance. Only a bound decision can come out differently, and that is corrected afterwards (below).
-- **No disk in the memory mode.** A space keeps its positions in memory and writes no journal and no file. Durability comes from the other spaces, so no transaction waits for a disk. The memory-mapped primary/follower mode (above) is the one mode that writes to disk, and it pays for that in latency.
+- **Hosted memory mode.** Each space keeps positions in memory. The hosted mapped pair writes to disk on both members. The single-space ordinal Ledger disk profile uses its own durable log.
 - **No vote.** Spaces do not talk to each other. The space coordinator compares their results.
 - **No reservation.** A space has no reserve, freeze or escrow state. Reserving a change and confirming it later is the TCC pattern, which belongs to a transaction coordinator such as Seata or DTM.
 

@@ -22,7 +22,7 @@ The generated S++ belongs to you. AetherHome LLC retains its rights in the SDK a
 
 ## QService Disk edition license
 
-QService Disk edition is for small and mid-sized businesses. It stores durable state in memory-mapped files across a primary space and a replica space. The space coordinator runs in the application.
+QService Disk edition is for small and mid-sized businesses. For hosted operations, a memory-mapped primary and follower can store durable state on two machines. The ordinal Ledger disk profile supports one space.
 
 To qualify, you must declare that your business has fewer than 250 employees and annual revenue of USD 50 million or less. Development, testing, staging and other non-production use are free. Production use requires a paid Disk edition license within your plan's sustained throughput allowance.
 
