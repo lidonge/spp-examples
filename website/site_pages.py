@@ -712,14 +712,14 @@ def performance():
         ], 'Test parity across runtimes')
 
     oss = perf_table(
-        'One slice of each project, replayed against the unmodified upstream code at the pinned commit. Out-of-scope parts are listed in <code>oss-slices.csv</code>. Totals over the eleven slices: 153,113 cases, 1,959,885 compared fields, 0 differing cases.',
-        ['Slice (upstream, licence)', 'What was converted', 'Cases', 'Fields compared', 'Differences'],
+        'The eleven recorded slices contain 153,513 comparison units and 1,784,779 field checks. Units include individual eShop steps. No differences remain unexplained. The comparisons include classified departures. See <code>oss-slices.csv</code> for the scope of each slice.',
+        ['Slice (upstream, licence)', 'What was converted', 'Comparison units', 'Fields compared', 'Unexplained differences'],
         [
-            ('<a class="link-arrow" href="https://github.com/apache/fineract">Apache Fineract</a> (Apache-2.0)', 'Loan repayment schedule generation', '2,880', '167,040', '0'),
-            ('<a class="link-arrow" href="https://github.com/killbill/killbill">Kill Bill</a> (Apache-2.0)', 'Recurring and fixed invoice item generation, proration, bill cycle day', '7,697', '229,330', '0'),
+            ('<a class="link-arrow" href="https://github.com/apache/fineract">Apache Fineract</a> (Apache-2.0)', 'Loan repayment schedule generation', '2,880', '169,920', '0'),
+            ('<a class="link-arrow" href="https://github.com/killbill/killbill">Kill Bill</a> (Apache-2.0)', 'Recurring and fixed invoice item generation, proration, bill cycle day', '7,697', '192,241', '0'),
             ('<a class="link-arrow" href="https://github.com/formancehq/ledger">Formance Ledger</a> and <a class="link-arrow" href="https://github.com/formancehq/numscript">Numscript</a> (MIT)', 'Numscript posting semantics: sources, destinations, allotments, overdraft', '7,620', '90,156', '0'),
-            ('<a class="link-arrow" href="https://github.com/dotnet/eShop">eShop Ordering.Domain</a> (MIT)', 'Order, order item and buyer aggregate logic; 14,523 command sequences replayed step by step', '69,669', '703,447', '0'),
-            ('<a class="link-arrow" href="https://github.com/apache/ofbiz-framework">Apache OFBiz</a> manufacturing (Apache-2.0)', 'Bill of materials explosion with virtual products and rules', '9,400', '335,332', '0 (9,235 exact, 165 classified departures)'),
+            ('<a class="link-arrow" href="https://github.com/dotnet/eShop">eShop Ordering.Domain</a> (MIT)', 'Order, order item and buyer aggregate logic; 14,523 command sequences replayed step by step', '69,669 steps', '554,612', '0 (210 classified steps)'),
+            ('<a class="link-arrow" href="https://github.com/apache/ofbiz-framework">Apache OFBiz</a> manufacturing (Apache-2.0)', 'Bill of materials explosion with virtual products and rules', '9,800', '343,270', '0 (9,635 exact, 165 classified departures)'),
             ('<a class="link-arrow" href="https://github.com/solidusio/solidus">Solidus</a> (BSD-3-Clause)', 'Promotion calculators, default tax, promotion eligibility rules', '9,000', '9,000', '0'),
             ('<a class="link-arrow" href="https://github.com/juspay/hyperswitch">Hyperswitch</a> (Apache-2.0)', 'Amount conversion, surcharges, payment and payout status rules', '29,041', '85,207', '0 (28,417 exact, 624 classified departures)'),
             ('<a class="link-arrow" href="https://github.com/cboxdk/laravel-tax">Cbox Tax</a> (MIT)', 'EU VAT place of supply, rate bands, invoice rounding', '3,840', '61,698', '0'),
@@ -804,7 +804,7 @@ def performance():
 <li>S++ Exchange covers 373 of 401 business REST endpoints (see coverage above) and its full-stack Compose comparison is still open.</li>
 <li>See the hardware and workload notes for each benchmark.</li>
 </ul>
-<p class="table-note">The converted S++ and oracle drivers for the open-source slices and the S++ Exchange translation workspace are not yet public. CardDemo, GENAPP and the S++ Exchange demo are in the <a href="{GITHUB_EXAMPLES}">public examples repository</a>, with per-case reports and commands to re-run them.</p>
+<p class="table-note">The <a href="{GITHUB_EXAMPLES}">public examples repository</a> includes the eleven slices, comparison drivers and recorded results. The full OPEX translation workspace and oracle harness are separate.</p>
 </div></section>
 
 <section class="band" id="downloads"><div class="wrap"><p class="kicker">Downloads</p><h2>Comparison summaries and GC settings.</h2>
