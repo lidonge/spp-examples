@@ -602,8 +602,8 @@ def demo_facts_section():
 
 def demos():
     body = f'''
-<section class="hero hero-sub"><div class="wrap"><p class="kicker">Live demos</p><h1>Three real systems, converted and running. No sign-in.</h1>
-<p class="lead">AWS CardDemo (44 COBOL programs) and IBM GENAPP (31 programs) converted to S++ and compared with the originals: 0 differences on 3,558 and 746 compared operations. Plus an exchange rebuilt from open-source OPEX, 93.0% of its business endpoints verified against the original.</p></div></section>
+<section class="hero hero-sub"><div class="wrap"><p class="kicker">Live demos</p><h1>Three real systems, converted and running.</h1>
+<p class="lead">AWS CardDemo (44 COBOL programs) and IBM GENAPP (31 programs) converted to S++ and compared with the originals: 0 differences on 3,558 and 746 compared operations. The full Exchange translation verifies 373 of 401 business REST endpoints against OPEX. You can open both insurance and card demos and the Exchange walkthrough without signing in. Sign in to trade.</p></div></section>
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Demo 1 {demo_badge()}</p><h2>AWS CardDemo converted from COBOL to S++: try it.</h2>
 <div class="split"><div><p>The public AWS CardDemo credit-card sample (Apache-2.0): 44 programs converted (core batch jobs, CICS online flows with Db2 access, the IMS authorization flows and IMS batch utilities). All 3,558 archived differential cases were compared with the S++ candidate, with 0 differences. The exported native <code>.spptest</code> suites pass 4,404 tests; 3,467 case IDs have a complete native projection, 13 partial and 78 none.</p>
