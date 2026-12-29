@@ -64,4 +64,4 @@ The approved return moves the agreed refund from merchant cash back to the buyer
 
 ## What the repository verifies
 
-The [demo README](https://github.com/lidonge/spp-examples/tree/main/demos/petstore) records **41 Java acceptance tests** against the generated services. It also records running the same S++ in one process and in **five multi-process topologies** with injected faults.
+The [demo README](https://github.com/lidonge/spp-examples/tree/main/demos/petstore) records **41 Java acceptance tests** against the generated services. Petstore recorded zero wallet mismatches across 2,135 journeys in 56 runs. The comparison covered LOCAL and five multi-process configurations. It excluded QService and Petstore TCC. Recovery depends on the transaction engine and the failure point.
