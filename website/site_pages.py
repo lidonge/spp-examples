@@ -506,7 +506,7 @@ def testing():
 def conversion():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Conversion</p><h1>Modernise COBOL without guessing what it did.</h1>
-<p class="lead">We run the original program and the S++ conversion on the same inputs and compare every output: records, files, screen bytes, return codes. We export supported comparisons as S++ regression tests and report any gaps in the export. The SDK and conversion tooling do not collect your source code.</p>
+<p class="lead">We run the original program and the S++ conversion on the same inputs and compare every output: records, files, screen bytes, return codes. We export supported comparisons as S++ regression tests and report any gaps in the export. Your source never leaves your machines.</p>
 <p class="table-note" style="color:inherit">AWS CardDemo: 44 programs, 3,558 cases, 0 differences &middot; IBM GENAPP: 31 programs, 746 operations, 0 differences &middot; agreement on generated cases, not all inputs. We keep the original&rsquo;s quirks first, so the comparison stays exact, then you decide each fix explicitly.</p>
 <div class="btn-row"><a class="btn btn-primary" href="mailto:sales@servpp.com?subject=Parity%20pilot%20(conversion)">Send one program for a parity pilot</a><a class="btn btn-secondary" href="{CARDDEMO_SOURCE}">Read the CardDemo report and source</a></div>
 <p class="table-note" style="color:inherit">COBOL (with CICS, Db2 and JCL) is the proven path; RPG and C are assessed per codebase.</p></div></section>
@@ -552,19 +552,8 @@ def conversion():
 <div class="card"><h3>Your AI agent</h3><p>Claude Code, Codex, Cursor or another agent supplies the compute. Optional extras: a specialised S++ drafting model and a private appliance.</p></div>
 </div></div></section>
 
-<section class="band"><div class="wrap"><p class="kicker">AI and data</p><h2>A specialised model, with tools first.</h2>
-<p class="section-intro">AI drafts, and the compiler, difftest and <code>.spptest</code> gates check. Humans review business meaning. A specialised model trained on verified conversions is being trialled as a drafter; its output passes the same gates. Tools come first, the model supplies judgement.</p>
-<div class="table-wrap" role="region" aria-label="Specialised model results" tabindex="0"><table>
-<thead><tr><th scope="col">Measure</th><th scope="col" class="num">Result</th></tr></thead>
-<tbody>
-<tr><th scope="row">Paragraph translation, compiles first time (with best-of-N and gates)</th><td class="num">~74%</td></tr>
-<tr><th scope="row">Generated test cases that run</th><td class="num">76%</td></tr>
-<tr><th scope="row">Branch coverage of generated tests</th><td class="num">75%</td></tr>
-<tr><th scope="row">Generated fakes that compile</th><td class="num">63%</td></tr>
-<tr><th scope="row">APP declarations from a skeleton generator: fresh flows compiling first time</th><td class="num">22 of 22 (41% for pure model generation)</td></tr>
-<tr><th scope="row">Runnable tests after telling the model which inputs a program accepts, without retraining</th><td class="num">36% to 76%</td></tr>
-</tbody></table></div>
-<p class="table-note">The model is LoRA-tuned on Qwen3-Coder 30B, one capability at a time, and deployed at a 70% gate. Training data with execution-verified labels is licensable and model-agnostic.</p></div></section>
+<section class="band"><div class="wrap"><p class="kicker">AI and data</p><h2>AI drafts, tools check.</h2>
+<p class="section-intro">AI drafts, and the compiler, difftest and <code>.spptest</code> gates check. Humans review business meaning. Drafts that compile are then compared with the original on the same cases.</p></div></section>
 {video_section('Video', 'The original program as the answer key.', 'Two short films on verified conversion: each compares an original open-source program with its S++ rewrite.', ['KEY-02', 'KEY-04'], ' band-white')}
 {pilot_band('conversion')}'''
     return document('Legacy conversion | S++ (ServPP)', 'Verifiable conversion of COBOL, C, RPG and Java to S++: the old system is the answer key. Evidence, method and the AWS CardDemo case study.', body, 'conversion')
@@ -1596,7 +1585,7 @@ def cobol_to_java():
 {related('cobol')}
 {cta_band('Have COBOL to convert?', 'Tell us the size and constraints. We will explain how verifiable conversion would run on your own machines.')}'''
     return document('COBOL to Java Conversion Tool, Verified by Difftest | S++',
-                    'COBOL to Java conversion tool: a COBOL to Java converter that turns business rules into concise S++, generates Java and proves the same behaviour by difftest. Open source COBOL to Java conversion tool question answered: S++ Community.',
+                    'COBOL to Java conversion tool: a COBOL to Java converter that turns business rules into concise S++, generates Java and compares the recorded outputs. Open source COBOL to Java conversion tool question answered: S++ Community.',
                     body, 'conversion', faq_head)
 
 
@@ -1625,7 +1614,7 @@ def ai_legacy_migration():
 <section class="band"><div class="wrap"><p class="kicker">Reliability</p><h2>Can AI convert COBOL? Legacy code migration using AI, tested.</h2>
 <p class="section-intro">Not by itself, and our own conversions show why. On the public AWS CardDemo, drafts from the specialised drafting model often adopted the right validation order and branches, but the final code needed correction by a lead: fixed-width amount rules, zero-interest journal entries and group accumulation in the posting and interest jobs. Some drafts were not usable. The draft for the account-update transaction mixed in Java, used the wrong state and area-code tables, and was rewritten. The drafts for the transaction-type maintenance and user-directory programs were also rewritten.</p>
 
-<p>A draft that compiles is not a draft that behaves. On the paragraph-translation measure we track, about 74% compile first time with best-of-N and gates. That number says nothing about behaviour, which is why the gates go further than compilation.</p>
+<p>A draft that compiles is not a draft that behaves, which is why the gates go further than compilation.</p>
 
 </div></section>
 
@@ -1633,10 +1622,10 @@ def ai_legacy_migration():
 <div class="table-wrap" role="region" aria-label="Where COBOL conversions break" tabindex="0"><table>
 <thead><tr><th scope="col">Area</th><th scope="col">What the original actually does (public samples)</th></tr></thead>
 <tbody>
-<tr><th scope="row">Decimal arithmetic</th><td>A COMPUTE lands in an 11-digit field before the limit comparison. A banking sample does S9(10)V99 arithmetic without ON SIZE ERROR, so a debit of 0.01 on -9,999,999,999.99 wraps to 0.00 and is accepted. A 32,348 result is cut to 2,348 in an S9(4) COMP field.</td></tr>
+<tr><th scope="row">Decimal arithmetic</th><td>The CardDemo posting job uses an 11-digit receiving field before the limit comparison.</td></tr>
 <tr><th scope="row">State and control flow</th><td>At end of file, the interest job rewrites its loop marker, so the last account group is written but not carried forward. The daily report adds the last amount again on the EOF iteration. A menu program indexes its table with an invalid option after reporting it.</td></tr>
 <tr><th scope="row">File and database I/O</th><td>A failed duplicate write still leaves the earlier balance change in place. Db2 host values with no indicator, VARCHAR padding, cursor limits and SQLCODE values all change visible results. Record layouts are fixed-length bytes.</td></tr>
-<tr><th scope="row">CICS</th><td>COMMAREA contents, abend codes, RESP values and queue behaviour are part of the observable result, not just the screen text. Commands such as GET CONTAINER and WRITEQ NOSUSPEND needed converter work before they could be compared.</td></tr>
+<tr><th scope="row">CICS</th><td>COMMAREA contents, abend codes, RESP values and queue behaviour are part of the observable result, not just the screen text. The GENAPP fixture compares COMMAREA bytes and abend codes.</td></tr>
 </tbody></table></div>
 
 <p class="table-note">An LLM reading this code tends to normalise exactly these behaviours, or to fix them. The conversion has to reproduce them, or classify the departure on purpose.</p></div></section>
@@ -1688,7 +1677,7 @@ def cics_db2_migration():
         ('How do you verify CICS and Db2 behaviour?',
          'The original runs on the same cases and the results are compared: business response, COMMAREA and the database rows after each run. CardDemo and GENAPP show 0 differences over 3,558 cases and 746 operations.'),
         ('Is IMS supported?',
-         'Not yet. IMS DL/I programs are delivered as rule specifications, as with three CardDemo programs.'),
+         'CardDemo uses an IMS call shim. Native IMS DL/I execution remains unverified.'),
     ]
     faq_body, faq_head = faq_section(faq_items)
     body = f'''
@@ -1739,7 +1728,7 @@ def cics_db2_migration():
 </div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Targets</p><h2>Db2 migration tool or not? Db2 to PostgreSQL migration and other target databases.</h2>
-<p class="section-intro">Persistence is declared in APP and PHY, so the business code does not name a database. This is not a Db2 migration tool for tables and data; it re-declares each converted program&rsquo;s access. The demos run on H2. The generated query binding is also tested against PostgreSQL 16, and APP query providers can be plain JDBC, jOOQ, MyBatis or a non-SQL store. We have not published a certified database matrix; tell us the database you need. S++ Community, the Apache-2.0 compiler and runtime, is enough to run converted code in a single process; see <a class="link-arrow" href="/editions/">editions</a>.</p>
+<p class="section-intro">Persistence is declared in APP and PHY, so the business code does not name a database. This is not a Db2 migration tool for tables and data; it re-declares each converted program&rsquo;s access. The comparison fixtures use H2 or PostgreSQL depending on the sample. We have not published a certified database matrix; tell us the database you need. S++ Community, the Apache-2.0 compiler and runtime, is enough to run converted code in a single process; see <a class="link-arrow" href="/editions/">editions</a>.</p>
 
 <div class="btn-row">{demo_buttons('/demo/genapp/', GENAPP_SOURCE, 'Try GENAPP', primary=False)}<a class="btn btn-dark" href="/conversion/">Conversion method</a></div></div></section>
 {faq_body}
