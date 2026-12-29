@@ -31,9 +31,8 @@ import com.nimbusds.jwt.JWTClaimsSet;
  * Adapter between the official OPEX web client (opexdev/web-app) and the generated S++ exchange.
  *
  * <p>Everything here is protocol work: it parses the Binance-compatible HTTP calls the web client makes, calls the generated
- * {@code placeLimitOrder} / {@code cancelOrder} scenarios, and formats stored rows (orders, balances, fills) in the JSON the
- * client expects. Admission rules, matching, fees and balance movements all stay in S++. The sign-in is a DEMO SHIM: two
- * preset users and a standard HS256 JWT (Nimbus JOSE) that carries the claims the client reads; there is no identity service.
+ * {@code submitBuy}, {@code submitSell} and {@code submitCancel} scenarios through Exchange, and formats orders,
+ * balances and fills for the client. Identity supports local preset users and platform sign-in.
  */
 final class WebApp {
     static final String REALM = "/auth/realms/opex";
