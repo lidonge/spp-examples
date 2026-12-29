@@ -314,7 +314,7 @@ def home():
 <article class="card"><span class="num">01</span><h3>A readable business layer</h3><p>Business is written once in SPP: scenarios, atomic services, rules and quantum conservation. Redundancy is treated as a defect that the compiler reports. Storage, interfaces and deployment live in APP and PHY.</p><p><a class="link-arrow" href="/product/">The language</a></p></article>
 <article class="card"><span class="num">02</span><h3>Conservation verified by machines</h3><p>Quantum conservation makes &ldquo;value is never created or lost&rdquo; a system guarantee that the compiler and runtime check on every transfer. Calculations run locally and queries run in parallel. Each scenario is one conservation boundary: a single process commits locally; distributed deployments settle it through a transaction coordinator (saga or TCC), without cross-service locks.</p><p><a class="link-arrow" href="/product/">The language</a></p></article>
 <article class="card"><span class="num">03</span><h3>QService performance</h3><p>QService runs generated order matching at <a href="#throughput">1.56 million orders per second</a> on one thread of an AWS c8a.2xlarge instance (JVM default settings: 880,000). The table gives its hardware line.</p><p><a class="link-arrow" href="/product/qservice/">QService</a></p></article>
-<article class="card"><span class="num">04</span><h3>Verifiable legacy conversion</h3><p>The old system is the answer key. Every converted program is compared case by case with the original, and differences are classified. Native suites are exported where available. See the evidence table for each system&rsquo;s export and coverage status; Exchange comparisons are replay checkpoints, not an exported native suite. COBOL (with CICS, Db2 and JCL) is the proven path; RPG and C are assessed per codebase.</p><p><a class="link-arrow" href="/conversion/">The conversion method</a></p></article>
+<article class="card"><span class="num">04</span><h3>Verifiable legacy conversion</h3><p>The old system is the answer key. Every converted program is compared case by case with the original, and differences are classified. We export supported comparisons as S++ regression tests and report gaps in coverage. The evidence table lists coverage by system. S++ Exchange reports replay checkpoints. COBOL (with CICS, Db2 and JCL) is the proven path; RPG and C are assessed per codebase.</p><p><a class="link-arrow" href="/conversion/">The conversion method</a></p></article>
 </div></div></section>
 
 <section class="band" id="throughput"><div class="wrap"><p class="kicker">Measured</p><h2>Generated order matching and an in-memory transfer microbenchmark.</h2>
@@ -491,7 +491,7 @@ def testing():
 <div>{code(SNIPPET_TEST, 'SPP test: .spptest')}</div></div></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Difftest</p><h2>The old system is the answer key.</h2>
-<p class="section-intro">Difftest runs the legacy program and the converted S++ on the same cases. Every difference is classified: intentional, converter defect, approved, or environment limit. Native suites are exported where available. See the evidence table for each system&rsquo;s export and coverage status; Exchange comparisons are replay checkpoints, not an exported native suite. See how it applies to a <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion tool</a> and to <a class="link-arrow" href="/ai-legacy-migration/">AI-assisted legacy code migration</a>.</p></div></section>
+<p class="section-intro">Difftest runs the legacy program and the converted S++ on the same cases. Every difference is classified: intentional, converter defect, approved, or environment limit. We export supported comparisons as S++ regression tests and report gaps in coverage. The evidence table lists coverage by system. S++ Exchange reports replay checkpoints. See how it applies to a <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion tool</a> and to <a class="link-arrow" href="/ai-legacy-migration/">AI-assisted legacy code migration</a>.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Generated tests</p><h2>Coverage without writing every case.</h2>
 <div class="grid grid-3">
@@ -514,7 +514,7 @@ def testing():
 def conversion():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Conversion</p><h1>Modernise COBOL without guessing what it did.</h1>
-<p class="lead">We run the original program and the S++ conversion on the same inputs and compare every output: records, files, screen bytes, return codes. Native suites are exported where available. See the evidence table for each system&rsquo;s export and coverage status; Exchange comparisons are replay checkpoints, not an exported native suite. Your source never leaves your machines.</p>
+<p class="lead">We run the original program and the S++ conversion on the same inputs and compare every output: records, files, screen bytes, return codes. We export supported comparisons as S++ regression tests and report gaps in coverage. The evidence table lists coverage by system. S++ Exchange reports replay checkpoints. Your source never leaves your machines.</p>
 <p class="table-note" style="color:inherit">AWS CardDemo: 44 programs, 3,558 cases, 0 differences &middot; IBM GENAPP: 31 programs, 746 operations, 0 differences &middot; agreement on generated cases, not all inputs. We keep the original&rsquo;s quirks first, so the comparison stays exact, then you decide each fix explicitly.</p>
 <div class="btn-row"><a class="btn btn-primary" href="mailto:sales@servpp.com?subject=Parity%20pilot%20(conversion)">Send one program for a parity pilot</a><a class="btn btn-secondary" href="{CARDDEMO_SOURCE}">Read the CardDemo report and source</a></div>
 <p class="table-note" style="color:inherit">COBOL (with CICS, Db2 and JCL) is the proven path; RPG and C are assessed per codebase.</p></div></section>
@@ -526,7 +526,7 @@ def conversion():
 <li><strong>Compile and difftest gate.</strong> Converted code must compile and agree with the original on the same cases.</li>
 <li><strong>Classified acceptance.</strong> Every difference is classified as intentional, converter defect, approved, or environment limit, and acceptance is by signed result.</li>
 </ol>
-<p class="section-intro" style="margin-top:24px">Native suites are exported where available. See the evidence table for each system&rsquo;s export and coverage status; Exchange comparisons are replay checkpoints, not an exported native suite. Read more: <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion tool</a>, <a class="link-arrow" href="/ai-legacy-migration/">legacy code migration using AI</a>, <a class="link-arrow" href="/cics-db2-migration/">CICS to Java migration</a>.</p></div></section>
+<p class="section-intro" style="margin-top:24px">We export supported comparisons as S++ regression tests and report gaps in coverage. The evidence table lists coverage by system. S++ Exchange reports replay checkpoints. Read more: <a class="link-arrow" href="/cobol-to-java/">COBOL to Java conversion tool</a>, <a class="link-arrow" href="/ai-legacy-migration/">legacy code migration using AI</a>, <a class="link-arrow" href="/cics-db2-migration/">CICS to Java migration</a>.</p></div></section>
 
 <section class="band band-white" id="toolkit"><div class="wrap"><p class="kicker">Toolkit</p><h2>The original runs as the answer key.</h2>
 <p class="section-intro">Every conversion project includes our legacy-to-Java toolkit. It is not sold separately. It turns the original programs into executable Java, so the old behaviour can be replayed case by case beside the new S++, and it supplies the structure the S++ drafting starts from.</p>
@@ -542,14 +542,14 @@ def conversion():
 <thead><tr><th scope="col">Source system</th><th scope="col">Language</th><th scope="col">Result</th></tr></thead>
 <tbody>
 <tr><th scope="row">S++ Exchange (rebuilt from the open-source OPEX exchange)</th><td>Kotlin / JVM</td><td>Release 26.12: 93.0% of the business REST endpoints (373 of 401) verified directly against the original; 2,783 replay checkpoints in 82 runs, 0 unexplained differences. The 28 remaining endpoints proxy to services absent from the open-source tree.</td></tr>
-<tr><th scope="row">AWS CardDemo (public sample, Apache-2.0)</th><td>COBOL (batch, CICS online, Db2)</td><td>44 programs converted; 3,558 archived differential cases compared with the S++ candidate, 0 differences; 4,404 native tests pass (3,467 case IDs with complete native projections, 13 partial, 78 none).</td></tr>
+<tr><th scope="row">AWS CardDemo (public sample, Apache-2.0)</th><td>COBOL (batch, CICS online, Db2)</td><td>CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests.</td></tr>
 <tr><th scope="row">IBM GENAPP insurance sample</th><td>COBOL (CICS, Db2)</td><td>All 31 programs converted; 746 compared operations (714 cases and four 8-step lifecycles) with 0 differences; 842 exported <code>.spptest</code> tests pass on S++. <a href="/demos/#genapp">Live demo</a>.</td></tr>
 </tbody></table></div>
 <p class="table-note">The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p>
 <p class="table-note">Per-program counts, the performance tables, methodology and downloadable data: <a class="link-arrow" href="/performance/">Performance and test data</a>.</p></div></section>
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Case study</p><h2>AWS CardDemo, converted from COBOL to S++.</h2>
-<div class="split"><div><p>CardDemo is a public credit-card sample from AWS (Apache-2.0) with batch jobs, CICS online transactions and Db2 data. All 3,558 archived differential cases were compared with the S++ candidate, with 0 differences. The exported native suite passes 4,404 tests; 3,467 case IDs have a complete native projection, 13 partial and 78 none. The converted system can be maintained without the COBOL.</p>
+<div class="split"><div><p>CardDemo is a public credit-card sample from AWS (Apache-2.0) with batch jobs, CICS online transactions and Db2 data. CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests. The converted system can be maintained without the COBOL.</p>
 <div class="btn-row">{demo_buttons('/demo/carddemo/', CARDDEMO_SOURCE, 'Try the live demo', primary=False)}</div></div>
 <div><div class="notice"><p>The demo and its source are published in the public repository. The method is the same one we apply to private systems, which stay on the customer&rsquo;s own machines.</p></div></div></div></div></section>
 
@@ -605,7 +605,7 @@ def demos():
 <p class="lead">AWS CardDemo (44 COBOL programs) and IBM GENAPP (31 programs) converted to S++ and compared with the originals: 0 differences on 3,558 and 746 compared operations. Plus an exchange rebuilt from open-source OPEX, 93.0% of its business endpoints verified against the original.</p></div></section>
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Demo 1 {demo_badge()}</p><h2>AWS CardDemo converted from COBOL to S++: try it.</h2>
-<div class="split"><div><p>The public AWS CardDemo credit-card sample (Apache-2.0): 44 programs converted (core batch jobs, CICS online flows with Db2 access, the IMS authorization flows and IMS batch utilities). All 3,558 archived differential cases were compared with the S++ candidate, with 0 differences. The exported native <code>.spptest</code> suites pass 4,404 tests; 3,467 case IDs have a complete native projection, 13 partial and 78 none.</p>
+<div class="split"><div><p>The public AWS CardDemo credit-card sample (Apache-2.0): 44 programs converted (core batch jobs, CICS online flows with Db2 access, the IMS authorization flows and IMS batch utilities). CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests.</p>
 <p>30,175 COBOL lines became 3,976 S++ lines (physical lines of the whole COBOL programs against the S++ files holding their rules; adapters not counted).</p>
 <p>Read the converted source alongside the original behaviour, and see what a concise, reviewable business layer looks like for a real card-management application.</p>
 <div class="btn-row">{demo_buttons('/demo/carddemo/', CARDDEMO_SOURCE, 'Try CardDemo')}<a class="btn btn-outline" href="/demos/carddemo/">Read the CardDemo walkthrough</a></div></div>
@@ -826,7 +826,7 @@ def performance():
 <div class="card"><h3>COBOL: run the original</h3><p>CardDemo batch and online programs run under GnuCOBOL; Db2 programs run through an embedded-SQL layer over PostgreSQL. GENAPP's COBOL is converted to Java by our conversion toolkit and run, with H2 for storage. For each case we compare process status, abends, output file or screen bytes, database rows and checksums with the S++ side.</p></div>
 <div class="card"><h3>Open source: run the upstream code</h3><p>For Java, .NET, Ruby, Go and Kotlin projects the oracle is the upstream source, compiled unmodified at the pinned commit, driven with seeded input grids that include boundaries, rejections and unusual orders. Persistence and servers are replaced by fixtures where a slice excludes them.</p></div>
 <div class="card"><h3>What &ldquo;exact&rdquo; and &ldquo;classified&rdquo; mean</h3><p><strong>Exact:</strong> both sides agree, including defects of the original that the conversion reproduces on purpose. <strong>Classified departure:</strong> the S++ output differs on purpose, with a named reason, usually a crash or information loss in the original. A classified difference is never counted as a pass without being listed. <strong>Differ:</strong> an unexplained difference; every published table has none.</p></div>
-<div class="card"><h3>Native suites where available</h3><p>Native suites are exported where available. See the evidence table for each system&rsquo;s export and coverage status; Exchange comparisons are replay checkpoints, not an exported native suite. The counts above are tests run by the stock S++ test command with no failures and no skips.</p></div>
+<div class="card"><h3>Native regression tests</h3><p>CardDemo and GENAPP ran their native suites with the S++ test command. A test can span multiple calls, and one batch case can span several tests. Some intermediate expectations use S++ snapshots. S++ Exchange reports replay checkpoints.</p></div>
 </div>
 <h3 style="margin-top:28px">What is not covered</h3>
 <ul>
@@ -1585,9 +1585,9 @@ def cobol_to_java():
 <p class="table-note">Physical lines, whole COBOL files against the corresponding S++ files. GENAPP also has 73 shared S++ lines, 7 APP lines, 58 lines of message resources and 77 lines of counter and queue configuration; the Java adapter and test harness used during migration are counted separately. Line counts describe these samples only.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Proof</p><h2>Our COBOL to Java migration approach: how equivalence is shown.</h2>
-<p class="section-intro">Difftest runs the original COBOL and the converted S++ on the same cases. It compares outputs, records, COMMAREA bytes and abend codes, and every difference is classified as intentional, converter defect, approved, or environment limit. Native suites are exported where available. See the evidence table for each system&rsquo;s export and coverage status; Exchange comparisons are replay checkpoints, not an exported native suite.</p>
+<p class="section-intro">Difftest runs the original COBOL and the converted S++ on the same cases. It compares outputs, records, COMMAREA bytes and abend codes, and every difference is classified as intentional, converter defect, approved, or environment limit. We export supported comparisons as S++ regression tests and report gaps in coverage. The evidence table lists coverage by system. S++ Exchange reports replay checkpoints.</p>
 <div class="grid grid-2">
-<div class="card"><h3>AWS CardDemo (Apache-2.0)</h3><p>44 programs converted. All 3,558 archived differential cases were compared with the S++ candidate, with 0 differences. The exported native <code>.spptest</code> suite passes 4,404 tests; 3,467 case IDs have a complete native projection, 13 partial and 78 none. <a class="link-arrow" href="/conversion/#carddemo">Case study</a></p></div>
+<div class="card"><h3>AWS CardDemo (Apache-2.0)</h3><p>CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests. <a class="link-arrow" href="/conversion/#carddemo">Case study</a></p></div>
 <div class="card"><h3>IBM GENAPP (EPL-2.0)</h3><p>All 31 programs converted. 746 compared operations (714 cases and four 8-step lifecycles), 0 differences. Each comparison covers the full 32,500-byte COMMAREA, the abend code and the database tables. <a class="link-arrow" href="/demos/#genapp">Live demo</a></p></div>
 </div>
 
@@ -1641,11 +1641,11 @@ def ai_legacy_migration():
         ('What is an oracle in code migration?',
          'The original program, running on the same inputs. Its outputs, records and abend codes are the expected result. Difftest compares the converted code with it case by case.'),
         ('Why not ask an AI to translate and then write unit tests?',
-         'Tests written from the same reading of the code share its mistakes. Cases replayed against the original running program do not. Native suites are exported where available. See the evidence table for each system&rsquo;s export and coverage status; Exchange comparisons are replay checkpoints, not an exported native suite.'),
+         'Tests written from the same reading of the code share its mistakes. Cases replayed against the original running program do not. We export supported comparisons as S++ regression tests and report gaps in coverage. The evidence table lists coverage by system. S++ Exchange reports replay checkpoints.'),
         ('Which parts are AI and which are deterministic?',
          'The compiler, the generated Java, the toolkit that parses COBOL, the gates and the comparison are deterministic. AI drafts sections of business code, and it passes the same compile, test and difftest gates as hand-written code.'),
         ('How do you test a COBOL migration?',
-         'Run the original and the converted code on the same cases, compare outputs, records, COMMAREA bytes and database rows, classify every difference, and keep the accepted cases as regression tests.'),
+         'Run the original and the converted code on the same cases, compare outputs, records, COMMAREA bytes and database rows, classify every difference, and export supported cases as regression tests with any coverage gaps documented.'),
     ]
     faq_body, faq_head = faq_section(faq_items)
     body = f'''
@@ -1679,7 +1679,7 @@ def ai_legacy_migration():
 <li><strong>Early runs fail.</strong> The first round of the account-update transaction had three cases that differed on required diagnostics. Each was corrected one by one.</li>
 </ul>
 
-<p>Results on the two public samples: all 3,558 archived CardDemo differential cases were compared with the S++ candidate with 0 differences; its exported native suite passes 4,404 tests (3,467 case IDs with a complete native projection, 13 partial, 78 none). GENAPP has 746 compared operations and 842 passing exported <code>.spptest</code> tests. Native suites are exported where available. See the evidence table for each system&rsquo;s export and coverage status; Exchange comparisons are replay checkpoints, not an exported native suite. Details: <a class="link-arrow" href="/performance/">test data</a>, <a class="link-arrow" href="/product/testing/">testing and debugging</a>.</p>
+<p>CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests. GENAPP matched 746 operations and passed 842 native <code>.spptest</code> tests. Details: <a class="link-arrow" href="/performance/">test data</a>, <a class="link-arrow" href="/product/testing/">testing and debugging</a>.</p>
 
 </div></section>
 

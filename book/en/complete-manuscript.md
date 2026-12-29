@@ -5067,7 +5067,7 @@ COBOL, RPG and C systems have no class model to start from. The method above is 
 3. **Drafting.** A specialised AI model drafts the S++ for each fragment. Whole programs are never drafted in one piece.
 4. **Gates.** First the compiler must accept the draft. Then the difftest runs the original and the generated S++ service on the same inputs and compares, byte by byte: output records, file or table contents after the run, communication areas, exit status and abend class (the category of an abnormal end).
 5. **Review.** The lead corrects drafts and classifies every remaining difference as intentional, converter defect, approved, or environment limit. Defects in the original source are kept unless a decision says otherwise, because the goal is the same behavior.
-6. **Hand-over.** Accepted difftest cases are exported as `.spptest` suites. The delivered S++ can then be tested without the old system.
+6. **Hand-over.** Export supported difftest cases as `.spptest` suites and document any gaps. The delivered S++ can then be tested without the old system.
 
 ![Figure 34.2 — The legacy-language route: the original program is the answer key](figures/part-07-advanced-cases/34-legacy-route.svg)
 
@@ -5246,8 +5246,10 @@ The oracle, the trusted source of correct answers, is the original program compi
 |Evidence|Result|
 |---|---|
 |Differential cases, 44 programs|3,558 cases, 0 differences|
-|Native `.spptest` suites exported from the archived runs|146 files, 4,404 tests, all pass|
-|Case IDs with a complete native projection|3,467 of 3,558 (13 partial, 78 none)|
+|Separate native `.spptest` regression suite|146 files, 4,404 tests, all pass|
+|Native projections of the 3,558 archived cases|3,467 complete, 13 partial, 78 absent|
+
+A native test can contain several calls, and a large batch case can span several tests. Some intermediate expectations come from S++ snapshots.
 
 Source defects are reproduced, not fixed. In the daily transaction report (CBTRN03C) the last amount is added twice at end of file; in the interest job (CBACT04C) the last account group's totals are not rolled forward. Each such behaviour is listed per program and covered by cases. The fixtures are synthetic and finite: this is differential evidence, not a proof, and z/OS record framing and real CICS/IMS behaviour are outside it.
 
@@ -5579,7 +5581,7 @@ S++ Exchange slices 4 and 13 (Chapter 38) stop the writer JVM abruptly after com
 
 **Claim:** legacy code is converted verifiably, every difference is classified, and the delivery includes an S++ test suite that no longer needs the old system.
 
-CardDemo: 3,558 differential cases, 0 differences, then 4,404 native `.spptest` tests exported from those runs, all passing. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. S++ Exchange shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
+CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. S++ Exchange shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
 
 **Does not cover:** proof of equivalence. Fixtures are synthetic and finite, and IMS and real CICS behaviour are outside them.
 
@@ -5601,7 +5603,7 @@ Each CardDemo program record states which parts of the model's draft were kept a
 |4 Paragraphs into one calculate|Rules in one reviewable place|CardDemo 2,527 + 1,128 S++ lines for 44 programs; GENAPP 850 lines for 31 programs|
 |5 Reversal as transfers back|Money is never created or lost|Per-command conservation over 23,266 commands|
 |6 Crash and restart|Asynchronous space coordinator flow and recovery|S++ Exchange slices 4, 5, 13; demo `kill -9` restart|
-|7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo 3,558 / 0 and 4,404 tests; GENAPP 746 / 0|
+|7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo matched 3,558 cases and passed 4,404 native tests. GENAPP matched 746 operations.|
 |8 AI drafts, gates decide|Reviewable AI output|CardDemo per-program draft records|
 
 Claims not listed here, such as QService raw conservation throughput, are outside these cases and need their own benchmark reports.
