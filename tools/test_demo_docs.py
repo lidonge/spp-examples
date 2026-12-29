@@ -41,3 +41,10 @@ class DemoInstructions(unittest.TestCase):
         self.assertNotIn("update and delete motor, endowment, house and commercial", section)
         self.assertIn("Commercial policies", section)
         self.assertIn("no update", section)
+
+    def test_formance_replays_both_session_sets(self):
+        run = readme("formance").split("## Running it")[1]
+        self.assertNotIn("only with the earlier CLI", run)
+        self.assertIn("tools/run-sessions.sh sessions-b", run)
+        self.assertLess(run.index("tools/build-oracle.sh"), run.index("tools/run-sessions.sh"))
+        self.assertIn("tools/run-quantum.sh grid", run)
