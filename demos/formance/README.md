@@ -144,32 +144,49 @@ No performance figures are published for this demo. The test runs on H2 in memor
 
 ## Running it
 
-Last checked with the S++ Community CLI built from spp-basic main 8acf569 (current syntax: `decimal(p,s,mode)`, filters `[a == b]`, `+= 1`, `x.roundHalfUp(n)`, `Scenario name = calculate;`). Only the engine layer (`spp/`) is migrated and re-checked there (7,620 cases, 0 differences, 11 engine mutants caught). The session layer (`session/src/`) and the settlement layer (`quantum/src/`) are still in the earlier syntax: their APP files use the indexed `repository(argument(i, ...), ...)` form, which the current compiler no longer accepts (it asks for named signature parameters, `QUERY_ARRAY_EXPLICIT_CALL`), so they build only with the earlier CLI. The session and settlement results recorded in `evidence/` were produced with that earlier CLI.
+Use the same Community CLI jar for the engine, session and settlement layers. The comparison uses JDK 25, Python 3.9 or later, Bash, gzip and a Maven cache with the dependencies in [build-spp.sh](tools/build-spp.sh), including MyBatis 3.5.15.
 
-Needs Go 1.27, Python 3.9 or newer, JDK 25, a Basic CLI jar and its dependency cache.
+### Replay recorded results
+
+Run these commands from this directory on a clean checkout. The engine and settlement checks read the recorded grid. The sessions also use the original Numscript parser. Building it requires Go 1.27+, curl, tar, unzip and network access for the pinned sources and Go dependencies. No running ledger server is needed for replay.
 
 ```bash
-export JAVA_HOME=/path/to/jdk-25 BASIC_CLI_JAR=/path/to/spp-basic-cli.jar SDK_M2=/path/to/m2
+export JAVA_HOME="/path/to/jdk-25"
+export PATH="$JAVA_HOME/bin:$PATH"
+export BASIC_CLI_JAR="/path/to/spp-basic-cli.jar"
+export SDK_M2="/path/to/m2"
 gunzip -k cases/*.gz expected/*.gz
 
-# original ledger server -> expected/sessions.jsonl (already recorded; to re-record)
-tools/ledger-server.sh build && tools/ledger-server.sh start
-python3 tools/gen-sessions.py 300 && NAME=sessions python3 tools/oracle-sessions.py
+tools/build-spp.sh && python3 tools/ledger_cases.py grid &&
+  tools/difftest.py --cases .scratch/cases.jsonl --expected .scratch/expected.jsonl &&
+  tools/run-quantum.sh grid
 
-# S++ side and comparison
-tools/run-sessions.sh sessions
-tools/mutants-session.sh
+# Each file covers 300 sessions.
+tools/build-oracle.sh &&
+  tools/run-sessions.sh sessions &&
+  tools/run-sessions.sh sessions-b
+```
 
-# engine against the original interpreter
-tools/build-oracle.sh && tools/run-oracle.sh cases/grid.jsonl expected/grid.jsonl
-tools/build-spp.sh && python3 tools/ledger_cases.py grid && tools/difftest.py --cases .scratch/cases.jsonl --expected .scratch/expected.jsonl
-tools/mutants-engine.sh
+### Optional checks and new recordings
 
-# line count (UPSTREAM_DIR from tools/env.sh, after tools/fetch-upstream.sh)
-python3 tools/loc.py $UPSTREAM_DIR < tools/loc-slice.txt && python3 tools/loc.py --spp spp/ledger.spp session/src/ledger-postings.spp
+After replay, run `tools/mutants-engine.sh` and `tools/mutants-session.sh` for the mutation checks. Load the upstream paths into the current shell before counting lines.
 
-# settlement layer and bounds tests
-tools/build-spp.sh && tools/run-quantum.sh grid
+```bash
+source tools/env.sh
+python3 tools/loc.py "$UPSTREAM_DIR" < tools/loc-slice.txt
+python3 tools/loc.py --spp spp/ledger.spp session/src/ledger-postings.spp
+```
+
+Re-recording replaces unpacked expected results. To record the grid again, run `tools/run-oracle.sh cases/grid.jsonl expected/grid.jsonl`. To record sessions, use a dedicated `FM_WORK` directory. **Starting the ledger deletes its previous WAL and data in that directory.** The server uses ports 17777, 18888 and 19000. If you change `FM_HTTP`, pass the matching base URL to the recorder as shown.
+
+```bash
+export FM_WORK="$PWD/.scratch/ledger-oracle"
+export FM_HTTP=19000
+tools/ledger-server.sh build && tools/ledger-server.sh start && (
+  trap 'tools/ledger-server.sh stop' EXIT
+  NAME=sessions python3 tools/oracle-sessions.py "http://127.0.0.1:$FM_HTTP" &&
+  NAME=sessions-b python3 tools/oracle-sessions.py "http://127.0.0.1:$FM_HTTP"
+)
 ```
 
 The results in `evidence/` were produced on December 10, 2026 with the Basic CLI at commit f654187 (main 8001bd6 plus
