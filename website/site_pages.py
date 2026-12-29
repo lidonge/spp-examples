@@ -1002,7 +1002,7 @@ def release_2612():
 </ul>
 <p class="table-note">Details: <a class="link-arrow" href="/sdk/user-guide/">SDK user guide</a> &middot; <a class="link-arrow" href="/sdk/technical-services/">Technical services</a></p></div></section>
 
-<section class="band"><div class="wrap"><p class="kicker">QService (S++ Enterprise)</p><h2>Reliability and a new deployment mode.</h2>
+<section class="band"><div class="wrap"><p class="kicker">QService (S++ Enterprise)</p><h2>Reliability and deployment profiles.</h2>
 <ul>
 <li><strong>Primary/follower for order books.</strong> Followers apply the transfer groups shipped by the primary and never match orders themselves. A replicated order book in memory needs a receipt from at least one live, caught-up follower to report success. If the result is <em>in doubt</em>, check the order state before resending the command with its original key. A successor seals the old generation from the most advanced verified copy.</li>
 <li><strong>Vote mode: safe when spaces disagree.</strong> A majority per transaction can no longer combine into a set of transactions that no space could legally apply. When spaces disagree, the reply waits for the correction, and a transaction whose corrected final state would break a bound is rejected. Transactions on which all spaces agree pay nothing extra. A space coordinator that is fenced, because it was declared dead or replaced, is refused on every operation that changes a space; its open transactions can only end as unknown and are settled from the spaces&rsquo; evidence.</li>
