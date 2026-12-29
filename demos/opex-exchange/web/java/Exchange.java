@@ -76,10 +76,7 @@ final class Exchange {
         worldTraders.add("market-maker");
     }
 
-    /**
-     * After a restart the host has replayed its log: balances and the book are back. The display history (trades, closed orders)
-     * is not durable yet; the user list is rebuilt from the ledgers' owners found in the book and re-enrolment is idempotent.
-     */
+    /** Rebuild display metadata from the host's current book. The default memory store starts empty. */
     private void restoreViews(OpexEngine e) throws Exception {
         for (ObjectNode o : e.book()) {
             String owner = o.path("owner").asText();

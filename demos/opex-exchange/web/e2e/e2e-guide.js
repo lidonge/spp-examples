@@ -1,6 +1,6 @@
-// Walkthrough landing page checks. Usage: node e2e-guide.js [http://127.0.0.1:18132/demo/exchange]
+// Walkthrough landing page checks. Usage: node e2e-guide.js [http://127.0.0.1:18102/demo/exchange]
 const puppeteer = require(process.env.PUPPETEER_CORE || 'puppeteer-core');
-const base = process.argv[2] || 'http://127.0.0.1:18132/demo/exchange';
+const base = process.argv[2] || 'http://127.0.0.1:18102/demo/exchange';
 let failures = 0;
 const check = (name, ok, detail) => { if (!ok) failures++; console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' (' + detail + ')' : '')); };
 (async () => {

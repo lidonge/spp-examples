@@ -48,7 +48,12 @@ plus 16 declaration lines (roles, contract).
 
 ## Run
 
-    export BASIC_CLI_JAR=<fresh Basic CLI> SDK_M2=<Maven cache>   # JDK 25
+Use Git, Python 3.10+ and JDK 25. Replace the example paths. Set `SDK_M2` to a Maven repository with the dependencies listed in [build-spp.sh](tools/build-spp.sh).
+
+    export JAVA_HOME="/path/to/jdk-25"
+    export PATH="$JAVA_HOME/bin:$PATH"
+    export BASIC_CLI_JAR="/path/to/spp-basic-cli.jar"
+    export SDK_M2="$HOME/.m2/repository"
     tools/fetch-upstream.sh && tools/build-spp.sh && tools/difftest.py && tools/mutate.py
     python3 tools/loc.py .scratch/upstream < tools/loc-slice.txt; python3 tools/loc.py --spp spp/packing.spp
 

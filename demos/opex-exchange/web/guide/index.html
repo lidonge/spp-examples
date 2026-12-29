@@ -14,7 +14,7 @@
     <p class="small"><b>Play balances only.</b> CREDIT and JOY in this demo have no money value: they cannot be bought, paid with or withdrawn, and they are never linked to ServPP plan credits. ServPP sells developer software (a language, compiler and conversion tooling). We do not process payments, hold funds or provide financial services.</p>
     <div class="hero">
       <a class="btn" href="app/">Open the trading client</a>
-      <span class="small">You sign in with your website account; the client opens in the same tab.</span>
+      <span class="small">Sign in with your website account on the public demo or a preset account on a local build.</span>
     </div>
   </div>
 </header>
@@ -162,15 +162,15 @@ ledger.allowance -> gateway.mirror : move.amount;
 </article>
 
 <article class="step" id="crash" data-title="7. Crash and restart">
-  <h2>7. Crash and restart: kill -9 and recover</h2>
+  <h2>7. What resets on restart?</h2>
   <h3>What the original did</h3>
   <p>OPEX's recovery was checked by halting the writer process abruptly after committed trades and comparing the reopened book, holds, wallet balances and retry markers with the committed flow (verification slices 4 and 13).</p>
   <h3>How the demo does it</h3>
-  <p>The exchange runs the S++ trading core unchanged in an embedded QService host. The demo runs one space in memory mode: balances and open orders reset when the process restarts.</p>
+  <p>The local start script uses an embedded QService host with one in-memory space. Setting <code>DATA_DIR</code> keeps the signed-release archive in that directory. Trading state still lives in memory.</p>
   <h3>What you should see</h3>
-  <p>After <code>kill -9</code> of the exchange process and a restart, balances, open orders and order ids are identical (checked on a staging copy on 2026-12-06: balances, one resting order each for two traders, and their order ids were compared before and after). <b>Limit:</b> the trade history shown in the client's Recent Trades is kept in the adapter's memory and is lost on restart. The balances and orders are not.</p>
+  <p>Restarting signs you out and resets balances, open orders, credit allowances and transfer receipts. The adapter also loses recent trades and closed orders. The market maker starts quoting again.</p>
   <h3>What to try</h3>
-  <p>You cannot kill the public server, and we do not do it on request. The repository's README describes how to run the demo locally and repeat the crash test.</p>
+  <p>On a local build, place a resting order and note its hold. Stop the server, run the same start command and sign in again. Check that your previous order and its hold are gone.</p>
   <div class="cta"><a class="btn" href="app/">Open the trading client</a></div>
 </article>
 
@@ -180,7 +180,7 @@ ledger.allowance -> gateway.mirror : move.amount;
   <span>Source, replay scenarios and evidence are open: <a href="https://github.com/lidonge/spp-examples/tree/main/demos/opex-exchange" rel="noopener">github.com/lidonge/spp-examples / demos / opex-exchange</a>.</span>
   <span>Original: <a href="https://github.com/opexdev/core" rel="noopener">OPEX core</a> (MIT, &copy; 2021 OPEX) and the OPEX web client, built with the small patches listed in the repository (web/webapp-patches).</span>
   <span>The previous BTC/USDT sandbox page at <a href="classic/">/classic/</a> now leads here. Fair use limits apply to the demo's API.</span>
-  <span>Sign-in is the website account; the market maker is a house account, and its credits can never leave.</span>
+  <span>The public demo uses your website account; the market maker is a house account, and its credits can never leave.</span>
 </footer>
 <script src="guide.js"></script>
 </body>

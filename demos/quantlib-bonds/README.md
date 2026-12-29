@@ -39,8 +39,14 @@ Upstream logic of the translated functions 295 lines (day counters 109, calendar
 
 ## Run
 
-    export BASIC_CLI_JAR=<fresh Basic CLI> SDK_M2=<Maven cache> ORACLE_PYTHON=<python with QuantLib 1.44>   # JDK 25
-    tools/fetch-upstream.sh && tools/build-spp.sh && for u in daycount schedule bond; do tools/difftest.py $u; done && tools/mutate.py
+Use Git, Python 3.10+ and JDK 25. Set `ORACLE_PYTHON` to the Python interpreter with QuantLib 1.44 installed. Replace the example paths. Set `SDK_M2` to a Maven repository with the dependencies listed in [build-spp.sh](tools/build-spp.sh).
+
+    export JAVA_HOME="/path/to/jdk-25"
+    export PATH="$JAVA_HOME/bin:$PATH"
+    export BASIC_CLI_JAR="/path/to/spp-basic-cli.jar"
+    export SDK_M2="$HOME/.m2/repository"
+    export ORACLE_PYTHON="/path/to/venv/bin/python"
+    tools/fetch-upstream.sh && tools/build-spp.sh && tools/difftest.py daycount && tools/difftest.py schedule && tools/difftest.py bond && tools/mutate.py
     python3 tools/loc.py .scratch/upstream < tools/loc-slice.txt; python3 tools/loc.py --spp spp/qlbond.spp
 
 Checked with the S++ Basic command line built from spp-basic main at commit 5e34bb28 (2026-12-12).

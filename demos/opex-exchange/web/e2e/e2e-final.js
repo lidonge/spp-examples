@@ -1,12 +1,12 @@
-const puppeteer = require('/home/lidong/sppj/opex-webapp-work/pp/node_modules/puppeteer-core');
+const puppeteer = require(process.env.PUPPETEER_CORE || 'puppeteer-core');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const text = p => p.evaluate(() => document.body.innerText);
-const base = process.argv[2] || 'http://127.0.0.1:18132/demo/exchange';
+const base = process.argv[2] || 'http://127.0.0.1:18102/demo/exchange';
 const num = s => parseFloat(s.replace(/,/g, ''));
 let failures = 0;
 const check = (name, ok, detail) => { if (!ok) failures++; console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' (' + detail + ')' : '')); };
 (async () => {
-  const b = await puppeteer.launch({executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox']});
+  const b = await puppeteer.launch({executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox']});
   const p = await b.newPage();
   await p.setViewport({width: 1700, height: 1300});
   p.on('pageerror', e => console.log('PAGEERROR', String(e).slice(0, 200)));
