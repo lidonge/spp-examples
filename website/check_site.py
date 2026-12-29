@@ -177,8 +177,8 @@ for page, parsed in pages.items():
     if page == root / 'index.html':
         if 'https://github.com/lidonge/spp-examples' not in parsed.targets:
             errors.append('Homepage must link to the public examples repository')
-        if 'Platform registration is open; paid plans cannot be purchased yet.' not in text:
-            errors.append('Homepage must disclose the current registration availability')
+        if 'See the published plans and contact us to confirm availability, pilot scope and billing before you order.' not in text:
+            errors.append('Homepage must ask readers to confirm availability, pilot scope and billing')
     if RELEASE_MODE and re.search(r'\{\{[A-Z0-9_]+\}\}', text):
         errors.append(f'{page.relative_to(root)}: unfilled release placeholder {{{{...}}}}')
     if FORBIDDEN.search(text):

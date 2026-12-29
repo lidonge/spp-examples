@@ -16,9 +16,7 @@ MIT code license does not relicense its reserved-rights book.
 
 The platform keeps its own origin, cookies, OAuth callback and backend policy;
 this integration adds links, not an iframe or a replacement for the static site.
-The homepage currently states that public registration is not open. Update that
-statement and its site-check assertion only after the platform's real registration
-acceptance and enablement, not merely after adding a navigation link.
+The homepage asks readers to confirm availability, pilot scope and billing before ordering. The site checker verifies that notice.
 
 The site checker allows only these two approved GitHub repositories and the exact
 basic-repository examples directory;

@@ -11,9 +11,9 @@
   root.innerHTML = '<button class="aic-fab" aria-expanded="false" aria-controls="aic-panel"><i></i>Ask S++</button>' +
     '<section class="aic-panel" id="aic-panel" role="dialog" aria-label="Ask S++ assistant"><div class="aic-head"><div><strong>Ask S++</strong><small>ANSWERS FROM SITE AND BOOK ONLY</small></div><button class="aic-close" aria-label="Close chat">&times;</button></div>' +
     '<div class="aic-banner" role="note"><b>AI answers may be wrong; sources are linked.</b> Check the cited page before relying on an answer.</div>' +
-    '<div class="aic-body" aria-live="polite"><p class="aic-msg aic-bot aic-hello">Hi. I answer questions about S++ using only this website and the book, and I cite the page behind every sentence.</p></div>' +
+    '<div class="aic-body" aria-live="polite"><p class="aic-msg aic-bot aic-hello">Hi. Ask about S++ and check the linked pages in the website and book.</p></div>' +
     '<div class="aic-foot"><form class="aic-input"><input type="text" maxlength="' + MAXQ + '" autocomplete="off" placeholder="Ask about S++" aria-label="Your question"><button type="submit">Send</button></form>' +
-    '<p class="aic-note">Do not enter personal or confidential data. Questions are kept 7 days, then deleted. If the local model cannot answer, your question may be sent to Anthropic\'s API (Claude) to be answered. Daily limits apply to each visitor. <a href="/privacy/#ai-chat">Privacy</a></p></div></section>';
+    '<p class="aic-note">Chat logs are retained for seven days. Daily file rotation can add up to one day. Do not submit sensitive information. If the local model cannot answer, your question may be sent to an external API. Daily limits apply to each visitor. <a href="/privacy/#ai-chat">Privacy</a></p></div></section>';
   document.body.appendChild(root);
   var fab = root.querySelector('.aic-fab'), panel = root.querySelector('.aic-panel'), body = root.querySelector('.aic-body'),
       form = root.querySelector('.aic-input'), input = form.querySelector('input'), send = form.querySelector('button'),
