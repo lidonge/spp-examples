@@ -141,8 +141,7 @@ atomic calculate assessCashAdmission(
         || authorizationEvidence.grantedLevel == AuthorizationLevel.A
         || (admissionDecision.requiredLevel == AuthorizationLevel.B
         && authorizationEvidence.grantedLevel == AuthorizationLevel.B);
-    AdmissionStatus ready = admissionDecision.warningCode != BLANK ? AdmissionStatus.WARNING : AdmissionStatus.READY;
-    admissionDecision.status = admissionDecision.executable ? ready : AdmissionStatus.PENDING_AUTHORIZATION;
+    admissionDecision.status = !admissionDecision.executable ? AdmissionStatus.PENDING_AUTHORIZATION : admissionDecision.warningCode != BLANK ? AdmissionStatus.WARNING : AdmissionStatus.READY;
 }
 
 atomic check checkCashAuthorization(AdmissionDecision) {
