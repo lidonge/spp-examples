@@ -5481,7 +5481,6 @@ Inputs to the order matching measurements are the business S++ (read-only, not e
 |---|---|---|
 |One market, one matcher thread, GC set as in the [GC deployment advice](https://servpp.com/data/gc-deployment-advice.md)|1.56 million orders/s|measured (median of 5 runs, spread 18%)|
 |Same, JVM default G1|880,000 orders/s|measured|
-|End to end: remote clients, intake, matching, receipt|about 1.2 million orders/s|measured; six remote clients on a second host, six intake threads in the matcher's L3 cache group|
 |2 independent markets in parallel, one matcher thread each|3.2 million orders/s|measured (median of 3 runs); 32-vCPU host|
 |4 independent markets in parallel|5.7 million orders/s|measured (median of 3 runs); 32-vCPU host|
 |8 independent markets in parallel|11.8 million orders/s|measured (median of 3 runs); 32-vCPU host|

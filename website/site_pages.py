@@ -159,7 +159,6 @@ def metrics_table():
     matching = table('Order matching performance on AWS c8a', ['Order matching', 'Throughput', 'Basis'], [
         [f'One market, one matcher thread, GC set as in the {gc}', '1.56 million orders/s', 'measured (median of 5 runs, spread 18%)'],
         ['Same, JVM default G1', '880,000 orders/s', 'measured (3 runs)'],
-        ['End to end: remote clients, intake, matching, receipt', 'about 1.2 million orders/s', 'measured; clients on a second host in the same placement group'],
         ['2 independent markets in parallel, one matcher thread each', '3.2 million orders/s', 'measured (median of 3 runs); 32-vCPU host, see note'],
         ['4 independent markets in parallel', '5.7 million orders/s', 'measured (median of 3 runs); 32-vCPU host'],
         ['8 independent markets in parallel', '11.8 million orders/s', 'measured (median of 3 runs); 32-vCPU host'],
@@ -175,7 +174,7 @@ def metrics_table():
     return ('<h3>Order matching (QService, S++ Enterprise)</h3>'
             '<p>An exchange order book generated from S++: each incoming order is matched, and every fill and fee is settled as conserved transfers inside the same transaction.</p>'
             + matching +
-            '<p class="table-note"><strong>Hardware:</strong> single-market and end-to-end rows: AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux; the end-to-end run uses six remote clients and six intake threads in the matcher&#39;s L3 cache group. '
+            '<p class="table-note"><strong>Hardware:</strong> single-market rows: AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux. '
             'Multi-market rows: AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated in four 8-core cache groups, JDK 25, each market in its own JVM with a 6 GB heap on two dedicated cores, GC as advised (one market on this host: 1.6 million orders/s). '
             'Throughput rises as more markets run in parallel. Cloud hosts, results vary by about &plusmn;20%. Fully generated code (SPP+APP+compiler), no hand-written server code. GC settings: ' + gc + '.</p>'
             '<h3>In-memory balance-transfer microbenchmark</h3>'
@@ -314,7 +313,7 @@ def home():
 <div class="grid grid-2">
 <article class="card"><span class="num">01</span><h3>A readable business layer</h3><p>Business is written once in SPP: scenarios, atomic services, rules and quantum conservation. Redundancy is treated as a defect that the compiler reports. Storage, interfaces and deployment live in APP and PHY.</p><p><a class="link-arrow" href="/product/">The language</a></p></article>
 <article class="card"><span class="num">02</span><h3>Conservation verified by machines</h3><p>Quantum conservation makes &ldquo;value is never created or lost&rdquo; a system guarantee that the compiler and runtime check on every transfer. Calculations run locally and queries run in parallel. Each scenario is one conservation boundary: a single process commits locally; distributed deployments settle it through a transaction coordinator (saga or TCC), without cross-service locks.</p><p><a class="link-arrow" href="/product/">The language</a></p></article>
-<article class="card"><span class="num">03</span><h3>QService performance</h3><p>QService runs generated order matching at <a href="#throughput">1.56 million orders per second</a> on one thread of an AWS c8a cloud host (JVM default settings: 880,000). The table gives its hardware line.</p><p><a class="link-arrow" href="/product/qservice/">QService</a></p></article>
+<article class="card"><span class="num">03</span><h3>QService performance</h3><p>QService runs generated order matching at <a href="#throughput">1.56 million orders per second</a> on one thread of an AWS c8a.2xlarge instance (JVM default settings: 880,000). The table gives its hardware line.</p><p><a class="link-arrow" href="/product/qservice/">QService</a></p></article>
 <article class="card"><span class="num">04</span><h3>Verifiable legacy conversion</h3><p>The old system is the answer key. Every converted program is compared case by case with the original, and differences are classified. Native suites are exported where available. See the evidence table for each system&rsquo;s export and coverage status; Exchange comparisons are replay checkpoints, not an exported native suite. COBOL (with CICS, Db2 and JCL) is the proven path; RPG and C are assessed per codebase.</p><p><a class="link-arrow" href="/conversion/">The conversion method</a></p></article>
 </div></div></section>
 
@@ -433,7 +432,7 @@ def product():
 def qservice():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Product / QService</p><h1>Ledger-grade performance and reliability, together.</h1>
-<p class="lead">QService is a business-agnostic conservation executor: atomic multi-leg conservation, key-ordered pools, hash-deployed prefabs, and an asynchronous command log for space-coordinator recovery. Generated order matching has been measured at <a href="#measured">1.56 million orders per second</a> on one matcher thread of an AWS c8a cloud host.</p>
+<p class="lead">QService is a business-agnostic conservation executor: atomic multi-leg conservation, key-ordered pools, hash-deployed prefabs, and an asynchronous command log for space-coordinator recovery. Generated order matching has been measured at <a href="#measured">1.56 million orders per second</a> on one matcher thread of an AWS c8a.2xlarge instance.</p>
 <p>QService Disk edition is available to small and mid-sized businesses. <a href="/pricing/#qservice-disk">See Disk edition pricing</a>.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Reliability</p><h2>Conservation as a system guarantee.</h2>
@@ -478,7 +477,7 @@ def qservice():
 {video_section('Video', 'The ledger core, explained.', 'Follow the ledger core from conserved transfers to QService deployment and recovery.', ['LC1', 'LC2'], ' band-white')}
 {banking_band()}
 {cta_band()}'''
-    return document('QService | S++ (ServPP)', 'QService is a business-agnostic conservation executor with generated order matching measured at 1.56 million orders per second on one thread of an AWS c8a cloud host.', body, 'product')
+    return document('QService | S++ (ServPP)', 'QService is a business-agnostic conservation executor with generated order matching measured at 1.56 million orders per second on one thread of an AWS c8a.2xlarge instance.', body, 'product')
 
 
 def testing():
@@ -621,7 +620,7 @@ def demos():
 
 <section class="band" id="exchange"><div class="wrap"><p class="kicker">Demo 3 {demo_badge()}</p><h2>A super exchange on your personal desktop</h2>
 <div class="split"><div><p>A working exchange, built on QService, runs on one desktop machine. It is S++ Exchange (rebuilt from the open-source OPEX exchange, Kotlin/JVM), release 26.12: 93.0% of the business REST endpoints (373 of 401) are verified directly against the original; the 28 remaining endpoints proxy to services absent from the open-source tree. The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p>
-<p>Generated order matching has been measured at 1.56 million orders per second on one matcher thread of an AWS c8a cloud host (see the <a class="link-arrow" href="/product/qservice/#measured">measured numbers</a> and their hardware line).</p>
+<p>Generated order matching has been measured at 1.56 million orders per second on one matcher thread of an AWS c8a.2xlarge instance (see the <a class="link-arrow" href="/product/qservice/#measured">measured numbers</a> and their hardware line).</p>
 <div class="btn-row">{demo_buttons('/demo/exchange/', EXCHANGE_SOURCE, 'Try the exchange')}<a class="btn btn-outline" href="/demos/exchange/">Read the exchange walkthrough</a></div></div>
 <div class="card"><h3>Why it matters</h3><ul><li>Matching, wallets and settlement on one machine</li><li>Business rules readable in S++</li><li>Conservation checked on every trade</li><li>The same SPP runs on QService, with a full ledger copy in each space</li></ul></div></div></div></section>
 
@@ -660,7 +659,7 @@ def investors():
 
 <h2>Evidence today</h2>
 <p>Published examples span subscription billing, lending, ledgers, manufacturing bills of materials and digital-asset exchange. The public demonstrations and book show how business rules are expressed and composed. Conversion evidence illustrates comparisons against existing implementations within the tested scope; matching test results do not establish complete behavioral equivalence.</p>
-<p>QService demonstrates a specialized execution capability for conserved transactions. Published measurements show <a href="/#throughput">1.56 million orders per second</a> of generated order matching on one thread of an AWS c8a cloud host. See the <a href="/product/qservice/#measured">measurement table and hardware configuration</a> for the workload and context. This is not a throughput claim for arbitrary business applications.</p>
+<p>QService demonstrates a specialized execution capability for conserved transactions. Published measurements show <a href="/#throughput">1.56 million orders per second</a> of generated order matching on one thread of an AWS c8a.2xlarge instance. See the <a href="/product/qservice/#measured">measurement table and hardware configuration</a> for the workload and context. This is not a throughput claim for arbitrary business applications.</p>
 <p>We intend to evaluate AI-assisted S++ development with reproducible tasks and tests before making comparative productivity claims. The next milestones are independent developer use, repeatable onboarding, third-party applications and enterprise technical evaluations.</p>
 
 <h2>What investment would accelerate</h2>
@@ -704,7 +703,7 @@ LADDER_SECTION = '''<section class="band band-white" id="cpu-ladder"><div class=
 <div class="table-wrap" role="region" aria-label="Estimated matcher performance on other CPUs, estimated, not measured" tabindex="0"><table>
 <thead><tr><th scope="col">CPU</th><th scope="col" class="num">Single-thread ratio vs c8a</th><th scope="col" class="num">Order matching, one thread, GC as advised</th></tr></thead>
 <tbody>
-<tr><th scope="row">AWS c8a, AMD EPYC 9R45 (Zen 5): <strong>measured</strong></th><td class="num">1.00</td><td class="num">1.56 million orders/s</td></tr>
+<tr><th scope="row">AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5): <strong>measured</strong></th><td class="num">1.00</td><td class="num">1.56 million orders/s</td></tr>
 <tr><th scope="row">Intel Xeon 8592+: estimated</th><td class="num">0.63</td><td class="num">about 980,000 orders/s</td></tr>
 <tr><th scope="row">AMD EPYC 9654: estimated</th><td class="num">0.75</td><td class="num">about 1.17 million orders/s</td></tr>
 <tr><th scope="row">AMD EPYC 9375F: estimated</th><td class="num">0.98</td><td class="num">about 1.52 million orders/s</td></tr>
@@ -777,7 +776,7 @@ def performance():
 <section class="band band-white" id="performance"><div class="wrap"><p class="kicker">Performance</p><h2>An exchange order book, generated from S++.</h2>
 <p class="section-intro">The workload is the matching core of S++ Exchange: one market, 1 million orders. The business code is read-only S++ (not edited for speed), the APP file selects representations, and the compiler generates the services that QService hosts. Every optimisation is an explicit, documented APP key listed in the <a class="link-arrow" href="https://github.com/lidonge/spp-basic/blob/main/docs/reference/app-performance-keys.md">APP performance keys reference</a>; the business S++ was not edited. The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p>
 {metrics_table()}
-<p class="table-note">The GC figures depend on the JVM settings: with the settings in the <a href="/data/gc-deployment-advice.md">GC deployment advice</a> matching is about 1.8 times faster than with the JVM default.</p>
+<p class="table-note">The GC figures depend on the JVM settings: with the settings in the <a href="/data/gc-deployment-advice.md">GC deployment advice</a> single-market matching on AWS c8a.2xlarge is about 1.8 times faster than with the JVM default.</p>
 </div></section>
 
 {LADDER_SECTION}
@@ -797,8 +796,7 @@ def performance():
 
 <section class="band" id="limits"><div class="wrap"><p class="kicker">Known limits</p><h2>What these numbers do not show.</h2>
 <ul>
-<li><strong>Matcher figures are one thread, in process.</strong> The matching rows exclude the network, voting and replication. The end-to-end row includes remote clients and intake, still on one server.</li>
-<li><strong>Cache placement.</strong> In the remote-client benchmark, placing ingress lanes in the matcher thread&rsquo;s L3 group improved completed throughput. A larger cache per core group or a shared last-level cache could help. That effect still needs a measurement.</li>
+<li><strong>Matcher figures are one thread, in process.</strong> Each market uses one matcher thread. The matching rows exclude network traffic, voting and replication.</li>
 <li><strong>Cloud noise.</strong> Results on a cloud host vary by about &plusmn;20%; the tuned-GC matching figure varied by 18% between runs.</li>
 <li><strong>Estimates are estimates.</strong> Rows marked estimated come from a measurement on other hardware scaled by a published benchmark ladder, not from a run on the stated CPU.</li>
 <li><strong>Workloads.</strong> Matching uses an order trace. The transfer microbenchmark uses pre-generated transfers on separate account tables.</li>
