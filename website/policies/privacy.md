@@ -7,7 +7,7 @@ AetherHome LLC, United States, is the controller of personal data for the ServPP
 ## What we collect
 
 - **Account and sign-in data.** We use your account email, the phone number you provide if you use phone verification, and your Google account identifier and email if you choose Google sign-in.
-- **SDK and conversion data.** We use SDK device tokens and installation identifiers, usage counters and source hashes to authorize the SDK and count conversions. Usage reports can also contain program identifiers, effective line counts, test counts and acceptance results. Source code and test data stay on your device. We never collect your source code through the SDK or conversion tooling.
+- **SDK and conversion data.** We use SDK device tokens and installation identifiers, usage counters and source hashes to authorize the SDK and count conversions. Usage reports can also contain program identifiers, effective line counts, test counts and acceptance results. Before a pilot, agree where the source, test data and generated artifacts will be processed.
 - **Project and connection data.** If you register a conversion project, we receive the project details and source inventory summary you submit. We also process IP address information to enforce request limits and protect the service.
 - **Order and support data.** We receive order and subscription references and payment status from Paddle to activate and manage plans and credits. We also receive the information you send us when contacting support. Paddle handles payment details and we never see your card numbers.
 
