@@ -43,7 +43,7 @@ The global rule keeps a record of every processed request:
 requests { idempotency retention 3 days; duplicateWindow 5 seconds; }
 ```
 
-**Idempotency** means that sending the same request again has no further effect: the caller receives the original result. Here the record of each request is kept for three days. The `duplicateWindow` of five seconds catches the same request repeated quickly, such as a double click.
+The APP requests three days of retention for remote updates. Check which provider claims these requests and whether it can replay a saved reply during that period. The five-second `duplicateWindow` guards against repeated actions such as double clicks.
 
 The payment entry adds a business identity for duplicates:
 
@@ -59,8 +59,8 @@ The guard does not replace the business rules. `checkPaymentEligibility` still r
 What to verify:
 
 - Repeated clicks produce one payment, not two.
-- A remote client that resends the same request with the same content receives the original result.
-- A request with the same identity but different content (for example another amount) is rejected as a conflict.
+- With a replay provider enabled, resend within the retention window using the same caller, serial, target and input. Verify the original result and a single payment.
+- With the same provider, change the amount under the same identity and verify a conflict. Test a local business key separately (Chapter 26).
 
 Calls inside one process (LOCAL calls) do not pass through remote request registration, so they cannot replace tests of the remote path. The [protocol reference](../../references/app-call-idempotency-and-duplicate-guard.md) gives the details. Also check that the records are in a durable data source and survive a restart. When the three-day retention ends, an old request whose outcome is still unknown must not suddenly be treated as a new payment. Unresolved recovery needs its own explicit handling.
 

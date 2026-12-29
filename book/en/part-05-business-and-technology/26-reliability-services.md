@@ -28,6 +28,8 @@ A remote update is identified by three things. Keep the same caller, the same se
 
 With DTM a retry under the same key after a successful saga can return `SPP_REQUEST_ALREADY_COMPLETED`. Look up the receipt.
 
+While the earlier saga is still unresolved, DTM can return `SPP_OUTCOME_UNKNOWN`. Keep the original request identity for recovery.
+
 Without a request coordination provider, native code runs the call directly. The payment can run twice even with the same serial. If the client omits `X-SPP-Request-Serial`, the native web server generates a fresh serial for each call.
 
 The serial number is not the order number. One order goes through many activities, such as payment, shipping and refund, and each call has its own serial. A retry must reuse the serial of the original call. A client that creates a new serial on every retry makes the same payment impossible to recognize.
@@ -39,6 +41,8 @@ Idempotency recognizes one request sent twice. A duplicate guard recognizes two 
 APP declares which facts identify such a duplicate and for how long, for example "same buyer, same goods, same quantity within 2 seconds". After the window ends, the same addition can be legitimate again: the buyer may really want two. So the rejection must never be permanent.
 
 Whether an order can be paid again is SPP business eligibility. Expired technical windows do not make it payable or imply no previous settlement. Both protections cooperate.
+
+A scenario can also declare an APP `idempotency key(...)` for a business identifier such as a delivery reference. The runtime checks it on entry. A completed duplicate within the window gets a result code, by default `REQUEST_DUPLICATE`, or a configured acknowledgement. An unresolved claim can return `REQUEST_RECOVERY_REQUIRED`. A known key past its deadline returns `REQUEST_EXPIRED`. These responses leave the original payload out of the reply.
 
 For quantum settlement in S++ Community, the JDBC journal compares a versioned SHA-256 fingerprint of the request: the same key with the same request returns the saved receipt, and a changed expression, operand or bound is rejected with `IDEMPOTENCY_PAYLOAD_MISMATCH` (Chapter 20).
 
@@ -54,7 +58,7 @@ So three mechanisms protect three different things: deduplication protects again
 
 A timeout may mean the work never committed, or that it committed and only the confirmation was lost. APP looks up the original execution by its identity, or keeps it in recovery status. Repeating a whole uncertain scenario with a new identity can debit twice or accept twice.
 
-A retry is safe when the system has confirmed that everything was restored and no independent stage committed. If completion is partial or unknown, the original request's recovery continues instead. Quantum inverses are automatic; ordinary restoration follows version contracts; business handling follows rules. Part IV, Chapter 21, distinguishes them.
+A retry is safe when the system has confirmed that everything was restored and no independent stage committed. If completion is partial or unknown, the original request's recovery continues instead. The runtime attempts to reverse compensable transfers; ordinary restoration follows version contracts; business handling follows rules. Part IV, Chapter 21, distinguishes them.
 
 Retries need deadlines, limits and backoff. Exhaustion does not create a compensation policy; preserve evidence and enter defined technical handling.
 
