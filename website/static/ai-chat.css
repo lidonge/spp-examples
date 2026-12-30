@@ -1,4 +1,4 @@
-/* S++ AI Chat widget (A-478) */
+/* S++ AI Chat widget */
 .aic-fab{position:fixed;right:24px;bottom:24px;z-index:900;display:flex;align-items:center;gap:10px;background:#11273a;color:#fff;border:0;padding:14px 18px;font:700 12px 'DM Sans',Arial,sans-serif;cursor:pointer;box-shadow:0 10px 28px #10233545;transition:background .2s,transform .2s}
 .aic-fab:hover{background:#23684f;transform:translateY(-2px)}
 .aic-fab i{width:8px;height:8px;border-radius:50%;background:#56bd9f;box-shadow:0 0 0 4px #56bd9f33}
@@ -36,4 +36,3 @@
 .aic-note{font-size:10px;color:#8d9ba7;margin:7px 0 0;line-height:1.5}
 @media(max-width:480px){.aic-panel{right:16px;bottom:76px;height:calc(100vh - 100px)}.aic-fab{right:16px;bottom:16px}}
 @media(prefers-reduced-motion:reduce){.aic-fab{transition:none}}
-.aic-ts{margin-bottom:8px;min-height:0}
