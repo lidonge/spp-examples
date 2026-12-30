@@ -1030,6 +1030,24 @@ def release_2612():
     return document(title, desc, body, 'resources')
 
 
+def release_markdown_page(name, title, description):
+    source = Path(__file__).resolve().parent / 'releases' / name
+    content = markdown.markdown(source.read_text(encoding='utf-8'), extensions=['tables', 'fenced_code', 'toc'])
+    content = content.replace('<table>', '<div class="table-wrap"><table>').replace('</table>', '</table></div>')
+    body = f'<div class="policy-content"><article class="book-article"><p><a href="/releases/">All releases</a></p>{content}</article></div>'
+    return document(title, description, body, 'resources', '<link rel="stylesheet" href="/book.css">')
+
+
+def release_2701():
+    return release_markdown_page('27.01.md', 'S++ 27.01.0 "Bellatrix" release notes | S++ (ServPP)',
+                                 'Release notes for S++ 27.01.0 "Bellatrix" for S++ Community and S++ Enterprise: UTC instants, collection support on all three targets, recovery after unconfirmed transfers, and the upgrade changes.')
+
+
+def upgrade_2701():
+    return release_markdown_page('27.01-upgrade.md', 'Upgrading to S++ 27.01.0 | S++ (ServPP)',
+                                 'Ordered upgrade steps for S++ 27.01.0: settlement-key drain, schema and member-table migration, request decimals, space-group and image upgrade, takeover and rejoin, pending writes, Spring intent log and the TypeScript sidecar migration.')
+
+
 def releases_index():
     released, date = release_status()
     badge = f'<span class="badge badge-live">Released {date}</span>' if released else '<span class="badge">Upcoming</span>'
@@ -1040,11 +1058,11 @@ def releases_index():
             patch_rows += f'<tr><th scope="row"><a class="link-arrow" href="/releases/26.12/#26-12-{patch}">26.12.{patch}</a></th><td>Altair (patch)</td><td><span class="badge badge-live">Released {patch_date}</span></td></tr>'
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Releases</p><h1>S++ releases.</h1>
-<p class="lead">Selected Altair release notes. Versions are YY.MM.patch and shared by both editions. Each feature release has a star codename; the December release is LTS.</p></div></section>
+<p class="lead">Release notes and upgrade guides. Versions are YY.MM.patch and shared by both editions. Each feature release has a star codename; the December release is LTS.</p></div></section>
 <section class="band"><div class="wrap"><div class="table-wrap" role="region" aria-label="Releases" tabindex="0"><table>
 <thead><tr><th scope="col">Version</th><th scope="col">Codename</th><th scope="col">Status</th></tr></thead>
-<tbody>{patch_rows}<tr><th scope="row"><a class="link-arrow" href="/releases/26.12/">26.12</a></th><td>Altair (LTS)</td><td>{badge}</td></tr></tbody></table></div>
-<div class="btn-row"><a class="btn btn-dark" href="/releases/26.12/">Release notes: S++ 26.12</a><a class="btn btn-outline" href="/get-started/">Get started</a></div></div></section>'''
+<tbody><tr><th scope="row"><a class="link-arrow" href="/releases/27.01/">27.01</a></th><td>Bellatrix</td><td><span class="badge">Upcoming</span> &middot; <a class="link-arrow" href="/releases/27.01/upgrade/">Upgrade guide</a></td></tr>{patch_rows}<tr><th scope="row"><a class="link-arrow" href="/releases/26.12/">26.12</a></th><td>Altair (LTS)</td><td>{badge}</td></tr></tbody></table></div>
+<div class="btn-row"><a class="btn btn-dark" href="/releases/27.01/">Release notes: S++ 27.01</a><a class="btn btn-outline" href="/releases/26.12/">Release notes: S++ 26.12</a><a class="btn btn-outline" href="/get-started/">Get started</a></div></div></section>'''
     return document('Releases | S++ (ServPP)', 'Release list for S++ (ServPP): versions, codenames and status.', body, 'resources')
 
 
@@ -1958,6 +1976,8 @@ PAGES = {
     '/sdk/': sdk_index,
     '/releases/': releases_index,
     '/releases/26.12/': release_2612,
+    '/releases/27.01/': release_2701,
+    '/releases/27.01/upgrade/': upgrade_2701,
     '/reference/string-operators/': string_operators,
     '/reference/set-operators/': set_operators,
     **{f'/industries/{slug}/': lambda industry=industry: industry_page(industry)

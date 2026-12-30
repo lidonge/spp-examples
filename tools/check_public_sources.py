@@ -11,6 +11,7 @@ site_markdown=(
  ROOT/'website/policies',
  ROOT/'website/walkthroughs',
  ROOT/'website/partners',
+ ROOT/'website/releases',
  ROOT/'book/en/quickstarts',
 )
 errors=violations(ROOT)
