@@ -23,7 +23,7 @@ TEAM seat pricing: from $200 for one seat; seats 2–10 $150, 11–30 $130, 31�
 
 ## Plans and editions
 
-S++ Community is free and open source (single process). See the membership table for the published allowances. Confirm service availability before ordering.
+S++ Community is free and open source (single process). Memberships (PLUS, PRO, ULTRA and TEAM) cover AI conversion, AI-assisted development and Enterprise edition builds; see the membership table for the published allowances, and confirm service availability before ordering.
 
 <h3 id="qservice-disk">QService Disk edition</h3>
 
