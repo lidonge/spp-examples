@@ -398,7 +398,7 @@ def product():
 <div>{code(SNIPPET_PROJECTION, 'SPP: output projection')}</div></div></div></section>
 
 <section class="band" id="quantum"><div class="wrap"><p class="kicker">Conservation</p><h2>Quantum conservation is a language element.</h2>
-<div class="split"><div><p>A transfer is written as an arrow between two positions. Every commit conserves its legs, and totals are checked at runtime and in every test. Amounts that depend on a balance are evaluated server-side at transfer time, so there is no read-then-transfer race. Prefab pure functions are published by content hash and can execute inside QService next to the data.</p><p><a class="link-arrow" href="/product/qservice/">How QService executes this</a></p></div>
+<div class="split"><div><p>A transfer is written as an arrow between two positions. Every commit conserves its legs, and totals are checked at runtime and in every test. Amounts that depend on a balance are evaluated server-side at transfer time, so there is no read-then-transfer race. Prefab pure functions are compiled into typed methods of the generated code.</p><p><a class="link-arrow" href="/product/qservice/">How QService executes this</a></p></div>
 <div>{code(SNIPPET_QUANTUM, 'SPP: quantum transfers')}</div></div></div></section>
 
 <section class="band band-white" id="i18n"><div class="wrap"><p class="kicker">Internationalisation</p><h2>The business layer speaks only in identifiers.</h2>
@@ -418,7 +418,7 @@ def product():
 <tr><th scope="row">Spring Boot and MyBatis</th><td><code>spp build --target spring-mybatis --out out/spring</code></td><td>Spring Boot 3.5, MyBatis and Java 21: controllers, services, mapper XML, schema, OpenAPI and JUnit tests translated from your <code>.spptest</code> files</td></tr>
 <tr><th scope="row">TypeScript on NestJS and Kysely</th><td><code>spp build --target ts-nest --out out/nest</code></td><td>Node 22 on PostgreSQL 16: Nest controllers and services, typed Kysely repositories, schema and Vitest tests</td></tr>
 </tbody></table></div>
-<p class="table-note">Both emit targets run in one process with LOCAL transactions on one database; a construct a target cannot express yet is a build error that names it. Distributed deployment is S++ Enterprise and is never a silent fallback. The open <a class="link-arrow" href="/credit-card/">credit card platform</a> reports 635 passing cases per target at 79f6e73.</p>
+<p class="table-note">In S++ Community both emit targets run in one process with LOCAL transactions on one database. S++ Enterprise adds, for Spring, SAGA with the unified QService store: APP declares it explicitly, and resident collections need one application instance per domain. A construct a target cannot express yet is a build error that names it. Distributed deployment is S++ Enterprise and is never a silent fallback. The open <a class="link-arrow" href="/credit-card/">credit card platform</a> reports 635 passing cases per target at 79f6e73.</p>
 <div class="btn-row"><a class="btn btn-outline" href="/book/">Read the book (Chapter 22, Appendix H)</a></div></div></section>
 
 <section class="band band-white" id="editions"><div class="wrap"><p class="kicker">Editions</p><h2>S++ Community and S++ Enterprise.</h2>
@@ -432,17 +432,17 @@ def product():
 def qservice():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Product / QService</p><h1>Ledger-grade performance and reliability, together.</h1>
-<p class="lead">QService is a business-agnostic conservation executor: atomic multi-leg conservation, key-ordered pools, hash-deployed prefabs, and an asynchronous command log for space-coordinator recovery. Generated order matching has been measured at <a href="#measured">1.56 million orders per second</a> on one matcher thread of an AWS c8a.2xlarge instance.</p>
+<p class="lead">QService is a business-agnostic conservation executor: atomic multi-leg conservation, key-ordered pools, and an asynchronous command log for space-coordinator recovery. Generated order matching has been measured at <a href="#measured">1.56 million orders per second</a> on one matcher thread of an AWS c8a.2xlarge instance.</p>
 <p>QService Disk edition is available to small and mid-sized businesses. <a href="/pricing/#qservice-disk">See Disk edition pricing</a>.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Reliability</p><h2>Conservation as a system guarantee.</h2>
 <p class="section-intro">Traditional ledgers choose between strong consistency (two-phase commit, long locks) and throughput (eventual consistency plus after-the-fact repair). Quantum conservation removes that choice.</p>
 <div class="grid grid-2">
 <div class="card"><h3>Money is never created or lost</h3><p>All legs of each commit conserve. Totals are checked at runtime and in every test.</p></div>
-<div class="card"><h3>No double debit</h3><p>A retained QService receipt can resolve a repeated command. Protect the calling scenario separately to prevent duplicate HTTP requests. Hosted vote-mode services evaluate balance-dependent amounts in each space during execution. Typed voting commands carry fixed transfer amounts.</p></div>
+<div class="card"><h3>No double debit</h3><p>A retained QService receipt can resolve a repeated command. Protect the calling scenario separately to prevent duplicate HTTP requests. Hosted (push) groups always run in primary-space mode: the primary evaluates balance-dependent amounts and the other spaces apply its transfer groups. Typed voting commands, which ordinary non-hosted spaces use, carry fixed transfer amounts.</p></div>
 <div class="card"><h3>Deployment does not change semantics</h3><p>A local transaction (S++ Community), a distributed transaction and QService parallel spaces (S++ Enterprise) give identical results.</p></div>
 <div class="card"><h3>Parallel-friendly</h3><p>Different accounts commit simultaneously, and every space applies commands in parallel. Conflicts on one account are handled locally.</p></div>
-<div class="card"><h3>Two arbitration modes</h3><p>In vote mode the space coordinator waits for each live space to return or time out. With two spaces the first result wins. In primary-space mode the primary matches orders and followers apply its transfer groups. A replicated order book in memory needs a receipt from at least one live, caught-up follower to report success. A hosted mapped pair requires both durable receipts. A missing receipt can leave the result in doubt.</p></div>
+<div class="card"><h3>Two arbitration modes</h3><p>In vote mode, used by ordinary spaces that are not hosted, the space coordinator waits for each live space to return or time out. With two spaces the first result wins. Every hosted (push) group runs in primary-space mode, and vote mode is refused for it. In primary-space mode, for example an order book, the primary matches orders and followers apply its transfer groups. A replicated order book in memory needs a receipt from at least one live, caught-up follower to report success. A hosted mapped pair requires both durable receipts. A missing receipt can leave the result in doubt.</p></div>
 <div class="card"><h3>Joining and replacing spaces</h3><p>In a managed hosted memory group, an administrator can sign a membership change to add a space. After it joins block by block and begins serving, a second signed change can remove the old space.</p></div>
 </div></div></section>
 
@@ -468,7 +468,7 @@ def qservice():
 <h3 id="space-coordinator">Space coordinator deployment</h3>
 <div class="grid grid-2">
 <div class="card"><h3>Dedicated to one application</h3><p>Run the space coordinator in the application process (T1) or as a sidecar alongside it (T2).</p></div>
-<div class="card"><h3>Shared gateway</h3><p>Run one standalone space coordinator to give several low-volume applications access to one remote space group. Each application gets its own token and namespace allowlist. Retries, receipt queries and linked reversals are scoped to the application ID, namespace and request key.</p></div>
+<div class="card"><h3>Shared gateway</h3><p>Run one standalone space coordinator to give several low-volume applications access to one remote space group. Each application gets its own token and namespace allowlist. Retries, receipt queries and linked reversals are scoped to the application ID, namespace and request key. The gateway exposes only health and readiness checks, so drain it by stopping the upstream routing. The generated Spring client cannot use a bearer-protected shared gateway.</p></div>
 </div>
 <p class="table-note">Remote spaces identify the space coordinator with mutual TLS and enforce its namespace grant. See the <a class="link-arrow" href="/releases/26.12/#26-12-2">26.12.2 upgrade notes</a>.</p>
 <p class="table-note">Details and Kubernetes guidance: <a class="link-arrow" href="/book/part-04-consistency-and-execution/20-quantum-execution/">Chapter 20</a> of the book.</p></div></section>
@@ -848,7 +848,7 @@ def editions_table():
         ('Public extension interfaces (SPIs) for deployment, transaction engines and stores', 'Yes', 'Yes'),
         ('Multi-process deployment of one application (<code>domainRoute</code>), deployment generation', '&ndash;', 'Yes'),
         ('Distributed transaction engines: DTM saga, TCC quantum settlement, Seata adapter', '&ndash;', 'Yes'),
-        ('QService, its remote client (<code>quantumService</code> store), hosted push groups, prefab deployment', '&ndash;', 'Yes'),
+        ('QService, its remote client (<code>quantumService</code> store), hosted push groups', '&ndash;', 'Yes'),
         ('Official enhanced components: request idempotency, duplicate-submission guard, change tracking, partial updates, invocation logging, MyBatis writes, communication and identity (appframe-channels)', 'Public SPIs; runs correctly without the components', 'Yes'),
         ('APP parallel update scheduling for supported operations', 'Yes (explicit APP configuration)', 'Yes'),
         ('Licence', 'Apache-2.0, no licence checks', 'Commercial'),
@@ -1402,7 +1402,7 @@ def set_operators():
         ('<code>xs.f</code>, <code>xs[cond].f</code>', 'Projection: the values of field f as an array.'),
         ('<code>.sum</code>', 'Exact decimal sum of a numeric projection; 0 when nothing matches; a null field counts as 0.'),
         ('<code>.min</code>, <code>.max</code>', 'Smallest or largest value of a numeric projection; no value when nothing matches, so guard with <code>.exists</code>.'),
-        ('<code>xs[f == null]</code>, <code>xs[f != null]</code>', 'Elements whose text, date or enum field has no value, or has one. A numeric field is never null: an unset number reads 0, so <code>xs[amount != null]</code> is always true.'),
+        ('<code>xs[f == null]</code>, <code>xs[f != null]</code>', 'Elements whose text, date or enum field has no value, or has one. An optional numeric field (<code>?</code>) can be null. An ordinary numeric field is never null: an unset number reads 0, so <code>xs[amount != null]</code> is always true for it.'),
     ]
     table = ''.join(f'<tr><th scope="row">{a}</th><td>{b}</td></tr>' for a, b in rows)
     body = f"""
@@ -1413,7 +1413,7 @@ def set_operators():
 <div class="table-wrap" role="region" aria-label="S++ set and filter operators" tabindex="0"><table>
 <thead><tr><th scope="col">Form</th><th scope="col">Meaning</th></tr></thead>
 <tbody>{table}</tbody></table></div>
-<p class="table-note">An array member (<code>length</code>, <code>first</code>, <code>last</code>, <code>exists</code>, <code>empty</code>, <code>sum</code>, <code>min</code>, <code>max</code>) wins over an element field of the same name. Assigning no value to a number is a business rejection, so guard <code>.min</code>, <code>.max</code> and <code>.first.field</code> with <code>.exists</code>.</p></div></section>
+<p class="table-note">An array member (<code>length</code>, <code>first</code>, <code>last</code>, <code>exists</code>, <code>empty</code>, <code>sum</code>, <code>min</code>, <code>max</code>) wins over an element field of the same name. With no value, <code>.min</code>, <code>.max</code> and <code>.first.field</code> assign null to an optional number and zero to an ordinary one; a supplied zero counts in <code>.min</code> and <code>.max</code>. Guard with <code>.exists</code> when zero would be misleading.</p></div></section>
 
 <section class="band band-white"><div class="wrap"><p class="kicker">Example</p><h2>Totals, counts and membership.</h2>
 <div class="split"><div><p>Two calculations over an order and its lines. <code>summarize</code> reads the open lines once for each result; <code>classify</code> tests an enum value, a text and a number against constant sets. The last guard matters: <code>.max</code> and <code>.first</code> have no value on an empty match.</p></div>

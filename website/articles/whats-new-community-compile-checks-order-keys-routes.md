@@ -10,7 +10,7 @@ Several mistakes that used to compile and misbehave at run time now stop the bui
 - **`STORED_COLLECTION_OWNER_UNSUPPORTED`.** A stored member collection (members kept in their own table) is written only through the parameter that owns it, with `+=` and `-=`. Writing it through an array element, a local, a loop variable, a longer path or a Role is refused for now.
 - **`RESIDENT_SOURCE_MISSING`.** In an explicit APP `schedule`, a keyed quantum participant that is not a trigger parameter needs an explicit source line such as `group value Book Reserve on Group.ordinary;`. The old implicit lookup by type is removed, with or without a push group. The error names the line to add.
 - **`PLAY_COLLECTION_FIELD_UNSUPPORTED`.** A field-less role played from another domain does not inherit a collection whose element type the consumer domain does not declare. Read it through a service of the owner domain. Plays inside one domain are unchanged.
-- **`MEMBER_KEY_NOT_UNIQUE_ACROSS_OWNERS`.** On the native target, two different members of a default stored collection table may not share a key under different owners. A member read from storage in the same call is never refused.
+- **`MEMBER_KEY_NOT_UNIQUE_ACROSS_OWNERS`.** With a system-wide member key (`number(...)` or an APP key) the key alone identifies the member row, so attaching a different member whose key is already linked under another owner is refused with this code. A member read from storage in the same call is never refused. On the default member table the key is unique per array and owner (the `SPP_OWNER` column), so two owners may use the same key.
 - **`APP_MEMBER_NUMBER`.** `number(Role.field, "P")` belongs on the service that appends the member (`x.coll += m`), not on the implicit `update<Role>`.
 
 ## A `take` used as a value copies
@@ -33,7 +33,7 @@ Native Java and Spring MyBatis can also bind a technical service to a scenario e
 
 - For an application whose services take runtime resources (APP `repository` or `persist` rules), or that declares a transaction coordinator or a proceeding technical service, the generated native `<App>Application.main` now boots the local runtime on the PHY datasource and serves the routes itself. No hand-written host class is needed.
 - In a native test, repeating `given Entity key { ... }` replaces the earlier quantum value on the local journal. Against a quantum service an equal repeat does nothing and a different value is reported as `QUANTUM_FIXTURE_REPLACEMENT_UNSUPPORTED`.
-- When a test runs against a central quantum store and no quantum evidence was recorded, `expect transfer` and `expect journal count` now fail loudly. Conservation checks are skipped with a notice.
+- When the quantum access adapter a test runs against exposes no test evidence, `expect transfer` and `expect journal count` fail with `QUANTUM_TEST_EVIDENCE_UNAVAILABLE`. The conservation check is skipped, and the runner prints a notice.
 
 ## Removed and corrected
 
