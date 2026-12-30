@@ -2684,7 +2684,7 @@ The PHY profile selects where the same quantum services settle. For distributed 
 
 In S++ Community the standard JDBC quantum store keeps a journal of settlements. A retry with the same request key and the same request returns the saved receipt, even when the amount was evaluated inside the lock and the balances have since changed. The store recognizes "the same request" by a versioned SHA-256 fingerprint of the request, taken before any balance is read. If the key is reused with a changed amount expression, operand or bound, the retry is rejected with `IDEMPOTENCY_PAYLOAD_MISMATCH` and nothing is applied. Journal rows written before the fingerprint existed are compared by their deltas. The journal also records the limits each settlement was applied with, and an automatic reversal is checked against them. A journal row written before the limits were recorded cannot be reversed automatically: the reversal returns `BUSINESS_FAILED` with `ORIGINAL_BOUNDS_MISSING` and is left to recovery. A PostgreSQL journal created by an older release needs one `ALTER TABLE` migration (two nullable columns, no backfill) before the new store starts; the steps are in `docs/quantum-journal-postgresql-upgrade.md` of the Basic repository.
 
-Switching mode replaces only the PHY profile (TCC also names its reserved columns in the APP tables). The SPP models and the APP conservation declarations stay the same, and the same tests must agree on every mode. A distributed transaction coordinator, open source where possible, is likewise a PHY choice. S++ Community, the open-source edition, runs an application in one process with the standard central quantum store in the application database. Multi-process deployment and the distributed transaction engines are S++ Enterprise modules. Several application processes can use QService, each with a dedicated space coordinator or through a shared gateway.
+Switching mode replaces only the PHY profile (TCC also names its reserved columns in the APP tables). The SPP models and the APP conservation declarations stay the same, and the same tests must agree on every mode. A distributed transaction coordinator, open source where possible, is likewise a PHY choice. S++ Community, the open-source edition, runs an application in one process and settles quantum transfers in the application database. Multi-process deployment and the distributed transaction engines are S++ Enterprise modules. Several application processes can use QService, each with a dedicated space coordinator or through a shared gateway.
 
 With S++ Enterprise, several domains can share one QService. The application binds every domain's quantum store to the same endpoint and namespace. A consumer domain whose quantum roles are all played by other domains declares no store of its own. One transaction then reaches the service as one command, covering every store it touches. Stores bound to a different service are still reported as a distributed transfer, which is not yet supported. Each domain contributes its own quantum definitions to the shared store; an attribute declared by several domains must be declared identically, or deployment fails with `QUANTUM_DEFINITION_CONFLICT`, naming both domains. A play that moves no quantum needs no transaction coordinator in any transaction mode, because the consumer only reads the provider's record. The service enforces call bounds itself, inside the command, so no leg is applied when a bound is violated. The committed value of a position can also be read from the service without a transaction. The client reads the quantum facts of repository objects through that committed read, so a scenario sees its own settled commands. A position is opened, idempotently, once its owner object has committed.
 
@@ -2717,7 +2717,7 @@ Many applications do not need QService at all. The tier depends on how much traf
 
 |Tier|What runs|What survives|
 |---|---|---|
-|S++ Community with PostgreSQL|One application process; quantum transfers settle in the application database through the standard central quantum store|What the database survives: its own commit, replication and backup|
+|S++ Community with PostgreSQL|One application process; quantum transfers settle in the application database in the application's own transaction|What the database survives: its own commit, replication and backup|
 |Hosted QService memory mode (S++ Enterprise)|Separate machines, one space each, spread over availability zones where possible|A surviving replica can retain the state in memory|
 |Hosted QService memory-mapped primary/follower ×2 (S++ Enterprise)|Two machines, each writing a memory-mapped log|Both members confirm durable writes before success, provided storage honours flushes|
 
@@ -6969,6 +6969,13 @@ The compiler enforces these rules.
 
 Keywords are contextual. Every keyword (`domain const Enum Entity Reference Role Contract from business String short take as takeall mapsame Scenario serial parallel atomic quantum query check calculate update insert delete require if else while for switch case default break continue new transaction REQUIRED REQUIRES_NEW NESTED identify bounds other boolean int long decimal`) is a legal field, local, member and argument name, yet it still starts a declaration or statement where one is expected, so a type or service cannot be named after one. Still reserved are the literals `null true false` and a field named `class`. Names are escaped for the target language and quoted for SQL, so words such as `order`, `group` and `value` are fine as field names.
 
+## G8 Changes in 27.01
+
+- An amount or a condition in a quantum update may not read any quantum position, transferred or not (`QUANTUM_AMOUNT_READS_POSITION`, an error by default). In 26.12 a position the update did not transfer could be read. Compute such values before the transaction.
+- A calculation before a quantum update inside a transaction is reported as `CALC_BEFORE_QUANTUM` (a warning by default, an error with `-Dspp.rule.CALC_BEFORE_QUANTUM=error`).
+- A top-level `check(...)` in a quantum update is evaluated after the transfers are staged and before they are booked. A body with statements other than transfers is reported as `QUANTUM_UPDATE_STATEMENT` and keeps the earlier running reads until it is migrated.
+- Every hosted (push) group runs in primary-space mode; vote mode is refused for it.
+- A missing value in `.min`, `.max` or `.first.field` assigns null to an optional number and zero to an ordinary one.
 
 ---
 
@@ -7175,6 +7182,14 @@ Optimisations are never selected by a property. A guard test fails the build if 
 |Hosted `hosted.*` keys and lane entry|The services run through general translation, same semantics|Yes|
 
 The compiler is never crippled in Community: limits apply only to the distributed and high-performance modules.
+
+## H9 Changes in 27.01
+
+- Stored collection members: the key is unique per array and owner (column `SPP_OWNER`). A member in two arrays needs a global key (`SHARED_MEMBER_GLOBAL_KEY_REQUIRED`). The default member table layout changed, so production data needs a migration.
+- Read cache: quantum values are never cached. Native invalidates by table epoch; Spring evicts by written primary key and drops the whole table for an unknown key. A per-process cache can hide rows inserted by another process.
+- Nest supports local foreign keys and mapped performer keys (equality and `in`) and composite player keys; external or independent performer paths report `TS_TARGET_UNSUPPORTED`.
+- Prefab functions are compiled into typed methods of the generated `<Domain>Prefabs` class; nothing is deployed to a store.
+- S++ Enterprise adds SAGA with the unified QService store for Spring (`transactions { mode: SAGA; } quantum { system: UNIFIED_SERVICE; }`), with one application instance per domain for resident collections.
 
 ---
 

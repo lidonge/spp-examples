@@ -44,7 +44,7 @@ atomic calculate feesByLoop(Cart) {
 }
 ```
 
-- A bare name inside a filter can be compared with `null` (`xs[note == null]`). A numeric field is never null; an unset number reads `0`.
+- A bare name inside a filter can be compared with `null` (`xs[note == null]`). An ordinary numeric field is never null (an unset number reads `0`); only an optional `?` numeric field can be null.
 - A list that a request leaves out is an empty list, also a list inside a list element, so loops and filters see no elements instead of failing.
 - A calculate called for each element of a loop takes the element as an explicit argument: `priceItem(i)`.
 - A total over two list levels is a loop over the outer list with a filter over the inner one. A chain through an array-valued field is not part of the language.
