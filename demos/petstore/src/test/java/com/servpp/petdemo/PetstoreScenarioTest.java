@@ -396,11 +396,14 @@ public class PetstoreScenarioTest {
         }
         JsonNode orders = shop.orders(session);
         assertEquals(1, orders.size()); assertEquals("UNPAID", orders.get(0).path("status").asText()); stock(session, "38", "2", "0");
-        reject(com.servpp.service.idempotency.BusinessIdempotencyManager.isAvailable()
-                ? "REQUEST_RECOVERY_REQUIRED" : "EMPTY_CART", () -> shop.place(session, "ORDER"));
-        assertEquals(1, shop.orders(session).size());
-        // A durable business query resolves the fact; a technical recovery workflow is still required
-        // before replaying an attempt whose response was not atomically recorded with its last commit.
+        if (com.servpp.service.idempotency.BusinessIdempotencyManager.isAvailable()) {
+            // The committed result was recorded with the commit, so the same request returns it without a second order.
+            shop.place(session, "ORDER");
+        } else {
+            reject("EMPTY_CART", () -> shop.place(session, "ORDER"));
+        }
+        assertEquals(1, shop.orders(session).size()); stock(session, "38", "2", "0");
+        // A durable business query resolves the fact; replaying the request returns the committed result.
     }
 
     @Test(timeout = 60000) public void concurrentCheckoutExample() throws Exception {
