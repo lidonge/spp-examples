@@ -6,7 +6,7 @@ S++ Community is the full compiler, Apache-2.0, with no account and no metering,
 
 ## Converting a system? Start with one program.
 
-See the published plans and contact us to confirm availability, pilot scope and billing before you order. Before a pilot, agree where the source, test data and generated artifacts will be processed. Email [sales@servpp.com](mailto:sales@servpp.com?subject=Parity%20pilot%20(pricing)).
+We run the original program beside its S++ conversion and send you the comparison report. This is free for qualified enquiries (write from a company address and tell us the system and the language). We take at most 3 programs a month, first come first served, and we do not promise a delivery date. Before a pilot, we agree where the source, test data and generated artifacts will be processed; your source never goes into a public repository. Email [sales@servpp.com](mailto:sales@servpp.com?subject=Parity%20pilot%20(pricing)).
 
 ## Membership plans
 
