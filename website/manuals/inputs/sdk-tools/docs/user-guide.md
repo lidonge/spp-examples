@@ -204,7 +204,10 @@ rule. The key can be quoted for values containing punctuation. Use
 test. Expectations include acceptance, rejection codes, equality, ordered
 comparisons, committed transfers, and the number of committed quantum
 transactions in the most recent request. The runner checks quantum conservation
-automatically after each invocation.
+automatically after each invocation. When the quantum access adapter exposes no
+test evidence (a store that settles outside the local journal), `expect transfer`
+and `expect journal count` fail with `QUANTUM_TEST_EVIDENCE_UNAVAILABLE`, and the
+conservation check is skipped with a notice.
 
 Use `fake domain.service returns { ... }` for cross-domain calls. Name returned
 fields or wrap them in a provider participant name. Supply collections as

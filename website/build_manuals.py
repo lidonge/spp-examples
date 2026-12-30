@@ -62,13 +62,6 @@ def build_manuals(base, output, header, links_extension):
             md = markdown.Markdown(extensions=['tables', 'fenced_code', 'toc', links_extension()])
             md.source, md.pages, md.repository_references = path.resolve(), pages, 0
             source = path.read_text()
-            if relative == 'sdk-tools/docs/builtin-technical-services.md':
-                # Apply the current edition wording after verifying the pinned upstream source.
-                source = source.replace(
-                    'client and QService publishing (`calc deploy`, `prefab deploy`) and the high-performance\n'
-                    'central quantum store are S++ Enterprise modules.',
-                    'client and QService publishing (`calc deploy`, `prefab deploy`) are S++ Enterprise modules.',
-                )
             if relative == 'sdk-tools/docs/tutorial-validation.md':
                 # Keep the upstream snapshot intact and omit H2 suite totals in the public view.
                 source = source.replace(

@@ -5,22 +5,22 @@
   "files": [
     {
       "path": "docs/tutorial/spp-tutorial.md",
-      "sha256": "1353afd112f8cd8363063d79c501c4afda0a0df7250186e96c22e39b3f8ffee2",
+      "sha256": "2068aa94f3cfedeb9c030bbcea5b2c6a9dd36d551f79bc579e9294e909fcbde4",
       "upstreamSha256": "e5d543ba1af66361f47d09bb0e4dd411b14a5d47ef5da9e59240d7e4ce709c50",
-      "localPatch": "Product names follow the 27.01 editions: \"basic SDK\" reads S++ Community, and closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference.",
+      "localPatch": "Product names follow the 27.01 editions: \"basic SDK\" reads S++ Community, and closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference. The empty-selection and null wording follows the 27.01 rules.",
       "upstreamRevision": "260f6f7971a5722d2ef51993c370e53e98037851"
     },
     {
       "path": "sdk-tools/docs/user-guide.md",
-      "sha256": "3f4b82a92aa5fa877e1d125ec25ff9c01f2dadc345ce8c5208e4a3bcf43ec0db",
+      "sha256": "a008a20e0b34b2f22098a81883117b319ad512af57daa049a1091149b46c27d7",
       "upstreamSha256": "2475759ede462dd0d3f12fd364052684841464bafa36153837b3ddc29d66ad57",
-      "localPatch": "Product names follow the 27.01 editions: \"basic SDK\" reads S++ Community, and closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference. One sentence about how legs are combined in a QService command is reworded neutrally."
+      "localPatch": "Product names follow the 27.01 editions: \"basic SDK\" reads S++ Community, and closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference. One sentence about how legs are combined in a QService command is reworded neutrally. The test-evidence sentence covers adapters that expose no evidence."
     },
     {
       "path": "sdk-tools/docs/builtin-technical-services.md",
-      "sha256": "7ffcdca4ec62f27b61de6e9e8d248af47904c646cad0dacc1f61a3c49481c1c7",
+      "sha256": "e9dce6837c64fed50af105421c4ab25d3f592188599346f0ef03e7ce5612ab30",
       "upstreamSha256": "4016a9c720e5ca8780ce00ffa47f7644c23dcc3764329dddaf36ce332acee51d",
-      "localPatch": "Product names follow the 27.01 editions: \"basic SDK\" reads S++ Community, and closed official modules and spp-distributed read S++ Enterprise. The DTM heading (upstream still says \"open, in Basic\") is patched here."
+      "localPatch": "Product names follow the 27.01 editions: \"basic SDK\" reads S++ Community, and closed official modules and spp-distributed read S++ Enterprise. The DTM heading (upstream still says \"open, in Basic\") is patched here. The edition paragraph lists only the modules that are Enterprise, and the SAGA paragraph describes the Spring QService target."
     },
     {
       "path": "sdk-tools/docs/tutorial-validation.md",

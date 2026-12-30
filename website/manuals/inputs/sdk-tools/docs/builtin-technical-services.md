@@ -12,9 +12,8 @@ S++ Enterprise components; customers may supply their own implementations
 through the public interfaces.
 
 S++ Community runs an application in one process (`LOCAL`). Multi-process deployment
-(`domainRoute`), the distributed transaction engines (DTM, TCC, Seata), the remote QService
-client and QService publishing (`calc deploy`, `prefab deploy`) and the high-performance
-central quantum store are S++ Enterprise modules. Their APP/PHY syntax compiles in
+(`domainRoute`), the distributed transaction engines (DTM, TCC, Seata) and the remote QService
+client are S++ Enterprise modules. Their APP/PHY syntax compiles in
 Community and stops at start-up with a message naming the missing module; business SPP
 is unchanged. The Community compiler is the full compiler with every optimisation.
 
@@ -432,8 +431,16 @@ SPP defines the source transaction boundary. APP/PHY choose how compatible
 resources realize it. Explicit APP deployment modes include `LOCAL`, `SEATA_AT`
 and `XA`. With no explicit override, resource topology selects LOCAL where one
 local transaction is possible, otherwise SAGA. Do not assume an omitted setting
-means SEATA_AT, and do not invent an explicit `mode: SAGA` configuration from the
-runtime strategy's name.
+means SEATA_AT. `LOCAL` is the S++ Community mode.
+
+The S++ Enterprise Spring QService target declares SAGA explicitly:
+`transactions { mode: SAGA; } quantum { system: UNIFIED_SERVICE; }`. All domains
+share one QService store, so a cross-domain transfer is local to its group, and
+the generated saga compensates a failed transaction with reverse transfers. Resident
+collections (arrays bound to an in-process implementation) live in the application
+process: run one application instance per domain. An application's own
+compensation and the standalone saga engines (DTM, Seata) are separate
+mechanisms that this target does not use.
 
 | Strategy | Current integration responsibility |
 | --- | --- |

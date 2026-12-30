@@ -222,9 +222,10 @@ array**:
 | `.min` / `.max` on a numeric projection | smallest or largest value; no value (null) when nothing matches, like `.first` |
 
 An array member (`length`, `first`, `last`, `exists`, `empty`, `sum`, `min`,
-`max`) wins over an element field of the same name. Assigning "no value" to a
-number is a business rejection, so guard `.min`/`.max`/`.first.field` with
-`.exists`:
+`max`) wins over an element field of the same name. With no value,
+`.min`/`.max`/`.first.field` assigns null to an optional number (declared with
+`?`) and zero to an ordinary one; a supplied zero counts as a value in
+`.min`/`.max`. Guard with `.exists` when zero would be misleading:
 
 ```spp
 if (lines[status == OPEN].exists) { order.biggest = lines[status == OPEN].amount.max; }
@@ -249,8 +250,9 @@ atomic calculate markGaps(Cart) {
 }
 ```
 
-`xs[note != null]` works the same way. A numeric field is never null (an unset
-number reads `0`), so `xs[amount != null]` is always true.
+`xs[note != null]` works the same way. An ordinary numeric field is never null
+(an unset number reads `0`), so `xs[amount != null]` is always true for it; an
+optional numeric field (declared with `?`) can be null.
 
 A list that a request leaves out is an empty list, not null, and so is a list
 inside a list element. `for`, filters, `.length` and `.sum` simply see no
