@@ -19,11 +19,11 @@ Rules that hold for every target:
 
 - The target lowers each construct independently (a `check`, a `calculate`, a role projection, a date or decimal operation). It never reinterprets the business meaning.
 - A construct a target cannot yet express is a build error that names it. A half-translated project is never published.
-- Spring and TypeScript run in one process with LOCAL transactions on one database. A quantum update becomes one local database transaction: rows are locked in a fixed order, the final balance of each position is checked against its bounds, and the writes and the transfer journal are committed together.
-- Spring and TypeScript lower only transfer, `if`, `each`, `pick` and block statements inside a quantum update. A quantum update that also assigns facts, creates participants, or appends to collections (as an order-matching engine does) stops the build with an error that names the statement and the quantum update. Use the native target for such a program.
+- In S++ Community, Spring and TypeScript run in one process with LOCAL transactions on one database; S++ Enterprise adds SAGA with the unified QService store for Spring (see H9). A quantum update becomes one local database transaction: rows are locked in a fixed order, the final balance of each position is checked against its bounds, and the writes and the transfer journal are committed together.
+- Spring and TypeScript lower only transfers, `if`, `each`, `pick`, blocks and a top-level `check(...)` inside a quantum update. A quantum update that also assigns facts, creates participants, or appends to collections (as an order-matching engine does) is reported by the compiler as `QUANTUM_UPDATE_STATEMENT` (a migration warning by default); these two targets cannot lower it and stop the build with an error that names the statement and the quantum update. Compute those facts in a calculate before or after the update, or use the native target.
 - On Spring and TypeScript a foreign key to a composite key gets one column per key part; a quantum leg on a composite-key row names every key part, and the transfer journal uses the same row name as the native runtime; several PHY repositories are accepted when they share the one JDBC datasource; a stored scalar array is one JSON `TEXT` column.
 - A target translates the `.spptest` files, so the same cases run against each backend and compare HTTP status, reply, rejection and database state. The Nest target runs its Vitest suite with four workers so that PostgreSQL schema locks are not exhausted.
-- An APP query may use a performer fact or a reference path as its key (`owner.email == search.email`): native and Spring support it, TypeScript reports `TS_TARGET_UNSUPPORTED`. A transfer in a branch that is skipped needs no identity of its players on any target, and on Spring a composite key that is not complete names no row until its transfer executes. Role players with a composite key work on every target, TypeScript included.
+- An APP query may use a performer fact or a reference path as its key (`owner.email == search.email`): native, Spring and TypeScript support a local foreign key or a mapped performer key (equality and `in`); an external or independent performer path is supported by the native runtime only, and TypeScript reports `TS_TARGET_UNSUPPORTED` for it. A transfer in a branch that is skipped needs no identity of its players on any target, and on Spring a composite key that is not complete names no row until its transfer executes. Role players with a composite key work on every target, TypeScript included.
 - Spring: a MyBatis query mapper named in APP must be under the `--source` directory.
 - OpenAPI: `@parameter(tag=...)` regroups operations; derived request bodies are grouped per participant, and `@payload` keeps a flat mapping (Chapter 22). A scenario may be listed in several `@parameter`/`@payload` blocks, one operation per block (`<scenario>_2`, ...); two blocks with the same method and path are a compile error. Spring and Nest need an explicit `path` and `@payload` request on each further block, and accept explicit routes to scenarios with collection participants (Chapter 22).
 - Rules change in the S++ source, never in generated files.
@@ -199,6 +199,14 @@ Optimisations are never selected by a property. A guard test fails the build if 
 |Hosted `hosted.*` keys and lane entry|The services run through general translation, same semantics|Yes|
 
 The compiler is never crippled in Community: limits apply only to the distributed and high-performance modules.
+
+## H9 Changes in 27.01
+
+- Stored collection members: the key is unique per array and owner (column `SPP_OWNER`). A member in two arrays needs a global key (`SHARED_MEMBER_GLOBAL_KEY_REQUIRED`). The default member table layout changed, so production data needs a migration.
+- Read cache: quantum values are never cached. Native invalidates by table epoch; Spring evicts by written primary key and drops the whole table for an unknown key. A per-process cache can hide rows inserted by another process.
+- Nest supports local foreign keys and mapped performer keys (equality and `in`) and composite player keys; external or independent performer paths report `TS_TARGET_UNSUPPORTED`.
+- Prefab functions are compiled into typed methods of the generated `<Domain>Prefabs` class; nothing is deployed to a store.
+- S++ Enterprise adds SAGA with the unified QService store for Spring (`transactions { mode: SAGA; } quantum { system: UNIFIED_SERVICE; }`), with one application instance per domain for resident collections.
 
 ---
 

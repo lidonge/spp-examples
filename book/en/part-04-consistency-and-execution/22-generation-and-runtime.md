@@ -55,7 +55,7 @@ Interface technology never appears in SPP. A scenario is business behavior; its 
 @rejectionStatus(FACILITY_NOT_FOUND="404", FACILITY_NOT_ACTIVE="409", fallback="400") { }
 ```
 
-`@parameter` selects the method (GET, POST, PUT, PATCH or DELETE; PUT without it), `@payload` maps path, query and body names to participant fields and back, and `@rejectionStatus` maps the rejection codes of a domain to statuses, with technical failures always 500. Names are checked at compile time. The generated OpenAPI carries the declared methods, query parameters and statuses, and a runtime dispatcher serves them. For the other direction, a PHY `remote` declaration with `adapter openApiClient` calls another REST service while the remote atomic stays unchanged in SPP and APP; business outcomes such as an absent party are mapped from status codes. Money travels as a plain decimal with its scale preserved (120.00 stays 120.00) in requests, responses and path or query values.
+`@parameter` selects the method (GET, POST, PUT, PATCH or DELETE; PUT without it), `@payload` maps path, query and body names to participant fields and back, and `@rejectionStatus` maps the rejection codes of a domain to statuses, with an unclassified technical failure answering 500. An infrastructure failure answers 503 `SPP_INFRA_UNAVAILABLE`: the failed step had no effect, but commits made earlier by the same request stand. A result that may or may not have taken effect answers 503 `SPP_OUTCOME_UNKNOWN`: check the business receipt first, and resend only with the same caller, serial and input. Names are checked at compile time. The generated OpenAPI carries the declared methods, query parameters and statuses, and a runtime dispatcher serves them. For the other direction, a PHY `remote` declaration with `adapter openApiClient` calls another REST service while the remote atomic stays unchanged in SPP and APP; business outcomes such as an absent party are mapped from status codes. Money travels as a plain decimal with its scale preserved (120.00 stays 120.00) in requests, responses and path or query values.
 
 ### The generated OpenAPI contract
 
@@ -193,7 +193,8 @@ Two decisions are kept apart, and the transaction coordinator and space coordina
 |LOCAL (S++ Community)|Supported source shapes|Supported source shapes|
 |Seata TCC and AT; DTM TCC (S++ Enterprise)|Implemented for the Petstore slice; reverse-transfer TCC planned|Seata has no Node client and is not offered; DTM is in development|
 |QService, topology T2 (S++ Enterprise)|Planned generated wiring|Available in 26.12: the target emits the Nest client and the sidecar configuration from PHY; a Java space-coordinator sidecar runs on the same host over loopback TLS 1.3. One application and memory spaces in this release|
-|SAGA, Temporal|Planned|Planned|
+|SAGA with the unified QService store (S++ Enterprise)|Implemented: APP declares `transactions { mode: SAGA; } quantum { system: UNIFIED_SERVICE; }`; one application instance per domain when collections are resident|Planned|
+|Temporal|Planned|Planned|
 
 ![Figure 22.3 — Where the space coordinator runs: inside the application or as a sidecar (T2)](../figures/part-04-consistency-and-execution/22-coordinator-topologies.svg)
 

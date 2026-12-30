@@ -49,10 +49,11 @@ tables entities {
 
 The default is no cache. The value names where the rows are kept: `invocation` (the rows one scenario call has already read), `caffeine` (all calls of this process) or `valkey` (all processes that share one server). Size, time-to-live and server address stay in the cache component's own configuration. The rules that keep it honest are the ones above, made mechanical:
 
-- **A commit invalidates exactly the tables it wrote.** The table gets a new epoch, so a row read before the commit is never found after it. A rollback invalidates nothing.
+- **A commit invalidates what it wrote.** On the native target the table gets a new epoch, so a row read before the commit is never found after it. On Spring the commit evicts the primary keys the transaction wrote, and other keys of the table stay cached; the table's cached queries are dropped, and a write whose key is not known (bulk SQL, or an insert whose generated key the driver did not return) drops the whole table. A rollback invalidates nothing.
 - **A transaction sees its own writes.** Until it commits, it neither reads from the cache nor fills it for a table it has written.
-- **Locked reads and quantum positions never use the cache.** A `for update` read goes to the database, and balances are read through the quantum store as before.
+- **Locked reads never use the cache, and quantum values are never cached.** A `for update` read goes to the database. A table that owns quantum fields can cache its ordinary columns, but the quantum values are always read through the quantum store, also on a cache hit.
 - **Only S++ writers are tracked.** A row changed by hand or by another system appears after the time-to-live, so such a table should not be cached.
+- **A per-process cache sees only its own process's writes.** An invalidation reaches the instance that wrote. A cache that also remembers absent keys can hide a row that another process or hand-written SQL inserted until the time-to-live ends, and a transfer from this process may meanwhile fail with `PERSISTENCE_NOT_FOUND`. Do not put a per-process `caffeine` cache on a table whose rows other processes insert and this process must see at once.
 
 The table needs a primary key and the default version-column concurrency.
 
