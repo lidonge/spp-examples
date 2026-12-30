@@ -231,22 +231,26 @@ Web ingress uses a browser identifier to scope duplicate handling and
 authenticated customer identity. Authentication and business authorization
 remain the host application's responsibilities.
 
-A business rejection keeps its 4xx status and its SPP code. A request body the
-server cannot decode, such as bad JSON or an unknown enum code, gets `400`.
-Correct the input before trying again.
-
-|Reply|What to check|
-|---|---|
-|`503 SPP_INFRA_UNAVAILABLE`|An infrastructure failure stopped a step. Check for earlier independent commits. A transfer that already settled still stands.|
-|`503 SPP_OUTCOME_UNKNOWN`|The work may have taken effect or may still be completing. A saga may still be compensating. Check the original request and its business receipt.|
-|`500 INTERNAL_ERROR`|The native server can return this for an internal error, including a failure to encode the reply. The service may already have run. Check the outcome before trying again.|
-
-Both 503 replies carry `Retry-After` and `"retry": "same-request-key"`. Before
-resending, check that this call is protected and the record is still retained.
-Keep the same caller, `X-SPP-Request-Serial`, target service and input. The
-native server generates a new serial if the header is missing or blank. With
-no request coordination provider, native code runs the call directly. Even
-with the same key, the work can run twice.
+Web ingress status codes separate business answers from infrastructure. A business rejection keeps its 4xx status
+and its SPP code. A request body that cannot be decoded (bad JSON, an unknown enum code) answers `400`; do not retry it. `503 SPP_INFRA_UNAVAILABLE` means a store, peer domain or coordinator could not be reached
+while the request ran, including a quantum command the service reports it never received, or a QService space
+coordinator that is retiring; the failed step did not take effect, but work the same request already committed on its
+own is not rolled back. `503 SPP_OUTCOME_UNKNOWN` means the attempt may have taken effect or may still be completing,
+for example while a saga compensation is in flight. Both carry `Retry-After` and `"retry": "same-request-key"`, which
+only says that a resend must carry the same request key (the caller plus `X-SPP-Request-Serial`); it does not make the
+resend safe. A resend meets the earlier attempt only when the scenario's requests are protected (see above) and it
+carries the same caller and `X-SPP-Request-Serial`; otherwise it may run again, so check the business result first. A quantum service command that was sent but got no answer the client can rely on (a timeout or a broken
+connection after the request left, a reply that cannot be read, or the service reporting the result in doubt) also
+answers `503 SPP_OUTCOME_UNKNOWN`: the transaction is not compensated automatically, the failure facts carry
+`TransactionOutcome` `UNKNOWN` and `RecoveryStatus` `RECOVERY_REQUIRED`, and the participants are not restored. A retry can meet the earlier attempt only
+when the caller sent `X-SPP-Request-Serial`; without it each attempt carries a new key. A JSON processing failure
+inside the service (for example stored data that cannot be read, or a reply that cannot be written) answers `500` with
+`"error": "INTERNAL_ERROR"` and no `Retry-After`: it is a data or programming error on the server, and the same
+request will not succeed by being retried. A call to another domain that was executed there but whose result cannot
+be used locally answers the same `500`. The attempt may already have taken effect (a reply is written after the
+transaction committed); if the caller does send it again, it uses the same request key. Unclassified failures also answer
+`500` with `{"error":"INTERNAL_ERROR"}`. The server logs the exception. See the
+[upgrade note](user-guide.md#upgrade-note-unclassified-service-failures-now-answer-500).
 
 Record-level value interceptors (`intercept Entity { insert: service -> field; }`, serial numbers and context
 identifiers) are described in the [user guide](user-guide.md#technical-values-serial-numbers-context-identifiers-and-interceptors).

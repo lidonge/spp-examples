@@ -624,6 +624,9 @@ atomic check validPercentage(Pct) {
 atomic calculate applyPercentage(Pct) { pct.amount = (pct.base * #pct.text / 100).ceil; }
 ```
 
+- Use `s.isAsciiDigits` when a code may contain only digits. For example,
+  `s.length == 4 && s.isAsciiDigits` accepts `"0007"` and rejects `"-123"`,
+  `"1.20"`, `" 123"` and `"１２３４"`. The property also rejects empty or unset text.
 - `s.isDigital` is true for plain ASCII decimals such as `-12.50`. `#s` is the
   value of the text and takes part in arithmetic. Text that is not a number
   rejects the scenario with `SPP_TEXT_NOT_NUMBER`, so guard it first.
@@ -779,7 +782,7 @@ creating a transfer journal entry. A boolean fact that nothing set is `false` in
 #### Compute a transfer plan before the transaction
 
 Read the destination balance and calculate the sweep amount before opening the
-transaction (A-536). The update takes the amount from the plan.
+transaction. The update takes the amount from the plan.
 
 ```spp
 Role TransferPlan short plan { long sweepAmount; }
@@ -806,7 +809,7 @@ Scenario transferCash(Origin, Dest, Transfer, TransferPlan) {
 If the plan reads 30 and the request adds 10, the second leg moves the planned
 30. Both legs net as one command, and bounds apply to that net result. An
 amount or guard that reads a position the same update transfers triggers
-`QUANTUM_AMOUNT_READS_POSITION` (A-546), including reads through block-local
+`QUANTUM_AMOUNT_READS_POSITION`, including reads through block-local
 variables. To use the settled balance, read it after the update. For the
 surrounding model and bindings, see the complete ledger example in the SDK source (`docs/spp-cheatsheet.md`).
 
