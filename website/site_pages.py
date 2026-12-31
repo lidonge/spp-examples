@@ -27,6 +27,8 @@ PRIVACY_EMAIL = 'privacy@servpp.top'
 BILLING_EMAIL = 'billing@servpp.top'
 CARDDEMO_SOURCE = GITHUB_EXAMPLES + '/tree/main/demos/carddemo'
 GENAPP_SOURCE = GITHUB_EXAMPLES + '/tree/main/demos/genapp'
+GENAPP_COMPARISON = '746 operations compared with a Java translation of the COBOL in a simulated CICS/Db2 environment'
+GENAPP_RESULT = GENAPP_COMPARISON + '; 0 differences on these fixtures.'
 EXCHANGE_SOURCE = GITHUB_EXAMPLES + '/tree/main/demos/opex-exchange'
 
 NAV = [
@@ -333,7 +335,7 @@ def home():
 <section class="band"><div class="wrap"><p class="kicker">Evidence</p><h2>Conversion that has been checked, not promised.</h2>
 <div class="grid grid-3">
 <div class="card"><div class="stat">44 programs</div><p class="stat-label">AWS CardDemo, COBOL to S++: 44 programs converted. 3,558 test cases compared with the original, 0 differences.</p></div>
-<div class="card"><div class="stat">31 programs</div><p class="stat-label">IBM GENAPP, COBOL with CICS and Db2 to S++: all 31 programs converted. 746 operations compared with the original, 0 differences.</p></div>
+<div class="card"><div class="stat">31 programs</div><p class="stat-label">IBM GENAPP, COBOL with CICS and Db2 to S++: all 31 programs converted. {GENAPP_RESULT}</p></div>
 <div class="card"><div class="stat">373 of 401 endpoints</div><p class="stat-label">S++ Exchange (rebuilt from the open-source OPEX exchange). Release 26.12 verified 373 of 401 business REST endpoints (93.0%) and 396 of 424 endpoints, Kafka handlers and jobs combined (93.4%).</p></div>
 </div><p class="table-note"><a class="link-arrow" href="/conversion/">Method, evidence table and the CardDemo case study</a></p></div></section>
 
@@ -515,7 +517,7 @@ def conversion():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Conversion</p><h1>Modernise COBOL without guessing what it did.</h1>
 <p class="lead">We run the original program and the S++ conversion on the same inputs and compare every output: records, files, screen bytes, return codes. We export supported comparisons as S++ regression tests and report gaps in coverage. The evidence table lists coverage by system. S++ Exchange reports replay checkpoints. Your source never leaves your machines.</p>
-<p class="table-note" style="color:inherit">AWS CardDemo: 44 programs, 3,558 cases, 0 differences &middot; IBM GENAPP: 31 programs, 746 operations, 0 differences &middot; agreement on generated cases, not all inputs. We keep the original&rsquo;s quirks first, so the comparison stays exact, then you decide each fix explicitly.</p>
+<p class="table-note" style="color:inherit">AWS CardDemo: 44 programs, 3,558 cases, 0 differences &middot; IBM GENAPP: 31 programs. {GENAPP_RESULT} We keep the original&rsquo;s quirks first, so the comparison stays exact, then you decide each fix explicitly.</p>
 <div class="btn-row"><a class="btn btn-primary" href="mailto:sales@servpp.com?subject=Parity%20pilot%20(conversion)">Discuss a parity pilot</a><a class="btn btn-secondary" href="{CARDDEMO_SOURCE}">Read the CardDemo report and source</a></div>
 <p class="table-note" style="color:inherit">The public COBOL examples include recorded comparisons. Other languages require a project-specific assessment.</p></div></section>
 
@@ -543,7 +545,7 @@ def conversion():
 <tbody>
 <tr><th scope="row">S++ Exchange (rebuilt from the open-source OPEX exchange)</th><td>Kotlin / JVM</td><td>Release 26.12 verified 373 of 401 business REST endpoints (93.0%) and 396 of 424 endpoints, Kafka handlers and jobs combined (93.4%). Across 82 runs, 2,783 checkpoints yielded 2,728 exact matches, 55 classified departures and zero unexplained differences. The 28 remaining REST endpoints lack an upstream implementation in the pinned tree. Full-stack Compose parity remains open.</td></tr>
 <tr><th scope="row">AWS CardDemo (public sample, Apache-2.0)</th><td>COBOL (batch, CICS online, Db2)</td><td>44 programs converted; 3,558 archived differential cases compared with the S++ candidate, 0 differences; 4,404 native tests pass (3,467 case IDs with complete native projections, 13 partial, 78 none).</td></tr>
-<tr><th scope="row">IBM GENAPP insurance sample</th><td>COBOL (CICS, Db2)</td><td>31 programs converted. 746 compared operations (714 cases and four 8-step lifecycles) with 0 differences; 842 exported <code>.spptest</code> tests pass on S++. <a href="/demos/#genapp">Demo</a>.</td></tr>
+<tr><th scope="row">IBM GENAPP insurance sample</th><td>COBOL (CICS, Db2)</td><td>31 programs converted. The fixtures cover 714 cases and four 8-step lifecycles. {GENAPP_RESULT} 842 exported <code>.spptest</code> tests pass on S++. <a href="/demos/#genapp">Demo</a>.</td></tr>
 </tbody></table></div>
 <p class="table-note">The business layer is open source: <a href="https://github.com/lidonge/spp-exchange">spp-exchange</a> (Apache-2.0).</p>
 <p class="table-note">Per-program counts, the performance tables, methodology and downloadable data: <a class="link-arrow" href="/performance/">Performance and test data</a>.</p></div></section>
@@ -591,7 +593,7 @@ def demo_facts_section():
 def demos():
     body = f'''
 <section class="hero hero-sub"><div class="wrap"><p class="kicker">Demos</p><h1>Three public examples and their comparison records.</h1>
-<p class="lead">AWS CardDemo (44 COBOL programs) and IBM GENAPP (31 programs) converted to S++ and compared with the originals: 0 differences on 3,558 and 746 compared operations. Release 26.12 verified 373 of 401 business REST endpoints (93.0%) and 396 of 424 endpoints, Kafka handlers and jobs combined (93.4%).</p></div></section>
+<p class="lead">AWS CardDemo (44 COBOL programs) and IBM GENAPP (31 programs) converted to S++. CardDemo showed 0 differences on 3,558 cases. GENAPP: {GENAPP_RESULT} Release 26.12 verified 373 of 401 business REST endpoints (93.0%) and 396 of 424 endpoints, Kafka handlers and jobs combined (93.4%).</p></div></section>
 
 <section class="band" id="carddemo"><div class="wrap"><p class="kicker">Demo 1 {demo_badge()}</p><h2>AWS CardDemo converted from COBOL to S++: try it.</h2>
 <div class="split"><div><p>The public AWS CardDemo credit-card sample (Apache-2.0): 44 programs converted (core batch jobs, CICS online flows with Db2 access, the IMS authorization flows and IMS batch utilities). CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests.</p>
@@ -601,9 +603,9 @@ def demos():
 <div class="card"><h3>What you can check</h3><ul><li>Customer, account, card and transaction flows</li><li>Batch and online behaviour in one system</li><li>Business rules written once, in SPP</li><li>The difftest and <code>.spptest</code> evidence</li></ul><p style="margin-top:12px"><a class="link-arrow" href="/conversion/#carddemo">Case study</a></p></div></div></div></section>
 
 <section class="band band-white" id="genapp"><div class="wrap"><p class="kicker">Demo 2 {demo_badge()}</p><h2>IBM GENAPP insurance sample converted from COBOL to S++: try it.</h2>
-<div class="split"><div><p>The public IBM CICS General Insurance Application (GENAPP, EPL-2.0): customer and policy transactions over CICS, Db2 and VSAM. All 31 programs are converted. 714 independent cases and four 8-step lifecycles, 746 operations in all, were compared with the COBOL original and show 0 differences.</p>
+<div class="split"><div><p>The public IBM CICS General Insurance Application (GENAPP, EPL-2.0): customer and policy transactions over CICS, Db2 and VSAM. All 31 programs are converted. The fixtures cover 714 independent cases and four 8-step lifecycles. {GENAPP_RESULT}</p>
 <p>GENAPP has 8,982 COBOL lines. At b63a5bc its 33 S++ files contain 781 physical lines, including 70 shared lines. Counts exclude adapters and deployment files.</p>
-<p>Add and look up customers. Add, look up, update and delete motor, endowment and house policies. Commercial policies support add, lookup and delete.</p>
+<p>Add and look up customers. Add, look up, update and delete motor, endowment and house policies. Commercial policies support add, lookup and delete (no update).</p>
 <div class="btn-row">{demo_buttons('/demo/genapp/', GENAPP_SOURCE, 'Try GENAPP')}<a class="btn btn-outline" href="/demos/genapp/">Read the GENAPP walkthrough</a></div></div>
 <div class="card"><h3>What you can check</h3><ul><li>Customer and four kinds of insurance policy</li><li>Policy updates for motor, endowment and house</li><li>COBOL and S++ side by side, program by program</li><li>The comparison results, in the repository</li></ul></div></div></div></section>
 
@@ -703,12 +705,12 @@ LADDER_SECTION = '''<section class="band band-white" id="cpu-ladder"><div class=
 
 def performance():
     diff = perf_table(
-        'Differential tests compare the S++ conversion with the original system on the same inputs. '
+        'Differential tests compare the S++ conversion with a reference implementation on the same inputs. '
         'Counts come from the evidence files published below; each file lists every program or suite.',
         ['System', 'Original language', 'Compared', 'Differences', 'Exported .spptest tests'],
         [
             ('AWS CardDemo (public sample)', 'COBOL: batch, CICS online, Db2, IMS', '3,558 cases, 44 programs', '0', '4,404 pass, 0 fail, 0 skipped; 3,467 complete case-ID projections, 13 partial, 78 none'),
-            ('IBM CICS GENAPP (public sample)', 'COBOL: CICS, Db2', '746 operations: 714 cases plus four 8-step lifecycles; 31 programs converted', '0', '842 pass, 0 fail, 0 skipped'),
+            ('IBM CICS GENAPP (public sample)', 'COBOL: CICS, Db2', f'{GENAPP_COMPARISON}. 714 cases plus four 8-step lifecycles; 31 programs converted', '0', '842 pass, 0 fail, 0 skipped'),
             ('S++ Exchange (rebuilt from the open-source OPEX exchange)', 'Kotlin / JVM, PostgreSQL', '2,783 checkpoints in 82 runs (release 26.12)', '0 unexplained; 55 classified departures (2,728 exact)', 'not exported'),
         ], 'Differential test results')
     parity = perf_table(
@@ -812,7 +814,7 @@ def performance():
 
 <section class="band band-white" id="method"><div class="wrap"><p class="kicker">Methodology</p><h2>How the oracles work.</h2>
 <div class="grid grid-2">
-<div class="card"><h3>COBOL: run the original</h3><p>CardDemo used GnuCOBOL, with OCESQL and PostgreSQL for Db2 cases. GENAPP used a Java translation of the COBOL as its oracle.</p></div>
+<div class="card"><h3>COBOL comparison methods</h3><p>CardDemo used GnuCOBOL, with OCESQL and PostgreSQL for Db2 cases. GENAPP used a Java translation of the COBOL as its oracle.</p></div>
 <div class="card"><h3>Open source: run the upstream code</h3><p>For Java, .NET, Ruby, Go and Kotlin projects the oracle is the upstream source, compiled unmodified at the pinned commit, driven with seeded input grids that include boundaries, rejections and unusual orders. Persistence and servers are replaced by fixtures where a slice excludes them.</p></div>
 <div class="card"><h3>What &ldquo;exact&rdquo; and &ldquo;classified&rdquo; mean</h3><p><strong>Exact:</strong> both sides agree, including defects of the original that the conversion reproduces on purpose. <strong>Classified departure:</strong> the S++ output differs on purpose, with a named reason, usually a crash or information loss in the original. A classified difference is never counted as a pass without being listed. <strong>Differ:</strong> an unexplained difference; every published table has none.</p></div>
 <div class="card"><h3>Native regression tests</h3><p>CardDemo and GENAPP ran their native suites with the S++ test command. A test can span multiple calls, and one batch case can span several tests. Some intermediate expectations use S++ snapshots. S++ Exchange reports replay checkpoints.</p></div>
@@ -1139,7 +1141,7 @@ def partners():
 <section class="band"><div class="wrap"><p class="kicker">Evidence you can show a client</p><h2>Public examples and comparison records.</h2>
 <ul>
 <li>AWS CardDemo (COBOL, CICS, Db2, IMS): 44 programs converted, 3,558 differential cases, 0 differences against the original COBOL.</li>
-<li>IBM GENAPP (COBOL, CICS, Db2, VSAM): 31 programs, 746 operations compared with a Java translation of the COBOL, 0 differences.</li>
+<li>IBM GENAPP (COBOL, CICS, Db2, VSAM): 31 programs. {GENAPP_RESULT}</li>
 </ul>
 <p class="table-note">Agreement is on the generated cases, not on all possible inputs. Source and evidence are in the <a class="link-arrow" href="{GITHUB_EXAMPLES}">public examples repository</a>; the demos are on the <a class="link-arrow" href="/demos/">demos</a> page.</p></div></section>
 
@@ -1537,7 +1539,7 @@ def cobol_to_java():
         ('What is the COBOL to Java migration approach?',
          'Fix the interfaces first, draft the business rules of each section as S++ with the compiler as the first gate, then compare the result with the running COBOL in difftest and accept by classified result. The compiler generates the Java. See <a href="/conversion/">legacy conversion</a>.'),
         ('How do you prove the Java behaves like the COBOL?',
-         'Difftest runs the original program and the converted code on the same cases and compares outputs, records, COMMAREA bytes and abend codes. Every difference is classified; nothing is accepted on an unclassified difference. For the public samples, 3,558 CardDemo cases and 746 GENAPP operations show 0 differences.'),
+         f'Difftest runs the reference implementation and the converted code on the same cases and compares outputs, records, COMMAREA bytes and abend codes. Every difference is classified; nothing is accepted on an unclassified difference. CardDemo showed 0 differences on 3,558 cases. GENAPP: {GENAPP_RESULT}'),
         ('Does it handle COBOL decimal arithmetic and rounding?',
          'Yes, by making the rule explicit: precision, scale and rounding mode are declared on the S++ result. Legacy width behaviour, such as truncation into a fixed-size field, is reproduced and checked by difftest rather than silently changed.'),
         ('What happens to copybooks?',
@@ -1576,10 +1578,10 @@ def cobol_to_java():
 <p class="table-note">The original inventories contain 30,175 COBOL lines for CardDemo and 8,982 for GENAPP. At b63a5bc, the corresponding S++ directories contain 3,820 physical lines in 41 files and 781 in 33 files respectively. GENAPP includes 70 shared lines. Counts exclude adapters and deployment files.</p></div></section>
 
 <section class="band"><div class="wrap"><p class="kicker">Proof</p><h2>Our COBOL to Java migration approach: how equivalence is shown.</h2>
-<p class="section-intro">Difftest runs the original COBOL and the converted S++ on the same cases. It compares outputs, records, COMMAREA bytes and abend codes, and every difference is classified as intentional, converter defect, approved, or environment limit. We export supported comparisons as S++ regression tests and report gaps in coverage. The evidence table lists coverage by system. S++ Exchange reports replay checkpoints.</p>
+<p class="section-intro">Difftest runs the reference implementation and the converted S++ on the same cases. It compares outputs, records, COMMAREA bytes and abend codes, and every difference is classified as intentional, converter defect, approved, or environment limit. We export supported comparisons as S++ regression tests and report gaps in coverage. The evidence table lists coverage by system. S++ Exchange reports replay checkpoints.</p>
 <div class="grid grid-2">
 <div class="card"><h3>AWS CardDemo (Apache-2.0)</h3><p>CardDemo matched the archived COBOL results on 3,558 generated cases across 44 programs. Of those cases, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separately counted native suite passed 4,404 tests. <a class="link-arrow" href="/conversion/#carddemo">Case study</a></p></div>
-<div class="card"><h3>IBM GENAPP (EPL-2.0)</h3><p>The comparison covered 746 operations across 31 programs, with zero differences. GENAPP checks include the 32,500-byte COMMAREA, the abend code and database tables. <a class="link-arrow" href="/demos/#genapp">Demo</a></p></div>
+<div class="card"><h3>IBM GENAPP (EPL-2.0)</h3><p>All 31 programs were converted. {GENAPP_RESULT} GENAPP checks include the 32,500-byte COMMAREA, the abend code and database tables. <a class="link-arrow" href="/demos/#genapp">Demo</a></p></div>
 </div>
 
 <p class="table-note">What is not yet shown: z/OS EBCDIC bytes, real Db2 locking behaviour, CICS region scheduling and performance are left to the target environment. CardDemo uses an IMS call shim. Native IMS DL/I execution remains unverified. Per-program data and downloads: <a class="link-arrow" href="/performance/">performance and test data</a>.</p>
@@ -1672,7 +1674,7 @@ def ai_legacy_migration():
 <li><strong>Review diagnostics.</strong> Record the expected result for each failure path.</li>
 </ul>
 
-<p>CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests. GENAPP matched 746 operations and passed 842 native <code>.spptest</code> tests. Details: <a class="link-arrow" href="/performance/">test data</a>, <a class="link-arrow" href="/product/testing/">testing and debugging</a>.</p>
+<p>CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests. GENAPP: {GENAPP_RESULT} The separate suite passed 842 native <code>.spptest</code> tests. Details: <a class="link-arrow" href="/performance/">test data</a>, <a class="link-arrow" href="/product/testing/">testing and debugging</a>.</p>
 
 </div></section>
 
@@ -1709,7 +1711,7 @@ def cics_db2_migration():
         ('Does S++ support Db2 to PostgreSQL migration?',
          'Partly, and we say exactly which part. The Db2 programs of the public CardDemo were verified against a PostgreSQL oracle, and the generated query binding is tested against PostgreSQL 16. We do not publish a Db2-to-PostgreSQL data migration feature or a certified database list; tell us your target.'),
         ('How do you verify CICS and Db2 behaviour?',
-         'The comparisons cover selected responses, COMMAREA and database rows. CardDemo and GENAPP show 0 differences over 3,558 cases and 746 operations.'),
+         f'The comparisons cover selected responses, COMMAREA and database rows. CardDemo showed 0 differences on 3,558 cases. GENAPP: {GENAPP_RESULT}'),
         ('Is IMS supported?',
          'CardDemo uses an IMS call shim. Native IMS DL/I execution remains unverified.'),
     ]
@@ -1744,7 +1746,7 @@ def cics_db2_migration():
 <section class="band"><div class="wrap"><p class="kicker">Worked examples</p><h2>CardDemo and GENAPP.</h2>
 <div class="grid grid-2">
 <div class="card"><h3>AWS CardDemo (Apache-2.0)</h3><p>A public credit-card sample with batch jobs, CICS online transactions and Db2. 44 programs converted: core batch jobs, CICS online flows, Db2 and IMS programs. Three Db2 programs (transaction-type browse and maintenance, and authorization fraud persistence) went through 108 cases and 354 program calls with 0 differences; for example the browse program is 2,098 COBOL lines and 369 S++ lines. 3,558 cases in all, 0 differences. <a class="link-arrow" href="/demos/#carddemo">Demo</a></p></div>
-<div class="card"><h3>IBM GENAPP (EPL-2.0)</h3><p>A public insurance sample over CICS, Db2 and VSAM: 31 COBOL programs, 8,982 lines, 500 EXEC CICS statements and 56 EXEC SQL statements. Customers and motor, house, endowment and commercial policies are converted, with 746 compared operations and 0 differences. <a class="link-arrow" href="/demos/#genapp">Demo</a></p></div>
+<div class="card"><h3>IBM GENAPP (EPL-2.0)</h3><p>A public insurance sample over CICS, Db2 and VSAM: 31 COBOL programs, 8,982 lines, 500 EXEC CICS statements and 56 EXEC SQL statements. The conversion covers customers and motor, house, endowment and commercial policies. {GENAPP_RESULT} <a class="link-arrow" href="/demos/#genapp">Demo</a></p></div>
 </div>
 
 </div></section>
@@ -1810,7 +1812,7 @@ INDUSTRIES = {
         'license': 'EPL-2.0',
         'upstream': 'https://github.com/cicsdev/cics-genapp',
         'evidence': 'demos/genapp/README.md#results',
-        'result': '714 cases and four eight-step lifecycles, totaling 746 compared operations with 0 differences against a Java translation of the COBOL.',
+        'result': f'714 cases and four eight-step lifecycles. {GENAPP_RESULT}',
         'live': '/demos/#genapp',
     },
     'energy-utilities': {

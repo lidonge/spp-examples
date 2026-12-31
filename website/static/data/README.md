@@ -15,7 +15,7 @@ the proprietary QService edition source, customer material and any private syste
 | File | Content |
 | --- | --- |
 | `carddemo-programs.csv` | AWS CardDemo (COBOL): per program, differential cases against the COBOL original (0 differences) and native `.spptest` results. |
-| `genapp-programs.csv` | IBM CICS GENAPP: per program and per 8-step lifecycle, compared operations against the original (0 differences). |
+| `genapp-programs.csv` | IBM CICS GENAPP: results by program and 8-step lifecycle. 746 operations compared with a Java translation of the COBOL in a simulated CICS/Db2 environment; 0 differences on these fixtures. |
 | `opex-checkpoints.csv` | S++ Exchange translation, release 26.12: replay checkpoints per suite run (82 runs) against the pinned original, split into exact, classified departure and differ. Regenerated from the release logs with `tally.py --json` (OPEX2SPP tag `opex2spp-26.12`). |
 | `opex-coverage-summary.json` | Release 26.12 business REST and combined handler coverage, denominator rules and checkpoint totals. |
 | `oss-slices.csv` | Eleven open-source slices converted to S++: upstream, licence, pinned commit, scope, cases, compared fields and differences. |

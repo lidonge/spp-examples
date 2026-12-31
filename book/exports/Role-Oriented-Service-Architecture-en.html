@@ -5322,7 +5322,7 @@ Scenario postCardTransaction(PostingFacts, PostingPlan, PostingLegs) {
 </tr>
 <tr>
 <td>Total</td>
-<td>746 operations, 0 differences</td>
+<td>746 operations compared with a Java translation of the COBOL in a simulated CICS/Db2 environment; 0 differences on these fixtures.</td>
 </tr>
 </tbody>
 </table>
@@ -5570,7 +5570,7 @@ bind MarketAccount.asks : ring;
 <p><strong>Does not cover:</strong> multi-space replica failure in these cases; see Chapter 20 for the limits of each storage profile.</p>
 <h2 id="scenario-7-the-old-system-as-the-answer-key">Scenario 7 — The Old System as the Answer Key<a class="headerlink" href="#scenario-7-the-old-system-as-the-answer-key" title="Permanent link">¶</a></h2>
 <p><strong>Claim:</strong> We export supported comparisons as S++ regression tests and report any gaps in the export.</p>
-<p>CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. S++ Exchange shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.</p>
+<p>CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests. GENAPP: 746 operations compared with a Java translation of the COBOL in a simulated CICS/Db2 environment; 0 differences on these fixtures. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. S++ Exchange shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.</p>
 <p><strong>Does not cover:</strong> proof of equivalence. Fixtures are synthetic and finite, and IMS and real CICS behaviour are outside them.</p>
 <h2 id="scenario-8-ai-drafts-gates-decide-the-lead-reviews">Scenario 8 — AI Drafts, Gates Decide, the Lead Reviews<a class="headerlink" href="#scenario-8-ai-drafts-gates-decide-the-lead-reviews" title="Permanent link">¶</a></h2>
 <p><strong>Claim:</strong> AI-generated code stays short enough for line-by-line review; compiler, difftest and <code>.spptest</code> gate it; people review business meaning.</p>
@@ -5619,7 +5619,7 @@ bind MarketAccount.asks : ring;
 <tr>
 <td>7 Old system as answer key</td>
 <td>Verifiable conversion with a delivered test suite</td>
-<td>CardDemo matched 3,558 cases and passed 4,404 native tests. GENAPP matched 746 operations.</td>
+<td>CardDemo matched 3,558 cases and passed 4,404 native tests. GENAPP: 746 operations compared with a Java translation of the COBOL in a simulated CICS/Db2 environment; 0 differences on these fixtures.</td>
 </tr>
 <tr>
 <td>8 AI drafts, gates decide</td>

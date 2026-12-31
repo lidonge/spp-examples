@@ -1,10 +1,10 @@
 # S++: the language of value
 
-S++ is a language for business software in any industry: you write the business rules, and the compiler generates the rest. The rules are short enough for people to review line by line again, balances change only by arrow transfers that debit and credit together or not at all, and converted legacy programs are checked against the original running as the answer key.
+S++ is a language for business software in any industry: you write the business rules, and the compiler generates the rest. The rules are short enough for people to review line by line again, balances change only by arrow transfers that debit and credit together or not at all, and converted legacy programs are checked against a reference implementation.
 
 - **Concise:** AWS CardDemo bill payment (`COBIL00C`) is 572 COBOL lines and 74 lines of S++ (the book's counting rule); redundancy is treated as a defect and the compiler reports it.
 - **Transfers only:** `a.balance -> b.clearing : amount;` is the only way to change a balance.
-- **Checked against the original:** AWS CardDemo, 44 programs, 3,558 comparison cases, 0 differences; IBM GENAPP, 31 programs, 746 operations, 0 differences. The tests cover the generated cases, not all possible inputs.
+- **Comparison results:** AWS CardDemo, 44 programs, 3,558 comparison cases, 0 differences. IBM GENAPP, 31 programs. 746 operations compared with a Java translation of the COBOL in a simulated CICS/Db2 environment; 0 differences on these fixtures. The tests cover the generated cases, not all possible inputs.
 
 **Try it now:** [CardDemo](https://servpp.com/demo/carddemo/) · [GENAPP](https://servpp.com/demo/genapp/) · [Exchange](https://servpp.com/demo/exchange/), in the browser. CardDemo, GENAPP and the Exchange walkthrough open without signing in. Trading requires a platform account.
 

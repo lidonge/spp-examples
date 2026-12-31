@@ -8,14 +8,14 @@
 | --- | --- |
 | Original | IBM CICS General Insurance Application (GENAPP), COBOL (CICS, Db2, VSAM), EPL-2.0. 8,982 lines in scope (physical lines). |
 | S++ lines | 781 physical lines. At b63a5bc, 33 S++ files. Counts exclude adapters and deployment files. Includes 70 shared lines. |
-| Equivalence | 31 programs, 714 cases and four 8-step lifecycles (746 operations), 0 differences against the original COBOL; 842 native S++ tests pass. |
+| Equivalence | 31 programs, 714 cases and four 8-step lifecycles. 746 operations compared with a Java translation of the COBOL in a simulated CICS/Db2 environment; 0 differences on these fixtures. 842 native S++ tests pass. |
 | Performance | PostgreSQL throughput has not been published for this example. |
 | Deployment | S++ Community supports single-process execution. Enterprise adds distributed routing and transaction coordination (built on open-source Seata and DTM), with sagas and TCC settlement. Deployment options depend on the example and target. See the recorded runs for tested configurations. |
 | Advantages | Business rules written once in S++. |
 
 <!-- facts:end -->
 
-[IBM CICS GENAPP](https://github.com/cicsdev/cics-genapp) is a public COBOL/CICS/Db2 insurance sample (EPL-2.0). This directory holds the business rules of 31 of its programs rewritten in S++, the comparison results against the original COBOL, and a small web app so you can operate the S++ version yourself.
+[IBM CICS GENAPP](https://github.com/cicsdev/cics-genapp) is a public COBOL/CICS/Db2 insurance sample (EPL-2.0). This directory holds the business rules of 31 of its programs rewritten in S++, the results of comparisons with a Java translation of the COBOL in a simulated CICS/Db2 environment, and a small web app so you can operate the S++ version yourself.
 
 | What | Where |
 | --- | --- |
@@ -34,7 +34,7 @@ The original COBOL is not copied into this repository. The demo build packages i
 
 **Summary:** 31 COBOL programs (8,982 physical lines in the pinned tree: 500 CICS commands and 56 SQL statements) became 33 S++ files (31 programs plus the shared `entry.spp` and `store.spp`). At b63a5bc those files contain 781 physical lines, including 70 shared lines; adapters and deployment files are excluded. The Source tab and the Conversion summary tab of the demo compute the split per program from the packaged files.
 
-* **714 independent cases plus four 8-step lifecycles (motor, endowment, house, commercial), 746 operations, 0 differences.** Each case runs the original COBOL (converted to Java by a COBOL-to-Java tool with a simulated CICS and Db2 environment) and the generated S++ service on the same synthetic input, and compares the complete COMMAREA, the abend code and the contents of the business tables and VSAM mirror tables. The result files are in `evidence/`.
+* **746 operations compared with a Java translation of the COBOL in a simulated CICS/Db2 environment; 0 differences on these fixtures.** The fixtures cover 714 independent cases plus four 8-step lifecycles (motor, endowment, house, commercial). For each operation, the Java translation and the generated S++ service receive the same synthetic input. The comparison covers the complete COMMAREA, the abend code and the contents of the business tables and VSAM mirror tables. The result files are in `evidence/`.
 * Source behaviour is preserved on purpose, for example stale-revision handling in the motor update and empty front-end messages after some failed adds. They are documented in the evidence.
 * **842 native `.spptest` tests pass** (0 failures, 0 skips, 34 files). They are exported from the archived differential runs, gated by the archived fingerprints, and executed by the stock Basic `spp test --functional` command. See [`evidence/spptest.md`](evidence/spptest.md).
 * The comparison covers the synthetic fixtures. It is evidence, not a proof of equivalence. CICS screens, EBCDIC bytes, production Db2 locking and performance are out of scope.

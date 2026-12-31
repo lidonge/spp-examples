@@ -530,7 +530,7 @@
    },
    "ratio": null,
    "count_note": "At b63a5bc, 33 S++ files. Counts exclude adapters and deployment files. Includes 70 shared lines.",
-   "equivalence": "31 programs, 714 cases and four 8-step lifecycles (746 operations), 0 differences against the original COBOL; 842 native S++ tests pass",
+   "equivalence": "31 programs, 714 cases and four 8-step lifecycles. 746 operations compared with a Java translation of the COBOL in a simulated CICS/Db2 environment; 0 differences on these fixtures. 842 native S++ tests pass",
    "quantum": false,
    "performance": null,
    "video": {
