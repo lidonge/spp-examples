@@ -222,9 +222,10 @@ array**:
 | `.min` / `.max` on a numeric projection | smallest or largest value; no value (null) when nothing matches, like `.first` |
 
 An array member (`length`, `first`, `last`, `exists`, `empty`, `sum`, `min`,
-`max`) wins over an element field of the same name. Assigning "no value" to a
-number is a business rejection, so guard `.min`/`.max`/`.first.field` with
-`.exists`:
+`max`) wins over an element field of the same name. With no value,
+`.min`/`.max`/`.first.field` assigns null to an optional number (declared with
+`?`) and zero to an ordinary one; a supplied zero counts as a value in
+`.min`/`.max`. Guard with `.exists` when zero would be misleading:
 
 ```spp
 if (lines[status == OPEN].exists) { order.biggest = lines[status == OPEN].amount.max; }
@@ -249,8 +250,9 @@ atomic calculate markGaps(Cart) {
 }
 ```
 
-`xs[note != null]` works the same way. A numeric field is never null (an unset
-number reads `0`), so `xs[amount != null]` is always true.
+`xs[note != null]` works the same way. An ordinary numeric field is never null
+(an unset number reads `0`), so `xs[amount != null]` is always true for it; an
+optional numeric field (declared with `?`) can be null.
 
 A list that a request leaves out is an empty list, not null, and so is a list
 inside a list element. `for`, filters, `.length` and `.sum` simply see no
@@ -279,6 +281,57 @@ atomic calculate feesByLoop(Cart) {
     }
 }
 ```
+
+### A bounded loop in a scenario
+
+A scenario orchestrates atomic calls; it does not compute. When each step of a
+batch decides whether the next step happens, a scenario may repeat one step per
+element with a bounded loop:
+
+```spp
+const int MAXIMUM_LINES = 20;
+atomic calculate noteEnd(Line, Cursor) { if (line.account == BLANK) { cursor.ended = true; } }
+readonly Scenario review(Batch, Cursor, Account) {
+    for (line : batch.lines, max MAXIMUM_LINES) {
+        noteEnd(line, cursor);
+        if (!cursor.ended) { findAccount by line; identify(account); checkActive; tally(line, batch); }
+    }
+}
+```
+
+- The loop variable has no type: it is an element of `batch.lines`, and calls
+  take it like any participant.
+- `max` is an integer literal or a `const int`. The loop visits the elements in
+  order. A batch with more elements than `max` is never cut short: the whole
+  request is refused with `SCENARIO_LOOP_BOUND_EXCEEDED` before the first item. This code is reserved and cannot be a business enum member name or wire value.
+- The body holds atomic calls, guarded calls and `if` only. A failing check or a
+  failing call ends the whole scenario, exactly as without the loop; inside
+  `transaction { }` everything rolls back, inside `serial { }` only that block
+  ends. Put the transaction around the loop, never inside it.
+- `noteEnd` is the "stop at the first blank" pattern: a flag written by one
+  iteration is read by the next, so after the first blank line no account is read.
+
+Each read in the loop must depend on the previous item: on a value an earlier
+iteration wrote (here `cursor.ended`), or on a check of what an earlier
+iteration read (a per-item read followed by a check that stops at the first
+failure is enough). A loop that reads every element regardless is one read per row,
+which the compiler rejects with `SPP_SCENARIO_LOOP_INDEPENDENT_READ`:
+
+```spp
+readonly Scenario survey(Batch, Account) {
+    for (line : batch.lines, max 20) { findAccount by line; tally(line, batch); }
+}
+```
+
+Read that set once with an array query and loop over it in a calculate. A loop
+that neither reads nor checks is also an error: per-item writes are an array
+update, per-item computation is a loop in a calculate. A quantum update never
+runs inside a scenario loop or in a transaction around one.
+
+In this version a scenario loop runs outside a transaction or in a LOCAL, XA or
+AT transaction; SAGA, TCC and mixed-mode transactions around a loop are
+rejected. A push group member is never called inside
+a loop.
 
 ## 6. Add identity, queries and persistence
 
@@ -624,6 +677,9 @@ atomic check validPercentage(Pct) {
 atomic calculate applyPercentage(Pct) { pct.amount = (pct.base * #pct.text / 100).ceil; }
 ```
 
+- Use `s.isAsciiDigits` when a code may contain only digits. For example,
+  `s.length == 4 && s.isAsciiDigits` accepts `"0007"` and rejects `"-123"`,
+  `"1.20"`, `" 123"` and `"１２３４"`. The property also rejects empty or unset text.
 - `s.isDigital` is true for plain ASCII decimals such as `-12.50`. `#s` is the
   value of the text and takes part in arithmetic. Text that is not a number
   rejects the scenario with `SPP_TEXT_NOT_NUMBER`, so guard it first.
@@ -779,7 +835,7 @@ creating a transfer journal entry. A boolean fact that nothing set is `false` in
 #### Compute a transfer plan before the transaction
 
 Read the destination balance and calculate the sweep amount before opening the
-transaction (A-536). The update takes the amount from the plan.
+transaction. The update takes the amount from the plan.
 
 ```spp
 Role TransferPlan short plan { long sweepAmount; }
@@ -806,7 +862,7 @@ Scenario transferCash(Origin, Dest, Transfer, TransferPlan) {
 If the plan reads 30 and the request adds 10, the second leg moves the planned
 30. Both legs net as one command, and bounds apply to that net result. An
 amount or guard that reads a position the same update transfers triggers
-`QUANTUM_AMOUNT_READS_POSITION` (A-546), including reads through block-local
+`QUANTUM_AMOUNT_READS_POSITION`, including reads through block-local
 variables. To use the settled balance, read it after the update. For the
 surrounding model and bindings, see the complete ledger example in the SDK source (`docs/spp-cheatsheet.md`).
 

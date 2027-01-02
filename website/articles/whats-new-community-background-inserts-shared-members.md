@@ -36,11 +36,13 @@ A role can now be a member of several arrays at once on the local JDBC targets (
 - An APP table can name the member table and key. `number(Hold.eventNo, "EV") place;` assigns a missing string key on insert.
 - An optional `bind Schedule.queue implementation "spp.lib.LinkedOrderedQueue" { };` selects a linked queue that keeps insertion order for equal order keys.
 
+The member key is unique per array and owner by default (the `SPP_OWNER` column). A member that sits in two arrays at once has no single owner and needs a global key, `number(...)` or an APP key; without one the build fails with `SHARED_MEMBER_GLOBAL_KEY_REQUIRED`, and a case the compiler cannot see fails at commit. `MEMBER_KEY_NOT_UNIQUE_ACROSS_OWNERS` means a global key is already held by another owner. The default member table layout changed: the native target stops at startup with `MEMBER_TABLE_LAYOUT_CHANGED` when it finds a table of the other layout. Rebuild development databases; production data needs a migration.
+
 The local layout currently needs single-column keys.
 
 ## Read cache on native Java
 
-`readCache: caffeine` on a table already served primary-key reads. On the native Java target, with eventual consistency, it now also serves single-table repository queries that take no row lock. Primary-key rows and query results share one table epoch, so a committed write invalidates both. Locked reads and reads inside a transaction that has written the table never use the cache. The Spring MyBatis target behaves the same way. The appendix on APP keys and targets in the book lists the preconditions: versioned tables with scalar columns, and quantum tables are never cached.
+`readCache: caffeine` on a table already served primary-key reads. On the native Java target, with eventual consistency, it now also serves single-table repository queries that take no row lock. Primary-key rows and query results share one table epoch, so a committed write invalidates both. Locked reads and reads inside a transaction that has written the table never use the cache. The Spring MyBatis target also serves such queries, but it invalidates by written primary key: a commit evicts only the keys it wrote, drops the table's cached queries, and drops the whole table for a write whose key is unknown. Quantum values are never cached, although the ordinary columns of a table with quantum fields can be. The cache belongs to one process: an absent-key entry can hide a row that another process inserted until the time-to-live ends. The appendix on APP keys and targets in the book lists the preconditions, including versioned tables with scalar columns.
 
 ## Spring MyBatis fixes
 

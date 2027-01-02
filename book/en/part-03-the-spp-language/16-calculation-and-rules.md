@@ -97,7 +97,7 @@ order.known = order.kind not in {"retail", "wholesale"};
 |`lines[status == OPEN].amount.sum`|Exact decimal sum; 0 when nothing matches; a null field counts as 0|
 |`.min`, `.max` on a numeric projection|Smallest or largest value; no value when nothing matches|
 
-An array member (`length`, `first`, `last`, `exists`, `empty`, `sum`, `min`, `max`) wins over an element field of the same name. Assigning no value to a number is a business rejection, so guard `.min`, `.max` and `.first.field` with `.exists`:
+An array member (`length`, `first`, `last`, `exists`, `empty`, `sum`, `min`, `max`) wins over an element field of the same name. When there is no value, `.min`, `.max` and `.first.field` assign null to an optional number (`decimal(12,2)?`) and zero to an ordinary one. A supplied zero counts as a value in `.min` and `.max`. Guard with `.exists` when zero would be misleading:
 
 ```spp
 if (lines[status == Status.OPEN].exists) { order.biggest = lines[status == Status.OPEN].amount.max; }
@@ -108,7 +108,7 @@ These replace the `||` chains and search loops that a membership test or a total
 
 ## Absent Values and Nested Lists
 
-A bare name inside a filter may be compared with `null`, so a filter can ask which elements have no text, no date or no enum value. For `decimal(12,2)? amount;`, `xs[amount != null]` selects every supplied amount, including zero. If the declaration omits `?`, a missing amount defaults to zero.
+A bare name inside a filter may be compared with `null`, so a filter can ask which elements have no text, no date or no enum value. For `decimal(12,2)? amount;`, `xs[amount != null]` selects every supplied amount, including zero. If the declaration omits `?`, a missing amount defaults to zero, so `xs[amount != null]` selects every element.
 
 ```spp
 atomic calculate markGaps(Cart) {

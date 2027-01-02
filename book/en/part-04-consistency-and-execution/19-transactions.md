@@ -89,7 +89,7 @@ Quantum deltas may also be merged or reordered with each other, but only within 
 
 ## Prepare Quantum Inputs Before the Boundary
 
-Inside a boundary nothing is calculated before a quantum update. There is no exception: the compiler reports `SPP_CALC_BEFORE_QUANTUM_IN_TRANSACTION` for a calculation that runs before a quantum update on the same path inside the transaction. Reading reference or configuration data, such as a fee rate or an asset identifier, needs no lock and no calculation, so a query may stay inside the boundary ahead of the update. The reads and calculations that produce a transfer's amount run before `transaction {`, as in `payShopOrder` above, where `preparePayment` runs outside. A refund follows the same pattern:
+Inside a boundary nothing is calculated before a quantum update. The compiler reports `CALC_BEFORE_QUANTUM` for a calculation that runs before a quantum update on the same path inside the transaction. It is a migration warning by default; `-Dspp.rule.CALC_BEFORE_QUANTUM=error` makes it a compile error, and new code should treat it as one. Reading reference or configuration data, such as a fee rate or an asset identifier, needs no lock and no calculation, so a query may stay inside the boundary ahead of the update. The reads and calculations that produce a transfer's amount run before `transaction {`, as in `payShopOrder` above, where `preparePayment` runs outside. A refund follows the same pattern:
 
 ```spp
 Scenario refundShopOrder(Buyer, Merchant, ShopOrder, RefundAgreement) {
@@ -113,7 +113,7 @@ The quantum positions are the most contended data in the system. Every step insi
 
 Every bound is checked at settlement against the authoritative value. Stores that support balance-dependent amounts compute them during execution (Chapter 20). Suppose the merchant spends some of the cash after `calculateRefund`. If the refund would now take the cash below zero, the transfer is refused. After a clean rollback, an eligible step can read the facts and calculate the refund again within the retry limit. This retry takes place inside the original call.
 
-A calculation followed by a quantum update on the same path within a transaction raises `SPP_CALC_BEFORE_QUANTUM_IN_TRANSACTION`. The current compiler treats this as a warning by default and as an error with `-Dspp.lint.strict=true`. Move input preparation before the boundary. A calculation that uses settled facts belongs after the final quantum update.
+A calculation followed by a quantum update on the same path within a transaction raises `CALC_BEFORE_QUANTUM`. The compiler treats this as a warning by default and as an error with `-Dspp.rule.CALC_BEFORE_QUANTUM=error`. Move input preparation before the boundary. A calculation that uses settled facts belongs after the final quantum update.
 
 ## Split Storage: Phases and Reverse Transfers
 

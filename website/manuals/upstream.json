@@ -1,30 +1,30 @@
 {
-  "revision": "93c88195997f90577c6456666a3ee95fe7415b6a",
+  "revision": "77d5fee93bc6cf8e87b81162bd94574e2848a48b",
   "branch": "main",
   "license": "Apache-2.0",
   "files": [
     {
       "path": "docs/tutorial/spp-tutorial.md",
-      "sha256": "7c4d623b0fa401a89e982366c55ee50859b62e788a6a591aff272fa66f0fcd94",
-      "upstreamSha256": "0843c0dbcd009ab101224c0dba6cb717cef1c4474cd420d6aad65b725a5732c3",
-      "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference.",
-      "upstreamRevision": "93c88195997f90577c6456666a3ee95fe7415b6a"
+      "sha256": "a2c0853a0cb6a7fa11a1b0cc61bedcc05e9b8c202b4747e5ca7fc42f588f6c72",
+      "upstreamSha256": "94a74436375f386efdb37c21c45f216d8e89818c9fa92283ae9b94c7c634aa20",
+      "localPatch": "Product names follow the 27.01 editions: \"basic SDK\" reads S++ Community, and closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference. The empty-selection and null wording follows the 27.01 rules.",
+      "upstreamRevision": "77d5fee93bc6cf8e87b81162bd94574e2848a48b"
     },
     {
       "path": "sdk-tools/docs/user-guide.md",
-      "sha256": "b6c2e39bf12fcd06a513eb1947d883472f55ccf0c838ec5e5069aed31ea69176",
-      "upstreamSha256": "fccd9cbf8e587b08ea4cb460bb5f6a54557bac27c8c92004b2aa34777a04fbf3",
-      "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference. One sentence about how legs are combined in a QService command is reworded neutrally. The retry guidance covers independent commits, request protection and internal errors."
+      "sha256": "5f4f2e591fa61fa1fc26a163d49771b1e6d6d0f91e2eb1b28f87cfc898960ec4",
+      "upstreamSha256": "6c120574bd503a8a4cbafce2dc78a4a908f1fc24dea22482326feaa3b9a47b9d",
+      "localPatch": "Product names follow the 27.01 editions: \"basic SDK\" reads S++ Community, and closed official modules and spp-distributed read S++ Enterprise. Links to SDK files this site does not publish became plain text; the string-operator link points to the website reference. One sentence about how legs are combined in a QService command is reworded neutrally. The test-evidence sentence covers adapters that expose no evidence."
     },
     {
       "path": "sdk-tools/docs/builtin-technical-services.md",
-      "sha256": "70cc769cb4ec6b83336bf3e504832d8ee78d207d316009d529f63ccf9f275592",
-      "upstreamSha256": "380d9c2d9aa23576adf2cc93a16c22afa1eff8c6c23477ecd329664719b3cdcf",
-      "localPatch": "Product names follow the 26.12 editions: \"basic SDK\" reads S++ Community, closed official modules and spp-distributed read S++ Enterprise. This manual has no upstream deployment-scope statement yet, so the edition paragraph and the DTM heading (upstream still says \"open, in Basic\") are patched here. The retry guidance covers independent commits, request protection and internal errors."
+      "sha256": "f8bd54568116ea274d0b1d5986afaa58ca83cc181bb3d5a21241e821f50a847c",
+      "upstreamSha256": "12199b1e48f2e1cf36ff4c9429b0053a3cecd99db1d94f80c06750a0255fad62",
+      "localPatch": "Product names follow the 27.01 editions: \"basic SDK\" reads S++ Community, and closed official modules and spp-distributed read S++ Enterprise. The DTM heading (upstream still says \"open, in Basic\") is patched here. The edition paragraph lists only the modules that are Enterprise, and the SAGA paragraph describes the Spring QService target."
     },
     {
       "path": "sdk-tools/docs/tutorial-validation.md",
-      "sha256": "353af981c3c256c19850424cf77723bb25e2ecd8ef059d8c6aa79ad3508bb607"
+      "sha256": "d6cb8f024cb110a7e561e53f61a0b42ce1c1593cef678018df5f4b00c9b97255"
     },
     {
       "path": "LICENSE",
@@ -68,7 +68,7 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger-tariffs-keys.spp",
-      "sha256": "2b30573d1a049549c6e32b999061f975a7e7111e4db590fda312d80a0417b9e6"
+      "sha256": "b6d68202f17e492417d6dc099d2e123cb69938555fb30539010b7f863e37db38"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger-tariffs.app",
@@ -76,13 +76,11 @@
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger-tariffs.spp",
-      "sha256": "7fb75c24cedd4568a4868277a00f7cdfc24164c64cbd780a7a9376d59efe240d"
+      "sha256": "b08e19321c88b149ab288c381d4d327f8f4696ee167efd3ca7ac0b96961136a7"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger.app",
-      "sha256": "f96886451779705773be085d71d51a702987611acb0bbf44c80f2b3f3563ffe9",
-      "upstreamSha256": "f96886451779705773be085d71d51a702987611acb0bbf44c80f2b3f3563ffe9",
-      "localPatch": "Observe scenarios and the twice calculation. This preserves the sample callbacks and compiles with the default quantum-interception setting."
+      "sha256": "f96886451779705773be085d71d51a702987611acb0bbf44c80f2b3f3563ffe9"
     },
     {
       "path": "sdk-tools/samples/custom-services/src/main/spp/ledger.phy",

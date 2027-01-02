@@ -126,7 +126,7 @@ A QService space coordinator offers a small operations surface next to its busin
 |`POST /admin/drain`|Stop taking new requests and wait for those in flight to finish|
 |`POST /admin/resume`|Take requests again|
 
-The metrics and admin paths need the same client authentication as business calls (mutual TLS and a bearer token). The `qsvc-admin` command calls them. A planned restart of one space coordinator process looks like this:
+On a dedicated space coordinator, the metrics and admin paths need the same client authentication as business calls (mutual TLS and a bearer token). The `qsvc-admin` command calls them. A shared gateway, which serves several applications with their own tokens, is different: it registers only the health and readiness checks. Metrics and admin paths are not available to applications, and an application credential does not open `/admin/drain`. To restart a shared gateway, stop routing requests to it upstream, wait for the requests in flight to finish, then restart it. The generated Spring client cannot use a bearer-protected shared gateway; a Spring application uses a dedicated space coordinator. A planned restart of one dedicated space coordinator process looks like this:
 
 ```text
 qsvc-admin --url https://qsvc-1:8443 <tls and token options> drain --timeout 60

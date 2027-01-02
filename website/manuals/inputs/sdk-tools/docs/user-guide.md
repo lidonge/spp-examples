@@ -41,7 +41,8 @@ The vendored template modules build in the reactor. A separate `antlrmustache`
 checkout is unnecessary. `install` also prepares dependencies for generated
 Maven projects built outside the reactor. If the default Maven cache is not
 writable, pass `-Dmaven.repo.local=/absolute/writable/repository` consistently to
-all Maven commands, including the generated project's build.
+all Maven commands, including the generated project's build. `spp test` passes
+this property of the CLI's own JVM on to the Maven it starts.
 
 In an authorized commercial source workspace, the member build is:
 
@@ -98,7 +99,7 @@ For `check` and `generate`:
 | `--environment NAME` | APP/PHY environment selection | `develop`, unless set by `spp.environment` |
 | `--profile NAME` | Physical source profile selection | No explicit selection |
 | `--strict` (basic CLI) | Treat conciseness warnings as compilation errors | Off |
-| `--timeout-seconds N` | Local execution deadline, 1–120 seconds | `120` |
+| `--timeout-seconds N` | Local execution deadline, 1–3600 seconds | `120` |
 
 An environment and a physical source profile are separate selectors. Make them
 explicit in CI when the project has several deployment targets. The execution
@@ -203,7 +204,10 @@ rule. The key can be quoted for values containing punctuation. Use
 test. Expectations include acceptance, rejection codes, equality, ordered
 comparisons, committed transfers, and the number of committed quantum
 transactions in the most recent request. The runner checks quantum conservation
-automatically after each invocation.
+automatically after each invocation. When the quantum access adapter exposes no
+test evidence (a store that settles outside the local journal), `expect transfer`
+and `expect journal count` fail with `QUANTUM_TEST_EVIDENCE_UNAVAILABLE`, and the
+conservation check is skipped with a notice.
 
 Use `fake domain.service returns { ... }` for cross-domain calls. Name returned
 fields or wrap them in a provider participant name. Supply collections as
@@ -290,7 +294,10 @@ root or JAR path.
 Files ending in `.spp`, `.enum`, `.app`, `.phy` and `.rdb` use the S++ language
 mode. Syntax support is available without Java or login; trusted-workspace
 semantic features need the local language server. Use F12 / Go to Definition,
-Go to Declaration, hover, the Outline view and workspace symbols. Editor
+Go to Declaration, Find All References, hover, the Outline view and workspace
+symbols. A service parameter's short name (`account` for an `Account` parameter,
+or a name declared with `short`) and the fields after it link to the type and its
+fields, and hover shows which service the parameter belongs to. Editor
 analysis is offline and does not require a member account.
 
 Useful Command Palette entries include **S++: Language Service Status**,
@@ -353,31 +360,255 @@ alone does not retroactively regenerate tracked models.
 
 The generated web server answers a business rejection with a 4xx status and its
 SPP rejection code; do not retry it unchanged. A request body the server cannot decode (bad JSON, an
-unknown enum code) is answered `400`. Correct the input before trying again.
-
-`503 SPP_INFRA_UNAVAILABLE` means a step failed because of an infrastructure
-problem, such as an unreachable store. A step that committed independently still stands.
-For example, a transfer may have settled before a later call failed.
-
-`503 SPP_OUTCOME_UNKNOWN` means the work may have taken effect or may still be
-completing. Keep the original caller and `X-SPP-Request-Serial`. Check the
-business receipt and the protection configured for this call before resending.
-
-Both replies carry `Retry-After` and `"retry": "same-request-key"`. If you resend,
-use the same caller, serial, target service and input. Check that request
-protection is active and the record is still retained. The key alone cannot
-prevent a second execution. The native server generates a fresh serial when the
-header is missing or blank. Without a request coordination provider, native
-code runs the call directly.
-
-The native server can return `500 INTERNAL_ERROR` for an internal failure, even
-when the service ran and the server could not encode the reply. Check the
-outcome before trying again.
-
-With the S++ Enterprise DTM coordinator, a retry under the same key after a
-successful saga can return `400` with `SPP_REQUEST_ALREADY_COMPLETED`. Look up the
-receipt instead of submitting a new request. See
+unknown enum code) is answered `400`: do not retry it either. `503 SPP_INFRA_UNAVAILABLE` means
+a store, peer domain or coordinator could not be reached while the request ran,
+including a quantum command the service reports it never received, or a QService space coordinator
+that is retiring. The failed step did not take effect, but work the same request
+already committed on its own (an independent transfer, a step in a transaction of
+its own) is not rolled back.
+`503 SPP_OUTCOME_UNKNOWN` means the attempt may have taken effect or may still be
+completing. Both carry `Retry-After` and `"retry": "same-request-key"`. `retry`
+only says that a resend must carry the same request key; it does not make the
+resend safe. The request key is the caller (the authenticated principal, or else
+the browser identifier cookie) plus the `X-SPP-Request-Serial`. A resend meets the
+earlier attempt only when the scenario's requests are protected (see
+[scenario duplicate submission protection](builtin-technical-services.md#scenario-duplicate-submission-protection))
+and the resend carries the same caller and the same `X-SPP-Request-Serial`;
+otherwise it may run again, so check the business result before sending it
+again. A client that sends no `X-SPP-Request-Serial`, or that has no login and
+keeps no cookie, gets a new key on every attempt: each resend acts again. Never
+issue a new key for a retry. A quantum service command that was sent but got no answer the
+client can rely on (a timeout or a broken connection after the request left, a
+reply that cannot be read, or the service reporting the result in doubt) also
+answers `503 SPP_OUTCOME_UNKNOWN`: the transaction is not compensated
+automatically, the `fail` block sees `TransactionOutcome` `UNKNOWN` and
+`RecoveryStatus` `RECOVERY_REQUIRED`, and the participants are not restored. A retry can meet
+the earlier attempt only when the caller sent `X-SPP-Request-Serial`; without
+it each attempt carries a new key, so check the business result before acting
+again. If a confirmed commit is followed by a reply or cleanup failure, the server
+can answer `503 SPP_OUTCOME_UNKNOWN` even though the payment succeeded. Check
+the receipt before taking further action. Without commit evidence, a JSON
+processing failure inside the service (for example stored data that cannot be
+read, or a reply that cannot be written) answers `500` with
+`"error": "INTERNAL_ERROR"` and no `Retry-After`: it is a data or programming
+error on the server, and the same request will not succeed by being retried. A call
+to another domain that was executed there but whose result cannot be used locally
+answers the same `500`. The attempt may already have taken effect (a reply is written after the transaction
+committed); if the caller does send it again, it uses the same request key.
+Unclassified service failures also answer `500 INTERNAL_ERROR`. With the S++ Enterprise DTM
+coordinator, a retry of a request whose earlier attempt already completed answers
+`400` with the code `SPP_REQUEST_ALREADY_COMPLETED`: the first
+attempt took effect and nothing runs again, so look up its business receipt
+instead of submitting a new request. See
 [scenario duplicate submission protection](builtin-technical-services.md#scenario-duplicate-submission-protection).
+
+When a protected payment commits and the response fails, resend only with the
+same caller, serial and input. Spring records the settlement response with the
+last write when it can, then saves the final reply. TypeScript retains commit
+evidence through receipt handling and advisory lock release. For native local
+order keys, an unrendered reply is retained on the in-process order receipt.
+Use the same route and request bytes. Eviction or restart can leave only the
+configured duplicate response. An order key alone does not guarantee durable
+transport replay.
+
+#### Upgrade note: APP schema names
+
+The exported `ddl.sql` now quotes APP table and business column names in upper
+case, as the native runtime does. Existing native databases need no renames.
+Keep `spp_version` and the four performer-link columns unquoted. Spring keeps
+its own `"SPP_REVISION"` column.
+
+**Spring and TypeScript deployments with older APP indexes must rename them
+before restarting.** Startup stops if it finds a legacy index and reports its
+old and new names. Compare the existing definitions with the new `schema.sql`,
+including anonymous indexes. For example, rename `"IDX_COUNTER_BYOPEN"` to
+`"COUNTER_BYOPEN"`. No index migration is needed for tables without APP indexes.
+
+If you originally loaded an older export on PostgreSQL, check for lower-case
+table and business column names before starting the application. The export
+contains `DROP TABLE` statements. Never rerun it on a populated database.
+The schema upgrade steps in the S++ Community repository give SQL examples
+and explain how to handle conflicting names.
+
+#### Upgrade note: unclassified service failures now answer 500
+
+The native envelope route (`POST /api/<service>`) used to return `400` with the
+exception message for an unclassified failure. Native, Spring and TypeScript now
+return `500` with exactly `{"error":"INTERNAL_ERROR"}` on both envelope and REST
+resource routes. The server logs the exception. Clients should stop parsing
+exception text or expecting a problem document for these failures. There is no
+`Retry-After` header. Check the business result before resending a request.
+
+Business rejections still carry their code. The default is `400` for an already
+completed request, invalid amounts, calculation rejections, optimistic version
+conflicts (`PERSISTENCE_VERSION_CONFLICT`) and missing records
+(`PERSISTENCE_NOT_FOUND`). This last code now takes precedence over the
+`_NOT_FOUND` name rule on Spring derived routes and TypeScript REST routes.
+Explicit REST status mappings and fallbacks
+still apply. Malformed requests remain `400`. The two `503` codes below keep
+their existing meanings. The native envelope now uses the exception class
+name for `503` details so driver messages stay out of the response.
+
+A missing or empty stored member key (`MEMBER_KEY_REQUIRED`), a duplicate
+owner-scoped key (`MEMBER_KEY_NOT_UNIQUE`) and removal of a member with a
+nonzero quantum value (`QUANTUM_REMOVE_NONZERO`) default to `400`. A duplicate
+link or order key in an array with system-wide member keys still returns
+`MEMBER_WRITE_FAILED`. An unexpected database write failure returns a server
+error. Missing transaction or read-revision state, a provider returning
+duplicate identities and sharing a member without a global key are internal
+failures and return `500 INTERNAL_ERROR`.
+
+#### Upgrade note: infrastructure failures and unknown outcomes answer 503 on every target
+
+The generated Spring and TypeScript servers and the REST routes of the native web
+server now answer infrastructure failures and unknown outcomes the way the native
+envelope route already did: `503` with `SPP_INFRA_UNAVAILABLE` or
+`SPP_OUTCOME_UNKNOWN`, `Retry-After: 1` and `"retry": "same-request-key"`. The
+`detail` is the class name of the root cause, never a driver message. On the
+envelope route (`POST /api/<service>`) the body is `{error, detail, retry}`; on a
+REST resource route it is `application/problem+json` with `code`, `detail` and
+`retry`. A client or gateway that retries `503` automatically now sends these
+requests again where it used to stop at `500`; read the retry rules above.
+
+- Native REST routes: an infrastructure failure or an unknown outcome used to
+  answer `500 INTERNAL_ERROR`; it now answers `503`. Unclassified failures answer
+  `500`.
+- Native, both routes: an `Error` raised while a request is handled (a class that
+  failed to initialise, an assertion) used to leave the request without an
+  answer; it now answers `500 INTERNAL_ERROR`, without its message, and is logged.
+  The request may already have taken effect; check the business result before
+  resending. An `Error` whose outcome the transaction layer recorded as unknown
+  answers `503 SPP_OUTCOME_UNKNOWN`, like any other unknown outcome.
+- Native REST routes: a reply that cannot be written used to drop the connection
+  without an answer. It now answers `500 INTERNAL_ERROR` unless commit evidence
+  calls for `503 SPP_OUTCOME_UNKNOWN`.
+- Spring: a connection failure of the JDBC driver (SQLSTATE class `08`,
+  `SQLTransientConnectionException`, `SQLRecoverableException`,
+  `SQLNonTransientConnectionException`), `SQLTimeoutException`, and Spring's own
+  connection and timeout failures when no driver exception is in the chain answer
+  `503 SPP_INFRA_UNAVAILABLE` (they used to answer `500`). A commit or rollback the
+  database did not confirm, including a connection lost during the commit, answers
+  `503 SPP_OUTCOME_UNKNOWN`. This relies on the generated
+  `spring.dao.exceptiontranslation.enabled=false`; if an application turns it back
+  on, a failed commit is reported as `SPP_INFRA_UNAVAILABLE`. Business rejections
+  (including a version conflict), optimistic locking failures, arithmetic
+  rejections and request bodies that cannot be read keep their status.
+- TypeScript: Node network errors (`ECONNREFUSED`, `ECONNRESET`, `ETIMEDOUT` and
+  the like, also inside an `AggregateError`) and PostgreSQL connection and
+  shutdown states answer `503 SPP_INFRA_UNAVAILABLE` (they used to answer Nest's
+  default `500`). A failed `COMMIT` answers `503 SPP_OUTCOME_UNKNOWN`. A pg-pool timeout
+  while acquiring a connection answers `503 SPP_INFRA_UNAVAILABLE` even without
+  a driver code. An unclassified disconnect without a code still answers `500`.
+- TypeScript, transactions with a `fail` block: when the outcome is unknown, the
+  failure answers `503 SPP_OUTCOME_UNKNOWN` even if it is a business rejection,
+  with the rejection code as `detail`. With a quantum service, a settlement that
+  succeeded before a later step of the same transaction failed is reversed
+  automatically by a reverse transfer, with or without a `fail` block. Once the
+  reversal is confirmed, that transaction answers as it would have without the
+  transfer: a `fail` block sees `RecoveryStatus` `REVERSED` and the failure is
+  handled, and a transaction without one answers the failure's own status. A
+  transaction step of the same scenario that already committed keeps its
+  transfer. When the reversal cannot be confirmed at once, the request answers
+  `503 SPP_OUTCOME_UNKNOWN`; the reversal is then completed as soon as the
+  quantum service answers again, also after a restart, and a balance read in
+  between can still show the transfer. A resend with the same caller and
+  `X-SPP-Request-Serial` answers `503` again while the reversal is in progress,
+  and is a new execution once the earlier attempt is reversed. A reversal refused
+  by a bound (the credited position was spent meanwhile), or a transfer that
+  expired without a receipt, is not decided automatically: it is logged as an
+  error and keeps answering `503` until it is reconciled by hand.
+
+#### Upgrade note: missing participants and request Dates
+
+A path through a single-valued participant that is not set used to fail with a Java NullPointerException (native: a
+scenario rejection with the exception text; Spring and TypeScript: a 500); it now rejects with `PARTICIPANT_MISSING`
+(400 unless the APP maps it). A Date in a request that is not the text `YYYY-MM-DD` of a real day now answers
+`SPP_DATE_INVALID` (it was `MALFORMED_REQUEST` on native and Spring, `INVALID_REQUEST` on TypeScript). Native and Spring
+no longer accept a number, an array, a timed or an offset Date as a request Date; TypeScript narrows the year to four
+digits. Known limitation: a computed Date beyond year 9999 prints as `+10000-01-01`, which a request cannot send back.
+
+#### Upgrading clients that handle malformed requests
+
+Malformed JSON and unknown codes for closed enums now return HTTP 400 with
+`MALFORMED_REQUEST` in the envelope's `error` field or the REST problem's `code` field.
+TypeScript clients that checked for `INVALID_REQUEST` during decoding should check for
+`MALFORMED_REQUEST` instead. Neither the APP fallback nor an explicit
+`@rejectionStatus(INVALID_REQUEST)` changes this response. Business rejections still
+use the domain's status table. Date errors retain their specific codes and enums
+with `: other` still accept unknown values.
+
+#### Upgrade note: arithmetic, rejection codes and storage failures
+
+These replies changed status or code. Only the listed cases are affected.
+
+- [Request decimals](#decimal-declarations-and-rounding) that overflow now
+  return `400 QUANTUM_AMOUNT_ARITHMETIC` before a write. Previously a database
+  write could fail with `500 INTERNAL_ERROR`. Replies now show the rounded
+  value when a request supplies extra fractional digits.
+- Arithmetic on all targets: a zero divisor in `/`, `%` or a rounded division,
+  a nonpositive logarithm, `.clamp` with lo above hi and zero raised to a
+  negative power reject with `QUANTUM_AMOUNT_ARITHMETIC` (`400` unless the APP
+  maps it) in checks, calculations and quantum updates alike.
+  - Native: a division or remainder by zero used to answer
+    `500 INTERNAL_ERROR`, also through a PHY numeric adapter. It now answers
+    `400 QUANTUM_AMOUNT_ARITHMETIC`.
+  - A result beyond its declared decimal precision, or outside the `int` or
+    `long` range, is an amount rejection on all three targets:
+    `400 QUANTUM_AMOUNT_ARITHMETIC`. Native used to answer `500
+    INTERNAL_ERROR`. TypeScript and Spring already answered `400`.
+  - Spring: any other `ArithmeticException` used to answer `400
+    QUANTUM_AMOUNT_ARITHMETIC`. It now answers `500 INTERNAL_ERROR`, as on
+    native. Examples are a value a physical `double` cannot represent exactly
+    and a missing generated prefab argument.
+  - Native and Spring: a value with more fractional digits than its physical
+    numeric specification used to answer `500 INTERNAL_ERROR`. It now answers
+    `400 QUANTUM_AMOUNT_ARITHMETIC`, as TypeScript does and as too many integer
+    digits already did.
+  - Spring: a scenario read key (also with a PHY `short`, `int` or `long`)
+    outside its range used to answer `500 INTERNAL_ERROR`. It now answers
+    `400 QUANTUM_AMOUNT_ARITHMETIC`, as native and TypeScript do.
+  - A quantum balance that a transfer takes beyond its declared precision or
+    `int`/`long` range answers `400 QUANTUM_AMOUNT_ARITHMETIC` on all three
+    targets. TypeScript and Spring check the new balance before the write.
+  - Storage limits stay technical (`500`) on every target: the quantum journal
+    capacity (`QUANTUM_DECIMAL_STORAGE_CAPACITY_EXCEEDED`) and limits of the
+    database itself.
+- Dynamic rejection codes, native and Spring: `require(condition, row.reason)`
+  whose code is null at run time used to answer `500`. It now rejects with
+  `REJECTION_CODE_REQUIRED` (`400` unless the APP maps it), as TypeScript
+  already did.
+- TypeScript, concurrent deletes: a versioned update or delete whose row another
+  request deleted in the meantime used to answer
+  `PERSISTENCE_VERSION_CONFLICT`. It now answers `PERSISTENCE_NOT_FOUND`. Both
+  default to `400`. Clients that reload and retry on a conflict should treat this
+  code as a record that no longer exists.
+- TypeScript, storage constraints: a CHECK, NOT NULL or value-too-long failure
+  of a database write used to answer `400 INVALID_REQUEST`. It now answers
+  `500 INTERNAL_ERROR`, as native and Spring do. A duplicate key keeps its code
+  and a result or quantum balance beyond its declared precision keeps
+  `QUANTUM_AMOUNT_ARITHMETIC` (rejected before the write). A value the database column itself cannot hold
+  (PostgreSQL `22003`, numeric value out of range) used to answer `400
+  QUANTUM_AMOUNT_ARITHMETIC` and now answers `500 INTERNAL_ERROR`, as native and
+  Spring do. If callers must
+  receive a business rejection for such a value, state the rule in S++ with
+  `require`.
+- TypeScript projects with several domains: generation used to stop when two
+  domains gave the same rejection code a different HTTP status or fallback. It
+  now generates. The REST routes and OpenAPI document of each domain use that
+  domain's own mapping.
+
+#### Upgrade note: JSON failures inside a service
+
+On the envelope route (`POST /api/<service>`) of the native web server, a JSON
+processing failure inside the service used to answer `503
+SPP_INFRA_UNAVAILABLE`; it now answers `500 INTERNAL_ERROR`. A client that
+retries automatically on `503` no longer retries it. A quantum service command
+that was sent and whose result is not known still answers `503
+SPP_OUTCOME_UNKNOWN`.
+
+#### Upgrading settlement keys
+
+Drain in-flight requests, retries and reversals before upgrading all peers together. Rolling upgrades are unsupported. Even a single incoming call, a callback to its origin or a single branch entering another serial can change a settlement key. Retrying across versions can book a successful transfer again. The local JDBC journal reserves room for reversals and rejects forward ids of 120 to 128 characters with `SETTLEMENT_KEY_TOO_LONG`. The settlement key upgrade note in the S++ Community repository lists the affected paths and retry examples.
 
 ## Troubleshooting
 
@@ -389,6 +620,8 @@ receipt instead of submitting a new request. See
 | Output directory already exists | Select a new destination. The CLI deliberately does not overwrite it. |
 | `AUTH_NOT_CONFIGURED` | The selected member build lacks production authorization configuration; use an official configured release, or the independent basic CLI for basic features. |
 | Maven cannot resolve `com.servpp` artifacts | Install the matching source reactor, and use the same Maven repository for the generated build. |
+| `PARTICIPANT_MISSING` | A path went through a single-valued participant that is not set (`a.b.c` with `b` empty), or through a local saved from `.first`/`.last` that matched nothing. Set the participant, or test `!= null` first. The last field of a path unset is no value, not a rejection. A quantum update does not go through this check: an empty link there fails as it always did. |
+| `SPP_DATE_INVALID` | A Date in the request is not the text `YYYY-MM-DD` of a real day (also from `Date(text)`). Send exactly four-digit year, two-digit month and day. |
 | `PARTICIPANT_NOT_IDENTIFIED` | Inspect APP identity/query mapping and whether the participant was actually loaded or inserted. Do not reuse an unrelated participant's identity. |
 | `PERSISTENCE_QUERY_IDENTITY_AMBIGUOUS` | Check that the declared lookup resolves one intended identity; list queries and multiple rows need appropriate bindings. |
 | `PERSISTENCE_VERSION_CONFLICT` | Reload current facts and re-evaluate the operation before retrying. |
@@ -417,6 +650,31 @@ quantum attributes and calculation locals. The supported modes are `DOWN`,
 `UP`, `HALF_UP`, `HALF_DOWN`, `HALF_EVEN`, `CEILING` and `FLOOR`.
 `DOWN` truncates toward zero, `UP` rounds away from zero, `CEILING` rounds
 toward positive infinity and `FLOOR` rounds toward negative infinity.
+
+**Upgrade note.** Native, Spring and TypeScript HTTP endpoints round and check
+decimal request fields before running the scenario. This includes list elements
+and values mapped by `@payload` from the path, query or body. A bare `decimal`
+field defaults to `decimal(17,2)` even without PHY. An omitted nullable decimal
+stays null.
+
+As with assignment, the default mode is `DOWN` at the effective scale.
+For example, `decimal(5,2)` turns `1.239` into `1.23`. If PHY replaces that
+type with `decimal(10,4)`, the same field accepts `12345.67899` and stores
+`12345.6789`. An explicit rounding mode keeps the declared scale, so
+`decimal(5,2,HALF_UP)` rounds `1.235` to `1.24`. After rounding once, the
+endpoint checks the effective precision. Overflow returns HTTP 400 with
+`QUANTUM_AMOUNT_ARITHMETIC` before any write.
+
+| Request field | PHY override | Input | Decoded value or HTTP error |
+| --- | --- | --- | --- |
+| `decimal` | None | `1.239`, `1.2`, `1000000000000000` | `1.23`, `1.20`, HTTP 400 `QUANTUM_AMOUNT_ARITHMETIC` (more than 15 integer digits) |
+| `decimal(5,2)` | `decimal(10,4)` | `12345.67899` | `12345.6789` |
+| `decimal(5,2,HALF_UP)` | None | `1.235` | `1.24` |
+
+When PHY changes the numeric representation, native rounds request decimals
+to the declared scale before conversion, so `decimal(5,2)` with PHY `long`
+rejects `1.23` with HTTP 400 `QUANTUM_AMOUNT_ARITHMETIC` and accepts `5`
+with HTTP 200, while `decimal(5,0)` with PHY `BigInteger` converts `1.9` to `1`.
 
 Write division as `a / b`. Repeating decimal quotients use 34 significant
 digits in intermediate calculations. Ordinary and compound assignments
@@ -456,7 +714,9 @@ The [tutorial](../../docs/tutorial/spp-tutorial.md#work-with-text) introduces
 the text operators; the [string operators reference](https://servpp.com/reference/string-operators/)
 has the exact rules. These habits avoid the usual mistakes:
 
-- Guard `#s` with `s.isDigital` before the value is used: in a domain or
+- Guard `#s` with `s.isDigital` for decimals or `s.isAsciiDigits` for unsigned
+  integers. The latter requires one or more ASCII digits and preserves leading
+  zeros in the source string. Place the check in a domain or
   earlier `require`, an enclosing `if`, the left side of `&&` or the condition
   of `?:`. Otherwise the compiler warns `SPP_TEXT_NUMBER_UNGUARDED`, and text
   that is not a number rejects the scenario with `SPP_TEXT_NOT_NUMBER`.
@@ -503,7 +763,7 @@ keyword, because the keyword keeps its meaning where a type or a declaration is 
 The generated code escapes the name for the target language and quotes it for SQL: the Java and TypeScript emitters
 keep a keyword-named field reachable (`getConst()`), generated locals carry a `$local_` prefix, and a column named
 `limit`, `order`, `group`, `user` or `value` is created and queried as a quoted upper-case identifier on H2 and
-PostgreSQL. Names that are not SQL reserved words are written unquoted, as before.
+PostgreSQL. The same quoting applies to other APP business columns.
 
 A field named `id`, `version`, `rowKey`, `rowId`, `requestId`, `recordId` or ending in `Id`/`ID` without
 `business("...")` produces the warning `SPP_TECHNICAL_FIELD_NAME`; it never fails the build. Add the business meaning

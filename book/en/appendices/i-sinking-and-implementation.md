@@ -325,6 +325,8 @@ hosted.lanes.fused = true;
 hosted.rollback = reverse;
 ```
 
+Since hosted interface version 2 the space holds every quantum value, and each quantum move is one transfer by ordinal. `hosted.atomic.typedTransfers`, `hosted.atomic.coalesceCredits`, `hosted.entry.cells`, the quantum half of `hosted.rollback = reverse`, quantum columns of a row binding and static-book slot words for quantum fields are still read and their preconditions checked, but they no longer change quantum code: each one that is set warns `PUSH_APP_KEY_NO_EFFECT` at generation. Remeasure any tuning that depended on them.
+
 Everything from `push group` onward is the S++ Enterprise hosted path (QService). The items and what each one relies on:
 
 |APP item|What it does|Precondition and guarantee|

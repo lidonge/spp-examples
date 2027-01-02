@@ -12,9 +12,8 @@ S++ Enterprise components; customers may supply their own implementations
 through the public interfaces.
 
 S++ Community runs an application in one process (`LOCAL`). Multi-process deployment
-(`domainRoute`), the distributed transaction engines (DTM, TCC, Seata), the remote QService
-client and QService publishing (`calc deploy`, `prefab deploy`) and the high-performance
-central quantum store are S++ Enterprise modules. Their APP/PHY syntax compiles in
+(`domainRoute`), the distributed transaction engines (DTM, TCC, Seata) and the remote QService
+client are S++ Enterprise modules. Their APP/PHY syntax compiles in
 Community and stops at start-up with a message naming the missing module; business SPP
 is unchanged. The Community compiler is the full compiler with every optimisation.
 
@@ -231,22 +230,26 @@ Web ingress uses a browser identifier to scope duplicate handling and
 authenticated customer identity. Authentication and business authorization
 remain the host application's responsibilities.
 
-A business rejection keeps its 4xx status and its SPP code. A request body the
-server cannot decode, such as bad JSON or an unknown enum code, gets `400`.
-Correct the input before trying again.
-
-|Reply|What to check|
-|---|---|
-|`503 SPP_INFRA_UNAVAILABLE`|An infrastructure failure stopped a step. Check for earlier independent commits. A transfer that already settled still stands.|
-|`503 SPP_OUTCOME_UNKNOWN`|The work may have taken effect or may still be completing. A saga may still be compensating. Check the original request and its business receipt.|
-|`500 INTERNAL_ERROR`|The native server can return this for an internal error, including a failure to encode the reply. The service may already have run. Check the outcome before trying again.|
-
-Both 503 replies carry `Retry-After` and `"retry": "same-request-key"`. Before
-resending, check that this call is protected and the record is still retained.
-Keep the same caller, `X-SPP-Request-Serial`, target service and input. The
-native server generates a new serial if the header is missing or blank. With
-no request coordination provider, native code runs the call directly. Even
-with the same key, the work can run twice.
+Web ingress status codes separate business answers from infrastructure. A business rejection keeps its 4xx status
+and its SPP code. A request body that cannot be decoded (bad JSON, an unknown enum code) answers `400`; do not retry it. `503 SPP_INFRA_UNAVAILABLE` means a store, peer domain or coordinator could not be reached
+while the request ran, including a quantum command the service reports it never received, or a QService space
+coordinator that is retiring; the failed step did not take effect, but work the same request already committed on its
+own is not rolled back. `503 SPP_OUTCOME_UNKNOWN` means the attempt may have taken effect or may still be completing,
+for example while a saga compensation is in flight. Both carry `Retry-After` and `"retry": "same-request-key"`, which
+only says that a resend must carry the same request key (the caller plus `X-SPP-Request-Serial`); it does not make the
+resend safe. A resend meets the earlier attempt only when the scenario's requests are protected (see above) and it
+carries the same caller and `X-SPP-Request-Serial`; otherwise it may run again, so check the business result first. A quantum service command that was sent but got no answer the client can rely on (a timeout or a broken
+connection after the request left, a reply that cannot be read, or the service reporting the result in doubt) also
+answers `503 SPP_OUTCOME_UNKNOWN`: the transaction is not compensated automatically, the failure facts carry
+`TransactionOutcome` `UNKNOWN` and `RecoveryStatus` `RECOVERY_REQUIRED`, and the participants are not restored. A retry can meet the earlier attempt only
+when the caller sent `X-SPP-Request-Serial`; without it each attempt carries a new key. A JSON processing failure
+inside the service (for example stored data that cannot be read, or a reply that cannot be written) answers `500` with
+`"error": "INTERNAL_ERROR"` and no `Retry-After`: it is a data or programming error on the server, and the same
+request will not succeed by being retried. A call to another domain that was executed there but whose result cannot
+be used locally answers the same `500`. The attempt may already have taken effect (a reply is written after the
+transaction committed); if the caller does send it again, it uses the same request key. Unclassified failures also answer
+`500` with `{"error":"INTERNAL_ERROR"}`. The server logs the exception. See the
+[upgrade note](user-guide.md#upgrade-note-unclassified-service-failures-now-answer-500).
 
 Record-level value interceptors (`intercept Entity { insert: service -> field; }`, serial numbers and context
 identifiers) are described in the [user guide](user-guide.md#technical-values-serial-numbers-context-identifiers-and-interceptors).
@@ -428,8 +431,16 @@ SPP defines the source transaction boundary. APP/PHY choose how compatible
 resources realize it. Explicit APP deployment modes include `LOCAL`, `SEATA_AT`
 and `XA`. With no explicit override, resource topology selects LOCAL where one
 local transaction is possible, otherwise SAGA. Do not assume an omitted setting
-means SEATA_AT, and do not invent an explicit `mode: SAGA` configuration from the
-runtime strategy's name.
+means SEATA_AT. `LOCAL` is the S++ Community mode.
+
+The S++ Enterprise Spring QService target declares SAGA explicitly:
+`transactions { mode: SAGA; } quantum { system: UNIFIED_SERVICE; }`. All domains
+share one QService store, so a cross-domain transfer is local to its group, and
+the generated saga compensates a failed transaction with reverse transfers. Resident
+collections (arrays bound to an in-process implementation) live in the application
+process: run one application instance per domain. An application's own
+compensation and the standalone saga engines (DTM, Seata) are separate
+mechanisms that this target does not use.
 
 | Strategy | Current integration responsibility |
 | --- | --- |
@@ -574,6 +585,13 @@ always captures a trace and writes a `*.spptrace.json` file under
 `target/spp-traces`. Failed assertions include the most recent request's
 trace. Open a trace file in S++ Tools for VS Code and follow a step's source
 link. Paths resolve from the module's S++ source root, normally `src/main/spp`.
+
+Native tests bound each request's trace by counting steps, JSON values and
+long strings. If the next step exceeds the limit, the trace records a
+`truncated` step at that location, stops taking snapshots and still records
+the scenario outcome. Comparisons cover the recorded steps. The limit applies
+to test diagnostics only. Each request gets a fresh budget, and the runner
+keeps earlier requests on disk when building or comparing a passing baseline.
 
 Events carry S++ service names, source locations, participant values at
 entry and exit, branch and check outcomes, repository keys and row counts,
