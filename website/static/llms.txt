@@ -25,7 +25,7 @@ Key facts:
 ## Examples and demos
 - [Examples](https://servpp.com/examples/): Petstore ordering, payment and returns; bank deposit and reversal
 - [Browsable sources](https://servpp.com/sources/)
-- [Live demos](https://servpp.com/demos/): AWS CardDemo and IBM GENAPP converted from COBOL, and an exchange built on QService
+- [Demos](https://servpp.com/demos/): AWS CardDemo and IBM GENAPP converted from COBOL, and an exchange built on QService
 - [Open credit card platform](https://servpp.com/credit-card/): Apache-2.0 issuer-side platform in S++, mapped to BIAN 14.0
 
 ## Legacy conversion

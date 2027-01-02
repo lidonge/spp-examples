@@ -2246,7 +2246,7 @@ The finds that load participants are plain snapshot reads, inside or outside a t
 
 |Queried Facts|What Protects Them|
 |---|---|
-|Ordinary participant|The write locks the row and compares the revision token read at the find. A fact changed by another transaction since then is rejected with `PERSISTENCE_VERSION_CONFLICT`; the caller re-reads and retries the scenario|
+|Ordinary participant|The write locks the row and compares the revision token read at the find. A concurrent change can produce `PERSISTENCE_VERSION_CONFLICT`. See the step retry rules below.|
 |Quantum facts|No ordinary read lock. The transaction locks every position it moves in one sorted order, by attribute and then position key, and checks bounds at settlement|
 |Participant with ordinary and quantum facts|Ordinary facts are protected by the revision compare at the write; quantum facts by the sorted settlement lock|
 |Query the APP declares `locked`|Keeps its row lock, because the application asked for it; declare it only on one scalar key|
@@ -2255,9 +2255,9 @@ SPP has no `select for update`. The runtime locks at the write and at settlement
 
 ## Bounded Automatic Retry
 
-An eligible serial step reads from a repository and ends in a top-level `REQUIRED` transaction. The transaction makes a versioned write or a quantum transfer. There is no independent commit inside the transaction. On `PERSISTENCE_VERSION_CONFLICT` or `QUANTUM_BOUND_REJECTED` from the transfer's own bound check, the runtime can read the facts again, recompute the plan and run that step again. The retry starts after any earlier commit.
+An eligible serial step reads from a repository and ends in a top-level `REQUIRED` transaction. The transaction makes a versioned write or a quantum transfer. There is no independent commit inside the transaction. On `PERSISTENCE_VERSION_CONFLICT` or `QUANTUM_BOUND_REJECTED` from the transfer's own bound check, the runtime can read the facts again, recompute the plan and run that step again. In native code the runtime restores the step inputs before retrying. Earlier commits stay in place.
 
-In native code a retry requires a confirmed `ROLLED_BACK` outcome and no suppressed failures. A business check that raises `QUANTUM_BOUND_REJECTED` by name does not trigger a retry. The APP setting `@optimisticRetry` allows three retries by default. Zero turns them off. If the bound still fails when the retries run out, the caller gets the last rejection. See Appendix H for the keys.
+A native retry requires a confirmed `ROLLED_BACK` outcome and no suppressed failures. A business check that raises `QUANTUM_BOUND_REJECTED` by name does not trigger a retry. The APP setting `@optimisticRetry` allows three retries by default. Zero turns them off. If the bound still fails when the retries run out, the caller gets the last rejection. See Appendix H for the keys.
 
 ## LOCAL: One Resource, One Commit
 
@@ -2320,7 +2320,7 @@ When quantum positions are held in QService and ordinary tables are held in an a
 1. The quantum group settles and commits in QService. The money has moved.
 2. The ordinary updates commit in their own database.
 
-Suppose step 2 fails: the order database rejects `insertReceipt`. The transfer of step 1 is already committed, and a later ordinary rollback cannot undo it. The runtime therefore *reverses* it: it applies the opposite transfer, `merchant.cash -> buyer.wallet` with the same amount, under the original request's identity, so the reversal happens once. The scenario contains no code for this. There is no undo log of old balances; the reversal is just another conserved transfer (Chapter 21 explains why this keeps later activity intact).
+Suppose step 2 fails: the order database rejects `insertReceipt`. The transfer of step 1 is already committed, and a later ordinary rollback cannot undo it. For a compensable transfer the runtime attempts a reversal. It submits the opposite transfer, `merchant.cash -> buyer.wallet` with the same amount, under the original request’s identity. Check the outcome before reporting that the money is back. The scenario contains no code for this. There is no undo log of old balances; the reversal is just another conserved transfer (Chapter 21 explains why this keeps later activity intact).
 
 ![Figure 19.1 — One boundary, two deployments: LOCAL commit versus phases with a reverse transfer](figures/part-04-consistency-and-execution/19-local-versus-phases.svg)
 
@@ -2334,7 +2334,7 @@ A plan must state which recovery each phase has. A combination that has no recov
 
 In a single process, the generated plan settles quantum transfers first. A calculation such as `confirmPetReservation` can then prepare the next ordinary write. LOCAL and XA stages on the same JDBC data source share one local transaction that commits last. AT writes on that resource join it. Community rejects a LOCAL or XA group that would need a second data source. A single-resource AT or XA block uses a local JDBC transaction. If the AT or XA block requires writes through a second data source, the SDK reports `SPP_XA_MULTI_DATASOURCE`. This can surface during deployment validation when resources are known, or at the call that attempts the conflicting write. Use one data source for the block or configure an S++ Enterprise transaction coordinator such as Seata or DTM.
 
-For each independently committed AT or SAGA stage, generated writes capture the stored row under lock before its first change and read it again just before commit. These images live only in the request. On a definite failure, the plan rolls back open work, restores committed stages and rows in reverse order, and reverses the quantum transfers. It leaves irreversible writes to business failure handling.
+For each independently committed AT or SAGA stage, generated writes capture the stored row under lock before its first change and read it again just before commit. These images live only in the request. On a definite failure, the plan rolls back open work, restores committed stages and rows in reverse order, and attempts to reverse compensable quantum transfers. It leaves irreversible writes to business failure handling.
 
 If another writer has changed a row since commit, recovery preserves that change and reports `AT_COMPENSATION_CONFLICT` or `SAGA_COMPENSATION_CONFLICT` with outcome `UNKNOWN`. An uncertain commit also requires reconciliation. Request-local images cannot recover a process crash. Chapter 21 describes the separate Enterprise compensation rules.
 
@@ -2400,9 +2400,9 @@ What happens, step by step:
 
 1. The first transaction saves the acceptance and commits. A later failure does not delete it.
 2. The second transaction tries to move 11 from `available` to `reserved`. The bound `available: [0, null]` fails, because 10 − 11 is below zero.
-3. The runtime rolls back the uncommitted effects of that transaction. Had the quantum phase already committed in split storage, it would reverse it instead.
-4. The `fail` block runs. `ResultInfo` is a built-in scenario participant that describes the failure; it is not declared as an input. The block acts only when the recovery status is `ROLLED_BACK` or `REVERSED`, that is, when the system has confirmed that no stock movement remains.
-5. It reads the stock again, calls `rejectPetReservation` and saves the agreement in a fresh transaction, outside the failed one.
+3. The runtime rolls back the uncommitted effects of that transaction. If a compensable quantum phase had already committed in split storage, recovery would require a confirmed reversal.
+4. Before calling `fail`, the native runtime sets `ResultInfo.failure.recoveryStatus`. On confirmed rollback or reversal it restores the scenario participants in place to their transaction-entry values, except for `ResultInfo` itself. The handler can also run with `RECOVERY_REQUIRED`, when it cannot assume the participants were restored. This handler acts only on `ROLLED_BACK` or `REVERSED`.
+5. Once recovery is confirmed, it reads the stock again, calls `rejectPetReservation` and saves the agreement in a fresh transaction, outside the failed one.
 
 ![Figure 19.2 — An accepted reservation survives a failed stock reservation](figures/part-04-consistency-and-execution/19-reservation-fail.svg)
 
@@ -2680,13 +2680,13 @@ The PHY profile selects where the same quantum services settle. For distributed 
 
 *Figure 20.2 — Single-process settlement and two distributed execution modes.*
 
-*Idempotency* means that a request sent twice has its effect once; the second attempt gets the first result. *TCC* (try, confirm, cancel) is a distributed-transaction pattern: each participant first reserves the change (try), then makes it final (confirm) or releases it (cancel).
+*Idempotency* protects an operation from repeated execution under the rules of its protocol. A saved reply is one possible response to a duplicate (Chapter 26). *TCC* (try, confirm, cancel) is a distributed-transaction pattern: each participant first reserves the change (try), then makes it final (confirm) or releases it (cancel).
 
 In S++ Community the standard JDBC quantum store keeps a journal of settlements. A retry with the same request key and the same request returns the saved receipt, even when the amount was evaluated inside the lock and the balances have since changed. The store recognizes "the same request" by a versioned SHA-256 fingerprint of the request, taken before any balance is read. If the key is reused with a changed amount expression, operand or bound, the retry is rejected with `IDEMPOTENCY_PAYLOAD_MISMATCH` and nothing is applied. Journal rows written before the fingerprint existed are compared by their deltas. The journal also records the limits each settlement was applied with, and an automatic reversal is checked against them. A journal row written before the limits were recorded cannot be reversed automatically: the reversal returns `BUSINESS_FAILED` with `ORIGINAL_BOUNDS_MISSING` and is left to recovery. A PostgreSQL journal created by an older release needs one `ALTER TABLE` migration (two nullable columns, no backfill) before the new store starts; the steps are in `docs/quantum-journal-postgresql-upgrade.md` of the Basic repository.
 
-Switching mode replaces only the PHY profile (TCC also names its reserved columns in the APP tables). The SPP models and the APP conservation declarations stay the same, and the same tests must agree on every mode. A distributed transaction coordinator, open source where possible, is likewise a PHY choice. S++ Community, the open-source edition, runs an application in one process and settles quantum transfers in the application database. Multi-process deployment and the distributed transaction engines are S++ Enterprise modules. Several application processes can use QService, each with a dedicated space coordinator or through a shared gateway.
+Check APP bindings and PHY profiles for the chosen mode. TCC needs reserved columns declared in APP. Verify the supported tests for each configuration. A distributed transaction coordinator, open source where possible, is likewise a PHY choice. S++ Community, the open-source edition, runs an application in one process with the standard central quantum store in the application database. Multi-process deployment and the distributed transaction engines are S++ Enterprise modules. Several application processes can use QService, each with a dedicated space coordinator or through a shared gateway.
 
-With S++ Enterprise, several domains can share one QService. The application binds every domain's quantum store to the same endpoint and namespace. A consumer domain whose quantum roles are all played by other domains declares no store of its own. One transaction then reaches the service as one command, covering every store it touches. Stores bound to a different service are still reported as a distributed transfer, which is not yet supported. Each domain contributes its own quantum definitions to the shared store; an attribute declared by several domains must be declared identically, or deployment fails with `QUANTUM_DEFINITION_CONFLICT`, naming both domains. A play that moves no quantum needs no transaction coordinator in any transaction mode, because the consumer only reads the provider's record. The service enforces call bounds itself, inside the command, so no leg is applied when a bound is violated. The committed value of a position can also be read from the service without a transaction. The client reads the quantum facts of repository objects through that committed read, so a scenario sees its own settled commands. A position is opened, idempotently, once its owner object has committed.
+With S++ Enterprise, several domains can share one QService. The application binds every domain's quantum store to the same endpoint and namespace. A consumer domain whose quantum roles are all played by other domains declares no store of its own. A single quantum group can reach the service as one command when all its stores share that endpoint and namespace. Stores bound to a different service are still reported as a distributed transfer, which is not yet supported. Each domain contributes its own quantum definitions to the shared store; an attribute declared by several domains must be declared identically, or deployment fails with `QUANTUM_DEFINITION_CONFLICT`, naming both domains. A play that moves no quantum needs no transaction coordinator in any transaction mode, because the consumer only reads the provider's record. The service enforces call bounds itself, inside the command, so no leg is applied when a bound is violated. The committed value of a position can also be read from the service without a transaction. The client reads the quantum facts of repository objects through that committed read, so a scenario sees its own settled commands. A position is opened, idempotently, once its owner object has committed.
 
 ## QService Spaces and Replication
 
@@ -2815,10 +2815,13 @@ Suppose the client gets no answer. It keeps the original request key. What can t
 
 With `qservice.log.dir` set, only sender-sequence records from this log go to disk. The serial must fit `qservice.seq.serial`. This applies to both the typed lane and the generic path. The setting is off by default. An ordinary string key can identify a recent result in memory, but this log does not save that result to disk. Check the business outcome before resending such a request after a restart.
 
+The ordinal Ledger profile `MAPPED_FILE` keeps sender numbers in its own image. It refuses to start if `qservice.log.dir` is also set.
+
 |Key|Default|Effect|
 |---|---|---|
 |`qservice.log.dir`|empty (memory only)|Directory for the sender-sequence log. Use one directory per space coordinator. Files older than the idempotency validity period are deleted.|
 |`qservice.log.flushMillis`|20|Delay between background writes in milliseconds. The actual delay can be longer. No request waits for a disk flush.|
+|`qservice.log.memorySegments`|256|With a log directory, the typed lane keeps recent segments in memory. Older sealed segments stay on disk until expiry. The space coordinator uses an in-memory index to read a retained record from its file on retry.|
 |`qservice.log.payloadCapBytes`|67108864|Size bound of the stored response payloads of order requests, so a retry returns the same fills. The oldest payloads age out; a retry of one of them is answered as in doubt and never executed again.|
 |`qservice.seq.ring`|4096|Recent sender-sequence records in memory. The space coordinator looks in the log for older records. Give the log copier its own CPU core.|
 |`qservice.seq.serial`|off|Layout of the requester serial (`sep:<c>` or `fixed:<n>`). With `sep:-`, `shop-47` has prefix `shop` and number 47. Keep the same layout for retained records.|
@@ -2826,13 +2829,15 @@ With `qservice.log.dir` set, only sender-sequence records from this log go to di
 |`qservice.space.seqRing`|16384|Recent sequence numbers each space keeps per space coordinator on the generic path. Recovery scans at most this many numbers. The typed lane writes no such records.|
 |`qservice.lane.groups`|true|Lets the typed transfer lane run groups of three or more plain legs; `false` sends every group through the generic path.|
 
+If a retained record cannot be read from disk, the space coordinator can answer `IDEMPOTENCY_IN_DOUBT` without running the command again. Check the business state before taking further action.
+
 With a log directory set, the space coordinator can answer a retry from a retained result in its files. It asks the spaces for their highest sequence numbers. A majority must answer. The next number is higher than any in the files or in the replies. The spaces can show which commands are missing from the files, but they cannot identify the sender of each one.
 
 A hot standby can use an entry marker only after it reaches the log stream. If the standby is lost too, or there is only a local file, the last commands may be missing from disk. Recovery of this tail is best effort. The tail can be longer than the window a space keeps.
 
 On the generic path, suppose recovery finds three records in the spaces that are missing from the files. For a sender the files know, the space coordinator checks the next three numbers after the last one it saved. It can answer `IDEMPOTENCY_IN_DOUBT` without executing the request. This can also catch a new request. The guard can cover at most three such numbers across all senders. If a sender's first requests were all in the missing tail, the guard cannot recognise that sender. A retry can then run again.
 
-On QService main after 26.12.1, the hosted push endpoint carries an uncertain result in the response body even when the HTTP status is 200. For example, the response can be `{"error":{"code":"IDEMPOTENCY_IN_DOUBT"},"key":"c9-77"}`. `HOSTED_STALE_GENERATION` uses the same envelope and tells the caller to contact the new primary. Resend with the original request key in either case so QService can identify the original command.
+On QService main after 26.12.1, the hosted push endpoint carries an uncertain result in the response body even when the HTTP status is 200. For example, the response can be `{"error":{"code":"IDEMPOTENCY_IN_DOUBT"},"key":"c9-77"}`. `HOSTED_STALE_GENERATION` uses the same envelope and tells the caller to contact the new primary. Keep the original key for reconciliation. For a hosted push, inspect the business or group state, such as the order or balance, before deciding whether to submit another command.
 
 ## Several Space Coordinators
 
@@ -3157,7 +3162,7 @@ Interface technology never appears in SPP. A scenario is business behavior; its 
 @rejectionStatus(FACILITY_NOT_FOUND="404", FACILITY_NOT_ACTIVE="409", fallback="400") { }
 ```
 
-`@parameter` selects the method (GET, POST, PUT, PATCH or DELETE; PUT without it), `@payload` maps path, query and body names to participant fields and back, and `@rejectionStatus` maps the rejection codes of a domain to statuses, with an unclassified technical failure answering 500. An infrastructure failure answers 503 `SPP_INFRA_UNAVAILABLE`: the failed step had no effect, but commits made earlier by the same request stand. A result that may or may not have taken effect answers 503 `SPP_OUTCOME_UNKNOWN`: check the business receipt first, and resend only with the same caller, serial and input. Names are checked at compile time. The generated OpenAPI carries the declared methods, query parameters and statuses, and a runtime dispatcher serves them. For the other direction, a PHY `remote` declaration with `adapter openApiClient` calls another REST service while the remote atomic stays unchanged in SPP and APP; business outcomes such as an absent party are mapped from status codes. Money travels as a plain decimal with its scale preserved (120.00 stays 120.00) in requests, responses and path or query values.
+`@parameter` selects the method (GET, POST, PUT, PATCH or DELETE; PUT without it), `@payload` maps path, query and body names to participant fields and back, and `@rejectionStatus` maps the rejection codes of a domain to statuses, with an unclassified technical failure answering 500. An infrastructure failure answers 503 `SPP_INFRA_UNAVAILABLE`: the failed step had no effect, but earlier commits of the request stand. A result that may or may not have taken effect answers 503 `SPP_OUTCOME_UNKNOWN`: check the business receipt first, and resend only with the same caller, serial and input. Names are checked at compile time. The generated OpenAPI carries the declared methods, query parameters and statuses, and a runtime dispatcher serves them. For the other direction, a PHY `remote` declaration with `adapter openApiClient` calls another REST service while the remote atomic stays unchanged in SPP and APP; business outcomes such as an absent party are mapped from status codes. Money travels as a plain decimal with its scale preserved (120.00 stays 120.00) in requests, responses and path or query values.
 
 ### The generated OpenAPI contract
 
@@ -3165,6 +3170,8 @@ Every target describes the operations the front end may call: the native runtime
 
 - **Tags.** Operations are grouped by SPP domain. `@parameter(tag="Deposits") { initiateDeposit; }` overrides the group of one operation without changing its verb, path, payload or service name; the key may sit beside `method` and `path`. A blank tag keeps the domain.
 - **Errors.** A rejected request is returned as `application/problem+json` with a stable `code`. The documented responses are listed by status, and each description names the codes that the reachable checks can produce (a dynamic enum contributes its possible members; without static codes the codes of the `@rejectionStatus` table are used). The list is an approximation: a scenario can catch a rejection, and an external provider can answer another code. A malformed body or path value is `400` with `MALFORMED_REQUEST`.
+
+- **Technical failures.** The server can return `500 INTERNAL_ERROR` for an unclassified failure. Both infrastructure failures and uncertain outcomes can return `503`. With `SPP_INFRA_UNAVAILABLE`, the failed step had no effect, but earlier independent commits can stand. With `SPP_OUTCOME_UNKNOWN`, the work may already have succeeded or still be completing. Check the business result and the service's request protection before resending. Keep the original caller, `X-SPP-Request-Serial`, target and input. A serial alone cannot prevent a second execution.
 - **Parameters, required fields and descriptions.** Query parameters are declared per operation. Field descriptions come from `business("...")` first, then from the adjacent `/** ... */` comment, and the operation description from the scenario's own comment. Fields are marked required unless they are nullable (`int?`, `long?`, `decimal(...)?` or an APP `nullable` declaration). This is documentation only: default values and calculation rules are unchanged.
 - **Request bodies are grouped by participant (a change in this release).** For a derived route the JSON body holds one object per participant, named by the participant's wire name: `{"debit":{"amount":5},"credit":{"amount":5}}`. Path keys, facts loaded for an identified participant, and scalar facts that a rule assigns before they are read stay out of the body, and a participant with nothing left to send is omitted. Replies keep their flat names.
 - **Reads.** A read-only operation with only path keys (or no input) is a `GET`; with further inputs it is a `POST` with a participant body. On Spring the earlier `GET` with query parameters stays callable as a compatibility route but is hidden from the OpenAPI document; the Nest document omits it.
@@ -3859,6 +3866,8 @@ A remote update is identified by three things. Keep the same caller, the same se
 
 With DTM a retry under the same key after a successful saga can return `SPP_REQUEST_ALREADY_COMPLETED`. Look up the receipt.
 
+While the earlier saga is still unresolved, DTM can return `SPP_OUTCOME_UNKNOWN`. Keep the original request identity for recovery.
+
 Without a request coordination provider, native code runs the call directly. The payment can run twice even with the same serial. If the client omits `X-SPP-Request-Serial`, the native web server generates a fresh serial for each call.
 
 The serial number is not the order number. One order goes through many activities, such as payment, shipping and refund, and each call has its own serial. A retry must reuse the serial of the original call. A client that creates a new serial on every retry makes the same payment impossible to recognize.
@@ -3870,6 +3879,8 @@ Idempotency recognizes one request sent twice. A duplicate guard recognizes two 
 APP declares which facts identify such a duplicate and for how long, for example "same buyer, same goods, same quantity within 2 seconds". After the window ends, the same addition can be legitimate again: the buyer may really want two. So the rejection must never be permanent.
 
 Whether an order can be paid again is SPP business eligibility. Expired technical windows do not make it payable or imply no previous settlement. Both protections cooperate.
+
+A scenario can also declare an APP `idempotency key(...)` for a business identifier such as a delivery reference. The runtime checks it on entry. A completed duplicate within the window gets a result code, by default `REQUEST_DUPLICATE`, or a configured acknowledgement. An unresolved claim can return `REQUEST_RECOVERY_REQUIRED`. A known key past its deadline returns `REQUEST_EXPIRED`. These responses leave the original payload out of the reply.
 
 For quantum settlement in S++ Community, the JDBC journal compares a versioned SHA-256 fingerprint of the request: the same key with the same request returns the saved receipt, and a changed expression, operand or bound is rejected with `IDEMPOTENCY_PAYLOAD_MISMATCH` (Chapter 20).
 
@@ -3885,7 +3896,7 @@ So three mechanisms protect three different things: deduplication protects again
 
 A timeout may mean the work never committed, or that it committed and only the confirmation was lost. APP looks up the original execution by its identity, or keeps it in recovery status. Repeating a whole uncertain scenario with a new identity can debit twice or accept twice.
 
-A retry is safe when the system has confirmed that everything was restored and no independent stage committed. If completion is partial or unknown, the original request's recovery continues instead. Quantum inverses are automatic; ordinary restoration follows version contracts; business handling follows rules. Part IV, Chapter 21, distinguishes them.
+A retry is safe when the system has confirmed that everything was restored and no independent stage committed. If completion is partial or unknown, the original request's recovery continues instead. The runtime attempts to reverse compensable transfers; ordinary restoration follows version contracts; business handling follows rules. Part IV, Chapter 21, distinguishes them.
 
 Retries need deadlines, limits and backoff. Exhaustion does not create a compensation policy; preserve evidence and enter defined technical handling.
 
@@ -4576,7 +4587,7 @@ Compare two situations with the same 108 USD payment.
 
 **Situation 1: the payment succeeded, and the buyer cancels the next day.** This is a refund. It is new business. It needs its own eligibility rule (for example, “not yet shipped”), its own contract (`PaidCancellationAgreement`) and its own receipt. The refund amount is computed by a calculation, here the order total, and then moved back by a quantum update with the arrow reversed: `merchant.cash -> buyer.wallet`.
 
-**Situation 2: the payment failed while it was running.** Say the wallet was debited, but saving the order then failed. Nothing was agreed, so nothing needs a business decision. The runtime reverses the transfers that had already run and the wallet returns to its previous value plus any later changes. The developer writes no reverse service for this; the system derives it from the recorded transfer.
+**Situation 2: the payment failed while it was running.** Suppose the wallet debit ran and saving the order then failed. In one uncommitted LOCAL transaction the database rolls back both operations. In split storage a transfer may already have settled. Recovery then attempts a reverse transfer for the committed amount. A successful reversal preserves later wallet activity.
 
 ![Figure 31.2 — The same 108 USD: a business refund versus an automatic reversal](figures/part-06-petstore/31-refund-versus-reversal.svg)
 
@@ -4593,7 +4604,7 @@ The [reservation scenario](../../demos/petstore/src/main/spp/petshop/reservation
 1. The first saves the reservation request and its number. From now on the buyer can look it up.
 2. The second reserves the stock and confirms the reservation.
 
-The second transaction can fail when other buyers take the stock first. The saved request survives that failure, so the buyer can still see “your reservation number R-17 was rejected: insufficient stock” instead of an error page.
+The second transaction can fail when other buyers take the stock first. The saved request survives that failure. Once recovery is confirmed, the buyer can see “your reservation number R-17 was rejected: insufficient stock” instead of an error page.
 
 Example: ten units are available and the buyer asks for eleven. The quantum bound on `available` rejects the transfer. The runtime rolls back the second transaction. Once the rollback is confirmed, the scenario records the rejection and keeps the reservation number for later queries.
 
@@ -4705,7 +4716,7 @@ The global rule keeps a record of every processed request:
 requests { idempotency retention 3 days; duplicateWindow 5 seconds; }
 ```
 
-**Idempotency** means that sending the same request again has no further effect: the caller receives the original result. Here the record of each request is kept for three days. The `duplicateWindow` of five seconds catches the same request repeated quickly, such as a double click.
+The APP requests three days of retention for remote updates. Check which provider claims these requests and whether it can replay a saved reply during that period. The five-second `duplicateWindow` guards against repeated actions such as double clicks.
 
 The payment entry adds a business identity for duplicates:
 
@@ -4721,8 +4732,8 @@ The guard does not replace the business rules. `checkPaymentEligibility` still r
 What to verify:
 
 - Repeated clicks produce one payment, not two.
-- A remote client that resends the same request with the same content receives the original result.
-- A request with the same identity but different content (for example another amount) is rejected as a conflict.
+- With a replay provider enabled, resend within the retention window using the same caller, serial, target and input. Verify the original result and a single payment.
+- With the same provider, change the amount under the same identity and verify a conflict. Test a local business key separately (Chapter 26).
 
 Calls inside one process (LOCAL calls) do not pass through remote request registration, so they cannot replace tests of the remote path. The [protocol reference](../references/app-call-idempotency-and-duplicate-guard.md) gives the details. Also check that the records are in a durable data source and survive a restart. When the three-day retention ends, an old request whose outcome is still unknown must not suddenly be treated as a new payment. Unresolved recovery needs its own explicit handling.
 
@@ -5234,6 +5245,8 @@ CardDemo used GnuCOBOL, with OCESQL and PostgreSQL for Db2 cases. The checks cov
 
 A native test can contain several calls, and a large batch case can span several tests. Some intermediate expectations come from S++ snapshots.
 
+The S++ replay checked the archived fingerprints without running COBOL again. Some intermediate expectations in the native tests come from S++ snapshots. A case may be split into several native tests, so compare coverage by case ID.
+
 Source defects are reproduced, not fixed. In the daily transaction report (CBTRN03C) the last amount is added twice at end of file; in the interest job (CBACT04C) the last account group's totals are not rolled forward. Each such behaviour is listed per program and covered by cases. The fixtures are synthetic and finite: this is differential evidence, not a proof, and z/OS record framing and real CICS/IMS behaviour are outside it.
 
 ## What the S++ Looks Like
@@ -5323,7 +5336,7 @@ The oracle is the pinned COBOL converted to Java by our toolkit and run against 
 |---|---|
 |Independent cases across 20 entry programs|714, 0 differences|
 |Lifecycles (Motor, House, Endowment, Commercial), 8 steps each (for example add, inquire, update, delete), each step using the keys generated by earlier steps|32 operations, 0 differences|
-|Total|746 operations, 0 differences|
+|Total|746 operations compared with a Java translation of the COBOL in a simulated CICS/Db2 environment; 0 differences on these fixtures.|
 
 Compatibility behaviour is preserved and recorded. For example, when the House or Endowment add fails, the original writes its error text into the Motor field, so the House reply carries an empty message; and a Motor update with a stale revision (an out-of-date version number) keeps the Db2 row while the VSAM copy is still rewritten. Such behavior is kept on purpose, because callers of the original may depend on it. CICS screens, production Db2 concurrency and the external CICS named counters that generate keys are outside the pilot. The separate native suite passed 842 tests in 34 files.
 
@@ -5448,7 +5461,7 @@ bind MarketAccount.bids : ring;
 bind MarketAccount.asks : ring;
 ```
 
-Inputs to the order matching measurements are the business S++ (read-only, not edited for speed), the APP configuration and the compiler, which generates the pushed-down QService services. There is no hand-written QService server code and no S++ Exchange-specific optimisation; the typed push engine is a general runtime used by every S++ program.
+The compiler generates the matching services from the business S++ and APP configuration. The balance-transfer table below comes from a separate Java microbenchmark.
 
 **Single-market hardware:** AWS c8a.2xlarge, AMD EPYC 9R45 (Zen 5), 8 vCPU dedicated, one thread per core, JDK 25 (Temurin), Linux; cloud host, results vary by about ±20%. Fully generated code (S++ + APP + compiler), no hand-written server code.
 
@@ -5466,7 +5479,9 @@ Inputs to the order matching measurements are the business S++ (read-only, not e
 
 The multi-market rows were measured on AWS c8a.8xlarge, AMD EPYC 9R45 (Zen 5), 32 vCPU dedicated in four 8-core cache groups, Temurin JDK 25 on Linux, each market in its own JVM with a 6 GB heap on two dedicated cores, GC as advised (one market on this host: 1.6 million orders/s). Throughput grows with concurrency across independent markets.
 
-**In-memory balance-transfer microbenchmark.** Each thread used its own table of 1,024 accounts and a separate journal context. The standalone benchmark measures in-memory transfers and excludes application processing, network traffic and database commits.
+**Remote matching experiment.** Six remote clients and six intake threads completed about 1.2 million orders/s using a custom TCP test harness. The servers were AWS c8a.4xlarge and c8a.8xlarge with AMD EPYC 9R45, 16 or 32 vCPUs, Temurin JDK 25 and a 20 GB heap. The clients ran on a c6a.4xlarge host in the same placement group. The rate counts completed orders in this experiment.
+
+**In-memory balance-transfer microbenchmark.** A standalone Java benchmark measured paired debits and credits. Each thread used its own table of 1,024 accounts and its own journal context. The measurement excludes application processing, network traffic and database commits.
 
 |Threads, each on its own accounts|Transfers per second|Basis|
 |---|---|---|
@@ -5506,7 +5521,7 @@ Bounds are the allowed ranges written at the call (`bounds { balance: [0, null];
 
 ## Scenario 2 — A Bound Instead of a Procedural Check
 
-**Claim:** balance-dependent limits are enforced at transfer time, so a read-then-transfer race cannot overdraw; the example checks a transfer identifier for duplicates.
+**Claim:** settlement checks the withdrawal limit against the current balance. The demo also checks the business transfer ID for duplicates.
 
 The public exchange demo adds a small credit-custody layer (Chapter 38). Its rules have identifiers such as CR002, CR007 and CR009. Rule CR007 says a user may move out at most what that user has moved in, net. The limit is a quantum position, not a computed check:
 
@@ -5520,11 +5535,13 @@ Entity CreditLedger short ledger {
 
 A move in transfers from the gateway's `mirror` into `allowance`; a move out transfers back (`ledger.allowance -> gateway.mirror : move.amount;`). The scenario runs a check `checkNetOut` for a named rejection, and the call declares `bounds { ledger.allowance: [0, null]; ... }`. If two moves out pass the check on the same stale value, the bound rejects the one that would make the allowance negative, with `QUANTUM_BOUND_REJECTED`. A receipt keyed by transfer id makes a replay answer "duplicate" (CR002) and a reused id with different content a conflict (CR009).
 
+The hosted command key is separate from the transfer ID. A retry can recover a retained receipt. If the response payload has aged out, the service can return `IDEMPOTENCY_IN_DOUBT`.
+
 **Covers:** the rule set exercised through the generated scenarios and the hosted endpoint, on the QService-hosted public demo. **Does not cover:** a load test of concurrent moves out.
 
 ## Scenario 3 — A Matching Engine as a Generated Pushdown Service
 
-**Claim:** rules such as matching and fees can execute inside QService next to the data; the order matching measurements use generated services; deployment does not change semantics.
+**Claim:** the compiler generates the hosted matching services from S++. The parity tests compare their results with local execution in the tested configurations.
 
 The order book is four quantum updates and two scheduled calculates in an APP push group. The compiler generates the hosted services from the checked S++; APP chooses decimal representation and ring-backed arrays (Chapters 22, 24). The same S++ executed by S++ Community locally and by the hosted group agrees on 32 cases and 129 checkpoints in four configurations. See the matching and transfer benchmarks in Chapter 38 for the hardware, workload and measurement boundaries.
 
@@ -5558,9 +5575,9 @@ S++ Exchange slices 4 and 13 (Chapter 38) stop the writer JVM abruptly after com
 
 **Claim:** We export supported comparisons as S++ regression tests and report any gaps in the export.
 
-CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests. GENAPP: 746 operations, 0 differences. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. S++ Exchange shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
+CardDemo matched the archived COBOL results on 3,558 cases across 44 programs. Of these, 3,467 have complete native projections, 13 have partial projections and 78 have none. The separate native suite passed 4,404 tests. GENAPP: 746 operations compared with a Java translation of the COBOL in a simulated CICS/Db2 environment; 0 differences on these fixtures. Source defects are kept and documented, such as the double-counted last amount in the CardDemo daily report. S++ Exchange shows the classification at work: of 2,783 checkpoints in the 26.12 release, 55 are classified departures and none differs unexplained; rejected-row differences and reproduced source defects are listed, not hidden.
 
-**Does not cover:** proof of equivalence. Fixtures are synthetic and finite, and IMS and real CICS behaviour are outside them.
+**Does not cover:** proof of equivalence. Fixtures are synthetic and finite. The IMS cases use a call shim. Native IMS and real CICS behaviour remain unverified.
 
 ## Scenario 8 — AI Drafts, Gates Decide, the Lead Reviews
 
@@ -5575,12 +5592,12 @@ Each CardDemo program record states which parts of the model's draft were kept a
 |Scenario|Claim substantiated|Case evidence|
 |---|---|---|
 |1 Several legs, one quantum update|One atomic command per transaction; all legs conserve|CardDemo CBTRN02C (76 cases); S++ Exchange trading replay|
-|2 Bound instead of check|No read-then-transfer race; no double debit on retry|S++ Exchange demo layer CR007, CR002, CR009 (public demo)|
-|3 Generated pushdown matching|Rule push-down into QService; generated order matching; same semantics on each deployment|S++ Exchange parity 32 cases / 129 checkpoints × 4 configurations; measurements in Chapter 38|
+|2 Bound instead of check|Settlement bounds and transfer ID checks|S++ Exchange demo layer CR007, CR002, CR009 (public demo)|
+|3 Generated pushdown matching|Generated matching agreed with local execution in the tested configurations|S++ Exchange parity 32 cases / 129 checkpoints × 4 configurations; measurements in Chapter 38|
 |4 Paragraphs into one calculate|Rules in one reviewable place|CardDemo 3,820 S++ lines for 44 programs; GENAPP 781 lines for 31 programs|
 |5 Reversal as transfers back|Money is never created or lost|Per-command conservation over 23,266 commands|
 |6 Crash and restart|Asynchronous space coordinator flow and recovery|S++ Exchange slices 4, 5, 13; demo `kill -9` restart|
-|7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo matched 3,558 cases and passed 4,404 native tests. GENAPP matched 746 operations.|
+|7 Old system as answer key|Verifiable conversion with a delivered test suite|CardDemo matched 3,558 cases and passed 4,404 native tests. GENAPP: 746 operations compared with a Java translation of the COBOL in a simulated CICS/Db2 environment; 0 differences on these fixtures.|
 |8 AI drafts, gates decide|Reviewable AI output|CardDemo per-program draft records|
 
 Claims not listed here, such as QService raw conservation throughput, are outside these cases and need their own benchmark reports.
@@ -6937,7 +6954,7 @@ atomic calculate priceAll(Cart) {
 - `SPP_XA_MULTI_DATASOURCE` reports a Community AT or XA block that requires writes through more than one data source. Use one data source or an S++ Enterprise transaction coordinator (Chapter 19).
 - Two positions of one entity are two Roles of it. The same endpoint on both sides is an error; different fields of one object are fine (`origin.cash -> origin.hold`).
 - Across domains the provider domain owns the position. The consumer declares a field-less role and plays it in APP, so one update moves both domains' quanta and is checked as a whole.
-- Rollback is the reverse of the executed transfers: there is no undo log of values and no two-phase protocol. A business reversal (冲正) is its own quantum update with the arrows flipped.
+- A LOCAL rollback discards uncommitted changes. In split storage, recovery can require a reverse transfer for a committed quantum movement. A committed hosted push can survive failure of a mixed block (Chapter 19). A business reversal (冲正) is its own quantum update with the arrows flipped.
 
 ```spp
 domain quantumdemo;

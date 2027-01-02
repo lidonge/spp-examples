@@ -6,7 +6,7 @@
       {
         "id": "H2",
         "title": "S++: Business Software People Can Review",
-        "summary": "What ServPP builds and sells today: S++ Community, legacy conversion, S++ Enterprise and QService.",
+        "summary": "An overview of S++ Community, legacy conversion, S++ Enterprise and QService.",
         "short": false
       }
     ]
@@ -173,7 +173,7 @@
       },
       {
         "id": "KEY-05",
-        "title": "THE ANSWER KEY · EP 05 · Eleven languages, one answer key",
+        "title": "THE ANSWER KEY · EP 05 · Comparing conversions across languages",
         "summary": "See the languages used in verified S++ conversions and the method that checks each rewrite against its original program.",
         "short": false
       }

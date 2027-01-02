@@ -69,4 +69,4 @@ A lookup with no matching row has a distinct result. After deleting the policy i
 
 ## Parity evidence
 
-The repository records **714 independent cases plus four 8-step policy lifecycles**, for **746 compared operations with 0 differences**. The comparator runs the COBOL logic through a COBOL-to-Java translation with simulated CICS and Db2. It compares the full COMMAREA, abnormal termination code and table contents against the S++ run. The native S++ suite separately records **842 passing tests**. [Download the per-program and lifecycle comparisons](/data/verification/genapp-programs.csv).
+The repository records **714 independent cases plus four 8-step policy lifecycles**. **746 operations compared with a Java translation of the COBOL in a simulated CICS/Db2 environment; 0 differences on these fixtures.** The comparator checks the full COMMAREA, abnormal termination code and table contents against the S++ run. The native S++ suite separately records **842 passing tests**. [Download the per-program and lifecycle comparisons](/data/verification/genapp-programs.csv).

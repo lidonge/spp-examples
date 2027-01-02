@@ -316,7 +316,7 @@
       t3.appendChild(el('tr', {}, [el('td', { text: p }), el('td', { class: 'num', text: fmt(e.cobolLines) }), el('td', { class: 'num', text: fmt(e.spp) }), el('td', { class: 'num', text: fmt(e.business) }), el('td', { class: 'num', text: fmt(e.definitions) })]));
     });
     pane.appendChild(t3);
-    pane.appendChild(el('p', { class: 'small', text: 'Evidence: every operation was compared with the original COBOL (run through a COBOL-to-Java oracle with a simulated CICS and Db2 environment) on the full 32,500-byte COMMAREA, abend code and database state. 714 independent cases plus four 8-step lifecycles (746 operations) show 0 differences. The result files are in the repository under demos/genapp/evidence. Scope: single-transaction COMMAREA and H2 semantics; real CICS screens, EBCDIC bytes, production Db2 locking and performance are out of scope.' }));
+    pane.appendChild(el('p', { class: 'small', text: 'Evidence: 746 operations compared with a Java translation of the COBOL in a simulated CICS/Db2 environment; 0 differences on these fixtures. The fixtures cover 714 independent cases plus four 8-step lifecycles. The comparison covers the full 32,500-byte COMMAREA, abend code and database state. The result files are in the repository under demos/genapp/evidence. Scope: single-transaction COMMAREA and H2 semantics; real CICS screens, EBCDIC bytes, production Db2 locking and performance are out of scope.' }));
   }
 
   function activateTab(name) {
