@@ -501,12 +501,22 @@ requests again where it used to stop at `500`; read the retry rules above.
   a driver code. An unclassified disconnect without a code still answers `500`.
 - TypeScript, transactions with a `fail` block: when the outcome is unknown, the
   failure answers `503 SPP_OUTCOME_UNKNOWN` even if it is a business rejection,
-  with the rejection code as `detail`. This happens when work outside the local
-  transaction already took effect, for example a quantum service settlement
-  followed by a rejection in the same request. That settlement stays: this version
-  does not reverse it automatically, a resend of the same request will not succeed,
-  and the request has to be reconciled from its business result. A resend without
-  the same caller and `X-SPP-Request-Serial` transfers again.
+  with the rejection code as `detail`. With a quantum service, a settlement that
+  succeeded before a later step of the same transaction failed is reversed
+  automatically by a reverse transfer, with or without a `fail` block. Once the
+  reversal is confirmed, that transaction answers as it would have without the
+  transfer: a `fail` block sees `RecoveryStatus` `REVERSED` and the failure is
+  handled, and a transaction without one answers the failure's own status. A
+  transaction step of the same scenario that already committed keeps its
+  transfer. When the reversal cannot be confirmed at once, the request answers
+  `503 SPP_OUTCOME_UNKNOWN`; the reversal is then completed as soon as the
+  quantum service answers again, also after a restart, and a balance read in
+  between can still show the transfer. A resend with the same caller and
+  `X-SPP-Request-Serial` answers `503` again while the reversal is in progress,
+  and is a new execution once the earlier attempt is reversed. A reversal refused
+  by a bound (the credited position was spent meanwhile), or a transfer that
+  expired without a receipt, is not decided automatically: it is logged as an
+  error and keeps answering `503` until it is reconciled by hand.
 
 #### Upgrade note: missing participants and request Dates
 
@@ -642,10 +652,10 @@ quantum attributes and calculation locals. The supported modes are `DOWN`,
 toward positive infinity and `FLOOR` rounds toward negative infinity.
 
 **Upgrade note.** Native, Spring and TypeScript HTTP endpoints round and check
-request fields declared with decimal precision and scale before running the
-scenario. This includes list elements and values mapped by `@payload` from
-the path, query or body. Bare `decimal` is unchanged. An omitted nullable
-decimal stays null.
+decimal request fields before running the scenario. This includes list elements
+and values mapped by `@payload` from the path, query or body. A bare `decimal`
+field defaults to `decimal(17,2)` even without PHY. An omitted nullable decimal
+stays null.
 
 As with assignment, the default mode is `DOWN` at the effective scale.
 For example, `decimal(5,2)` turns `1.239` into `1.23`. If PHY replaces that
@@ -654,6 +664,17 @@ type with `decimal(10,4)`, the same field accepts `12345.67899` and stores
 `decimal(5,2,HALF_UP)` rounds `1.235` to `1.24`. After rounding once, the
 endpoint checks the effective precision. Overflow returns HTTP 400 with
 `QUANTUM_AMOUNT_ARITHMETIC` before any write.
+
+| Request field | PHY override | Input | Decoded value or HTTP error |
+| --- | --- | --- | --- |
+| `decimal` | None | `1.239`, `1.2`, `1000000000000000` | `1.23`, `1.20`, HTTP 400 `QUANTUM_AMOUNT_ARITHMETIC` (more than 15 integer digits) |
+| `decimal(5,2)` | `decimal(10,4)` | `12345.67899` | `12345.6789` |
+| `decimal(5,2,HALF_UP)` | None | `1.235` | `1.24` |
+
+When PHY changes the numeric representation, native rounds request decimals
+to the declared scale before conversion, so `decimal(5,2)` with PHY `long`
+rejects `1.23` with HTTP 400 `QUANTUM_AMOUNT_ARITHMETIC` and accepts `5`
+with HTTP 200, while `decimal(5,0)` with PHY `BigInteger` converts `1.9` to `1`.
 
 Write division as `a / b`. Repeating decimal quotients use 34 significant
 digits in intermediate calculations. Ordinary and compound assignments

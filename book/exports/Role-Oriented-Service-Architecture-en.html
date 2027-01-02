@@ -7405,6 +7405,7 @@ bind Position rows implementation &quot;spp.lib.LongColumnStore&quot; { columns:
 </tr>
 </tbody>
 </table>
+<p>Since hosted interface version 2 the space holds every quantum value, and each quantum move is one transfer by ordinal. <code>hosted.atomic.typedTransfers</code>, <code>hosted.atomic.coalesceCredits</code>, <code>hosted.entry.cells</code>, the quantum half of <code>hosted.rollback = reverse</code>, quantum columns of a row binding and static-book slot words for quantum fields are still read and their preconditions checked, but they no longer change quantum code: each one that is set warns <code>PUSH_APP_KEY_NO_EFFECT</code> at generation. Remeasure any tuning that depended on them.</p>
 <p>Each key has preconditions (for example, lanes need the typed static book) and a semantic guarantee: the same results, replies and committed state as without the key. Some keys measured no gain on the measured hardware and are kept off by default. The former <code>hosted.book.*</code> and <code>hosted.rows.*</code> keys no longer exist; the geometry now comes from the bindings in H3 and an explicit old key is a compile error.</p>
 <p>Hosted pushdown is a QService (S++ Enterprise) feature. S++ Community runs the same services through its general translation with the same semantics.</p>
 <h3 id="placing-the-matcher-and-its-ingress-lanes">Placing the matcher and its ingress lanes<a class="headerlink" href="#placing-the-matcher-and-its-ingress-lanes" title="Permanent link">¶</a></h3>
@@ -7846,6 +7847,7 @@ hosted.reports = tuples;
 hosted.lanes.fused = true;
 hosted.rollback = reverse;
 </code></pre>
+<p>Since hosted interface version 2 the space holds every quantum value, and each quantum move is one transfer by ordinal. <code>hosted.atomic.typedTransfers</code>, <code>hosted.atomic.coalesceCredits</code>, <code>hosted.entry.cells</code>, the quantum half of <code>hosted.rollback = reverse</code>, quantum columns of a row binding and static-book slot words for quantum fields are still read and their preconditions checked, but they no longer change quantum code: each one that is set warns <code>PUSH_APP_KEY_NO_EFFECT</code> at generation. Remeasure any tuning that depended on them.</p>
 <p>Everything from <code>push group</code> onward is the S++ Enterprise hosted path (QService). The items and what each one relies on:</p>
 <table>
 <thead>
